@@ -1,8 +1,10 @@
+import { AuxiliaryPanel } from '@/components/AuxiliaryPanel';
 import { useElementSize } from '@/hooks/useElementSize';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
 import { renderStructure } from '@/renderers';
 
 const PADDING = 16;
+const AUX_HEIGHT = 72;
 
 /** Measures its container and hands the current snapshot to the structure's renderer. */
 export function Canvas() {
@@ -12,13 +14,28 @@ export function Canvas() {
   const trace = controller.getTrace();
   const snapshot = controller.currentSnapshot();
   const event = controller.currentEvent();
+  const hasAux = snapshot !== null && Object.keys(snapshot.auxiliary).length > 0;
+  const innerHeight = height - PADDING * 2 - (hasAux ? AUX_HEIGHT : 0);
   return (
-    <div ref={ref} className="h-full w-full" style={{ padding: PADDING }} data-testid="canvas">
-      {trace &&
-        snapshot &&
-        width > 0 &&
-        height > 0 &&
-        renderStructure(trace, snapshot, event, width - PADDING * 2, height - PADDING * 2)}
+    <div
+      ref={ref}
+      className="flex h-full w-full flex-col"
+      style={{ padding: PADDING }}
+      data-testid="canvas"
+    >
+      {trace && snapshot && width > 0 && innerHeight > 0 && (
+        <div style={{ height: innerHeight }}>
+          {renderStructure(trace, snapshot, event, width - PADDING * 2, innerHeight)}
+        </div>
+      )}
+      {hasAux && (
+        <div
+          className="border-border mt-2 border-t pt-2"
+          style={{ height: AUX_HEIGHT - 8, overflow: 'auto' }}
+        >
+          <AuxiliaryPanel auxiliary={snapshot.auxiliary} />
+        </div>
+      )}
     </div>
   );
 }
