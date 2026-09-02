@@ -11,10 +11,7 @@ export function HomePage() {
         narration. Use the controls to play, pause, step, scrub, and change speed.
       </p>
       {first && (
-        <Link
-          to={`/${first.category}/${first.id}`}
-          className="text-state-pointer text-sm underline"
-        >
+        <Link to={`/${first.category}/${first.id}`} className="text-accent text-sm underline">
           Start with {first.name}
         </Link>
       )}

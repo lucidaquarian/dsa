@@ -2,7 +2,8 @@
 
 Animated data structures and algorithms visualizer. Read `docs/SPEC.md` (the
 full spec) and `docs/PLAN_REVIEW.md` (decisions that supersede parts of the
-spec, plus the phased build order) before writing code.
+spec, plus the phased build order) before writing code. Follow
+`docs/ADDING_AN_ALGORITHM.md` when adding an algorithm.
 
 ## Git conventions
 

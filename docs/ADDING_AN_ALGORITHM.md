@@ -1,0 +1,153 @@
+# Adding an algorithm
+
+An algorithm is one file that exports an `AlgorithmMeta`. It contains the
+instrumented implementation, the displayed source, the input schema, and the
+input generator. Nothing outside `src/algorithms/` and `tests/algorithms/`
+should need to change. If adding an algorithm requires touching a renderer or
+the engine, that is a design bug: fix the abstraction, not the algorithm.
+
+## 1. Create the file
+
+`src/algorithms/<category>/<name>.ts`. Categories are the `Category` union in
+`src/engine/registry.ts` (`sorting`, `searching`, `linked-list`, ...).
+
+```ts
+import { defineAlgorithm } from '@/engine/registry';
+import { ArrayTracer } from '@/engine/tracer';
+import { generateSortInput, sortInputSchema } from './input';
+import type { SortInput } from './types';
+
+const source = `function selectionSort(a: number[]): number[] {
+  const n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let min = i;
+    for (let j = i + 1; j < n; j++) {
+      if (a[j] < a[min]) min = j;
+    }
+    if (min !== i) [a[i], a[min]] = [a[min], a[i]];
+  }
+  return a;
+}
+`;
+
+export const selectionSort = defineAlgorithm({
+  id: 'selection-sort',            // URL-safe, unique
+  name: 'Selection sort',
+  category: 'sorting',
+  structure: 'array',              // picks the renderer and the tracer facade
+  complexity: {
+    time: { best: 'O(n²)', average: 'O(n²)', worst: 'O(n²)' },
+    space: 'O(1)',
+  },
+  tags: ['comparison', 'in-place', 'unstable'],
+  source: { ts: source },
+  inputSchema: sortInputSchema(),
+  generateInput: (seed) => generateSortInput(seed),
+  run(input: SortInput) {
+    const t = ArrayTracer.fromValues(input.values);
+    const n = t.size();
+    for (let i = 0; i < n - 1; i++) {
+      t.line(3).say(`Find the smallest value in ${i}..${n - 1}.`).range('unsorted', i, n - 1);
+      let min = i;
+      t.line(4).pointer('min', min);
+      for (let j = i + 1; j < n; j++) {
+        t.line(6).say(`Is ${t.get(j)} smaller than ${t.get(min)}?`).compare(j, min);
+        if (t.get(j) < t.get(min)) {
+          min = j;
+          t.line(6).pointer('min', min);
+        }
+      }
+      if (min !== i) t.line(8).say(`Swap ${t.get(min)} into index ${i}.`).swap(i, min);
+      t.line(3).markSorted([i]);
+    }
+    t.line(10).clear();
+    if (n > 0) t.line(10).say('Done.').markSorted([n - 1]);
+    return t.finish();
+  },
+});
+```
+
+## 2. Write the instrumented implementation
+
+The tracer owns the data. Read through it (`t.get(i)`, `t.size()`,
+`t.cell(r, c)`) and mutate through it (`t.swap`, `t.set`, `t.setCell`). Every
+call emits one event and records one frozen snapshot, so the trace cannot
+drift from what the algorithm computed.
+
+- `t.line(n)` sets the source line for the next event. `t.say(text)` sets its
+  narration. Both are cleared after one emit; `finish()` throws if either is
+  left dangling.
+- Narration persists in the UI until the next event that carries one, so
+  pointer moves and clears do not need a message.
+- Every referenced line must exist in `source.ts` and be executable: not
+  blank, not a lone brace. The test harness enforces this.
+- Arrays passed into events (`aux`, `highlight`) are cloned; keep mutating
+  your own copy freely.
+- Use `createRng(seed)` from `src/engine/random.ts` for any randomness, in
+  both `generateInput` and `run`. Traces must be identical for the same input.
+- Keep default input sizes small (16–24 for O(n²) algorithms). Every event is
+  one playback step.
+
+### Array events (`ArrayTracer`)
+
+| Method | Meaning | Persisted in snapshot |
+| --- | --- | --- |
+| `compare(i, j)` | transient compare highlight | no |
+| `swap(i, j)` | swaps elements, keeps their ids so bars slide | yes |
+| `set(i, v)` | replaces a value in place | yes |
+| `highlight(indices, style)` | persistent color until `clear` or replaced by the same style | yes |
+| `markSorted(indices)` | final-position tint | yes |
+| `pointer(name, i \| null)` | label beneath an index | yes |
+| `range(name, from, to)` | bracket above a span | yes |
+| `aux(values \| null)` | auxiliary array row | yes |
+| `auxiliary(name, kind, state)` | named side structure (queue, stack, map) | yes |
+| `note(text)` | narration-only step | no |
+| `clear()` | drops highlights, ranges, pointers; keeps sorted and aux | yes |
+
+### Grid events (`GridTracer`)
+
+`setCell`, `highlightCell`, `dependency(target, sources)` (transient arrows),
+`pathCell(cells)`, `pointer(name, cell | null)`, `auxiliary`, `note`, `clear`.
+
+## 3. Provide the displayed source
+
+`source.ts` is the code shown in the code panel. It may be a cleaned version
+without trace calls, but its line numbers must match the `t.line(n)` calls.
+Keep it in the same file so the two are edited together.
+
+## 4. Input schema and generator
+
+`inputSchema.fields` drives the input panel. Field kinds: `intArray` (with
+`size`, `range`, optional `sorted` and `distinct`), `int`, `string`, `select`.
+`generateInput(seed)` must return an input that satisfies the schema.
+
+Shared helpers live next to the category (`sorting/input.ts`,
+`searching/input.ts`).
+
+## 5. Register it
+
+Add the export to the category `index.ts`. The sidebar, routes, and registry
+tests pick it up from there.
+
+## 6. Test it
+
+Add the algorithm to `tests/algorithms/<category>.test.ts`. For sorting, one
+line: `describeSortingAlgorithm(meta)`. For a new category, write a harness
+that checks the final snapshot against a reference implementation, runs a
+`fast-check` property, and calls `expectValidLineReferences`. Add one or two
+trace-specific assertions (for example "shows `aux` while merging").
+
+## 7. Capture evidence for the PR
+
+```
+pnpm dev
+pnpm evidence <category>/<id> --out evidence/<id>
+```
+
+Copy the folder to the `chore/evidence` branch under `pr-<number>/` and embed
+the images in the PR body. See `CLAUDE.md` for the link format.
+
+## 8. Add `content/<id>.md` (Phase 5)
+
+Long-form explanation, complexity derivation, when to use, pitfalls. Not
+required until the Learn tab exists.

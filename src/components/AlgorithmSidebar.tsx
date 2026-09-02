@@ -17,7 +17,7 @@ export function AlgorithmSidebar() {
                   to={`/${a.category}/${a.id}`}
                   className={({ isActive }) =>
                     'block rounded-md px-2 py-1 text-sm ' +
-                    (isActive ? 'bg-state-pointer text-white' : 'hover:bg-surface-alt')
+                    (isActive ? 'bg-accent text-white' : 'hover:bg-surface-alt')
                   }
                 >
                   {a.name}

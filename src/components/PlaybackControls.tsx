@@ -17,16 +17,25 @@ function IconButton({ label, onClick, disabled, children, primary }: ButtonProps
       onClick={onClick}
       disabled={disabled}
       className={
-        'border-border rounded-md border px-3 py-1.5 text-sm transition disabled:opacity-40 ' +
-        (primary
-          ? 'bg-state-pointer text-white hover:brightness-110'
-          : 'bg-surface-alt hover:bg-border')
+        'border-border flex h-8 w-9 items-center justify-center rounded-md border transition disabled:opacity-40 ' +
+        (primary ? 'bg-accent text-white hover:brightness-110' : 'bg-surface-alt hover:bg-border')
       }
     >
-      {children}
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+        {children}
+      </svg>
     </button>
   );
 }
+
+const ICONS = {
+  restart: <path d="M2 2h2v12H2zM14 2v12L5 8z" />,
+  back: <path d="M12 2v12L4 8z" />,
+  play: <path d="M4 2l10 6-10 6z" />,
+  pause: <path d="M3 2h4v12H3zM9 2h4v12H9z" />,
+  forward: <path d="M4 2v12l8-6z" />,
+  finish: <path d="M12 2h2v12h-2zM2 2v12l9-6z" />,
+};
 
 export function PlaybackControls() {
   const controller = usePlaybackController();
@@ -42,7 +51,7 @@ export function PlaybackControls() {
         }}
         disabled={atStart}
       >
-        ⏮
+        {ICONS.restart}
       </IconButton>
       <IconButton
         label="Step back"
@@ -51,7 +60,7 @@ export function PlaybackControls() {
         }}
         disabled={atStart}
       >
-        ◀
+        {ICONS.back}
       </IconButton>
       <IconButton
         label={playing ? 'Pause' : 'Play'}
@@ -61,7 +70,7 @@ export function PlaybackControls() {
         disabled={atEnd && !playing}
         primary
       >
-        {playing ? '❚❚' : '▶'}
+        {playing ? ICONS.pause : ICONS.play}
       </IconButton>
       <IconButton
         label="Step forward"
@@ -70,7 +79,7 @@ export function PlaybackControls() {
         }}
         disabled={atEnd}
       >
-        ▶︎|
+        {ICONS.forward}
       </IconButton>
       <IconButton
         label="Finish"
@@ -79,7 +88,7 @@ export function PlaybackControls() {
         }}
         disabled={atEnd}
       >
-        ⏭
+        {ICONS.finish}
       </IconButton>
     </div>
   );
