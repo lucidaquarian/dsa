@@ -97,7 +97,7 @@ export function GridRenderer({ snapshot, event, width, height }: RendererProps<'
               {value === null ? '' : String(value)}
               {names && (
                 <span
-                  className="absolute -top-1 right-0.5 text-[9px] font-semibold leading-none"
+                  className="absolute top-0.5 right-0.5 text-[9px] font-semibold leading-none"
                   style={{ color: colored ? '#fff' : stateColor('pointer') }}
                 >
                   {names.join(',')}
@@ -132,7 +132,7 @@ export function GridRenderer({ snapshot, event, width, height }: RendererProps<'
             const dx = b.x - a.x;
             const dy = b.y - a.y;
             const len = Math.hypot(dx, dy) || 1;
-            const trim = cell * 0.35;
+            const trim = cell * 0.2;
             return (
               <line
                 key={i}
