@@ -12,12 +12,23 @@ import {
   ROOT_POINTER,
   type LinkedOptions,
 } from './reducers/linked';
+import {
+  applyTreeEvent,
+  buildBst,
+  createTreeSnapshot,
+  height,
+  inorder,
+  parentOf,
+  reachable,
+  type TreeOptions,
+} from './reducers/tree';
 import { clone, deepFreeze } from './snapshot';
 import type {
   AuxiliaryKind,
   CellRef,
   CellValue,
   NodeValue,
+  TreeSide,
   HighlightStyle,
   Reducer,
   SnapshotMap,
@@ -319,6 +330,135 @@ export class LinkedTracer extends Tracer<'linked'> {
 
   layout(ids: string[] | null): void {
     this.emit({ type: 'layout', ids });
+  }
+
+  auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
+    this.emit({ type: 'auxiliary', name, kind, state });
+  }
+
+  note(text: string): void {
+    this.emit({ type: 'note', text });
+  }
+
+  clear(): void {
+    this.emit({ type: 'clear' });
+  }
+}
+
+/** Typed facade for binary trees. Nodes are addressed by id; structure is explicit child slots. */
+export class TreeTracer extends Tracer<'tree'> {
+  private counter: number;
+  private readonly prefix: string;
+
+  constructor(initial: SnapshotMap['tree'], idPrefix = 't') {
+    super('tree', initial, applyTreeEvent);
+    this.prefix = idPrefix;
+    this.counter = Object.keys(initial.nodes).length;
+  }
+
+  static empty(options?: TreeOptions): TreeTracer {
+    return new TreeTracer(createTreeSnapshot(options));
+  }
+
+  /** Starts from a BST built silently from `values` (insertion order, duplicates right). */
+  static fromBst(values: readonly NodeValue[], options?: TreeOptions): TreeTracer {
+    return new TreeTracer(buildBst(values, options));
+  }
+
+  get root(): string | null {
+    return this.state.root;
+  }
+
+  node(id: string): SnapshotMap['tree']['nodes'][string] {
+    const node = this.state.nodes[id];
+    if (!node) throw new RangeError(`Unknown node id: ${id}`);
+    return node;
+  }
+
+  value(id: string): NodeValue {
+    return this.node(id).value;
+  }
+
+  left(id: string): string | null {
+    return this.node(id).left;
+  }
+
+  right(id: string): string | null {
+    return this.node(id).right;
+  }
+
+  child(id: string, side: TreeSide): string | null {
+    return this.node(id)[side];
+  }
+
+  parentOf(id: string): { parent: string; side: TreeSide } | null {
+    return parentOf(this.state, id);
+  }
+
+  at(pointer: string): string | null {
+    return this.state.pointers[pointer] ?? null;
+  }
+
+  height(id: string | null): number {
+    return height(this.state, id);
+  }
+
+  inorderValues(): NodeValue[] {
+    return inorder(this.state);
+  }
+
+  ids(): string[] {
+    return reachable(this.state);
+  }
+
+  size(): number {
+    return Object.keys(this.state.nodes).length;
+  }
+
+  createNode(value: NodeValue, id?: string): string {
+    const nodeId = id ?? `${this.prefix}${this.counter++}`;
+    this.emit({ type: 'createNode', id: nodeId, value });
+    return nodeId;
+  }
+
+  deleteNode(id: string): void {
+    this.emit({ type: 'deleteNode', id });
+  }
+
+  setChild(parent: string, side: TreeSide, child: string | null): void {
+    this.emit({ type: 'setChild', parent, side, child });
+  }
+
+  setRoot(id: string | null): void {
+    this.emit({ type: 'setRoot', id });
+  }
+
+  visit(id: string): void {
+    this.emit({ type: 'visit', id });
+  }
+
+  highlightNode(ids: string[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightNode', ids, style });
+  }
+
+  highlightEdge(edges: [string, string][], style: HighlightStyle): void {
+    this.emit({ type: 'highlightEdge', edges, style });
+  }
+
+  setNodeValue(id: string, value: NodeValue): void {
+    this.emit({ type: 'setNodeValue', id, value });
+  }
+
+  setNodeMeta(id: string, key: string, value: number | string | null): void {
+    this.emit({ type: 'setNodeMeta', id, key, value });
+  }
+
+  pointer(name: string, id: string | null): void {
+    this.emit({ type: 'pointer', name, id });
+  }
+
+  rotate(pivot: string, direction: 'left' | 'right'): void {
+    this.emit({ type: 'rotate', pivot, direction });
   }
 
   auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {

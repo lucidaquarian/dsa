@@ -3,6 +3,7 @@ import type { SnapshotMap, Trace, TraceEvent, TracedKind } from '@/engine/trace'
 import { ArrayRenderer } from './ArrayRenderer';
 import { GridRenderer } from './GridRenderer';
 import { LinkedRenderer } from './LinkedRenderer';
+import { TreeRenderer } from './TreeRenderer';
 
 export type { RendererProps } from './types';
 
@@ -42,7 +43,16 @@ export function renderStructure(
           height={height}
         />
       );
+    case 'tree':
+      return (
+        <TreeRenderer
+          snapshot={snapshot as SnapshotMap['tree']}
+          event={event as TraceEvent<'tree'> | null}
+          width={width}
+          height={height}
+        />
+      );
   }
 }
 
-export { ArrayRenderer, GridRenderer, LinkedRenderer };
+export { ArrayRenderer, GridRenderer, LinkedRenderer, TreeRenderer };
