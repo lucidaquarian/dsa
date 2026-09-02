@@ -53,6 +53,8 @@ const KEY_TYPES = new Set([
   'highlightNode',
   'setCell',
   'pathCell',
+  ,
+  'rotate',
 ]);
 
 async function stepToKeyEvent(page) {
