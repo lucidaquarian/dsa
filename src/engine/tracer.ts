@@ -57,7 +57,8 @@ export class Tracer<K extends TracedKind> {
 
   emit(event: TraceEvent<K>): void {
     if (this.finished) throw new Error('Tracer.emit() called after finish()');
-    const full: TraceEvent<K> = { ...event };
+    // Clone so freezing the recorded event never freezes arrays the algorithm still owns.
+    const full: TraceEvent<K> = clone(event);
     if (this.pendingLine !== undefined && full.line === undefined) full.line = this.pendingLine;
     if (this.pendingMessage !== undefined && full.message === undefined) {
       full.message = this.pendingMessage;
