@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepare": "husky"
+    "prepare": "husky",
+    "evidence": "node scripts/evidence.mjs"
   },
   "dependencies": {
     "d3-force": "3.0.0",
@@ -34,6 +35,7 @@
     "@types/d3-force": "^3.0.10",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "6.1.1",
@@ -41,10 +43,13 @@
     "eslint-config-prettier": "^10.0.0",
     "eslint-plugin-react-hooks": "^7.0.0",
     "fast-check": "4.9.0",
+    "gifenc": "^1.0.3",
     "globals": "^16.0.0",
     "husky": "9.1.7",
     "jsdom": "^26.0.0",
     "lint-staged": "17.4.1",
+    "playwright-core": "1.56.1",
+    "pngjs": "^7.0.0",
     "prettier": "3.9.6",
     "tailwindcss": "4.3.3",
     "typescript": "~6.0.3",
