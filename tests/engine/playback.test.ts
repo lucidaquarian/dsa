@@ -147,6 +147,22 @@ describe('PlaybackController', () => {
     });
   });
 
+  it('currentMessage persists the latest narration across silent events', () => {
+    const t = ArrayTracer.fromValues([2, 1]);
+    t.say('first').compare(0, 1);
+    t.pointer('j', 0);
+    t.say('second').swap(0, 1);
+    const pc = new PlaybackController(createFakeClock());
+    pc.load(t.finish());
+    expect(pc.currentMessage()).toBeNull();
+    pc.stepForward();
+    expect(pc.currentMessage()).toBe('first');
+    pc.stepForward();
+    expect(pc.currentMessage()).toBe('first');
+    pc.stepForward();
+    expect(pc.currentMessage()).toBe('second');
+  });
+
   it('eventWeight falls back to defaults and honours overrides', () => {
     expect(eventWeight({ type: 'swap' })).toBe(1.5);
     expect(eventWeight({ type: 'unknown-type' })).toBe(1);
