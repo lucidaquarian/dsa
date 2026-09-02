@@ -1,0 +1,93 @@
+import type { ArrayEvent, ArraySnapshot } from '../trace';
+
+export function createArraySnapshot(values: readonly number[]): ArraySnapshot {
+  return {
+    elements: values.map((value, i) => ({ id: `e${i}`, value })),
+    aux: null,
+    pointers: {},
+    ranges: {},
+    sorted: [],
+    highlights: [],
+    auxiliary: {},
+  };
+}
+
+function assertIndex(state: ArraySnapshot, index: number): void {
+  if (!Number.isInteger(index) || index < 0 || index >= state.elements.length) {
+    throw new RangeError(`Array index ${index} out of bounds (length ${state.elements.length})`);
+  }
+}
+
+/** Pure reducer: returns a new snapshot, never mutates the input. */
+export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArraySnapshot {
+  switch (event.type) {
+    case 'compare': {
+      const [a, b] = event.indices;
+      assertIndex(state, a);
+      assertIndex(state, b);
+      return state;
+    }
+    case 'swap': {
+      const [a, b] = event.indices;
+      assertIndex(state, a);
+      assertIndex(state, b);
+      if (a === b) return state;
+      const elements = state.elements.slice();
+      const ea = elements[a];
+      const eb = elements[b];
+      if (!ea || !eb) return state;
+      elements[a] = eb;
+      elements[b] = ea;
+      return { ...state, elements };
+    }
+    case 'set': {
+      assertIndex(state, event.index);
+      const elements = state.elements.slice();
+      const existing = elements[event.index];
+      if (!existing) return state;
+      elements[event.index] = { id: existing.id, value: event.value };
+      return { ...state, elements };
+    }
+    case 'highlight': {
+      for (const i of event.indices) assertIndex(state, i);
+      const highlights = state.highlights
+        .filter((h) => h.style !== event.style)
+        .concat({ indices: event.indices.slice(), style: event.style });
+      return { ...state, highlights };
+    }
+    case 'markSorted': {
+      for (const i of event.indices) assertIndex(state, i);
+      const sorted = Array.from(new Set([...state.sorted, ...event.indices])).sort((x, y) => x - y);
+      return { ...state, sorted };
+    }
+    case 'pointer': {
+      if (event.index === null) {
+        const pointers = Object.fromEntries(
+          Object.entries(state.pointers).filter(([name]) => name !== event.name),
+        );
+        return { ...state, pointers };
+      }
+      assertIndex(state, event.index);
+      return { ...state, pointers: { ...state.pointers, [event.name]: event.index } };
+    }
+    case 'range': {
+      assertIndex(state, event.from);
+      assertIndex(state, event.to);
+      if (event.from > event.to) {
+        throw new RangeError(`Range ${event.name} has from (${event.from}) > to (${event.to})`);
+      }
+      return { ...state, ranges: { ...state.ranges, [event.name]: [event.from, event.to] } };
+    }
+    case 'aux':
+      return { ...state, aux: event.values ? event.values.slice() : null };
+    case 'auxiliary':
+      return {
+        ...state,
+        auxiliary: { ...state.auxiliary, [event.name]: { kind: event.kind, state: event.state } },
+      };
+    case 'note':
+      return state;
+    case 'clear':
+      return { ...state, highlights: [], ranges: {}, pointers: {} };
+  }
+}
