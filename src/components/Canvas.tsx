@@ -1,6 +1,6 @@
 import { useElementSize } from '@/hooks/useElementSize';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
-import { RENDERERS } from '@/renderers';
+import { renderStructure } from '@/renderers';
 
 const PADDING = 16;
 
@@ -14,14 +14,11 @@ export function Canvas() {
   const event = controller.currentEvent();
   return (
     <div ref={ref} className="h-full w-full" style={{ padding: PADDING }} data-testid="canvas">
-      {trace && snapshot && width > 0 && height > 0 && (
-        <RENDERERS.array
-          snapshot={snapshot}
-          event={event}
-          width={width - PADDING * 2}
-          height={height - PADDING * 2}
-        />
-      )}
+      {trace &&
+        snapshot &&
+        width > 0 &&
+        height > 0 &&
+        renderStructure(trace, snapshot, event, width - PADDING * 2, height - PADDING * 2)}
     </div>
   );
 }
