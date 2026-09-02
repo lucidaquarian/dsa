@@ -1,0 +1,98 @@
+/**
+ * Core trace types. An algorithm runs once and produces a `Trace`: a list of
+ * events plus one immutable snapshot of the structure after each event. The
+ * playback controller only moves a cursor over this list; it never re-runs
+ * the algorithm.
+ */
+
+export type StructureKind = 'array' | 'linked' | 'tree' | 'graph' | 'grid' | 'hash' | 'composite';
+
+export type HighlightStyle =
+  'active' | 'compare' | 'swap' | 'sorted' | 'visited' | 'path' | 'found' | 'error' | 'muted';
+
+/** Fields every event may carry, regardless of structure kind. */
+export interface BaseEvent {
+  /** 1-based line in the displayed `source.ts` that this step executes. */
+  line?: number;
+  /** Plain-language narration for this step. */
+  message?: string;
+  /** Playback duration multiplier. Defaults per event type; see playback.ts. */
+  weight?: number;
+  /** Reserved: a minor event may be skipped when stepping (not scrubbing). */
+  minor?: boolean;
+}
+
+export type AuxiliaryKind = 'queue' | 'stack' | 'set' | 'map' | 'array';
+
+/** Events available to every structure kind. */
+export type CommonEvent =
+  | { type: 'auxiliary'; name: string; kind: AuxiliaryKind; state: unknown }
+  | { type: 'note'; text: string }
+  | { type: 'clear' };
+
+export type ArrayEvent =
+  | { type: 'compare'; indices: [number, number] }
+  | { type: 'swap'; indices: [number, number] }
+  | { type: 'set'; index: number; value: number }
+  | { type: 'highlight'; indices: number[]; style: HighlightStyle }
+  | { type: 'markSorted'; indices: number[] }
+  | { type: 'pointer'; name: string; index: number | null }
+  | { type: 'range'; name: string; from: number; to: number }
+  | { type: 'aux'; values: number[] | null }
+  | CommonEvent;
+
+export interface ArrayElement {
+  /** Stable identity so renderers can animate a swap as movement. */
+  id: string;
+  value: number;
+}
+
+export interface AuxiliaryState {
+  kind: AuxiliaryKind;
+  state: unknown;
+}
+
+export interface ArraySnapshot {
+  elements: ArrayElement[];
+  /** Named auxiliary array (for example merge sort's scratch buffer). */
+  aux: number[] | null;
+  pointers: Record<string, number>;
+  ranges: Record<string, [number, number]>;
+  /** Indices that are in their final position. */
+  sorted: number[];
+  /** Persistent highlights set by `highlight` events, cleared by `clear`. */
+  highlights: { indices: number[]; style: HighlightStyle }[];
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
+/**
+ * Per-kind event and snapshot maps. Later phases add `linked`, `tree`,
+ * `graph`, `grid`, `hash`, and `composite` entries here.
+ */
+export interface EventMap {
+  array: ArrayEvent;
+}
+
+export interface SnapshotMap {
+  array: ArraySnapshot;
+}
+
+/** Structure kinds that have an event and snapshot type defined. */
+export type TracedKind = keyof EventMap;
+
+export type TraceEvent<K extends TracedKind> = EventMap[K] & BaseEvent;
+
+export interface Trace<K extends TracedKind = TracedKind> {
+  structure: K;
+  /** State before any event. */
+  initial: SnapshotMap[K];
+  events: TraceEvent<K>[];
+  /** `snapshots[i]` is the state after `events[i]`. Same length as `events`. */
+  snapshots: SnapshotMap[K][];
+}
+
+/** Pure state transition for one structure kind. Must not mutate `state`. */
+export type Reducer<K extends TracedKind> = (
+  state: SnapshotMap[K],
+  event: EventMap[K],
+) => SnapshotMap[K];

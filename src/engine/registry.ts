@@ -1,0 +1,129 @@
+import type { Trace, TracedKind } from './trace';
+
+export type Category =
+  | 'sorting'
+  | 'searching'
+  | 'linked-list'
+  | 'stack-queue'
+  | 'tree'
+  | 'heap'
+  | 'graph'
+  | 'dp'
+  | 'hashing'
+  | 'string';
+
+export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
+  sorting: 'Sorting',
+  searching: 'Searching',
+  'linked-list': 'Linked lists',
+  'stack-queue': 'Stacks and queues',
+  tree: 'Trees',
+  heap: 'Heaps',
+  graph: 'Graphs',
+  dp: 'Dynamic programming',
+  hashing: 'Hashing',
+  string: 'Strings',
+};
+
+export type Lang = 'ts' | 'python' | 'java';
+
+/** Displayed source per language. `ts` is required; `line` numbers refer to it. */
+export type Source = { ts: string } & Partial<Record<Lang, string>>;
+
+export interface IntArrayField {
+  kind: 'intArray';
+  key: string;
+  label: string;
+  size: { min: number; max: number; default: number };
+  range: [number, number];
+  sorted?: boolean;
+  distinct?: boolean;
+}
+export interface IntField {
+  kind: 'int';
+  key: string;
+  label: string;
+  range: [number, number];
+  default: number;
+}
+export interface StringField {
+  kind: 'string';
+  key: string;
+  label: string;
+  maxLength: number;
+  default: string;
+}
+export interface SelectField {
+  kind: 'select';
+  key: string;
+  label: string;
+  options: string[];
+  default: string;
+}
+export type InputField = IntArrayField | IntField | StringField | SelectField;
+
+export interface InputSchema {
+  fields: InputField[];
+}
+
+export interface Complexity {
+  time: { best: string; average: string; worst: string };
+  space: string;
+}
+
+export interface AlgorithmMeta<K extends TracedKind = TracedKind, I = unknown> {
+  /** URL-safe id, for example `bubble-sort`. */
+  id: string;
+  name: string;
+  category: Category;
+  structure: K;
+  complexity: Complexity;
+  tags: string[];
+  source: Source;
+  inputSchema: InputSchema;
+  generateInput(seed: number): I;
+  run(input: I): Trace<K>;
+  contentPath?: string;
+}
+
+/** Identity helper that pins the generics from the literal. */
+export function defineAlgorithm<K extends TracedKind, I>(
+  meta: AlgorithmMeta<K, I>,
+): AlgorithmMeta<K, I> {
+  return meta;
+}
+
+/** Splits displayed source into lines. Line `n` of the trace is `sourceLines(src)[n - 1]`. */
+export function sourceLines(source: string): string[] {
+  return source.replace(/\n$/, '').split('\n');
+}
+
+export interface Registry {
+  all: AlgorithmMeta[];
+  byId(id: string): AlgorithmMeta | undefined;
+  byCategory(): { category: Category; algorithms: AlgorithmMeta[] }[];
+}
+
+export function createRegistry(algorithms: AlgorithmMeta[]): Registry {
+  const ids = new Set<string>();
+  for (const a of algorithms) {
+    if (ids.has(a.id)) throw new Error(`Duplicate algorithm id: ${a.id}`);
+    ids.add(a.id);
+  }
+  const map = new Map(algorithms.map((a) => [a.id, a] as const));
+  return {
+    all: algorithms,
+    byId: (id) => map.get(id),
+    byCategory() {
+      const groups = new Map<Category, AlgorithmMeta[]>();
+      for (const a of algorithms) {
+        const list = groups.get(a.category) ?? [];
+        list.push(a);
+        groups.set(a.category, list);
+      }
+      return (Object.keys(CATEGORY_LABELS) as Category[])
+        .filter((c) => groups.has(c))
+        .map((category) => ({ category, algorithms: groups.get(category) ?? [] }));
+    },
+  };
+}
