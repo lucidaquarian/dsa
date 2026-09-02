@@ -17,7 +17,11 @@ export function ExplanationPanel({ algorithm, event, message, cursor, total }: P
       <div>
         <div className="text-ink-muted text-xs">
           Step {cursor} of {total}
-          {event && <span className="ml-2 font-mono">{event.type}</span>}
+          {event && (
+            <span className="ml-2 font-mono" data-event-type={event.type}>
+              {event.type}
+            </span>
+          )}
         </div>
         <p className="mt-1 min-h-10 text-sm" aria-live="polite">
           {text}

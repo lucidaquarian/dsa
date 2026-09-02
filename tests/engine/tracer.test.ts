@@ -61,6 +61,28 @@ describe('ArrayTracer', () => {
     }).toThrow(/finish/);
   });
 
+  it('does not freeze arrays the caller passed into an event', () => {
+    const t = ArrayTracer.fromValues([1, 2]);
+    const scratch: number[] = [];
+    t.aux(scratch);
+    scratch.push(5);
+    t.aux(scratch);
+    const trace = t.finish();
+    expect(trace.snapshots[0]?.aux).toEqual([]);
+    expect(trace.snapshots[1]?.aux).toEqual([5]);
+    expect(Object.isFrozen(trace.events[1])).toBe(true);
+  });
+
+  it('does not freeze or alias objects stored in the snapshot by reference', () => {
+    const t = ArrayTracer.fromValues([1]);
+    const queue = { items: [1, 2] };
+    t.auxiliary('queue', 'queue', queue);
+    expect(Object.isFrozen(queue)).toBe(false);
+    queue.items.push(3);
+    const trace = t.finish();
+    expect(trace.snapshots[0]?.auxiliary.queue?.state).toEqual({ items: [1, 2] });
+  });
+
   it('applies default weights only at playback time (events carry none)', () => {
     const t = ArrayTracer.fromValues([1, 2]);
     t.emit({ type: 'compare', indices: [0, 1], weight: 3 });

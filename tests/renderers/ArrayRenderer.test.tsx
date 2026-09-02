@@ -26,6 +26,18 @@ describe('ArrayRenderer', () => {
     expect(screen.getByText('aux')).toBeInTheDocument();
   });
 
+  it('highlights the target of a set event', () => {
+    render(
+      <ArrayRenderer
+        snapshot={createArraySnapshot([1, 2])}
+        event={{ type: 'set', index: 1, value: 9 }}
+        width={100}
+        height={100}
+      />,
+    );
+    expect(screen.getAllByTestId('bar').map((b) => b.dataset.state)).toEqual(['default', 'active']);
+  });
+
   it('handles an empty array', () => {
     render(
       <ArrayRenderer snapshot={createArraySnapshot([])} event={null} width={100} height={100} />,
