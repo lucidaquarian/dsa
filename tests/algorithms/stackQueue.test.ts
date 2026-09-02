@@ -207,11 +207,11 @@ describe('Balanced brackets', () => {
 
 describe('registry', () => {
   it('lists the stack-queue category after linked lists', () => {
-    expect(registry.byCategory().map((g) => g.category)).toEqual([
-      'sorting',
-      'searching',
-      'linked-list',
-      'stack-queue',
-    ]);
+    expect(
+      registry
+        .byCategory()
+        .map((g) => g.category)
+        .slice(0, 4),
+    ).toEqual(['sorting', 'searching', 'linked-list', 'stack-queue']);
   });
 });
