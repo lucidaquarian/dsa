@@ -43,7 +43,17 @@ const ffmpegDir = existsSync(browsersDir)
   : undefined;
 const ffmpeg = ffmpegDir ? path.join(browsersDir, ffmpegDir, 'ffmpeg-linux') : 'ffmpeg';
 
-const KEY_TYPES = new Set(['swap', 'set', 'found', 'highlight']);
+const KEY_TYPES = new Set([
+  'swap',
+  'set',
+  'found',
+  'highlight',
+  'link',
+  'deleteNode',
+  'highlightNode',
+  'setCell',
+  'pathCell',
+]);
 
 async function stepToKeyEvent(page) {
   for (let i = 0; i < 400; i++) {
