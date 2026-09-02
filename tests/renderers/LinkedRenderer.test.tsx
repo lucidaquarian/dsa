@@ -38,6 +38,14 @@ describe('LinkedRenderer', () => {
     expect(screen.getByText(/top/)).toBeInTheDocument();
   });
 
+  it('omits the null terminator when the last laid-out node still points somewhere', () => {
+    let s = createLinkedSnapshot([1, 2]);
+    s = applyLinkedEvent(s, { type: 'layout', ids: ['n0', 'n1'] });
+    s = applyLinkedEvent(s, { type: 'link', from: 'n1', to: 'n0' });
+    render(<LinkedRenderer snapshot={s} event={null} width={300} height={200} />);
+    expect(screen.queryByText('∅')).toBeNull();
+  });
+
   it('handles an empty structure', () => {
     render(
       <LinkedRenderer

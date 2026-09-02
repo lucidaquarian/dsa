@@ -103,7 +103,11 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
       back: !forward,
     });
   }
-  const nullAfter = chain.length > 0 && !snapshot.circular ? chain[chain.length - 1] : undefined;
+  const lastInChain = chain.length > 0 ? chain[chain.length - 1] : undefined;
+  const nullAfter =
+    lastInChain !== undefined && !snapshot.circular && snapshot.next[lastInChain] === null
+      ? lastInChain
+      : undefined;
   const nullPos = nullAfter ? positions.get(nullAfter) : undefined;
   const fontSize = boxW >= 44 ? 13 : 11;
 
