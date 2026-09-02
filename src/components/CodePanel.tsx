@@ -11,6 +11,7 @@ export function CodePanel({ source, activeLine }: Props) {
   const dark = usePrefersDark();
   const activeRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
+    if (activeLine === null) return;
     activeRef.current?.scrollIntoView({ block: 'nearest' });
   }, [activeLine]);
   return (

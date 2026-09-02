@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import { createRng } from '@/engine/random';
+import { createRng, randomSeed } from '@/engine/random';
 import type { InputSchema, IntArrayField } from '@/engine/registry';
 import { useSessionStore } from '@/store/sessionStore';
 
-function parseValues(text: string, field: IntArrayField): { values: number[] } | { error: string } {
+/** The session input as a record, or an empty record when it is not an object. */
+export function asRecord(input: unknown): Record<string, unknown> {
+  return typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
+}
+
+/** Parses comma/space separated integers against every constraint on the field. */
+export function parseIntArray(
+  text: string,
+  field: IntArrayField,
+): { values: number[] } | { error: string } {
   const parts = text
     .split(/[\s,]+/)
     .map((p) => p.trim())
@@ -11,11 +20,19 @@ function parseValues(text: string, field: IntArrayField): { values: number[] } |
   if (parts.length < field.size.min || parts.length > field.size.max) {
     return { error: `Enter between ${field.size.min} and ${field.size.max} values.` };
   }
+  const [lo, hi] = field.range;
   const values: number[] = [];
   for (const p of parts) {
     const n = Number(p);
     if (!Number.isInteger(n)) return { error: `"${p}" is not an integer.` };
+    if (n < lo || n > hi) return { error: `${n} is outside the allowed range ${lo} to ${hi}.` };
     values.push(n);
+  }
+  if (field.distinct && new Set(values).size !== values.length) {
+    return { error: 'Values must be distinct.' };
+  }
+  if (field.sorted && values.some((v, i) => i > 0 && v < (values[i - 1] ?? v))) {
+    return { error: 'Values must be in ascending order.' };
   }
   return { values };
 }
@@ -28,19 +45,27 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
   const size = value.length;
 
   const apply = () => {
-    const parsed = parseValues(text, field);
+    const parsed = parseIntArray(text, field);
     if ('error' in parsed) {
       setError(parsed.error);
       return;
     }
     setError(null);
-    setInput({ ...(input as object), [field.key]: parsed.values });
+    setInput({ ...asRecord(input), [field.key]: parsed.values });
   };
 
   const resize = (n: number) => {
-    const rng = createRng(Date.now() >>> 0);
-    const values = Array.from({ length: n }, () => rng.int(field.range[0], field.range[1]));
-    setInput({ ...(input as object), [field.key]: values });
+    const rng = createRng(randomSeed());
+    let values = Array.from({ length: n }, () => rng.int(field.range[0], field.range[1]));
+    if (field.distinct) {
+      const pool = Array.from(
+        { length: field.range[1] - field.range[0] + 1 },
+        (_, i) => field.range[0] + i,
+      );
+      values = rng.shuffle(pool).slice(0, n);
+    }
+    if (field.sorted) values.sort((a, b) => a - b);
+    setInput({ ...asRecord(input), [field.key]: values });
   };
 
   return (
@@ -61,7 +86,14 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
         <span className="w-6 text-right tabular-nums">{size}</span>
       </label>
       <label className="flex flex-col gap-1 text-xs">
-        <span className="text-ink-muted">{field.label}</span>
+        <span className="text-ink-muted">
+          {field.label}{' '}
+          <span className="opacity-70">
+            ({field.range[0]}–{field.range[1]}
+            {field.distinct ? ', distinct' : ''}
+            {field.sorted ? ', ascending' : ''})
+          </span>
+        </span>
         <textarea
           aria-label={field.label}
           value={text}
@@ -78,7 +110,11 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
           }}
           className="border-border bg-surface-alt rounded-md border p-2 font-mono text-xs"
         />
-        {error && <span style={{ color: 'var(--color-state-error)' }}>{error}</span>}
+        {error && (
+          <span role="alert" style={{ color: 'var(--color-state-error)' }}>
+            {error}
+          </span>
+        )}
       </label>
     </div>
   );
@@ -87,7 +123,7 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
 export function InputPanel({ schema }: { schema: InputSchema }) {
   const input = useSessionStore((s) => s.input);
   const regenerate = useSessionStore((s) => s.regenerate);
-  const record = (input ?? {}) as Record<string, unknown>;
+  const record = asRecord(input);
   return (
     <div className="flex flex-col gap-3 p-3">
       <div className="flex items-center justify-between">
@@ -104,7 +140,9 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
       {schema.fields.map((field) => {
         if (field.kind === 'intArray') {
           const raw = record[field.key];
-          const values = Array.isArray(raw) ? (raw as number[]) : [];
+          const values = Array.isArray(raw)
+            ? raw.filter((v): v is number => typeof v === 'number')
+            : [];
           // Keyed by content so the editor resets whenever the input changes elsewhere.
           return (
             <IntArrayInput key={`${field.key}:${values.join(',')}`} field={field} value={values} />
