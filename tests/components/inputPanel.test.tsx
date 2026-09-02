@@ -47,6 +47,27 @@ describe('asRecord', () => {
   });
 });
 
+describe('InputPanel int field', () => {
+  beforeEach(() => {
+    useSessionStore.getState().select('linear-search', 1);
+  });
+
+  it('applies a valid target and rejects an out-of-range one', () => {
+    const schema = useSessionStore.getState().algorithm?.inputSchema;
+    if (!schema) throw new Error('missing schema');
+    render(<InputPanel schema={schema} />);
+    const box = screen.getByRole('spinbutton', { name: 'Target' });
+    fireEvent.change(box, { target: { value: '7' } });
+    fireEvent.blur(box);
+    expect(asRecord(useSessionStore.getState().input).target).toBe(7);
+    const again = screen.getByRole('spinbutton', { name: 'Target' });
+    fireEvent.change(again, { target: { value: '500' } });
+    fireEvent.blur(again);
+    expect(screen.getByRole('alert')).toHaveTextContent('outside the allowed range');
+    expect(asRecord(useSessionStore.getState().input).target).toBe(7);
+  });
+});
+
 describe('InputPanel', () => {
   beforeEach(() => {
     useSessionStore.getState().select('bubble-sort', 1);
