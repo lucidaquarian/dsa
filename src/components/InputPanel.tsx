@@ -178,6 +178,7 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
 
 export function InputPanel({ schema }: { schema: InputSchema }) {
   const input = useSessionStore((s) => s.input);
+  const seed = useSessionStore((s) => s.seed);
   const regenerate = useSessionStore((s) => s.regenerate);
   const record = asRecord(input);
   return (
@@ -199,15 +200,20 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
           const values = Array.isArray(raw)
             ? raw.filter((v): v is number => typeof v === 'number')
             : [];
-          // Keyed by content so the editor resets whenever the input changes elsewhere.
+          // Keyed by seed and content so the editor resets on any select/regenerate, even when
+          // the new values happen to equal the old ones, and whenever the input changes elsewhere.
           return (
-            <IntArrayInput key={`${field.key}:${values.join(',')}`} field={field} value={values} />
+            <IntArrayInput
+              key={`${seed}:${field.key}:${values.join(',')}`}
+              field={field}
+              value={values}
+            />
           );
         }
         if (field.kind === 'int') {
           const raw = record[field.key];
           const value = typeof raw === 'number' ? raw : field.default;
-          return <IntInput key={`${field.key}:${value}`} field={field} value={value} />;
+          return <IntInput key={`${seed}:${field.key}:${value}`} field={field} value={value} />;
         }
         return (
           <div key={field.key} className="text-ink-muted text-xs">

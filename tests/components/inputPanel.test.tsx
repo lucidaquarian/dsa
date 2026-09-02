@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InputPanel, asRecord, parseIntArray } from '@/components/InputPanel';
 import type { IntArrayField } from '@/engine/registry';
@@ -96,6 +96,22 @@ describe('InputPanel', () => {
     const { input, trace } = useSessionStore.getState();
     expect(input).toEqual({ values: [3, 1, 2] });
     expect((trace as Trace<'array'>).initial.elements.map((e) => e.value)).toEqual([3, 1, 2]);
+  });
+
+  it('discards un-applied edits when the session is regenerated', () => {
+    render(
+      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
+    );
+    const box = screen.getByRole('textbox', { name: 'Values' });
+    fireEvent.change(box, { target: { value: '9, 9, 9' } });
+    act(() => {
+      useSessionStore.getState().regenerate();
+    });
+    const fresh = screen.getByRole('textbox', { name: 'Values' });
+    expect(fresh).toHaveValue(
+      asRecord(useSessionStore.getState().input).values?.toString().replaceAll(',', ', '),
+    );
+    expect(fresh).not.toHaveValue('9, 9, 9');
   });
 
   it('does not crash when the session input is not an object', () => {
