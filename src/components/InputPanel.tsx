@@ -88,7 +88,7 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
       <label className="flex flex-col gap-1 text-xs">
         <span className="text-ink-muted">
           {field.label}{' '}
-          <span className="opacity-70">
+          <span>
             ({field.range[0]}–{field.range[1]}
             {field.distinct ? ', distinct' : ''}
             {field.sorted ? ', ascending' : ''})
@@ -145,7 +145,7 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
     <label className="flex flex-col gap-1 text-xs">
       <span className="text-ink-muted">
         {field.label}{' '}
-        <span className="opacity-70">
+        <span>
           ({lo}–{hi})
         </span>
       </span>

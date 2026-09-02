@@ -18,7 +18,7 @@ export function CodePanel({ source, activeLine }: Props) {
     <Highlight
       code={source.replace(/\n$/, '')}
       language="tsx"
-      theme={dark ? themes.nightOwl : themes.github}
+      theme={dark ? themes.nightOwl : themes.vsLight}
     >
       {({ className, style, tokens, getLineProps, getTokenProps }) => (
         <pre

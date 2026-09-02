@@ -13,6 +13,9 @@
   --color-state-muted: #cbd5e1;
   --color-state-pointer: #0284c7;
 
+  /* Interactive accent: contrast ≥ 4.5:1 against white text in both schemes. */
+  --color-accent: #1d4ed8;
+
   --color-surface: #ffffff;
   --color-surface-alt: #f8fafc;
   --color-border: #e2e8f0;
@@ -34,6 +37,8 @@
     --color-state-error: #ef4444;
     --color-state-muted: #334155;
     --color-state-pointer: #38bdf8;
+
+    --color-accent: #1d4ed8;
 
     --color-surface: #0b1220;
     --color-surface-alt: #111a2e;
