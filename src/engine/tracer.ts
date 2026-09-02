@@ -65,7 +65,8 @@ export class Tracer<K extends TracedKind> {
     }
     this.pendingLine = undefined;
     this.pendingMessage = undefined;
-    this.current = deepFreeze(this.reduce(this.current, event));
+    // Reduce from the clone too, so reducers that store payloads by reference never alias caller data.
+    this.current = deepFreeze(this.reduce(this.current, full));
     this.events.push(deepFreeze(full));
     this.snapshots.push(this.current);
   }
