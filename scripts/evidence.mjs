@@ -145,18 +145,23 @@ async function recording() {
 }
 
 function checks() {
-  const run = (cmd, argv) => {
+  const commands = [
+    ['pnpm', ['lint']],
+    ['pnpm', ['format:check']],
+    ['pnpm', ['typecheck']],
+    ['pnpm', ['vitest', 'run', '--reporter=verbose']],
+  ];
+  const results = commands.map(([cmd, argv]) => {
     const r = spawnSync(cmd, argv, { encoding: 'utf8' });
-    return `$ ${cmd} ${argv.join(' ')}\n${r.stdout}${r.stderr}`.trim();
-  };
-  const text = [
-    run('pnpm', ['lint']),
-    run('pnpm', ['format:check']),
-    run('pnpm', ['typecheck']),
-    run('pnpm', ['vitest', 'run', '--reporter=verbose']),
-  ].join('\n\n');
+    const status = r.status === 0 ? 'exit 0' : `exit ${r.status ?? 'signal'}`;
+    return {
+      ok: r.status === 0,
+      text: `$ ${cmd} ${argv.join(' ')}  (${status})\n${r.stdout}${r.stderr}`.trim(),
+    };
+  });
+  const text = results.map((r) => r.text).join('\n\n');
   writeFileSync(path.join(out, 'checks.txt'), text.replace(/\n{3,}/g, '\n\n') + '\n');
-  return text.includes('failed') ? 'FAILED' : 'ok';
+  return results.every((r) => r.ok) ? 'ok' : 'FAILED';
 }
 
 const lightErrors = await stills('light');

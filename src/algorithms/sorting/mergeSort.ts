@@ -97,7 +97,8 @@ export const mergeSort = defineAlgorithm({
         t.line(13).pointer('j', j <= hi ? j : null);
       }
       for (let k = 0; k < merged.length; k++) {
-        const value = merged[k] ?? 0;
+        const value = merged[k];
+        if (value === undefined) throw new Error(`merge sort: missing merged value at ${k}`);
         t.line(14)
           .say(`Copy ${value} back to index ${lo + k}.`)
           .set(lo + k, value);
