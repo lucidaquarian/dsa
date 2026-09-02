@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { createRng, randomSeed } from '@/engine/random';
-import type { InputSchema, IntArrayField, IntField, SelectField } from '@/engine/registry';
+import type {
+  InputSchema,
+  IntArrayField,
+  IntField,
+  SelectField,
+  StringField,
+} from '@/engine/registry';
 import { useSessionStore } from '@/store/sessionStore';
 
 /** The session input as a record, or an empty record when it is not an object. */
@@ -176,6 +182,40 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
   );
 }
 
+function StringInput({ field, value }: { field: StringField; value: string }) {
+  const setInput = useSessionStore((s) => s.setInput);
+  const input = useSessionStore((s) => s.input);
+  const [text, setText] = useState(value);
+  const apply = () => {
+    const next = text.slice(0, field.maxLength);
+    if (next !== value) setInput({ ...asRecord(input), [field.key]: next });
+  };
+  return (
+    <label className="flex flex-col gap-1 text-xs">
+      <span className="text-ink-muted">
+        {field.label} <span>(up to {field.maxLength} characters)</span>
+      </span>
+      <textarea
+        aria-label={field.label}
+        value={text}
+        rows={2}
+        maxLength={field.maxLength}
+        onChange={(e) => {
+          setText(e.target.value);
+        }}
+        onBlur={apply}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            apply();
+          }
+        }}
+        className="border-border bg-surface-alt rounded-md border p-2 font-mono text-xs"
+      />
+    </label>
+  );
+}
+
 function SelectInput({ field, value }: { field: SelectField; value: string }) {
   const setInput = useSessionStore((s) => s.setInput);
   const input = useSessionStore((s) => s.input);
@@ -234,6 +274,11 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
             />
           );
         }
+        if (field.kind === 'string') {
+          const raw = record[field.key];
+          const value = typeof raw === 'string' ? raw : field.default;
+          return <StringInput key={`${seed}:${field.key}:${value}`} field={field} value={value} />;
+        }
         if (field.kind === 'select') {
           const raw = record[field.key];
           const value =
@@ -245,11 +290,7 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
           const value = typeof raw === 'number' ? raw : field.default;
           return <IntInput key={`${seed}:${field.key}:${value}`} field={field} value={value} />;
         }
-        return (
-          <div key={field.key} className="text-ink-muted text-xs">
-            {field.label}: unsupported field kind "{field.kind}"
-          </div>
-        );
+        return null;
       })}
     </div>
   );
