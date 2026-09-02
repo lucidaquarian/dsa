@@ -108,6 +108,20 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
     return this.trace.events[this.state.cursor - 1] ?? null;
   }
 
+  /**
+   * Narration for the current position: the message of the most recent event
+   * at or before the cursor that has one. Narration persists across events
+   * that carry no message (pointer moves, clears).
+   */
+  currentMessage(): string | null {
+    if (!this.trace) return null;
+    for (let i = this.state.cursor - 1; i >= 0; i--) {
+      const message = this.trace.events[i]?.message;
+      if (message !== undefined) return message;
+    }
+    return null;
+  }
+
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => {

@@ -1,0 +1,87 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { InputPanel, asRecord, parseIntArray } from '@/components/InputPanel';
+import type { IntArrayField } from '@/engine/registry';
+import { useSessionStore } from '@/store/sessionStore';
+
+const field: IntArrayField = {
+  kind: 'intArray',
+  key: 'values',
+  label: 'Values',
+  size: { min: 2, max: 5, default: 3 },
+  range: [1, 9],
+};
+
+describe('parseIntArray', () => {
+  it('accepts values within size and range', () => {
+    expect(parseIntArray('3, 1 9', field)).toEqual({ values: [3, 1, 9] });
+  });
+
+  it('rejects wrong counts, non-integers, and out-of-range values', () => {
+    expect(parseIntArray('1', field)).toMatchObject({ error: /between 2 and 5/ });
+    expect(parseIntArray('1, x', field)).toMatchObject({ error: /not an integer/ });
+    expect(parseIntArray('1, 2.5', field)).toMatchObject({ error: /not an integer/ });
+    expect(parseIntArray('1, 12', field)).toMatchObject({
+      error: /outside the allowed range 1 to 9/,
+    });
+    expect(parseIntArray('0, 3', field)).toMatchObject({ error: /outside/ });
+  });
+
+  it('enforces distinct and sorted when the field asks for them', () => {
+    expect(parseIntArray('2, 2', { ...field, distinct: true })).toMatchObject({
+      error: /distinct/,
+    });
+    expect(parseIntArray('3, 2', { ...field, sorted: true })).toMatchObject({ error: /ascending/ });
+    expect(parseIntArray('2, 3', { ...field, sorted: true, distinct: true })).toEqual({
+      values: [2, 3],
+    });
+  });
+});
+
+describe('asRecord', () => {
+  it('returns an empty record for null and non-objects', () => {
+    expect(asRecord(null)).toEqual({});
+    expect(asRecord(undefined)).toEqual({});
+    expect(asRecord(4)).toEqual({});
+    expect(asRecord({ a: 1 })).toEqual({ a: 1 });
+  });
+});
+
+describe('InputPanel', () => {
+  beforeEach(() => {
+    useSessionStore.getState().select('bubble-sort', 1);
+  });
+
+  it('shows an error and keeps the trace when edited values are invalid', () => {
+    const before = useSessionStore.getState().trace;
+    render(
+      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
+    );
+    const box = screen.getByRole('textbox', { name: 'Values' });
+    fireEvent.change(box, { target: { value: '5, 500' } });
+    fireEvent.blur(box);
+    expect(screen.getByRole('alert')).toHaveTextContent('outside the allowed range');
+    expect(useSessionStore.getState().trace).toBe(before);
+  });
+
+  it('applies valid edited values and re-runs the algorithm', () => {
+    render(
+      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
+    );
+    const box = screen.getByRole('textbox', { name: 'Values' });
+    fireEvent.change(box, { target: { value: '3, 1, 2' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    const { input, trace } = useSessionStore.getState();
+    expect(input).toEqual({ values: [3, 1, 2] });
+    expect(trace?.initial.elements.map((e) => e.value)).toEqual([3, 1, 2]);
+  });
+
+  it('does not crash when the session input is not an object', () => {
+    useSessionStore.setState({ input: null });
+    render(<InputPanel schema={{ fields: [field] }} />);
+    const box = screen.getByRole('textbox', { name: 'Values' });
+    fireEvent.change(box, { target: { value: '4, 2' } });
+    fireEvent.blur(box);
+    expect(useSessionStore.getState().input).toEqual({ values: [4, 2] });
+  });
+});

@@ -3,8 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 
 describe('App', () => {
-  it('renders the title', () => {
-    render(<App />);
-    expect(screen.getByText('AlgoGarden')).toBeInTheDocument();
+  it('renders the home page with the sidebar', () => {
+    render(<App initialPath="/" />);
+    expect(screen.getByRole('heading', { name: 'AlgoGarden' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bubble sort' })).toBeInTheDocument();
+  });
+
+  it('renders an algorithm page with code, controls, and narration', async () => {
+    render(<App initialPath="/sorting/bubble-sort" />);
+    expect(await screen.findByRole('heading', { name: 'Bubble sort' })).toBeInTheDocument();
+    expect(screen.getByTestId('code-panel')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(screen.getByText(/Step 0 of/)).toBeInTheDocument();
   });
 });
