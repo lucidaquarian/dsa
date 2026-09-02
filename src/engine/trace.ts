@@ -65,16 +65,43 @@ export interface ArraySnapshot {
   auxiliary: Record<string, AuxiliaryState>;
 }
 
+export type CellValue = number | string | null;
+export type CellRef = [row: number, col: number];
+
+export type GridEvent =
+  | { type: 'setCell'; row: number; col: number; value: CellValue }
+  | { type: 'highlightCell'; cells: CellRef[]; style: HighlightStyle }
+  /** Transient arrows from `sources` to `target`; read from the event, not the snapshot. */
+  | { type: 'dependency'; target: CellRef; sources: CellRef[] }
+  | { type: 'pathCell'; cells: CellRef[] }
+  | { type: 'pointer'; name: string; cell: CellRef | null }
+  | CommonEvent;
+
+export interface GridSnapshot {
+  rows: number;
+  cols: number;
+  cells: CellValue[][];
+  rowLabels: string[] | null;
+  colLabels: string[] | null;
+  highlights: { cells: CellRef[]; style: HighlightStyle }[];
+  /** Cells on the reconstructed solution path, in order. */
+  path: CellRef[];
+  pointers: Record<string, CellRef>;
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
 /**
  * Per-kind event and snapshot maps. Later phases add `linked`, `tree`,
- * `graph`, `grid`, `hash`, and `composite` entries here.
+ * `graph`, `hash`, and `composite` entries here.
  */
 export interface EventMap {
   array: ArrayEvent;
+  grid: GridEvent;
 }
 
 export interface SnapshotMap {
   array: ArraySnapshot;
+  grid: GridSnapshot;
 }
 
 /** Structure kinds that have an event and snapshot type defined. */

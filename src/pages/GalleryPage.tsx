@@ -1,0 +1,104 @@
+import { applyArrayEvent, createArraySnapshot } from '@/engine/reducers/array';
+import { applyGridEvent, createGridSnapshot } from '@/engine/reducers/grid';
+import type { SnapshotMap, TraceEvent } from '@/engine/trace';
+import { ArrayRenderer, GridRenderer } from '@/renderers';
+import { STATE_TOKENS, stateColor } from '@/theme/tokens';
+
+function arraySample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
+  let s = createArraySnapshot([34, 8, 77, 21, 55, 13, 89, 2, 46, 60]);
+  s = applyArrayEvent(s, { type: 'range', name: 'unsorted', from: 0, to: 7 });
+  s = applyArrayEvent(s, { type: 'pointer', name: 'i', index: 2 });
+  s = applyArrayEvent(s, { type: 'pointer', name: 'j', index: 3 });
+  s = applyArrayEvent(s, { type: 'markSorted', indices: [8, 9] });
+  s = applyArrayEvent(s, { type: 'highlight', indices: [0], style: 'found' });
+  s = applyArrayEvent(s, { type: 'aux', values: [8, 21, 34] });
+  return { snapshot: s, event: { type: 'swap', indices: [2, 3] } };
+}
+
+function gridSample(): { snapshot: SnapshotMap['grid']; event: TraceEvent<'grid'> } {
+  const word = ['', 'k', 'i', 't', 't', 'e', 'n'];
+  const other = ['', 's', 'i', 't', 't', 'i', 'n', 'g'];
+  let s = createGridSnapshot(7, 8, { rowLabels: word, colLabels: other, fill: null });
+  for (let r = 0; r < 7; r++) s = applyGridEvent(s, { type: 'setCell', row: r, col: 0, value: r });
+  for (let c = 0; c < 8; c++) s = applyGridEvent(s, { type: 'setCell', row: 0, col: c, value: c });
+  const filled: [number, number, number][] = [
+    [1, 1, 1],
+    [1, 2, 2],
+    [1, 3, 3],
+    [2, 1, 2],
+    [2, 2, 1],
+    [2, 3, 2],
+    [3, 1, 3],
+    [3, 2, 2],
+    [3, 3, 1],
+  ];
+  for (const [r, c, v] of filled)
+    s = applyGridEvent(s, { type: 'setCell', row: r, col: c, value: v });
+  s = applyGridEvent(s, {
+    type: 'highlightCell',
+    cells: [
+      [1, 1],
+      [2, 2],
+    ],
+    style: 'visited',
+  });
+  s = applyGridEvent(s, {
+    type: 'pathCell',
+    cells: [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ],
+  });
+  s = applyGridEvent(s, { type: 'pointer', name: 'i', cell: [3, 0] });
+  s = applyGridEvent(s, { type: 'pointer', name: 'j', cell: [0, 4] });
+  return {
+    snapshot: s,
+    event: {
+      type: 'dependency',
+      target: [3, 4],
+      sources: [
+        [2, 3],
+        [2, 4],
+        [3, 3],
+      ],
+    },
+  };
+}
+
+/** Renders one sample snapshot per renderer so their visual state can be checked without a trace. */
+export function GalleryPage() {
+  const array = arraySample();
+  const grid = gridSample();
+  return (
+    <div className="flex flex-col gap-8 p-6">
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">State tokens</h2>
+        <div className="flex flex-wrap gap-2">
+          {STATE_TOKENS.map((t) => (
+            <div key={t} className="flex items-center gap-1 text-xs">
+              <span
+                className="inline-block h-4 w-4 rounded"
+                style={{ background: stateColor(t) }}
+              />
+              {t}
+            </div>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          ArrayRenderer: swap event, range, pointers, sorted, found, aux
+        </h2>
+        <ArrayRenderer snapshot={array.snapshot} event={array.event} width={640} height={260} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          GridRenderer: labels, path, visited, pointers, dependency arrows
+        </h2>
+        <GridRenderer snapshot={grid.snapshot} event={grid.event} width={640} height={400} />
+      </section>
+    </div>
+  );
+}

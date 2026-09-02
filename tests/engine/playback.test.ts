@@ -4,7 +4,7 @@ import { ArrayTracer } from '@/engine/tracer';
 import type { Trace } from '@/engine/trace';
 import { createFakeClock } from './fakeClock';
 
-function sampleTrace(): Trace {
+function sampleTrace(): Trace<'array'> {
   const t = ArrayTracer.fromValues([3, 2, 1]);
   t.compare(0, 1); // weight 1 → 600 ms
   t.swap(0, 1); // weight 1.5 → 900 ms
@@ -15,7 +15,7 @@ function sampleTrace(): Trace {
 
 function setup() {
   const clock = createFakeClock();
-  const pc = new PlaybackController(clock);
+  const pc = new PlaybackController<'array'>(clock);
   pc.load(sampleTrace());
   return { clock, pc };
 }

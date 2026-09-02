@@ -24,7 +24,7 @@ export function expectValidLineReferences(meta: AlgorithmMeta, trace: Trace): vo
   }
 }
 
-export function finalValues(trace: Trace): number[] {
+export function finalValues(trace: Trace<'array'>): number[] {
   const last = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
   return last.elements.map((e) => e.value);
 }

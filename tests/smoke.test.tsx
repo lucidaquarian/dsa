@@ -9,6 +9,12 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Bubble sort' })).toBeInTheDocument();
   });
 
+  it('renders the gallery with both renderers', () => {
+    render(<App initialPath="/gallery" />);
+    expect(screen.getByTestId('array-renderer')).toBeInTheDocument();
+    expect(screen.getByTestId('grid-renderer')).toBeInTheDocument();
+  });
+
   it('renders an algorithm page with code, controls, and narration', async () => {
     render(<App initialPath="/sorting/bubble-sort" />);
     expect(await screen.findByRole('heading', { name: 'Bubble sort' })).toBeInTheDocument();

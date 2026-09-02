@@ -1,7 +1,15 @@
 import { applyArrayEvent, createArraySnapshot } from './reducers/array';
+import {
+  applyGridEvent,
+  createGridSnapshot,
+  gridFromCells,
+  type GridOptions,
+} from './reducers/grid';
 import { clone, deepFreeze } from './snapshot';
 import type {
   AuxiliaryKind,
+  CellRef,
+  CellValue,
   HighlightStyle,
   Reducer,
   SnapshotMap,
@@ -141,6 +149,67 @@ export class ArrayTracer extends Tracer<'array'> {
 
   aux(values: number[] | null): void {
     this.emit({ type: 'aux', values });
+  }
+
+  auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
+    this.emit({ type: 'auxiliary', name, kind, state });
+  }
+
+  note(text: string): void {
+    this.emit({ type: 'note', text });
+  }
+
+  clear(): void {
+    this.emit({ type: 'clear' });
+  }
+}
+
+/** Typed facade for grid algorithms (DP tables, matrices, grid graphs). */
+export class GridTracer extends Tracer<'grid'> {
+  constructor(initial: SnapshotMap['grid']) {
+    super('grid', initial, applyGridEvent);
+  }
+
+  static empty(rows: number, cols: number, options?: GridOptions): GridTracer {
+    return new GridTracer(createGridSnapshot(rows, cols, options));
+  }
+
+  static fromCells(cells: CellValue[][], options?: GridOptions): GridTracer {
+    return new GridTracer(gridFromCells(cells, options));
+  }
+
+  get rows(): number {
+    return this.state.rows;
+  }
+
+  get cols(): number {
+    return this.state.cols;
+  }
+
+  cell(row: number, col: number): CellValue {
+    const v = this.state.cells[row]?.[col];
+    if (v === undefined) throw new RangeError(`Cell (${row}, ${col}) out of bounds`);
+    return v;
+  }
+
+  setCell(row: number, col: number, value: CellValue): void {
+    this.emit({ type: 'setCell', row, col, value });
+  }
+
+  highlightCell(cells: CellRef[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightCell', cells, style });
+  }
+
+  dependency(target: CellRef, sources: CellRef[]): void {
+    this.emit({ type: 'dependency', target, sources });
+  }
+
+  pathCell(cells: CellRef[]): void {
+    this.emit({ type: 'pathCell', cells });
+  }
+
+  pointer(name: string, cell: CellRef | null): void {
+    this.emit({ type: 'pointer', name, cell });
   }
 
   auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {

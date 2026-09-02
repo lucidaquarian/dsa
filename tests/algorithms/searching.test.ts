@@ -9,7 +9,7 @@ import type { Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
 /** Index reported as found by the trace, or -1 when the final highlights carry no `found`. */
-function foundIndex(trace: Trace): number {
+function foundIndex(trace: Trace<'array'>): number {
   const last = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
   const found = last.highlights.find((h) => h.style === 'found');
   if (!found) return -1;

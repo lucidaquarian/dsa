@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InputPanel, asRecord, parseIntArray } from '@/components/InputPanel';
 import type { IntArrayField } from '@/engine/registry';
+import type { Trace } from '@/engine/trace';
 import { useSessionStore } from '@/store/sessionStore';
 
 const field: IntArrayField = {
@@ -94,7 +95,7 @@ describe('InputPanel', () => {
     fireEvent.keyDown(box, { key: 'Enter' });
     const { input, trace } = useSessionStore.getState();
     expect(input).toEqual({ values: [3, 1, 2] });
-    expect(trace?.initial.elements.map((e) => e.value)).toEqual([3, 1, 2]);
+    expect((trace as Trace<'array'>).initial.elements.map((e) => e.value)).toEqual([3, 1, 2]);
   });
 
   it('discards un-applied edits when the session is regenerated', () => {
