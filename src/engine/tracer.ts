@@ -22,12 +22,16 @@ import {
   reachable,
   type TreeOptions,
 } from './reducers/tree';
+import { applyCompositeEvent, createCompositeSnapshot } from './reducers/composite';
 import { clone, deepFreeze } from './snapshot';
 import type {
   AuxiliaryKind,
   CellRef,
   CellValue,
   NodeValue,
+  Panel,
+  PanelEvent,
+  PanelKind,
   TreeSide,
   HighlightStyle,
   Reducer,
@@ -168,6 +172,14 @@ export class ArrayTracer extends Tracer<'array'> {
 
   aux(values: number[] | null): void {
     this.emit({ type: 'aux', values });
+  }
+
+  append(value: number): void {
+    this.emit({ type: 'append', value });
+  }
+
+  removeLast(): void {
+    this.emit({ type: 'removeLast' });
   }
 
   auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
@@ -471,5 +483,39 @@ export class TreeTracer extends Tracer<'tree'> {
 
   clear(): void {
     this.emit({ type: 'clear' });
+  }
+}
+
+/** Facade for composite structures: several named panels stepped together. */
+export class CompositeTracer extends Tracer<'composite'> {
+  constructor(initial: SnapshotMap['composite']) {
+    super('composite', initial, applyCompositeEvent);
+  }
+
+  static of(
+    panels: Panel[],
+    options?: { direction?: 'row' | 'column'; weights?: number[] },
+  ): CompositeTracer {
+    return new CompositeTracer(createCompositeSnapshot(panels, options));
+  }
+
+  /** Applies one or more panel events as a single step. */
+  panels(...events: PanelEvent[]): void {
+    this.emit({ type: 'panels', events });
+  }
+
+  panel<K extends PanelKind>(name: string, kind: K): SnapshotMap[K] {
+    const panel = this.state.panels.find((p) => p.name === name);
+    if (!panel) throw new RangeError(`Unknown panel: ${name}`);
+    if (panel.kind !== kind) throw new RangeError(`Panel ${name} is ${panel.kind}, not ${kind}`);
+    return panel.state as SnapshotMap[K];
+  }
+
+  auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
+    this.emit({ type: 'auxiliary', name, kind, state });
+  }
+
+  note(text: string): void {
+    this.emit({ type: 'note', text });
   }
 }
