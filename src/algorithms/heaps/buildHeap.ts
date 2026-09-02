@@ -73,7 +73,7 @@ export const buildHeap = defineAlgorithm({
       h.clear();
     }
     h.pointer('i', null);
-    h.line(3)
+    h.line(1)
       .say(
         `Every subtree is a min-heap. The minimum, ${n > 0 ? h.get(0) : 'none'}, is at the root.`,
       )

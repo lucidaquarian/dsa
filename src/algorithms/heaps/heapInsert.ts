@@ -56,7 +56,7 @@ export const heapInsert = defineAlgorithm({
       h.pointer('parent', null);
       h.clear();
     }
-    h.line(10)
+    h.line(1)
       .say(`All values inserted. The minimum, ${h.get(0)}, is at the root.`)
       .highlight([0], 'found');
     return h.finish();
