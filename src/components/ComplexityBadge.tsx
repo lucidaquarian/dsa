@@ -4,7 +4,7 @@ export function ComplexityBadge({ complexity }: { complexity: Complexity }) {
   const cell = (label: string, value: string) => (
     <div className="flex flex-col">
       <span className="text-ink-muted text-[10px] uppercase tracking-wide">{label}</span>
-      <span className="font-mono text-sm">{value}</span>
+      <span className="font-mono text-xs whitespace-nowrap">{value}</span>
     </div>
   );
   return (

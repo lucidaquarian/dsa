@@ -15,6 +15,8 @@ function transientStyles(event: RendererProps<'array'>['event']): Map<number, Hi
   if (!event) return map;
   if (event.type === 'compare' || event.type === 'swap') {
     for (const i of event.indices) map.set(i, event.type);
+  } else if (event.type === 'set') {
+    map.set(event.index, 'active');
   }
   return map;
 }
