@@ -95,6 +95,7 @@ export const heapSort = defineAlgorithm({
       siftDown(0, end);
       h.pointer('i', null);
     }
+    h.clear();
     h.line(7)
       .say('Done. The array is sorted.')
       .markSorted(n > 0 ? [0] : []);
