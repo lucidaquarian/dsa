@@ -312,6 +312,31 @@ index into `trace.snapshots` and the controller exposes `getSnapshot()` for
 `markSorted` 1, `highlight` 1, `range` 0.6, `pointer` 0.4, `note` 1,
 `auxiliary` 0.8, `clear` 0.3.
 
+### 2.1 Toolchain pins
+
+Checked against the npm registry on 2026-09-02. Two of the spec's pins are no
+longer compatible with current tooling, so these supersede §3 of the spec.
+
+| Tool | Spec | Pin | Reason |
+|------|------|-----|--------|
+| Node / pnpm | pnpm | Node 22, pnpm 10 | Installed in the dev environment |
+| React | 18 | 19.2 | `react-router` 8 requires React ≥ 19.2.7; `motion` and RTL support both |
+| TypeScript | strict | 6.0.x | `typescript-eslint` 8 requires TS < 6.1; TS 7 is out until it catches up |
+| Vite | — | 8 | Current; `@vitejs/plugin-react` 6 and `@tailwindcss/vite` 4 target it |
+| Tailwind | — | 4 (CSS-first config via `@tailwindcss/vite`) | No `tailwind.config.js`; tokens go in `@theme` in CSS, which suits `theme/tokens.ts` mirroring |
+| Motion | `motion/react` | 13 | Supports React 19 |
+| Router | React Router | `react-router` 8 (single package, no `react-router-dom`) | Current packaging |
+| Zustand | — | 5 | Session store only (see 1.6) |
+| Vitest / RTL | — | 4 / 16, `jsdom` | Current |
+| ESLint | — | 10 flat config + `typescript-eslint` 8 strict + `eslint-plugin-react-hooks` | Current |
+| Code display | shiki or prism | `prism-react-renderer` 2 | See 1.9 |
+| Layout | d3 / dagre | `d3-hierarchy` 3, `d3-force` 3, `dagre` 0.8 (+ `@types/dagre`) | See 1.9; not needed until Phase 2/3 |
+| Property tests | — | `fast-check` 4 | See 1.11 |
+| Hooks | lint-staged | `husky` 9 + `lint-staged` 17 | As spec |
+
+`Category` in `AlgorithmMeta` is the union from spec §5.5. Hosting target is
+undecided and only affects step 10.
+
 ---
 
 ## 3. Execution plan
@@ -324,7 +349,7 @@ so that bubble sort runs in the browser as early as possible (the spec's
 
 | # | Step | Produces | Done when |
 |---|------|----------|-----------|
-| 1 | Scaffold | `package.json` (pnpm), Vite + React 18 + TS strict, Tailwind, ESLint (typescript-eslint strict, react-hooks), Prettier, Vitest + RTL, `lint-staged` + husky, `CLAUDE.md`, `.github/workflows/ci.yml` (lint, typecheck, test, build) | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` all pass on an empty app |
+| 1 | Scaffold | `package.json` (pnpm), Vite 8 + React 19 + TS 6 strict, Tailwind 4 (see 2.1), ESLint (typescript-eslint strict, react-hooks), Prettier, Vitest + RTL, `lint-staged` + husky, `.github/workflows/ci.yml` (lint, typecheck, test, build) | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` all pass on an empty app |
 | 2 | Engine core | `engine/trace.ts`, `engine/reducers/array.ts`, `engine/tracer.ts` (+ `ArrayTracer`), `engine/random.ts` | Reducer unit tests per event type; tracer tests (pending line/say cleared; snapshots immutable; `finish()` returns `events.length === snapshots.length`) |
 | 3 | Playback | `engine/playback.ts` | Tests with a fake clock: play/pause/toggle, step both ways at bounds, seek clamps, speed change mid-play re-times the next tick, weights respected, subscribe/unsubscribe |
 | 4 | Registry + first algorithm | `engine/registry.ts`, `algorithms/sorting/bubbleSort.ts`, `algorithms/index.ts`, `tests/algorithms/sorting.test.ts` (shared harness: final snapshot equals sorted input; `fast-check` on random arrays; line references valid) | Bubble sort trace passes the harness |
