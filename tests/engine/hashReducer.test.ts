@@ -135,3 +135,31 @@ describe('HashTracer', () => {
     expect(trace.snapshots[trace.snapshots.length - 1]?.capacity).toBe(8);
   });
 });
+
+describe('applyHashEvent: review follow-ups', () => {
+  it('open-mode removal prunes entry highlights but keeps slot highlights', () => {
+    let s = applyHashEvent(open(), { type: 'insert', slot: 1, key: 'a' });
+    s = applyHashEvent(s, { type: 'highlightEntry', keys: ['a'], style: 'found' });
+    s = applyHashEvent(s, { type: 'highlightSlot', slots: [1], style: 'active' });
+    s = applyHashEvent(s, { type: 'remove', slot: 1, key: 'a' });
+    expect(s.entryHighlights).toEqual([]);
+    expect(s.highlights).toEqual([{ slots: [1], style: 'active' }]);
+    expect(s.tombstones[1]).toBe(true);
+  });
+
+  it('resize drops pointers and highlights, and clear keeps auxiliary panels', () => {
+    let s = applyHashEvent(chain(), { type: 'insert', slot: 2, key: 'k' });
+    s = applyHashEvent(s, { type: 'pointer', name: 'h', slot: 2 });
+    s = applyHashEvent(s, { type: 'highlightSlot', slots: [2], style: 'found' });
+    s = applyHashEvent(s, { type: 'highlightEntry', keys: ['k'], style: 'found' });
+    s = applyHashEvent(s, { type: 'auxiliary', name: 'load', kind: 'map', state: { load: 1 } });
+    const cleared = applyHashEvent(s, { type: 'clear' });
+    expect(cleared.auxiliary.load?.state).toEqual({ load: 1 });
+    expect(cleared.buckets[2]).toEqual([{ key: 'k', value: null }]);
+    const resized = applyHashEvent(s, { type: 'resize', capacity: 9 });
+    expect(resized.pointers).toEqual({});
+    expect(resized.highlights).toEqual([]);
+    expect(resized.entryHighlights).toEqual([]);
+    expect(resized.auxiliary.load?.state).toEqual({ load: 1 });
+  });
+});
