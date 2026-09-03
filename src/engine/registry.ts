@@ -60,7 +60,20 @@ export interface SelectField {
   options: string[];
   default: string;
 }
-export type InputField = IntArrayField | IntField | StringField | SelectField;
+export type GraphKindName =
+  'connected' | 'dag' | 'bipartite' | 'grid' | 'complete' | 'cycle' | 'tree';
+export interface GraphField {
+  kind: 'graph';
+  key: string;
+  label: string;
+  /** Generator kinds offered in the panel; presets are offered as `preset:<name>`. */
+  kinds: GraphKindName[];
+  presets?: string[];
+  size: { min: number; max: number; default: number };
+  directed?: boolean;
+  weighted?: boolean;
+}
+export type InputField = IntArrayField | IntField | StringField | SelectField | GraphField;
 
 export interface InputSchema {
   fields: InputField[];

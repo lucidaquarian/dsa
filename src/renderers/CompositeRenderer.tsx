@@ -1,6 +1,7 @@
 import { panelEventFor } from '@/engine/reducers/composite';
 import type { Panel, PanelEvent } from '@/engine/trace';
 import { ArrayRenderer } from './ArrayRenderer';
+import { GraphRenderer } from './GraphRenderer';
 import { GridRenderer } from './GridRenderer';
 import { LinkedRenderer } from './LinkedRenderer';
 import { TreeRenderer } from './TreeRenderer';
@@ -37,6 +38,15 @@ function renderPanel(panel: Panel, sub: PanelEvent | null, width: number, height
     case 'tree':
       return (
         <TreeRenderer snapshot={panel.state} event={event as never} width={width} height={height} />
+      );
+    case 'graph':
+      return (
+        <GraphRenderer
+          snapshot={panel.state}
+          event={event as never}
+          width={width}
+          height={height}
+        />
       );
   }
 }

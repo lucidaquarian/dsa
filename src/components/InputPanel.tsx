@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { generateGraph, PRESETS } from '@/algorithms/graphs/generate';
 import { createRng, randomSeed } from '@/engine/random';
 import type {
   InputSchema,
@@ -6,6 +7,7 @@ import type {
   IntField,
   SelectField,
   StringField,
+  GraphField,
 } from '@/engine/registry';
 import { useSessionStore } from '@/store/sessionStore';
 
@@ -216,6 +218,75 @@ function StringInput({ field, value }: { field: StringField; value: string }) {
   );
 }
 
+function GraphInput({ field, kind, size }: { field: GraphField; kind: string; size: number }) {
+  const setInput = useSessionStore((s) => s.setInput);
+  const input = useSessionStore((s) => s.input);
+  const options = [...field.kinds, ...(field.presets ?? []).map((p) => `preset:${p}`)];
+  const build = (nextKind: string, nextSize: number) => {
+    const preset = nextKind.startsWith('preset:') ? PRESETS[nextKind.slice(7)] : undefined;
+    const graph =
+      preset ??
+      generateGraph(nextKind as GraphField['kinds'][number], randomSeed(), nextSize, {
+        directed: field.directed,
+        weighted: field.weighted,
+      });
+    setInput({
+      ...asRecord(input),
+      [field.key]: graph,
+      [`${field.key}Kind`]: nextKind,
+      [`${field.key}Size`]: nextSize,
+    });
+  };
+  const isPreset = kind.startsWith('preset:');
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1 text-xs">
+        <span className="text-ink-muted">{field.label}</span>
+        <select
+          aria-label={field.label}
+          value={kind}
+          onChange={(e) => {
+            build(e.target.value, size);
+          }}
+          className="border-border bg-surface-alt w-40 rounded-md border px-2 py-1.5 text-xs"
+        >
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o.startsWith('preset:') ? `preset ${o.slice(7)}` : o}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!isPreset && (
+        <label className="flex items-center gap-2 text-xs">
+          <span className="text-ink-muted w-10">Nodes</span>
+          <input
+            type="range"
+            aria-label={`${field.label} size`}
+            min={field.size.min}
+            max={field.size.max}
+            value={size}
+            onChange={(e) => {
+              build(kind, Number(e.target.value));
+            }}
+            className="flex-1 accent-(--color-state-pointer)"
+          />
+          <span className="w-6 text-right tabular-nums">{size}</span>
+        </label>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          build(kind, size);
+        }}
+        className="border-border bg-surface-alt hover:bg-border w-fit rounded-md border px-2 py-1 text-xs"
+      >
+        New graph
+      </button>
+    </div>
+  );
+}
+
 function SelectInput({ field, value }: { field: SelectField; value: string }) {
   const setInput = useSessionStore((s) => s.setInput);
   const input = useSessionStore((s) => s.input);
@@ -278,6 +349,20 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
           const raw = record[field.key];
           const value = typeof raw === 'string' ? raw : field.default;
           return <StringInput key={`${seed}:${field.key}:${value}`} field={field} value={value} />;
+        }
+        if (field.kind === 'graph') {
+          const kindRaw = record[`${field.key}Kind`];
+          const kind = typeof kindRaw === 'string' ? kindRaw : (field.kinds[0] ?? 'connected');
+          const sizeRaw = record[`${field.key}Size`];
+          const size = typeof sizeRaw === 'number' ? sizeRaw : field.size.default;
+          return (
+            <GraphInput
+              key={`${seed}:${field.key}:${kind}:${size}`}
+              field={field}
+              kind={kind}
+              size={size}
+            />
+          );
         }
         if (field.kind === 'select') {
           const raw = record[field.key];

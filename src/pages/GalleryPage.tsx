@@ -2,8 +2,16 @@ import { applyArrayEvent, createArraySnapshot } from '@/engine/reducers/array';
 import { applyGridEvent, createGridSnapshot } from '@/engine/reducers/grid';
 import { applyLinkedEvent, createLinkedSnapshot } from '@/engine/reducers/linked';
 import { applyTreeEvent, buildBst } from '@/engine/reducers/tree';
+import { applyGraphEvent, createGraphSnapshot } from '@/engine/reducers/graph';
+import { PRESETS } from '@/algorithms/graphs/generate';
 import type { SnapshotMap, TraceEvent } from '@/engine/trace';
-import { ArrayRenderer, GridRenderer, LinkedRenderer, TreeRenderer } from '@/renderers';
+import {
+  ArrayRenderer,
+  GraphRenderer,
+  GridRenderer,
+  LinkedRenderer,
+  TreeRenderer,
+} from '@/renderers';
 import { STATE_TOKENS, stateColor } from '@/theme/tokens';
 
 function arraySample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
@@ -106,6 +114,22 @@ function treeSample(): { snapshot: SnapshotMap['tree']; event: TraceEvent<'tree'
   return { snapshot: s, event: { type: 'setChild', parent: 't5', side: 'right', child: 'x' } };
 }
 
+function graphSample(): { snapshot: SnapshotMap['graph']; event: TraceEvent<'graph'> } {
+  const preset = PRESETS['classic-7'];
+  if (!preset) throw new Error('missing preset');
+  let s = createGraphSnapshot(preset);
+  s = applyGraphEvent(s, { type: 'visit', id: 'n0' });
+  s = applyGraphEvent(s, { type: 'visit', id: 'n2' });
+  s = applyGraphEvent(s, { type: 'setNodeMeta', id: 'n0', key: 'd', value: 0 });
+  s = applyGraphEvent(s, { type: 'setNodeMeta', id: 'n2', key: 'd', value: 3 });
+  s = applyGraphEvent(s, { type: 'setNodeMeta', id: 'n3', key: 'd', value: 4 });
+  s = applyGraphEvent(s, { type: 'highlightEdge', ids: ['e1', 'e4'], style: 'path' });
+  s = applyGraphEvent(s, { type: 'highlightNode', ids: ['n3'], style: 'found' });
+  s = applyGraphEvent(s, { type: 'pointer', name: 'u', id: 'n3' });
+  s = applyGraphEvent(s, { type: 'auxiliary', name: 'queue', kind: 'queue', state: ['E', 'F'] });
+  return { snapshot: s, event: { type: 'visit', id: 'n3' } };
+}
+
 /** Renders one sample snapshot per renderer so their visual state can be checked without a trace. */
 export function GalleryPage() {
   const array = arraySample();
@@ -113,6 +137,7 @@ export function GalleryPage() {
   const linked = linkedSample();
   const stack = stackSample();
   const treeS = treeSample();
+  const graphS = graphSample();
   return (
     <div className="flex flex-col gap-8 p-6">
       <section>
@@ -151,6 +176,12 @@ export function GalleryPage() {
           node
         </h2>
         <TreeRenderer snapshot={treeS.snapshot} event={treeS.event} width={640} height={300} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          GraphRenderer: weighted preset with visited, distance meta, path edges, found, pointer
+        </h2>
+        <GraphRenderer snapshot={graphS.snapshot} event={graphS.event} width={640} height={320} />
       </section>
       <section>
         <h2 className="mb-2 text-sm font-semibold">

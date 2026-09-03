@@ -69,6 +69,31 @@ describe('InputPanel int field', () => {
   });
 });
 
+describe('InputPanel graph field', () => {
+  it('regenerates the graph when the kind changes and offers presets', () => {
+    const field = {
+      kind: 'graph' as const,
+      key: 'graph',
+      label: 'Graph',
+      kinds: ['connected' as const, 'dag' as const],
+      presets: ['classic-7'],
+      size: { min: 3, max: 10, default: 6 },
+    };
+    useSessionStore.getState().select('bubble-sort', 1);
+    render(<InputPanel schema={{ fields: [field] }} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Graph' }), { target: { value: 'dag' } });
+    const after = asRecord(useSessionStore.getState().input);
+    expect((after.graph as { directed: boolean }).directed).toBe(true);
+    expect(after.graphKind).toBe('dag');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Graph' }), {
+      target: { value: 'preset:classic-7' },
+    });
+    expect(
+      (asRecord(useSessionStore.getState().input).graph as { nodes: unknown[] }).nodes,
+    ).toHaveLength(7);
+  });
+});
+
 describe('InputPanel string and select fields', () => {
   it('applies a string field on blur', () => {
     useSessionStore.getState().select('balanced-brackets', 1);

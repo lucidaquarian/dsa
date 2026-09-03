@@ -1,0 +1,269 @@
+import { createRng, type Rng } from '@/engine/random';
+import type { GraphSpec } from '@/engine/reducers/graph';
+
+export type GraphKind = 'connected' | 'dag' | 'bipartite' | 'grid' | 'complete' | 'cycle' | 'tree';
+
+export interface GraphOptions {
+  directed?: boolean;
+  weighted?: boolean;
+  /** Extra edges beyond a spanning structure, as a fraction of n (default 0.6). */
+  density?: number;
+  weightRange?: [number, number];
+}
+
+const LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const label = (i: number) => (i < 26 ? (LABELS[i] ?? String(i)) : `N${i}`);
+const nodeList = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: label(i) }));
+
+function weightOf(rng: Rng, o: GraphOptions): number | undefined {
+  if (!o.weighted) return undefined;
+  const [lo, hi] = o.weightRange ?? [1, 9];
+  return rng.int(lo, hi);
+}
+
+function finish(spec: GraphSpec): GraphSpec {
+  return spec;
+}
+
+/** Random connected graph: a random spanning tree plus extra edges, no duplicates or self-loops. */
+export function connectedGraph(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  const rng = createRng(seed);
+  const nodes = nodeList(n);
+  const edges: GraphSpec['edges'] = [];
+  const seen = new Set<string>();
+  const key = (a: number, b: number) =>
+    options.directed ? `${a}>${b}` : `${Math.min(a, b)}-${Math.max(a, b)}`;
+  const add = (a: number, b: number) => {
+    if (a === b || seen.has(key(a, b))) return false;
+    seen.add(key(a, b));
+    edges.push({ from: `n${a}`, to: `n${b}`, weight: weightOf(rng, options) });
+    return true;
+  };
+  const order = rng.shuffle(Array.from({ length: n }, (_, i) => i));
+  for (let i = 1; i < n; i++) {
+    const a = order[rng.int(0, i - 1)] ?? 0;
+    const b = order[i] ?? i;
+    if (options.directed && rng.next() < 0.5) add(b, a);
+    else add(a, b);
+  }
+  const extra = Math.round((options.density ?? 0.6) * n);
+  let attempts = 0;
+  for (let k = 0; k < extra && attempts < extra * 20; attempts++) {
+    if (add(rng.int(0, n - 1), rng.int(0, n - 1))) k++;
+  }
+  return finish({
+    directed: options.directed ?? false,
+    weighted: options.weighted ?? false,
+    nodes,
+    edges,
+  });
+}
+
+/** Random DAG: edges only go from lower to higher position in a hidden random order. */
+export function dag(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  const rng = createRng(seed);
+  const nodes = nodeList(n);
+  const order = rng.shuffle(Array.from({ length: n }, (_, i) => i));
+  const rank = new Map(order.map((id, pos) => [id, pos] as const));
+  const edges: GraphSpec['edges'] = [];
+  const seen = new Set<string>();
+  const add = (a: number, b: number) => {
+    if ((rank.get(a) ?? 0) > (rank.get(b) ?? 0)) [a, b] = [b, a];
+    if (a === b || seen.has(`${a}>${b}`)) return false;
+    seen.add(`${a}>${b}`);
+    edges.push({ from: `n${a}`, to: `n${b}`, weight: weightOf(rng, options) });
+    return true;
+  };
+  for (let pos = 1; pos < n; pos++) add(order[rng.int(0, pos - 1)] ?? 0, order[pos] ?? pos);
+  const extra = Math.round((options.density ?? 0.6) * n);
+  let attempts = 0;
+  for (let k = 0; k < extra && attempts < extra * 20; attempts++) {
+    if (add(rng.int(0, n - 1), rng.int(0, n - 1))) k++;
+  }
+  return finish({ directed: true, weighted: options.weighted ?? false, nodes, edges });
+}
+
+/** Random bipartite graph with left part of size ceil(n/2); every node gets at least one edge. */
+export function bipartite(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  const rng = createRng(seed);
+  const left = Math.ceil(n / 2);
+  const nodes = nodeList(n).map((node, i) => ({
+    ...node,
+    pos: {
+      x: i < left ? 0.25 : 0.75,
+      y: i < left ? (i + 0.5) / left : (i - left + 0.5) / (n - left),
+    },
+  }));
+  const edges: GraphSpec['edges'] = [];
+  const seen = new Set<string>();
+  const add = (a: number, b: number) => {
+    if (seen.has(`${a}-${b}`)) return false;
+    seen.add(`${a}-${b}`);
+    edges.push({ from: `n${a}`, to: `n${b}`, weight: weightOf(rng, options) });
+    return true;
+  };
+  for (let a = 0; a < left; a++) add(a, rng.int(left, n - 1));
+  for (let b = left; b < n; b++) add(rng.int(0, left - 1), b);
+  const extra = Math.round((options.density ?? 0.6) * n);
+  let attempts = 0;
+  for (let k = 0; k < extra && attempts < extra * 20; attempts++) {
+    if (add(rng.int(0, left - 1), rng.int(left, n - 1))) k++;
+  }
+  return finish({ directed: false, weighted: options.weighted ?? false, nodes, edges });
+}
+
+/** Grid graph with fixed positions; `walls` marks cells removed to form a maze-like layout. */
+export function gridGraph(
+  rows: number,
+  cols: number,
+  options: GraphOptions & { seed?: number; wallRate?: number } = {},
+): GraphSpec {
+  const rng = createRng(options.seed ?? 1);
+  const wallRate = options.wallRate ?? 0;
+  const nodes: GraphSpec['nodes'] = [];
+  const present = new Set<string>();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const id = `r${r}c${c}`;
+      const isCorner = (r === 0 && c === 0) || (r === rows - 1 && c === cols - 1);
+      if (!isCorner && rng.next() < wallRate) continue;
+      present.add(id);
+      nodes.push({ id, label: `${r},${c}`, pos: { x: (c + 0.5) / cols, y: (r + 0.5) / rows } });
+    }
+  }
+  const edges: GraphSpec['edges'] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const id = `r${r}c${c}`;
+      if (!present.has(id)) continue;
+      if (present.has(`r${r}c${c + 1}`))
+        edges.push({ from: id, to: `r${r}c${c + 1}`, weight: weightOf(rng, options) });
+      if (present.has(`r${r + 1}c${c}`))
+        edges.push({ from: id, to: `r${r + 1}c${c}`, weight: weightOf(rng, options) });
+    }
+  }
+  return finish({ directed: false, weighted: options.weighted ?? false, nodes, edges });
+}
+
+export function completeGraph(
+  n: number,
+  options: GraphOptions & { seed?: number } = {},
+): GraphSpec {
+  const rng = createRng(options.seed ?? 1);
+  const nodes = nodeList(n).map((node, i) => ({
+    ...node,
+    pos: {
+      x: 0.5 + 0.42 * Math.cos((2 * Math.PI * i) / n - Math.PI / 2),
+      y: 0.5 + 0.42 * Math.sin((2 * Math.PI * i) / n - Math.PI / 2),
+    },
+  }));
+  const edges: GraphSpec['edges'] = [];
+  for (let a = 0; a < n; a++)
+    for (let b = a + 1; b < n; b++)
+      edges.push({ from: `n${a}`, to: `n${b}`, weight: weightOf(rng, options) });
+  return finish({ directed: false, weighted: options.weighted ?? false, nodes, edges });
+}
+
+export function cycleGraph(n: number, options: GraphOptions & { seed?: number } = {}): GraphSpec {
+  const rng = createRng(options.seed ?? 1);
+  const nodes = nodeList(n).map((node, i) => ({
+    ...node,
+    pos: {
+      x: 0.5 + 0.42 * Math.cos((2 * Math.PI * i) / n - Math.PI / 2),
+      y: 0.5 + 0.42 * Math.sin((2 * Math.PI * i) / n - Math.PI / 2),
+    },
+  }));
+  const edges: GraphSpec['edges'] = [];
+  for (let a = 0; a < n; a++)
+    edges.push({ from: `n${a}`, to: `n${(a + 1) % n}`, weight: weightOf(rng, options) });
+  return finish({
+    directed: options.directed ?? false,
+    weighted: options.weighted ?? false,
+    nodes,
+    edges,
+  });
+}
+
+/** Random tree: each node after the first attaches to an earlier one. */
+export function randomTree(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  return connectedGraph(seed, n, { ...options, density: 0 });
+}
+
+/** Dispatch by kind, for the input panel. */
+export function generateGraph(
+  kind: GraphKind,
+  seed: number,
+  n: number,
+  options: GraphOptions = {},
+): GraphSpec {
+  switch (kind) {
+    case 'connected':
+      return connectedGraph(seed, n, options);
+    case 'dag':
+      return dag(seed, n, options);
+    case 'bipartite':
+      return bipartite(seed, n, options);
+    case 'grid': {
+      const cols = Math.max(2, Math.ceil(Math.sqrt(n)));
+      const rows = Math.max(2, Math.ceil(n / cols));
+      return gridGraph(rows, cols, { ...options, seed, wallRate: 0.2 });
+    }
+    case 'complete':
+      return completeGraph(Math.min(n, 8), { ...options, seed });
+    case 'cycle':
+      return cycleGraph(n, { ...options, seed });
+    case 'tree':
+      return randomTree(seed, n, options);
+  }
+}
+
+/** Curated small graphs with fixed positions, keyed by name. */
+export const PRESETS: Record<string, GraphSpec> = {
+  'classic-7': {
+    directed: false,
+    weighted: true,
+    nodes: [
+      { id: 'n0', label: 'A', pos: { x: 0.12, y: 0.5 } },
+      { id: 'n1', label: 'B', pos: { x: 0.35, y: 0.2 } },
+      { id: 'n2', label: 'C', pos: { x: 0.35, y: 0.8 } },
+      { id: 'n3', label: 'D', pos: { x: 0.6, y: 0.5 } },
+      { id: 'n4', label: 'E', pos: { x: 0.62, y: 0.15 } },
+      { id: 'n5', label: 'F', pos: { x: 0.62, y: 0.85 } },
+      { id: 'n6', label: 'G', pos: { x: 0.88, y: 0.5 } },
+    ],
+    edges: [
+      { from: 'n0', to: 'n1', weight: 4 },
+      { from: 'n0', to: 'n2', weight: 3 },
+      { from: 'n1', to: 'n3', weight: 5 },
+      { from: 'n1', to: 'n4', weight: 6 },
+      { from: 'n2', to: 'n3', weight: 1 },
+      { from: 'n2', to: 'n5', weight: 7 },
+      { from: 'n3', to: 'n4', weight: 2 },
+      { from: 'n3', to: 'n5', weight: 3 },
+      { from: 'n4', to: 'n6', weight: 4 },
+      { from: 'n5', to: 'n6', weight: 5 },
+    ],
+  },
+  'dag-6': {
+    directed: true,
+    weighted: false,
+    nodes: [
+      { id: 'n0', label: 'A', pos: { x: 0.1, y: 0.3 } },
+      { id: 'n1', label: 'B', pos: { x: 0.1, y: 0.7 } },
+      { id: 'n2', label: 'C', pos: { x: 0.4, y: 0.2 } },
+      { id: 'n3', label: 'D', pos: { x: 0.4, y: 0.8 } },
+      { id: 'n4', label: 'E', pos: { x: 0.7, y: 0.5 } },
+      { id: 'n5', label: 'F', pos: { x: 0.92, y: 0.5 } },
+    ],
+    edges: [
+      { from: 'n0', to: 'n2' },
+      { from: 'n0', to: 'n3' },
+      { from: 'n1', to: 'n3' },
+      { from: 'n2', to: 'n4' },
+      { from: 'n3', to: 'n4' },
+      { from: 'n4', to: 'n5' },
+      { from: 'n1', to: 'n5' },
+    ],
+  },
+};
