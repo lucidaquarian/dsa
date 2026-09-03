@@ -4,6 +4,7 @@ import { bfs } from './bfs';
 import { bfsShortestPath } from './bfsShortestPath';
 import { dagShortestPath } from './dagShortestPath';
 import { dijkstra } from './dijkstra';
+import { floydWarshall } from './floydWarshall';
 import { zeroOneBfs } from './zeroOneBfs';
 import { bipartiteCheck } from './bipartiteCheck';
 import { connectedComponents } from './components';
@@ -30,4 +31,5 @@ export const graphAlgorithms = [
   zeroOneBfs,
   dagShortestPath,
   aStar,
+  floydWarshall,
 ];
