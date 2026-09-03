@@ -169,6 +169,49 @@ describe('RaceController', () => {
     expect(clock.pending()).toBe(0);
   });
 
+  it('toggles, publishes the time every frame, and cancels frames on load and dispose', () => {
+    const { clock, rc } = setup();
+    rc.toggle();
+    expect(rc.getState().playing).toBe(true);
+    clock.advance(100);
+    expect(rc.getState()).toMatchObject({ time: 100, playing: true });
+    expect(cursors(rc.getState())).toEqual([0, 0]);
+    rc.toggle();
+    expect(rc.getState().playing).toBe(false);
+    expect(clock.pending()).toBe(0);
+    rc.play();
+    rc.load([laneB()]);
+    expect(clock.pending()).toBe(0);
+    expect(rc.getState()).toMatchObject({ time: 0, playing: false });
+    let calls = 0;
+    rc.subscribe(() => {
+      calls += 1;
+    });
+    rc.play();
+    expect(calls).toBe(1);
+    rc.dispose();
+    expect(clock.pending()).toBe(0);
+    rc.seek(100);
+    expect(calls).toBe(1);
+  });
+
+  it('shows zero-duration events at the same time as the event before them, from load onwards', () => {
+    const base = laneA().trace;
+    const events = base.events.map((e, i) => (i === 0 ? { ...e, duration: 0 } : e));
+    const { rc } = setup([{ id: 'z', name: 'Z', trace: { ...base, events } }]);
+    // The compare costs nothing, so the initial state already shows it.
+    expect(cursors(rc.getState())).toEqual([1]);
+    expect(rc.getState().duration).toBe(900);
+    rc.stepForward();
+    expect(rc.getState().time).toBe(900);
+    expect(cursors(rc.getState())).toEqual([2]);
+    rc.stepBack();
+    expect(rc.getState().time).toBe(0);
+    expect(cursors(rc.getState())).toEqual([1]);
+    rc.seek(0);
+    expect(cursors(rc.getState())).toEqual([1]);
+  });
+
   it('play is a no-op at the end and with no lanes', () => {
     const { clock, rc } = setup();
     rc.finish();
@@ -246,6 +289,10 @@ describe('race config codec', () => {
       algorithms: known,
     });
     expect(decodeRaceConfig('seed=-3&size=999', known).seed).toBeNull();
+    // randomSeed() can return any unsigned 32-bit value, so ten-digit seeds must be accepted.
+    expect(decodeRaceConfig('seed=1234567890', known).seed).toBe(1234567890);
+    expect(decodeRaceConfig('seed=4294967295', known).seed).toBe(4294967295);
+    expect(decodeRaceConfig('seed=4294967296', known).seed).toBeNull();
     expect(decodeRaceConfig('size=999', known).size).toBe(RACE_SIZE.max);
     expect(decodeRaceConfig('size=1', known).size).toBe(RACE_SIZE.min);
   });

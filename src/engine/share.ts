@@ -61,8 +61,11 @@ export function encodeShare(state: ShareState): string {
   return params.toString();
 }
 
+/** Largest seed the generators accept: `randomSeed()` returns any unsigned 32-bit value. */
+export const MAX_SEED = 0xffffffff;
+
 const nonNegativeInt = (raw: string | null): number | undefined => {
-  if (raw === null || !/^\d{1,9}$/.test(raw)) return undefined;
+  if (raw === null || !/^\d{1,10}$/.test(raw)) return undefined;
   return Number(raw);
 };
 
@@ -71,7 +74,7 @@ export function decodeShare(search: string): ShareState {
   const params = new URLSearchParams(search);
   const out: ShareState = {};
   const seed = nonNegativeInt(params.get('seed'));
-  if (seed !== undefined && seed >= 1) out.seed = seed;
+  if (seed !== undefined && seed >= 1 && seed <= MAX_SEED) out.seed = seed;
   const step = nonNegativeInt(params.get('step'));
   if (step !== undefined) out.step = step;
   const input = params.get('input');

@@ -133,7 +133,7 @@ export class RaceController {
       duration: Math.max(0, ...this.lanes.map((_, i) => finish(i))),
       playing: false,
       speed: this.state.speed,
-      lanes: this.lanes.map((lane) => this.laneState(lane, 0)),
+      lanes: this.lanes.map((lane) => this.laneState(lane, cursorAt(lane.offsets, 0))),
     });
   }
 
@@ -297,7 +297,8 @@ export class RaceController {
       this.publish(true);
       return;
     }
-    this.publish(false);
+    // The time itself is published every frame so the scrubber and readout track it.
+    this.publish(elapsed > 0);
     this.requestFrame();
   };
 
@@ -330,12 +331,19 @@ export interface RaceConfig {
 
 export const RACE_SIZE = { min: 4, max: 40, default: 16 } as const;
 
+/** Largest seed the generators accept: `randomSeed()` returns any unsigned 32-bit value. */
+export const MAX_SEED = 0xffffffff;
+
+function parseSeed(raw: string | null): number | null {
+  if (raw === null || !/^\d{1,10}$/.test(raw)) return null;
+  const seed = Number(raw);
+  return seed >= 1 && seed <= MAX_SEED ? seed : null;
+}
+
 /** Parses `?seed=&size=&algos=`; anything malformed falls back to the default. */
 export function decodeRaceConfig(search: string, known: readonly string[]): RaceConfig {
   const params = new URLSearchParams(search);
-  const seedRaw = params.get('seed');
-  const seed =
-    seedRaw !== null && /^\d{1,9}$/.test(seedRaw) && Number(seedRaw) >= 1 ? Number(seedRaw) : null;
+  const seed = parseSeed(params.get('seed'));
   const sizeRaw = params.get('size');
   const size =
     sizeRaw !== null && /^\d{1,3}$/.test(sizeRaw)

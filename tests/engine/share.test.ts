@@ -42,6 +42,9 @@ describe('share encoding', () => {
     expect(decodeShare('seed=0&step=-1&input=%%%')).toEqual({});
     expect(decodeShare('seed=abc&step=3.5')).toEqual({});
     expect(decodeShare('seed=12345678901')).toEqual({});
+    // Any unsigned 32-bit value can come out of randomSeed(), so ten digits must round-trip.
+    expect(decodeShare('seed=4294967295')).toEqual({ seed: 4294967295 });
+    expect(decodeShare('seed=4294967296')).toEqual({});
     expect(decodeInput('bm90IGpzb24')).toBeUndefined();
     expect(decodeInput(encodeInput(42) ?? '')).toBeUndefined();
     expect(decodeInput(encodeInput('str') ?? '')).toBeUndefined();

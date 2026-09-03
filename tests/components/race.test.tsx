@@ -34,11 +34,16 @@ describe('race page', () => {
     render(<App initialPath="/race?seed=5&algos=bubble-sort" />);
     expect(laneNames()).toEqual(['Bubble sort']);
     const group = screen.getByRole('group', { name: 'Algorithms' });
-    expect(within(group).getByRole('button', { name: 'Bubble sort' })).toBeDisabled();
+    const only = within(group).getByRole('button', { name: 'Bubble sort' });
+    // The last chip stays focusable and fully drawn; it just refuses to be removed.
+    expect(only).toHaveAttribute('aria-disabled', 'true');
+    expect(only).toBeEnabled();
+    fireEvent.click(only);
+    expect(laneNames()).toEqual(['Bubble sort']);
     fireEvent.click(within(group).getByRole('button', { name: 'Merge sort' }));
     expect(laneNames()).toEqual(['Bubble sort', 'Merge sort']);
-    expect(within(group).getByRole('button', { name: 'Bubble sort' })).toBeEnabled();
-    fireEvent.click(within(group).getByRole('button', { name: 'Bubble sort' }));
+    expect(only).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(only);
     expect(laneNames()).toEqual(['Merge sort']);
   });
 
@@ -51,7 +56,20 @@ describe('race page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const placesShown = screen.getAllByTestId('lane-place').map((el) => el.textContent);
     expect([...placesShown].sort()).toEqual(['1st', '2nd', '3rd', '4th', '5th']);
-    expect(screen.getByTestId('race-results')).toBeInTheDocument();
+    // The results strip lists the lanes in finishing order, and each lane's badge agrees with it.
+    const order = within(screen.getByTestId('race-results'))
+      .getAllByRole('link')
+      .map((a) => a.textContent);
+    for (const lane of screen.getAllByTestId('race-lane')) {
+      const name = within(lane).getByRole('heading').textContent;
+      const badge = within(lane).getByTestId('lane-place').textContent;
+      expect(badge).toBe(ordinal(order.indexOf(name) + 1));
+    }
+    const strip = screen.getByTestId('race-results').textContent ?? '';
+    const times = [...strip.matchAll(/(\d+\.\d)s/g)].map((m) => Number(m[1]));
+    expect(times).toHaveLength(5);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(screen.getByRole('status')).toHaveTextContent(/^Race over\. 1st /);
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
     expect(screen.queryByTestId('lane-place')).not.toBeInTheDocument();
@@ -63,6 +81,13 @@ describe('race page', () => {
     const total = () => screen.getByTestId('lane-step').textContent?.split('/')[1]?.trim();
     const before = total();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByTestId('lane-step')).toHaveTextContent(/^2 \//);
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByTestId('lane-step')).toHaveTextContent(/^1 \//);
+    // Keys typed into a field, or with a modifier, are not shortcuts.
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Size' }), { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowRight', ctrlKey: true });
     expect(screen.getByTestId('lane-step')).toHaveTextContent(/^1 \//);
     fireEvent.keyDown(window, { key: 'End' });
     expect(screen.getByTestId('lane-place')).toHaveTextContent('1st');
@@ -73,6 +98,59 @@ describe('race page', () => {
     expect(total()).not.toBe(before);
     fireEvent.change(screen.getByRole('combobox', { name: 'Speed' }), { target: { value: '4' } });
     expect(screen.getByRole('combobox', { name: 'Speed' })).toHaveValue('4');
+  });
+
+  it('plays and pauses on Space, but leaves Space to a focused button', () => {
+    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort" />);
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    const chip = within(screen.getByRole('group', { name: 'Algorithms' })).getByRole('button', {
+      name: 'Merge sort',
+    });
+    chip.focus();
+    fireEvent.keyDown(chip, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  });
+
+  it('scrubs by race time and links each result to the lane page with the raced input', () => {
+    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort" />);
+    fireEvent.change(screen.getByRole('slider', { name: 'Race time' }), {
+      target: { value: '1200' },
+    });
+    expect(screen.getByTestId('lane-step')).not.toHaveTextContent(/^0 \//);
+    expect(screen.getByRole('slider', { name: 'Race time' })).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^1\.2s of \d+\.\ds$/),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const link = within(screen.getByTestId('race-results')).getByRole('link', {
+      name: 'Bubble sort',
+    });
+    // Six values are not what the lane page would generate from the seed, so they travel along.
+    expect(link).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/sorting\/bubble-sort\?seed=5&input=/),
+    );
+    // R picks a new seed, which restarts the race.
+    fireEvent.keyDown(window, { key: 'R' });
+    expect(screen.queryByTestId('race-results')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const next = within(screen.getByTestId('race-results')).getByRole('link', {
+      name: 'Bubble sort',
+    });
+    expect(next.getAttribute('href')).not.toMatch(/seed=5&/);
+  });
+
+  it('picks a seed when the URL has none and links the default size without an input', () => {
+    render(<App initialPath="/race?algos=quick-sort" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const link = within(screen.getByTestId('race-results')).getByRole('link');
+    expect(link).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/sorting\/quick-sort\?seed=\d+$/),
+    );
   });
 
   it('spells out ordinals', () => {

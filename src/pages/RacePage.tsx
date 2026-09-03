@@ -7,14 +7,17 @@ import { SpeedSelect } from '@/components/SpeedSlider';
 import { decodeRaceConfig, encodeRaceConfig, RACE_SIZE } from '@/engine/race';
 import type { LaneState, RaceConfig, RaceController, RaceEntry } from '@/engine/race';
 import { randomSeed } from '@/engine/random';
+import { encodeShare, sameJson } from '@/engine/share';
 import { useElementSize } from '@/hooks/useElementSize';
-import { isTypingTarget } from '@/hooks/useKeyboardShortcuts';
+import { ignoresShortcut } from '@/hooks/useKeyboardShortcuts';
 import { useRaceController, useRaceState } from '@/hooks/useRace';
 import { ArrayRenderer } from '@/renderers';
 
 const RACERS = sortingAlgorithms;
 const RACER_IDS = RACERS.map((a) => a.id);
 const LANE_HEIGHT = 200;
+/** Keyboard step of the race-time scrubber: a quarter of a base playback step. */
+const SCRUB_STEP_MS = 150;
 const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'];
 
 const KEYS: [string, string][] = [
@@ -69,7 +72,7 @@ const LaneCard = memo(function LaneCard({ lane, index, controller }: LaneCardPro
           </span>
         ) : (
           <span className="text-ink-muted text-[11px] tabular-nums">
-            {Math.round(progress * 100)}%
+            {Math.floor(progress * 100)}%
           </span>
         )}
       </header>
@@ -86,7 +89,8 @@ const LaneCard = memo(function LaneCard({ lane, index, controller }: LaneCardPro
         </div>
       </div>
       <div
-        className="bg-surface-alt mx-3 mt-1 h-1 overflow-hidden rounded-full"
+        className="mx-3 mt-1 h-1 overflow-hidden rounded-full"
+        style={{ background: 'var(--color-border-strong)' }}
         role="progressbar"
         aria-label={`${lane.name} progress`}
         aria-valuemin={0}
@@ -127,14 +131,22 @@ export function RacePage() {
   const controller = useRaceController();
   const state = useRaceState(controller);
 
-  const selected = useMemo(
-    () => RACERS.filter((a) => config.algorithms.includes(a.id)),
-    [config.algorithms],
+  // Primitive keys so that rewriting the URL with the same values does not rebuild the traces.
+  const algosKey = config.algorithms.join(',');
+  const selected = useMemo(() => {
+    const ids = algosKey.split(',');
+    return RACERS.filter((a) => ids.includes(a.id));
+  }, [algosKey]);
+  const input = useMemo(() => generateSortInput(seed, config.size), [seed, config.size]);
+  const entries = useMemo<RaceEntry[]>(
+    () => selected.map((a) => ({ id: a.id, name: a.name, trace: a.run(input) })),
+    [input, selected],
   );
-  const entries = useMemo<RaceEntry[]>(() => {
-    const input = generateSortInput(seed, config.size);
-    return selected.map((a) => ({ id: a.id, name: a.name, trace: a.run(input) }));
-  }, [seed, config.size, selected]);
+  // Lane pages generate their own input from the seed; a different size travels as an explicit input.
+  const laneQuery = encodeShare({
+    seed,
+    input: sameJson(input, generateSortInput(seed)) ? undefined : input,
+  });
 
   useEffect(() => {
     controller.load(entries);
@@ -158,7 +170,7 @@ export function RacePage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (ignoresShortcut(e)) return;
       switch (e.key) {
         case ' ':
           e.preventDefault();
@@ -200,6 +212,12 @@ export function RacePage() {
     null,
   );
   const over = state.duration > 0 && state.time >= state.duration;
+  const standings = [...finished].sort((a, b) => (a.place ?? 0) - (b.place ?? 0));
+  const announcement = over
+    ? `Race over. ${standings.map((l) => `${ordinal(l.place ?? 0)} ${l.name}`).join(', ')}.`
+    : latest
+      ? `${latest.name} finished ${ordinal(latest.place ?? 0)}.`
+      : '';
   const columns =
     selected.length <= 1
       ? 'grid-cols-1'
@@ -237,14 +255,17 @@ export function RacePage() {
           <div role="group" aria-label="Algorithms" className="flex flex-wrap gap-1.5">
             {RACERS.map((a) => {
               const on = config.algorithms.includes(a.id);
+              const last = on && config.algorithms.length === 1;
               return (
                 <button
                   key={a.id}
                   type="button"
                   aria-pressed={on}
-                  disabled={on && config.algorithms.length === 1}
+                  aria-disabled={last || undefined}
+                  title={last ? 'At least one algorithm has to race' : undefined}
                   className={on ? 'btn btn-primary' : 'btn'}
                   onClick={() => {
+                    if (last) return;
                     update({
                       algorithms: on
                         ? config.algorithms.filter((id) => id !== a.id)
@@ -303,8 +324,9 @@ export function RacePage() {
               aria-label="Race time"
               min={0}
               max={Math.max(1, Math.round(state.duration))}
-              step={1}
+              step={SCRUB_STEP_MS}
               value={Math.round(state.time)}
+              aria-valuetext={`${seconds(state.time)} of ${seconds(state.duration)}`}
               onChange={(e) => {
                 controller.pause();
                 controller.seek(Number(e.target.value));
@@ -331,26 +353,24 @@ export function RacePage() {
       {over && finished.length > 0 && (
         <section className="card px-4 py-3 text-[13px]" data-testid="race-results">
           <span className="panel-title mr-3">Results</span>
-          {[...finished]
-            .sort((a, b) => (a.place ?? 0) - (b.place ?? 0))
-            .map((lane, i) => (
-              <span key={lane.id} className="mr-3 inline-flex items-baseline gap-1">
-                <span className="text-ink-muted tabular-nums">{ordinal(i + 1)}</span>
-                <Link
-                  to={`/sorting/${lane.id}?seed=${seed}`}
-                  className="font-medium underline-offset-2 hover:underline"
-                >
-                  {lane.name}
-                </Link>
-                <span className="text-ink-muted font-mono text-[11px] tabular-nums">
-                  {seconds(lane.finishTime)}
-                </span>
+          {standings.map((lane, i) => (
+            <span key={lane.id} className="mr-3 inline-flex items-baseline gap-1">
+              <span className="text-ink-muted tabular-nums">{ordinal(i + 1)}</span>
+              <Link
+                to={{ pathname: `/sorting/${lane.id}`, search: laneQuery }}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                {lane.name}
+              </Link>
+              <span className="text-ink-muted font-mono text-[11px] tabular-nums">
+                {seconds(lane.finishTime)}
               </span>
-            ))}
+            </span>
+          ))}
         </section>
       )}
       <span role="status" aria-live="polite" className="sr-only">
-        {latest ? `${latest.name} finished ${ordinal(latest.place ?? 0)}` : ''}
+        {announcement}
       </span>
     </div>
   );
