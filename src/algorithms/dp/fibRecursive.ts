@@ -16,8 +16,8 @@ export const fibRecursive = defineAlgorithm({
   complexity: { time: { best: 'O(2ⁿ)', average: 'O(φⁿ)', worst: 'O(2ⁿ)' }, space: 'O(n)' },
   tags: ['top-down', 'recursion-tree', 'overlapping-subproblems', 'exponential'],
   source: { ts: source },
-  inputSchema: nSchema(8, 6),
-  generateInput: (seed) => generateN(seed, 4, 7),
+  inputSchema: nSchema(7, 6),
+  generateInput: (seed) => generateN(seed, 4, 6),
   run(input: NInput) {
     const n = input.n;
     const t = fibTracer(n, 'calls');
@@ -44,10 +44,7 @@ export const fibRecursive = defineAlgorithm({
       if (k <= 1) {
         t.line(2)
           .say(`fib(${k}) is a base case: return ${k}.`)
-          .panels(
-            tree({ type: 'setNodeMeta', id, key: 'fib', value: k }),
-            tree({ type: 'visit', id }),
-          );
+          .panels(tree({ type: 'visit', id }));
         return k;
       }
       const a = call(k - 1, id, 'left');
