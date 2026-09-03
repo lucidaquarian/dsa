@@ -1,0 +1,23 @@
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { explainerFor } from '@content/index';
+
+/** Renders the markdown explainer for an algorithm, or a short note when none exists yet. */
+export function LearnPanel({ algorithmId }: { algorithmId: string }) {
+  const text = explainerFor(algorithmId);
+  if (text === null) {
+    return (
+      <div className="text-ink-muted p-4 text-sm" data-testid="learn-panel">
+        No explainer for this algorithm yet.
+      </div>
+    );
+  }
+  return (
+    <div
+      className="prose-learn scroll-thin h-full overflow-y-auto px-4 py-3"
+      data-testid="learn-panel"
+    >
+      <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
+    </div>
+  );
+}

@@ -1,12 +1,14 @@
 import { useParams } from 'react-router';
 import { Canvas } from '@/components/Canvas';
 import { CodePanel } from '@/components/CodePanel';
+import { LearnPanel } from '@/components/LearnPanel';
 import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { Scrubber } from '@/components/Scrubber';
 import { ShareButton } from '@/components/ShareButton';
 import { SpeedSlider } from '@/components/SpeedSlider';
+import { useState } from 'react';
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
@@ -28,6 +30,7 @@ export function AlgorithmPage() {
   const { cursor, total } = usePlaybackState();
   useKeyboardShortcuts();
   useShareUrl(algorithmId);
+  const [tab, setTab] = useState<'code' | 'learn'>('code');
 
   if (algorithm?.id !== algorithmId) {
     return <div className="p-6 text-sm">{error ?? 'Loading…'}</div>;
@@ -77,14 +80,43 @@ export function AlgorithmPage() {
       </section>
       <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
         <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
-          <div className="border-border flex items-center justify-between border-b px-4 py-2">
-            <span className="panel-title">Code</span>
-            {event?.line !== undefined && (
-              <span className="text-ink-muted font-mono text-[10px]">line {event.line}</span>
+          <div className="border-border flex items-center justify-between border-b px-2 py-1.5">
+            <div role="tablist" aria-label="Code or learn" className="flex gap-1">
+              {(['code', 'learn'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  id={`tab-${t}`}
+                  aria-selected={tab === t}
+                  aria-controls={`panel-${t}`}
+                  onClick={() => {
+                    setTab(t);
+                  }}
+                  className={
+                    'rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors ' +
+                    (tab === t ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:text-ink')
+                  }
+                >
+                  {t === 'code' ? 'Code' : 'Learn'}
+                </button>
+              ))}
+            </div>
+            {tab === 'code' && event?.line !== undefined && (
+              <span className="text-ink-muted pr-2 font-mono text-[10px]">line {event.line}</span>
             )}
           </div>
-          <div className="min-h-0 flex-1">
-            <CodePanel source={algorithm.source.ts} activeLine={event?.line ?? null} />
+          <div
+            role="tabpanel"
+            id={`panel-${tab}`}
+            aria-labelledby={`tab-${tab}`}
+            className="min-h-0 flex-1"
+          >
+            {tab === 'code' ? (
+              <CodePanel source={algorithm.source.ts} activeLine={event?.line ?? null} />
+            ) : (
+              <LearnPanel algorithmId={algorithm.id} />
+            )}
           </div>
         </div>
         <div className="card shrink-0">
