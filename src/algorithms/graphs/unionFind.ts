@@ -127,7 +127,7 @@ export const unionFind = defineAlgorithm({
       const p = parent[x] ?? x;
       if (p !== x) {
         t.line(5)
-          .say(`${x} is not a root; follow its parent ${p} and compress the path afterwards.`)
+          .say(`${x} is not a root; follow its parent ${p}.`)
           .highlightEdge([edgeId(x)], 'compare');
         const root = find(p);
         if (root !== p)
@@ -153,6 +153,7 @@ export const unionFind = defineAlgorithm({
       t.line(8).say(`union(${op.a}, ${b}).`).note('union');
       let ra = find(op.a);
       let rb = find(b);
+      t.highlightNode([], 'found');
       t.line(9)
         .say(`Roots: ${ra} and ${rb}.`)
         .highlightNode([id(ra), id(rb)], 'active');

@@ -1,7 +1,7 @@
 import { defineAlgorithm } from '@/engine/registry';
 import { GraphTracer } from '@/engine/tracer';
 import { generateGraphInput, graphSchema, type GraphInput } from './input';
-import { Dsu, edgeLabel, paintComponents } from './mstShared';
+import { byEdgeIndex, Dsu, edgeLabel, paintComponents } from './mstShared';
 
 const source = `function boruvka(graph: Graph): Edge[] {
   const dsu = new DisjointSet(graph.nodes.length);
@@ -48,7 +48,7 @@ export const boruvka = defineAlgorithm({
     let total = 0;
     let components = ids.length;
     let round = 0;
-    const better = (a: string, b: string) => t.weight(a) - t.weight(b) || a.localeCompare(b);
+    const better = (a: string, b: string) => t.weight(a) - t.weight(b) || byEdgeIndex(a, b);
     t.line(4)
       .say(
         `${components} components, one per node. Each round, every component grabs its cheapest outgoing edge.`,
@@ -120,7 +120,11 @@ export const boruvka = defineAlgorithm({
     }
     t.line(18)
       .say(
-        `Done in ${round} round${round === 1 ? '' : 's'}. Minimum spanning tree weight: ${total}.`,
+        `Done in ${round} round${round === 1 ? '' : 's'}. ${
+          components === 1
+            ? `Minimum spanning tree weight: ${total}.`
+            : `${components} components remain, so this is a minimum spanning forest of weight ${total}.`
+        }`,
       )
       .auxiliary('mst', 'map', { edges: mst.length, total, rounds: round });
     return t.finish();

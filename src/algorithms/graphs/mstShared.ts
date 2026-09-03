@@ -62,6 +62,10 @@ export function paintComponents(t: GraphTracer, groups: string[][]): void {
   for (const style of STYLES) t.highlightNode(byStyle.get(style) ?? [], style);
 }
 
+/** Orders edge ids `e<i>` by index, so ties resolve in insertion order like the displayed code. */
+export const byEdgeIndex = (a: string, b: string): number =>
+  Number(a.slice(1)) - Number(b.slice(1)) || (a < b ? -1 : a > b ? 1 : 0);
+
 export const edgeLabel = (t: GraphTracer, id: string): string => {
   const e = t.state.edges[id];
   return e ? `${t.label(e.from)}–${t.label(e.to)} (${e.weight ?? 1})` : id;

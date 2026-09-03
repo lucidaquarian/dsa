@@ -1,7 +1,7 @@
 import { defineAlgorithm } from '@/engine/registry';
 import { GraphTracer } from '@/engine/tracer';
 import { generateGraphInput, graphSchema, type GraphInput } from './input';
-import { Dsu, edgeLabel, paintComponents } from './mstShared';
+import { byEdgeIndex, Dsu, edgeLabel, paintComponents } from './mstShared';
 
 const source = `function kruskal(graph: Graph): Edge[] {
   const dsu = new DisjointSet(graph.nodes.length);
@@ -44,7 +44,7 @@ export const kruskal = defineAlgorithm({
     const mst: string[] = [];
     const rejected: string[] = [];
     let total = 0;
-    const edges = t.edgeIds().sort((a, b) => t.weight(a) - t.weight(b) || a.localeCompare(b));
+    const edges = t.edgeIds().sort((a, b) => t.weight(a) - t.weight(b) || byEdgeIndex(a, b));
     t.line(2).say('Every node starts in its own set.').note('init');
     paintComponents(t, dsu.groups(ids));
     t.line(4)
@@ -59,7 +59,7 @@ export const kruskal = defineAlgorithm({
       if (!e) continue;
       t.line(5)
         .say(`Next cheapest edge: ${edgeLabel(t, id)}.`)
-        .highlightEdge([...mst, id], 'found');
+        .highlightEdge([id], 'compare');
       t.highlightEdge(rejected, 'muted');
       t.auxiliary(
         'sorted edges',
@@ -73,7 +73,7 @@ export const kruskal = defineAlgorithm({
             `${t.label(e.from)} and ${t.label(e.to)} are already connected: adding it would close a cycle. Skip.`,
           )
           .highlightEdge(rejected, 'muted');
-        t.highlightEdge(mst, 'found');
+        t.highlightEdge([], 'compare');
         continue;
       }
       dsu.union(e.from, e.to);
@@ -84,6 +84,7 @@ export const kruskal = defineAlgorithm({
       t.line(8)
         .say(`Add ${edgeLabel(t, id)} to the tree. Total ${total}.`)
         .highlightEdge(mst, 'found');
+      t.highlightEdge([], 'compare');
       t.auxiliary('mst', 'map', { edges: mst.length, total });
       if (mst.length === ids.length - 1) {
         t.line(9)
@@ -92,8 +93,13 @@ export const kruskal = defineAlgorithm({
         break;
       }
     }
+    const parts = dsu.groups(ids).length;
     t.line(11)
-      .say(`Minimum spanning tree weight: ${total}.`)
+      .say(
+        parts === 1
+          ? `Minimum spanning tree weight: ${total}.`
+          : `The graph has ${parts} components, so this is a minimum spanning forest of weight ${total}.`,
+      )
       .auxiliary('mst', 'map', { edges: mst.length, total });
     return t.finish();
   },

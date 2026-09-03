@@ -1,7 +1,7 @@
 import { defineAlgorithm } from '@/engine/registry';
 import { GraphTracer } from '@/engine/tracer';
 import { generateGraphInput, graphSchema, startNode, type GraphInput } from './input';
-import { edgeLabel } from './mstShared';
+import { byEdgeIndex, edgeLabel } from './mstShared';
 
 const source = `function prim(graph: Graph, start: Node): Edge[] {
   const inTree = new Set([start]);
@@ -52,7 +52,7 @@ export const prim = defineAlgorithm({
         'pq',
         'array',
         [...pq]
-          .sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))
+          .sort((a, b) => a[0] - b[0] || byEdgeIndex(a[1], b[1]))
           .map(([, id]) => edgeLabel(t, id)),
       );
     };
@@ -79,7 +79,7 @@ export const prim = defineAlgorithm({
       .visit(start);
     pushFrom(start, 3);
     while (pq.length > 0 && inTree.size < t.ids().length) {
-      pq.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
+      pq.sort((a, b) => a[0] - b[0] || byEdgeIndex(a[1], b[1]));
       const head = pq.shift();
       if (!head) break;
       const [, id] = head;
@@ -87,11 +87,11 @@ export const prim = defineAlgorithm({
       if (!e) continue;
       t.line(6)
         .say(`Pop the cheapest offered edge: ${edgeLabel(t, id)}.`)
-        .highlightEdge([...mst, id], 'found');
+        .highlightEdge([id], 'compare');
       showPq();
       const v = inTree.has(e.from) ? e.to : e.from;
       if (inTree.has(v)) {
-        t.line(8).say(`Both ends are already in the tree. Skip it.`).highlightEdge(mst, 'found');
+        t.line(8).say(`Both ends are already in the tree. Skip it.`).highlightEdge([], 'compare');
         continue;
       }
       inTree.add(v);
@@ -103,6 +103,7 @@ export const prim = defineAlgorithm({
       t.line(10)
         .say(`Keep ${edgeLabel(t, id)}. Total ${total}.`)
         .highlightEdge(mst, 'found');
+      t.highlightEdge([], 'compare');
       t.auxiliary('mst', 'map', { edges: mst.length, total });
       pushFrom(v, 11);
     }
@@ -111,7 +112,7 @@ export const prim = defineAlgorithm({
       .say(
         missing === 0
           ? `All nodes connected. Minimum spanning tree weight: ${total}.`
-          : `${missing} node${missing === 1 ? '' : 's'} unreachable; this is a spanning forest of weight ${total}.`,
+          : `${missing} node${missing === 1 ? '' : 's'} unreachable from ${t.label(start)}; this is the minimum spanning tree of its component, weight ${total}.`,
       )
       .auxiliary('mst', 'map', { edges: mst.length, total });
     return t.finish();

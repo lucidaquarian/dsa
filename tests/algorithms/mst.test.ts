@@ -154,3 +154,57 @@ describe('Union-find', () => {
     );
   });
 });
+
+describe('Review follow-ups', () => {
+  const found = (s: GraphSnapshot, style: string) =>
+    s.edgeHighlights.find((h) => h.style === style)?.ids ?? [];
+
+  it('union by rank attaches the shorter tree under the taller and bumps rank on ties', () => {
+    const s = last(unionFind.run({ n: 4, ops: 'union 0 1, union 2 3, union 3 0' }));
+    expect(s.edges.p1).toMatchObject({ from: 'n1', to: 'n0' });
+    expect(s.nodes.n0?.meta.r).toBe(1);
+    expect(s.edges.p3).toMatchObject({ from: 'n3', to: 'n2' });
+    // Equal ranks again: the second root (0) goes under the first (2) and 2's rank grows.
+    expect(s.edges.p0).toMatchObject({ from: 'n0', to: 'n2' });
+    expect(s.nodes.n2?.meta.r).toBe(2);
+    expect(s.highlights.find((h) => h.style === 'found')?.ids).toEqual(['n2']);
+  });
+
+  it('union-find handles an all-find op list, separators, and malformed ops', () => {
+    const s = last(unionFind.run({ n: 3, ops: 'find 0; find 2\nfind 1' }));
+    expect(Object.keys(s.edges)).toEqual([]);
+    expect(s.auxiliary.result?.state).toEqual({ op: 'find 1', root: 1 });
+    expect(() => parseUfOps('union 0 1 2', 3)).toThrow();
+    expect(() => parseUfOps('union 0 3', 3)).toThrow();
+    expect(() => parseUfOps('link 0 1', 3)).toThrow();
+  });
+
+  it('union-find never leaves a found highlight on a node after a union', () => {
+    const trace = unionFind.run({ n: 5, ops: 'union 0 1, union 1 2, find 2, union 3 4' });
+    const after = trace.events.findIndex((e) => e.message?.startsWith('Merged.'));
+    const s = trace.snapshots[after];
+    expect(s?.highlights.find((h) => h.style === 'found')?.ids ?? []).toEqual([]);
+  });
+
+  it('Borůvka with all-equal weights still yields a spanning tree', () => {
+    for (let sd = 1; sd <= 20; sd++) {
+      const graph = generateGraph('complete', sd, 8, { weighted: true, weightRange: [4, 4] });
+      expectSpanningTree(graph, last(boruvka.run({ graph })));
+    }
+  });
+
+  it('Prim treats a directed spec as undirected and no candidate stays in compare style', () => {
+    const graph = { ...generateGraph('dag', 3, 7, { directed: true, weighted: true }) };
+    const s = last(prim.run({ graph }));
+    expect(s.directed).toBe(false);
+    expect(found(s, 'found')).toHaveLength(6);
+    expect(found(s, 'compare')).toEqual([]);
+    expect(found(last(kruskal.run({ graph })), 'compare')).toEqual([]);
+  });
+
+  it('Kruskal names a forest on a disconnected graph', () => {
+    const graph = generateGraph('disconnected', 4, 8, { weighted: true });
+    const trace = kruskal.run({ graph });
+    expect(trace.events[trace.events.length - 1]?.message).toContain('forest');
+  });
+});
