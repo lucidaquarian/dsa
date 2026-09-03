@@ -17,7 +17,7 @@ function Cells({ values }: { values: unknown[] }) {
       {values.map((v, i) => (
         <span
           key={i}
-          className="border-border bg-surface-alt rounded border px-1.5 font-mono tabular-nums"
+          className="border-border bg-surface-alt rounded-md border px-1.5 py-px font-mono text-[11px] tabular-nums"
         >
           {String(v)}
         </span>

@@ -89,7 +89,7 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
           onChange={(e) => {
             resize(Number(e.target.value));
           }}
-          className="flex-1 accent-(--color-state-pointer)"
+          className="range flex-1"
         />
         <span className="w-6 text-right tabular-nums">{size}</span>
       </label>
@@ -116,7 +116,7 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
               apply();
             }
           }}
-          className="border-border bg-surface-alt rounded-md border p-2 font-mono text-xs"
+          className="field p-2 font-mono text-xs"
         />
         {error && (
           <span role="alert" style={{ color: 'var(--color-state-error)' }}>
@@ -173,7 +173,7 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
             apply();
           }
         }}
-        className="border-border bg-surface-alt w-28 rounded-md border p-2 font-mono text-xs"
+        className="field w-28 p-2 font-mono text-xs"
       />
       {error && (
         <span role="alert" style={{ color: 'var(--color-state-error)' }}>
@@ -212,7 +212,7 @@ function StringInput({ field, value }: { field: StringField; value: string }) {
             apply();
           }
         }}
-        className="border-border bg-surface-alt rounded-md border p-2 font-mono text-xs"
+        className="field p-2 font-mono text-xs"
       />
     </label>
   );
@@ -250,7 +250,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
           onChange={(e) => {
             build(e.target.value, size);
           }}
-          className="border-border bg-surface-alt w-40 rounded-md border px-2 py-1.5 text-xs"
+          className="field w-40 px-2 py-1.5 text-xs"
         >
           {options.map((o) => (
             <option key={o} value={o}>
@@ -271,7 +271,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
             onChange={(e) => {
               build(kind, Number(e.target.value));
             }}
-            className="flex-1 accent-(--color-state-pointer)"
+            className="range flex-1"
           />
           <span className="w-6 text-right tabular-nums">{size}</span>
         </label>
@@ -281,7 +281,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
         onClick={() => {
           build(kind, size);
         }}
-        className="border-border bg-surface-alt hover:bg-border w-fit rounded-md border px-2 py-1 text-xs"
+        className="btn w-fit"
       >
         New graph
       </button>
@@ -301,7 +301,7 @@ function SelectInput({ field, value }: { field: SelectField; value: string }) {
         onChange={(e) => {
           setInput({ ...asRecord(input), [field.key]: e.target.value });
         }}
-        className="border-border bg-surface-alt w-36 rounded-md border px-2 py-1.5 text-xs"
+        className="field w-36 px-2 py-1.5 text-xs"
       >
         {field.options.map((o) => (
           <option key={o} value={o}>
@@ -319,15 +319,10 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
   const regenerate = useSessionStore((s) => s.regenerate);
   const record = asRecord(input);
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide">Input</span>
-        <button
-          type="button"
-          onClick={regenerate}
-          className="border-border bg-surface-alt hover:bg-border rounded-md border px-2 py-1 text-xs"
-          title="New random input (R)"
-        >
+        <span className="panel-title">Input</span>
+        <button type="button" onClick={regenerate} className="btn" title="New random input (R)">
           Randomize
         </button>
       </div>

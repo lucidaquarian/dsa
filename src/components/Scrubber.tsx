@@ -16,9 +16,9 @@ export function Scrubber() {
           controller.pause();
           controller.seek(Number(e.target.value));
         }}
-        className="flex-1 accent-(--color-state-pointer)"
+        className="range flex-1"
       />
-      <span className="text-ink-muted w-24 text-right tabular-nums">
+      <span className="text-ink-muted w-20 text-right font-mono text-[11px] tabular-nums">
         {cursor} / {total}
       </span>
     </label>

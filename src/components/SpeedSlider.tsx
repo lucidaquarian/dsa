@@ -14,7 +14,7 @@ export function SpeedSlider() {
         onChange={(e) => {
           controller.setSpeed(Number(e.target.value));
         }}
-        className="border-border bg-surface-alt rounded-md border px-2 py-1 text-sm"
+        className="field px-2 py-1 font-mono text-xs"
       >
         {SPEEDS.map((s) => (
           <option key={s} value={s}>

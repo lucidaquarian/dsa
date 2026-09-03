@@ -1,52 +1,57 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
 
+/*
+ * Colour tokens. Every value is a light-dark() pair, resolved by the root's
+ * color-scheme: `data-theme="light"|"dark"` pins one side, and no attribute
+ * follows the system preference. Renderers read the state and surface tokens
+ * through CSS variables, so a theme change never touches component code.
+ */
 @theme static {
-  --color-state-default: #64748b;
-  --color-state-active: #f59e0b;
-  --color-state-compare: #2563eb;
-  --color-state-swap: #dc2626;
-  --color-state-sorted: #16a34a;
-  --color-state-visited: #9333ea;
-  --color-state-path: #0d9488;
-  --color-state-found: #15803d;
-  --color-state-error: #b91c1c;
-  --color-state-muted: #cbd5e1;
-  --color-state-pointer: #0284c7;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-state-default: light-dark(#64748b, #94a3b8);
+  --color-state-active: light-dark(#f59e0b, #fbbf24);
+  --color-state-compare: light-dark(#2563eb, #60a5fa);
+  --color-state-swap: light-dark(#dc2626, #f87171);
+  --color-state-sorted: light-dark(#16a34a, #4ade80);
+  --color-state-visited: light-dark(#9333ea, #c084fc);
+  --color-state-path: light-dark(#0d9488, #2dd4bf);
+  --color-state-found: light-dark(#15803d, #22c55e);
+  --color-state-error: light-dark(#b91c1c, #ef4444);
+  --color-state-muted: light-dark(#cbd5e1, #334155);
+  --color-state-pointer: light-dark(#0284c7, #38bdf8);
 
   /* Interactive accent: contrast ≥ 4.5:1 against white text in both schemes. */
-  --color-accent: #1d4ed8;
+  --color-accent: light-dark(#1d4ed8, #2563eb);
+  --color-accent-soft: light-dark(rgba(29, 78, 216, 0.1), rgba(96, 165, 250, 0.16));
+  --color-accent-ink: light-dark(#1e40af, #93c5fd);
 
-  --color-surface: #ffffff;
-  --color-surface-alt: #f8fafc;
-  --color-border: #e2e8f0;
-  --color-ink: #0f172a;
-  --color-ink-muted: #64748b;
-  --color-code-line: rgba(245, 158, 11, 0.22);
+  /* Page ground, raised cards, and recessed fields. */
+  --color-surface: light-dark(#f5f7fb, #0b1017);
+  --color-surface-raised: light-dark(#ffffff, #121a26);
+  --color-surface-alt: light-dark(#eef1f6, #1a2332);
+  --color-border: light-dark(#e2e6ee, #253040);
+  --color-border-strong: light-dark(#c9d0dc, #34415a);
+  --color-ink: light-dark(#111827, #e6e9ef);
+  --color-ink-muted: light-dark(#667085, #98a2b3);
+  --color-code-line: light-dark(rgba(245, 158, 11, 0.22), rgba(251, 191, 36, 0.25));
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --radius-card: 12px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-state-default: #94a3b8;
-    --color-state-active: #fbbf24;
-    --color-state-compare: #60a5fa;
-    --color-state-swap: #f87171;
-    --color-state-sorted: #4ade80;
-    --color-state-visited: #c084fc;
-    --color-state-path: #2dd4bf;
-    --color-state-found: #22c55e;
-    --color-state-error: #ef4444;
-    --color-state-muted: #334155;
-    --color-state-pointer: #38bdf8;
-
-    --color-accent: #1d4ed8;
-
-    --color-surface: #0b1220;
-    --color-surface-alt: #111a2e;
-    --color-border: #1f2a44;
-    --color-ink: #e2e8f0;
-    --color-ink-muted: #94a3b8;
-    --color-code-line: rgba(251, 191, 36, 0.25);
-  }
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 html,
@@ -55,7 +60,142 @@ body,
   height: 100%;
 }
 
+/* Code must read literally: no ligatures turning ++ or === into single glyphs. */
+.font-mono,
+pre,
+code,
+kbd {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
 body {
   background: var(--color-surface);
   color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings:
+    'cv11' 1,
+    'ss01' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Card surfaces shared by the canvas, code, narration, and input panels. */
+.card {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.panel-title {
+  color: var(--color-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Form fields. */
+.field {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-ink);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+.field:hover {
+  border-color: var(--color-border-strong);
+}
+.field:focus,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 6px 10px;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    color 120ms;
+}
+.btn:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+  border-color: var(--color-border-strong);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  filter: brightness(1.08);
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Range inputs: the step scrubber and size sliders. */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+}
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  border: 2px solid var(--color-surface-raised);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  border: 2px solid var(--color-surface-raised);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/* Thin scrollbars inside panels. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }

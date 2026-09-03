@@ -1,15 +1,32 @@
-import { Outlet } from 'react-router';
+import { useEffect } from 'react';
+import { Link, Outlet } from 'react-router';
+import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
+import { ThemeToggle } from './ThemeToggle';
 
 export function Layout() {
+  const { setting } = useTheme();
+  useEffect(() => {
+    applyTheme(setting);
+  }, [setting]);
   return (
     <div className="flex h-full flex-col lg:flex-row">
-      <aside className="border-border bg-surface-alt/50 shrink-0 border-b lg:w-56 lg:border-r lg:border-b-0">
-        <div className="border-border flex items-center gap-2 border-b px-3 py-2">
-          <span className="text-lg">🌱</span>
-          <span className="font-semibold">AlgoGarden</span>
+      <aside className="border-border bg-surface-raised flex shrink-0 flex-col border-b lg:h-full lg:w-60 lg:border-r lg:border-b-0">
+        <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
+          <Link to="/" className="flex items-center gap-2 rounded-md">
+            <span
+              className="bg-accent-soft flex h-7 w-7 items-center justify-center rounded-lg text-base"
+              aria-hidden="true"
+            >
+              🌱
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
+          </Link>
+          <ThemeToggle />
         </div>
-        <AlgorithmSidebar />
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto lg:max-h-none">
+          <AlgorithmSidebar />
+        </div>
       </aside>
       <div className="min-h-0 flex-1">
         <Outlet />

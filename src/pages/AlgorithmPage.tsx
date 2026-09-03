@@ -7,9 +7,17 @@ import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { Scrubber } from '@/components/Scrubber';
 import { SpeedSlider } from '@/components/SpeedSlider';
+import { CATEGORY_LABELS } from '@/engine/registry';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
 import { useSessionStore } from '@/store/sessionStore';
+
+const KEYS: [string, string][] = [
+  ['Space', 'play'],
+  ['← →', 'step'],
+  ['Home / End', 'jump'],
+  ['R', 'random'],
+];
 
 export function AlgorithmPage() {
   const { algorithmId = '' } = useParams();
@@ -30,13 +38,28 @@ export function AlgorithmPage() {
   const event = controller.currentEvent();
 
   return (
-    <div className="flex h-full flex-col lg:flex-row">
-      <section className="flex min-h-[420px] flex-1 flex-col lg:min-h-0">
-        <header className="border-border flex items-center justify-between border-b px-4 py-2">
-          <h1 className="text-base font-semibold">{algorithm.name}</h1>
-          <span className="text-ink-muted hidden text-xs sm:inline">
-            Space play · ← → step · Home/End · R random
-          </span>
+    <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden lg:p-4">
+      <section className="card flex min-h-[460px] flex-1 flex-col overflow-hidden lg:min-h-0">
+        <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[15px] font-semibold tracking-tight">{algorithm.name}</h1>
+            <span className="bg-accent-soft text-accent-ink rounded-full px-2 py-0.5 text-[11px] font-medium">
+              {CATEGORY_LABELS[algorithm.category]}
+            </span>
+          </div>
+          <div
+            className="text-ink-muted hidden items-center gap-3 text-[11px] sm:flex"
+            aria-hidden="true"
+          >
+            {KEYS.map(([key, what]) => (
+              <span key={key} className="flex items-center gap-1">
+                <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[10px]">
+                  {key}
+                </kbd>
+                {what}
+              </span>
+            ))}
+          </div>
         </header>
         <div className="min-h-0 flex-1">
           <Canvas />
@@ -46,24 +69,34 @@ export function AlgorithmPage() {
             {error}
           </div>
         )}
-        <footer className="border-border flex flex-wrap items-center gap-3 border-t px-4 py-2">
+        <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2">
           <PlaybackControls />
           <Scrubber />
           <SpeedSlider />
         </footer>
       </section>
-      <aside className="border-border flex w-full flex-col border-t lg:w-[380px] lg:border-t-0 lg:border-l">
-        <div className="border-border min-h-[200px] flex-1 overflow-hidden border-b">
-          <CodePanel source={algorithm.source.ts} activeLine={event?.line ?? null} />
+      <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
+        <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
+          <div className="border-border flex items-center justify-between border-b px-4 py-2">
+            <span className="panel-title">Code</span>
+            {event?.line !== undefined && (
+              <span className="text-ink-muted font-mono text-[10px]">line {event.line}</span>
+            )}
+          </div>
+          <div className="min-h-0 flex-1">
+            <CodePanel source={algorithm.source.ts} activeLine={event?.line ?? null} />
+          </div>
         </div>
-        <ExplanationPanel
-          algorithm={algorithm}
-          event={event}
-          message={controller.currentMessage()}
-          cursor={cursor}
-          total={total}
-        />
-        <div className="border-border border-t">
+        <div className="card shrink-0">
+          <ExplanationPanel
+            algorithm={algorithm}
+            event={event}
+            message={controller.currentMessage()}
+            cursor={cursor}
+            total={total}
+          />
+        </div>
+        <div className="card shrink-0">
           <InputPanel schema={algorithm.inputSchema} />
         </div>
       </aside>

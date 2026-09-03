@@ -1,6 +1,6 @@
 import { Highlight, themes } from 'prism-react-renderer';
 import { useEffect, useRef } from 'react';
-import { usePrefersDark } from '@/hooks/usePrefersDark';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   source: string;
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function CodePanel({ source, activeLine }: Props) {
-  const dark = usePrefersDark();
+  const { resolvedDark: dark } = useTheme();
   const activeRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (activeLine === null) return;
@@ -22,8 +22,8 @@ export function CodePanel({ source, activeLine }: Props) {
     >
       {({ className, style, tokens, getLineProps, getTokenProps }) => (
         <pre
-          className={`${className} m-0 h-full overflow-auto p-3 text-[13px] leading-5`}
-          style={{ ...style, background: 'transparent' }}
+          className={`${className} scroll-thin m-0 h-full overflow-auto py-3 pr-3 pl-1 font-mono text-[12.5px] leading-5`}
+          style={{ ...style, background: 'transparent', fontFamily: 'var(--font-mono)' }}
           data-testid="code-panel"
         >
           {tokens.map((line, i) => {
@@ -38,7 +38,7 @@ export function CodePanel({ source, activeLine }: Props) {
                 style={active ? { background: 'var(--color-code-line)' } : undefined}
                 data-active={active ? 'true' : undefined}
               >
-                <span className="text-ink-muted w-7 shrink-0 select-none text-right pr-3 tabular-nums">
+                <span className="text-ink-muted w-8 shrink-0 pr-3 text-right text-[11px] tabular-nums select-none">
                   {i + 1}
                 </span>
                 <span className="whitespace-pre">

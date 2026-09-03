@@ -30,7 +30,7 @@ export function Canvas() {
       )}
       {hasAux && (
         <div
-          className="border-border mt-2 border-t pt-2"
+          className="border-border scroll-thin mt-2 border-t pt-2"
           style={{ height: AUX_HEIGHT - 8, overflow: 'auto' }}
         >
           <AuxiliaryPanel auxiliary={snapshot.auxiliary} />
