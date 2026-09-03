@@ -6,7 +6,7 @@ Naive recursion solves the same Fibonacci subproblem many times. Memoisation kee
 
 The recursion tree collapses into a single spine. The first descent goes all the way down to `fib(1)` and `fib(0)`, and every later call for a smaller argument returns immediately from the map.
 
-On the canvas, watch the left branch being explored first and the memo filling in from the bottom. When each call visits its right branch it hits the cache instantly, so the tree grows down one side only.
+On the canvas, watch the left branch being explored first and the memo filling in from the bottom. Each right branch hits the cache instantly, so the tree grows down one side only.
 
 ## Pseudocode
 
@@ -30,11 +30,9 @@ procedure FIB(n, memo)
 - When a recursive formulation is natural and only some subproblems are needed; memoisation computes exactly the reachable ones.
 - When converting a slow recursive solution with minimal code change.
 - Prefer tabulation when every subproblem is needed anyway and stack depth is a concern.
-- Prefer the two-variable version for Fibonacci itself, which needs only the last two values.
 
 ## Pitfalls
 
 - Creating a fresh `Map` inside each call instead of passing it down discards the cache and restores exponential time.
 - Stack depth is still `n`; very large `n` overflows before the cache helps.
 - Forgetting the `memo.set` silently reverts to naive recursion.
-- Results overflow safe integers near `n = 79`, memoised or not.

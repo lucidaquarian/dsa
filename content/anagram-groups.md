@@ -2,11 +2,11 @@
 
 ## Intuition
 
-Two words are anagrams when they contain the same letters in a different order. Grouping a list by anagram pairwise would be far too slow, so the hash map gives every word a canonical key instead.
+Two words are anagrams when they contain the same letters in a different order. Pairwise comparison would be far too slow, so the hash map gives every word a canonical key.
 
-Sorting a word's letters produces the same string for all of its anagrams: `listen`, `silent` and `enlist` all become `eilnst`. That sorted string is the map key, and the value is the list of original words that produced it. One pass builds every group, and the map's values are the answer.
+Sorting a word's letters produces the same string for all of its anagrams: `listen`, `silent` and `enlist` all become `eilnst`. That sorted string is the map key, and the value is the list of original words that produced it.
 
-On the canvas, watch each word's letters sort into its key, then watch the word join an existing bucket or open a new one. Output order follows the order in which each key was first seen.
+On the canvas, watch each word's letters sort into its key, then watch the word join an existing bucket or open a new one.
 
 ## Pseudocode
 
@@ -25,7 +25,6 @@ function GROUP-ANAGRAMS(words)
 - Each of `n` words is sorted at `O(k log k)` for word length `k`, and the map operations are expected `O(1)`, so the total is `O(n·k log k)`.
 - Best, average and worst coincide because every word is sorted regardless of how the groups turn out.
 - Space is `O(n·k)`: every word is stored once in a group and every distinct key once in the map.
-- A 26-entry letter-count key would replace the sort with `O(k)` work.
 
 ## When to use
 

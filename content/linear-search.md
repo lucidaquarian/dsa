@@ -6,7 +6,7 @@ Linear search answers "where is this value?" by examining every element from the
 
 The idea is exhaustive checking: each element is inspected once and the scan stops at the first match, so the returned index is always the leftmost occurrence. If the loop reaches the end, the function returns `−1`.
 
-On the canvas, watch the cursor step from left to right, comparing each bar against the target. The search ends at the highlighted match or after every bar has been visited.
+On the canvas, watch the cursor step from left to right, comparing each bar against the target, until the highlighted match or the end of the array.
 
 ## Pseudocode
 
@@ -32,5 +32,5 @@ The work is one comparison per visited element. A target at index 0 costs one co
 
 - Treating `−1` as a valid index; callers must check the sentinel.
 - Loose equality on mixed types can match unintended values; the displayed code uses `===`.
-- Expecting the average to beat the worst by much; with the target absent the full scan is unavoidable.
+- With the target absent the full scan is unavoidable.
 - Repeating linear search inside a loop turns O(n) into O(n²) overall.

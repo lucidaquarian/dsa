@@ -2,11 +2,11 @@
 
 ## Intuition
 
-Given an array and a target, two-sum asks for two indices whose values add to the target. Brute force tests every pair. The hash map turns the problem around: for each element the partner it needs is fixed, `target − nums[i]`, so the question becomes whether that partner has already been seen.
+Given an array and a target, two-sum asks for two indices whose values add to the target. The hash map turns the problem around: for each element the partner it needs is fixed, `target − nums[i]`, so the question becomes whether that partner has already been seen.
 
-Storing each value with its index as it is visited makes a single pass sufficient. At `nums[i]` the loop looks up the complement before inserting the current value. A hit completes the pair with the earlier index first, and inserting after the lookup means an element never pairs with itself.
+Storing each value with its index as it is visited makes a single pass sufficient. At `nums[i]` the loop looks up the complement before inserting the current value. Inserting after the lookup means an element never pairs with itself.
 
-On the canvas, watch the map grow one entry per step and each new element's complement probe against it. When a probe hits, the two highlighted positions are the answer.
+On the canvas, watch the map grow one entry per step and each new element's complement probe against it.
 
 ## Pseudocode
 
@@ -23,7 +23,7 @@ function TWO-SUM(nums, target)
 ## Complexity
 
 - Each iteration does one expected `O(1)` lookup and one insertion, so `n` iterations cost `O(n)` on average.
-- The best case is `O(1)`: if the second element completes a pair with the first, the loop returns after two steps.
+- The best case is `O(1)`: the second element completing a pair with the first ends the loop.
 - The worst case is `O(n)` when no pair exists or the pair involves the last element.
 - Space is `O(n)` because the map can hold every element before a match appears.
 

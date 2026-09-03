@@ -2,11 +2,11 @@
 
 ## Intuition
 
-Given two strings, the longest common subsequence is the longest string that appears in both when characters may be skipped but not reordered. It underlies `diff` tools, merges and biological sequence comparison.
+Given two strings, the longest common subsequence is the longest string that appears in both when characters may be skipped but not reordered.
 
-Compare the last characters of the prefixes `a[0..i)` and `b[0..j)`. If they match, they belong to the LCS and the answer is one more than the LCS of both prefixes shortened by one. If they differ, at least one is not in the LCS, so the answer is the better of dropping the last character of `a` or of `b`. Row and column zero stay at zero.
+Compare the last characters of the prefixes `a[0..i)` and `b[0..j)`. If they match, they belong to the LCS and the answer is one more than the LCS of both prefixes shortened by one. If they differ, the answer is the better of dropping the last character of `a` or of `b`.
 
-On the canvas, watch the table fill row by row: diagonal moves mark matches, other cells take the larger of above and left. The walk-back from the bottom-right corner follows diagonals on matches and the larger neighbour otherwise, building the subsequence from the end.
+On the canvas, diagonal moves mark matches; other cells take the larger of above and left. The walk-back then rebuilds the subsequence from the end.
 
 ## Pseudocode
 
@@ -17,27 +17,25 @@ procedure LCS(a, b)
     for j := 1 to n do
       if a[i - 1] = b[j - 1] then dp[i][j] := dp[i - 1][j - 1] + 1
       else dp[i][j] := max(dp[i - 1][j], dp[i][j - 1])
-  i := m, j := n, out := ""
-  while i > 0 and j > 0 do
-    if a[i - 1] = b[j - 1] then prepend a[i - 1] to out; i--; j--
-    else if dp[i - 1][j] >= dp[i][j - 1] then i--
-    else j--
-  return out
+  walk back from (m, n): on a match prepend the character and move
+  diagonally, otherwise move to the larger of up and left
+  return the collected string
 ```
 
 ## Complexity
 
-- The fill visits all `(m + 1)·(n + 1)` cells once with constant work, so time is `O(m·n)` in every case; the walk-back takes at most `m + n` steps and is dominated by the fill.
-- Space is `O(m·n)` for the full table, which the reconstruction needs; the length alone fits in two rows.
+- The fill visits all `(m + 1)·(n + 1)` cells once with constant work, so time is `O(m·n)`.
+- The work does not depend on string similarity, so best, average and worst are all `O(m·n)`.
+- Space is `O(m·n)` for the full table, which the reconstruction needs.
 
 ## When to use
 
 - Producing a diff or alignment where the common part must be reported.
-- The foundation for edit distance, shortest common supersequence and three-way merges.
-- Reach for Hirschberg's algorithm when the strings are long and the subsequence is still required in linear space.
+- Reach for two rows when only the length matters.
+- Reach for Hirschberg's algorithm when linear space and the subsequence are both required.
 
 ## Pitfalls
 
 - Confusing subsequence with substring; the LCS need not be contiguous.
-- The LCS is not unique; the `>=` tie-break picks one answer and a different tie-break gives another valid one.
-- Indexing `a[i]` instead of `a[i - 1]` when rows are offset by one is the usual off-by-one.
+- The LCS is not unique; the `>=` tie-break picks one answer.
+- Indexing `a[i]` instead of `a[i - 1]` is the usual off-by-one.

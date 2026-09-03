@@ -4,7 +4,7 @@
 
 A queue is a first-in, first-out collection: items leave in the order they arrived. It models waiting lines, task scheduling, and the frontier of a breadth-first search.
 
-The displayed implementation is a singly linked chain with two references. `rear` points at the last node so `enqueue` can attach a new node in one step; `front` points at the first node so `dequeue` can detach it in one step. Holding both ends is what makes each operation constant time; with only a head pointer, adding at the back would need a full walk.
+The displayed implementation is a singly linked chain with two references. `rear` points at the last node so `enqueue` can attach in one step; `front` points at the first so `dequeue` can detach in one step. Holding both ends is what makes each operation constant time.
 
 On the canvas, watch nodes join at the rear and leave from the front. The first enqueue sets both references to the same node, and dequeuing the last node resets `rear` to `null`.
 
@@ -32,18 +32,16 @@ procedure PEEK()
 
 ## Complexity
 
-Every operation touches at most two nodes and a couple of pointers, so enqueue, dequeue, and peek are O(1) in the best, average, and worst cases regardless of length. Space is O(n), one node per element currently queued, released as items are dequeued.
+Every operation touches at most two nodes, so enqueue, dequeue, and peek are O(1) in the best, average, and worst cases regardless of length. Space is O(n), one node per element currently queued, released as items are dequeued.
 
 ## When to use
 
-- Breadth-first search and level-order traversal, where the frontier is processed in discovery order.
-- Producer and consumer buffers, job scheduling, and any fairness rule based on arrival time.
-- Simulations of waiting lines.
+- Breadth-first search, where the frontier is processed in discovery order.
+- Producer and consumer buffers and job scheduling.
 - Reach for a stack when the newest item should go first, or a priority queue when order depends on a key.
 
 ## Pitfalls
 
 - Forgetting to reset `rear` when the last node is dequeued leaves it dangling, so the next enqueue is lost.
-- An array queue using `shift` costs O(n) per dequeue; the linked version avoids this.
 - Dequeuing an empty queue returns `undefined`; callers must not treat that as a value.
 - Enqueuing when `rear` is `null` must also set `front`.

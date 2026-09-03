@@ -6,7 +6,7 @@ The tabulated Fibonacci table is read only at positions `i - 1` and `i - 2`. Eve
 
 Each iteration slides a window of size two along the sequence: the old `b` becomes the new `a`, and the old `a + b` becomes the new `b`. The simultaneous assignment does both moves at once, so no temporary is needed.
 
-On the canvas, watch the pair of values shuffle forward. The sum is always formed from the same two slots and no history accumulates. This rolling-window pattern reappears in climbing stairs and the one-row knapsack.
+On the canvas, watch the pair of values shuffle forward. The sum is always formed from the same two slots and no history accumulates. This rolling-window pattern reappears in the one-row knapsack.
 
 ## Pseudocode
 
@@ -31,7 +31,6 @@ procedure FIB(n)
 - When only `F(n)` is needed rather than the whole sequence.
 - Whenever a one-dimensional DP depends on a fixed number of previous entries; the same trick applies.
 - Reach for tabulation when earlier values must be kept for reconstruction or reporting.
-- Reach for fast doubling or matrix exponentiation when `n` is huge and `O(n)` is too slow.
 
 ## Pitfalls
 

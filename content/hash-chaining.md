@@ -2,11 +2,11 @@
 
 ## Intuition
 
-A chained hash table resolves collisions by letting each bucket hold a list. Inserting hashes the key to a bucket and appends it to that chain; searching scans the chain; deleting splices the key out. The table never fills, because a chain can grow without bound.
+A chained hash table resolves collisions by letting each bucket hold a list. Inserting hashes the key to a bucket and appends it to that chain; searching scans the chain; deleting splices the key out.
 
-What keeps it fast is the load factor `α = n / m`, the average chain length. This implementation rehashes when `α` exceeds 0.75, doubling the bucket count and reinserting every key, which pulls the average chain back under half an entry.
+What keeps it fast is the load factor `α = n / m`, the average chain length. This implementation rehashes when `α` exceeds 0.75, doubling the bucket count and reinserting every key.
 
-On the canvas, watch keys append to chain ends and a search walk one chain head to tail. When an insert tips `α` past 0.75, the keys scatter into twice as many buckets in a new order.
+On the canvas, watch keys append to chain ends and a search walk one chain head to tail. When an insert tips `α` past 0.75, the keys scatter into twice as many buckets.
 
 ## Pseudocode
 
@@ -24,15 +24,15 @@ REHASH(): buckets ← 2m empty lists; INSERT every old key
 
 ## Complexity
 
-- Hashing is constant, so a hit at the head of a chain or an insert into an empty bucket is `O(1)`.
+- A hit at the head of a chain or an insert into an empty bucket is `O(1)`.
 - Each operation scans an expected `α` entries, giving `O(1 + α)`; the rehash rule keeps `α ≤ 0.75`, so this stays constant.
 - If every key hashes to one bucket, that chain holds all `n` keys and costs `O(n)`.
-- Space is `O(n + m)`: `m` bucket heads plus one node per key. A rehash is amortised over the inserts that triggered it.
+- Space is `O(n + m)`: `m` bucket heads plus one node per key.
 
 ## When to use
 
 - General-purpose sets and maps with frequent deletion, since removal needs no tombstones.
-- When the key count is unknown in advance.
+- When the key count is unknown.
 - Prefer open addressing for cache-sensitive, deletion-light workloads.
 
 ## Pitfalls

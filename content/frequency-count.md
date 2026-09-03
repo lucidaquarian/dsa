@@ -2,9 +2,9 @@
 
 ## Intuition
 
-Counting how often each word appears in a list is the archetypal hash-map job. Without a map, each word would be compared against every other, or the list sorted first. With a map, each word is a key and its count is the value, and the whole job is one pass.
+Counting how often each word appears in a list is the archetypal hash-map job. With a map, each word is a key and its count is the value, and the whole job is one pass.
 
-The map gives constant-time access to a word's running total. For every word, read the current count, defaulting to zero if the word is new, add one, and store it back. There is no search and no second pass.
+The map gives constant-time access to a word's running total. For every word, read the current count, defaulting to zero if the word is new, add one, and store it back.
 
 On the canvas, watch each word either create a new entry with count one or bump an existing entry. On repetitive text the map stops growing early while the counts keep climbing.
 
@@ -23,7 +23,7 @@ function FREQUENCIES(words)
 - Each of `n` words costs one expected `O(1)` lookup and one `O(1)` store, so the pass is `O(n)` in the best, average and worst case.
 - Best and worst coincide because every word is visited once; there is no early exit.
 - Hashing a word costs time proportional to its length, so the bound assumes bounded word length.
-- Space is `O(k)` for `k` distinct words, far below `n` on repetitive input and equal to `n` when every word is unique.
+- Space is `O(k)` for `k` distinct words; `k` equals `n` only when every word is unique.
 
 ## When to use
 

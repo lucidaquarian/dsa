@@ -30,7 +30,6 @@ procedure FIB(n)
 - When all subproblems from `0` to `n` are needed, as they are for Fibonacci.
 - When the whole sequence up to `n` should be returned or inspected afterwards.
 - Reach for the two-variable version when only `F(n)` is wanted and memory matters.
-- Reach for memoisation when the dependency order is irregular and hard to iterate.
 
 ## Pitfalls
 

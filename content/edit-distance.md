@@ -2,11 +2,11 @@
 
 ## Intuition
 
-The edit distance between two strings is the fewest single-character insertions, deletions and substitutions that turn one into the other. Spell checkers, fuzzy search and DNA comparison all rely on it.
+The edit distance between two strings is the fewest single-character insertions, deletions and substitutions that turn one into the other.
 
-The table `dp[i][j]` holds the distance between the first `i` characters of `a` and the first `j` of `b`. If the last characters match, nothing changes and the answer is the diagonal cell. Otherwise one edit is spent and the best of three options is chosen: delete from `a` (cell above), insert into `a` (cell left) or substitute (diagonal). Row and column zero encode the cost of building a string from nothing: its length.
+The table `dp[i][j]` holds the distance between the first `i` characters of `a` and the first `j` of `b`. If the last characters match, the answer is the diagonal cell. Otherwise one edit is spent on the cheapest of delete (above), insert (left) or substitute (diagonal). Row and column zero hold the string lengths.
 
-On the canvas, watch the first row and column fill with `0, 1, 2, ...`, then the interior fill row by row. Matches copy the diagonal; mismatches highlight three neighbours and take the minimum plus one. Walking back from the corner, noting which neighbour each cell came from, recovers the edits.
+On the canvas, watch the first row and column fill with `0, 1, 2, ...`, then the interior row by row. Matches copy the diagonal; mismatches highlight three neighbours and take the minimum plus one.
 
 ## Pseudocode
 
@@ -23,18 +23,18 @@ procedure EDIT-DISTANCE(a, b)
 
 ## Complexity
 
-- Every cell of the `(m + 1)·(n + 1)` table is computed once with a constant number of comparisons, giving `O(m·n)` time.
-- Identical strings still fill the whole table, so best, average and worst are all `O(m·n)`; the recurrence has no early exit.
-- Space is `O(m·n)` for the full table, kept so the edits can be reconstructed; two rows suffice for the distance alone.
+- Each of the `(m + 1)·(n + 1)` cells is computed once in constant time, giving `O(m·n)`.
+- Identical strings still fill the whole table, so best, average and worst are all `O(m·n)`.
+- Space is `O(m·n)` for the full table, kept for reconstructing the edits.
 
 ## When to use
 
-- Ranking spelling suggestions, approximate matching and similarity between short sequences.
-- Weighted variants give each operation its own cost with the same table structure.
-- Reach for Damerau–Levenshtein when adjacent transpositions should count as one edit.
+- Spelling suggestions, approximate matching and similarity between short sequences.
+- Reach for Damerau–Levenshtein when transpositions should count as one edit.
+- Reach for two rows when only the distance is needed.
 
 ## Pitfalls
 
-- Skipping the first row and column initialisation leaves a table of zeros and a distance of zero for everything.
+- Skipping the first row and column initialisation leaves a table of zeros.
 - Adding one on the match branch overcounts; matches are free.
-- The distance is symmetric, so a result that changes when `a` and `b` are swapped signals an indexing bug.
+- The distance is symmetric; a result that changes when `a` and `b` are swapped signals an indexing bug.

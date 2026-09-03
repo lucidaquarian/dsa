@@ -2,11 +2,11 @@
 
 ## Intuition
 
-Quadratic probing is open addressing with a different step pattern. Instead of trying slots `h, h+1, h+2, …`, it tries `h, h+1, h+4, h+9, …`, adding `i²` on the `i`th attempt. Keys with adjacent home slots diverge quickly, so the long runs of linear probing do not form.
+Quadratic probing is open addressing that, instead of trying slots `h, h+1, h+2, …`, tries `h, h+1, h+4, h+9, …`, adding `i²` on the `i`th attempt. Keys with adjacent home slots diverge quickly, so the long runs of linear probing do not form.
 
-Correctness depends on a low load factor. A quadratic sequence modulo `m` does not visit every slot, so an insert could fail while free slots exist. This implementation rehashes above 0.5 occupancy, and when a probe path finds neither the key nor an empty slot it reuses a tombstone or forces a rehash.
+A quadratic sequence modulo `m` does not visit every slot, so an insert could fail while free slots exist. This implementation rehashes above 0.5 occupancy, and a probe path that finds no gap reuses a tombstone or forces a rehash.
 
-On the canvas, watch the jumps grow: one, four, nine slots from home. The table doubles earlier than with linear probing because the 0.5 threshold trips sooner.
+On the canvas, watch the jumps grow: one, four, nine slots from home. The table doubles earlier than with linear probing.
 
 ## Pseudocode
 
@@ -37,10 +37,9 @@ DELETE(key): SEARCH, then mark the slot as a tombstone
 
 - When linear probing shows primary clustering but a second hash is unwanted.
 - Read-heavy tables with a prime `m` and load kept under one half.
-- Prefer double hashing when keys sharing a home slot, and so a whole path, become a problem.
+- Prefer double hashing when keys sharing a home slot become a problem.
 
 ## Pitfalls
 
 - With a non-prime `m`, `i² mod m` revisits few slots and an insert can miss a gap that exists.
 - Doubling a prime `m` gives a composite size, weakening the guarantee after the first rehash.
-- Tombstones occupy probe positions until the next rehash.

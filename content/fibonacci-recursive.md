@@ -27,7 +27,6 @@ procedure FIB(n)
 - Only as a teaching example, or for tiny `n` where clarity beats speed.
 - Reach for memoisation to keep the recursive shape while removing repeated work.
 - Reach for tabulation or the two-variable loop when stack depth matters.
-- Use fast doubling or matrix exponentiation for very large `n`.
 
 ## Pitfalls
 
