@@ -2,7 +2,7 @@ import { createGridSnapshot } from '@/engine/reducers/grid';
 import { createGraphSnapshot } from '@/engine/reducers/graph';
 import { defineAlgorithm } from '@/engine/registry';
 import { CompositeTracer } from '@/engine/tracer';
-import type { CellRef, CellValue, PanelEvent } from '@/engine/trace';
+import type { CellRef, CellValue, EventMap, PanelEvent } from '@/engine/trace';
 import { generateGraphInput, graphSchema, type GraphInput } from './input';
 
 const source = `function floydWarshall(n: number, w: number[][]): number[][] {
@@ -90,16 +90,8 @@ export const floydWarshall = defineAlgorithm({
       ],
       { weights: [2, 3] },
     );
-    const g = (event: PanelEvent['event']): PanelEvent => ({
-      name: GRAPH,
-      kind: 'graph',
-      event: event as never,
-    });
-    const m = (event: PanelEvent['event']): PanelEvent => ({
-      name: MATRIX,
-      kind: 'grid',
-      event: event as never,
-    });
+    const g = (event: EventMap['graph']): PanelEvent => ({ name: GRAPH, kind: 'graph', event });
+    const m = (event: EventMap['grid']): PanelEvent => ({ name: MATRIX, kind: 'grid', event });
     const kCells = (k: number): CellRef[] => {
       const cells: CellRef[] = [];
       for (let x = 0; x < n; x++) {

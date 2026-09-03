@@ -3,21 +3,21 @@ import { GraphTracer } from '@/engine/tracer';
 import { generateGraphInput, graphSchema, type GraphInput } from './input';
 
 const source = `function hasCycle(graph: Graph): boolean {
-  const parent = new Map<Node, Node | null>();
+  const parentEdge = new Map<Node, Edge | null>();
   const dfs = (u: Node): boolean => {
-    for (const v of graph.neighbors(u)) {
-      if (!parent.has(v)) {
-        parent.set(v, u);
+    for (const { edge, to: v } of graph.neighbors(u)) {
+      if (!parentEdge.has(v)) {
+        parentEdge.set(v, edge);
         if (dfs(v)) return true;
-      } else if (v !== parent.get(u)) {
+      } else if (edge !== parentEdge.get(u)) {
         return true;
       }
     }
     return false;
   };
   for (const s of graph.nodes) {
-    if (parent.has(s)) continue;
-    parent.set(s, null);
+    if (parentEdge.has(s)) continue;
+    parentEdge.set(s, null);
     if (dfs(s)) return true;
   }
   return false;
@@ -65,7 +65,9 @@ export const cycleUndirected = defineAlgorithm({
           t.pointer('u', u);
         } else {
           t.line(8)
-            .say(`${t.label(v)} was already seen and is not the parent of ${t.label(u)}: a cycle.`)
+            .say(
+              `${t.label(v)} was already seen and this is not the tree edge into ${t.label(u)}: a cycle.`,
+            )
             .highlightEdge([edgeId], 'error');
           const cycle: string[] = [];
           let x: string | null = u;
@@ -77,6 +79,8 @@ export const cycleUndirected = defineAlgorithm({
           t.line(9)
             .say(`Cycle: ${[...cycle, u].map((id) => t.label(id)).join(' → ')}.`)
             .highlightNode(cycle, 'error');
+          t.highlightEdge([], 'compare');
+          t.pointer('u', null);
           t.auxiliary('result', 'map', { cycle: true });
           return true;
         }

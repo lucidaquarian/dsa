@@ -221,7 +221,7 @@ export type HighlightStyle = 'active' | 'compare' | 'swap' | 'sorted' | 'visited
 export interface BaseEvent {
   line?: number;      // 1-based line in source.ts
   message?: string;   // narration
-  weight?: number;    // playback duration multiplier, default per type
+  duration?: number;  // playback duration multiplier, default per type
   minor?: boolean;    // reserved: skippable when stepping
 }
 

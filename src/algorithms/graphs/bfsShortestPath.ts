@@ -74,8 +74,7 @@ export const bfsShortestPath = defineAlgorithm({
       for (const { edgeId, to: v } of t.neighbors(u)) {
         t.line(7)
           .say(`Neighbour ${t.label(v)}.`)
-          .highlightEdge([...parentEdge.values(), edgeId], 'path');
-        showTree(t, parentEdge);
+          .highlightEdge([edgeId], 'compare');
         if (dist.has(v)) {
           t.line(8)
             .say(`${t.label(v)} was already discovered. Skip.`)
@@ -97,6 +96,7 @@ export const bfsShortestPath = defineAlgorithm({
         );
       }
     }
+    t.highlightEdge([], 'compare');
     t.pointer('u', null);
     t.line(14)
       .say('Walk the parent links back from the target.')

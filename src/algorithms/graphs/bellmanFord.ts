@@ -123,7 +123,7 @@ export const bellmanFord = defineAlgorithm({
       if (du !== undefined && du + w < (dist.get(e.to) ?? Infinity)) {
         t.line(17)
           .say(
-            `${t.label(e.from)} → ${t.label(e.to)} still relaxes (${du} + ${w} < ${dist.get(e.to)}): negative cycle. No shortest paths exist.`,
+            `${t.label(e.from)} → ${t.label(e.to)} still relaxes (${du} + ${w} < ${dist.get(e.to)}): a negative cycle is reachable, so distances of every node it can reach are undefined.`,
           )
           .highlightEdge([id], 'error');
         t.highlightNode([e.from, e.to], 'error');
