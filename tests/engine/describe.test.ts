@@ -71,6 +71,54 @@ describe('describeSnapshot', () => {
     }
   });
 
+  it('counts only the nodes that hang off the root, and never reports an empty list with nodes', () => {
+    const nodes = {
+      a: { id: 'a', value: 1, left: 'b', right: null, meta: {} },
+      b: { id: 'b', value: 2, left: null, right: null, meta: {} },
+      // Detached: the renderer draws from the root, so this one is not on screen.
+      z: { id: 'z', value: 9, left: null, right: null, meta: {} },
+    };
+    expect(
+      describeSnapshot('tree', {
+        root: 'a',
+        nodes,
+        pointers: {},
+        visited: [],
+        highlights: [],
+        edgeHighlights: [],
+        showNullSlots: false,
+        auxiliary: {},
+      }),
+    ).toBe('Binary tree of 2 nodes, root 1, height 2.');
+    // A list whose root pointer has been cleared mid-operation still has nodes on screen.
+    expect(
+      describeSnapshot('linked', {
+        mode: 'list',
+        doubly: false,
+        circular: false,
+        nodes: { n1: { id: 'n1', value: 7 } },
+        next: { n1: null },
+        pointers: {},
+        layout: null,
+        visited: [],
+        highlights: [],
+        edgeHighlights: [],
+        auxiliary: {},
+      }),
+    ).toBe('Linked list of 1 node (singly linked): 7.');
+  });
+
+  it('reports the marked parts, so the text changes as a graph algorithm makes progress', () => {
+    const kruskal = registry.byId('kruskal');
+    if (!kruskal) throw new Error('missing kruskal');
+    const trace = kruskal.run(kruskal.generateInput(4));
+    const early = describeSnapshot(trace.structure, trace.initial);
+    const end = describeSnapshot(trace.structure, trace.snapshots.at(-1) ?? trace.initial);
+    expect(early).not.toContain('marked');
+    expect(end).toMatch(/\d+ edges marked\./);
+    expect(end).not.toBe(early);
+  });
+
   it('describes a linked list, a tree, a graph, a grid, and a hash table from real traces', () => {
     const run = (id: string) => {
       const algorithm = registry.byId(id);
@@ -82,6 +130,7 @@ describe('describeSnapshot', () => {
     expect(run('stack-operations')).toMatch(/^Stack (of \d+ nodes|is empty)/);
     expect(run('bst-insert')).toMatch(/^Binary tree of \d+ nodes, root \d+, height \d+\./);
     expect(run('bfs')).toMatch(/^Undirected graph with \d+ nodes and \d+ edges\. \d+ visited\./);
+    expect(run('hash-double-hashing')).toMatch(/\d+ tombstones?\./);
     expect(run('edit-distance')).toMatch(/^Table of \d+ rows and \d+ columns, \d+ of \d+ cells/);
     expect(run('hash-chaining')).toMatch(
       /^Chained hash table with \d+ slots holding \d+ keys, load factor \d+%\. Longest chain: \d+\./,

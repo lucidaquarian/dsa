@@ -31,10 +31,24 @@ describe('curriculum page', () => {
     expect(within(card).getAllByRole('link')[0]).toHaveAttribute('href', '/sorting/bubble-sort');
   });
 
-  it('shows the prerequisites of a stage that has them', () => {
+  it('names the stages to read before one that has prerequisites', () => {
     render(<App initialPath="/curriculum" />);
     const card = document.getElementById('shortest-paths');
-    expect(card?.textContent).toContain('After Graph traversal and Heaps and priority queues');
+    // Each title is its own chip: several stage titles contain "and", so a sentence would be ambiguous.
+    expect(card?.textContent).toContain(
+      'Read first:Graph traversalHeaps and priority queuesDynamic programming',
+    );
+    expect(document.getElementById('first-sorts')?.textContent).not.toContain('Read first');
+  });
+
+  it('scrolls to the stage named in the fragment', () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      scrolled.push(this.id);
+    };
+    render(<App initialPath="/curriculum#heaps" />);
+    expect(scrolled).toContain('heaps');
+    expect(document.activeElement).toBe(document.getElementById('heaps'));
   });
 
   it('links to the first page of the whole order', () => {

@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router';
 import { registry } from '@/algorithms';
 import {
   CURRICULUM,
@@ -19,6 +20,7 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
     <section
       className="card flex flex-col gap-3 p-4"
       id={stage.id}
+      tabIndex={-1}
       aria-labelledby={`h-${stage.id}`}
     >
       <div className="flex items-baseline gap-2.5">
@@ -34,7 +36,14 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
       </div>
       <p className="text-ink-muted -mt-1.5 text-[13px] leading-relaxed">{stage.goal}</p>
       {after.length > 0 && (
-        <p className="text-ink-muted text-[11px]">After {after.join(' and ')}</p>
+        <p className="text-ink-muted flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span>Read first:</span>
+          {after.map((title) => (
+            <span key={title} className="bg-surface-alt rounded-full px-1.5 py-0.5">
+              {title}
+            </span>
+          ))}
+        </p>
       )}
       <ol className="flex flex-col gap-px">
         {algorithms.map((a, i) => (
@@ -59,6 +68,15 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
 }
 
 export function CurriculumPage() {
+  const { hash } = useLocation();
+  // The router leaves fragments alone, so the stage link from an algorithm page has to scroll itself.
+  useEffect(() => {
+    if (!hash) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    target.scrollIntoView({ block: 'start' });
+    target.focus({ preventScroll: true });
+  }, [hash]);
   const order = curriculumOrder();
   const first = registry.byId(order[0] ?? '');
   const numbers = new Map(CURRICULUM.map((stage, i) => [stage.id, i + 1]));
@@ -68,8 +86,8 @@ export function CurriculumPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Curriculum</h1>
         <p className="text-ink-muted mt-2 text-[15px] leading-relaxed">
           All {order.length} pages in the order they build on each other, from the first sort to
-          linear-time pattern matching. Each stage assumes the ones listed after it, and every page
-          stands on its own if you would rather jump in.
+          linear-time pattern matching. Each stage names the stages to read first, and every page
+          stands on its own if you would rather jump straight in.
         </p>
         {first && (
           <Link

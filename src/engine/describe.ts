@@ -34,6 +34,16 @@ function describePointers<T>(pointers: Record<string, T>, place: (value: T) => s
   return parts.length === 0 ? '' : ` Pointers: ${parts.join(', ')}.`;
 }
 
+/** " 3 edges marked." — the highlighted parts, which is how progress shows on a graph or grid. */
+function marked(count: number, noun: string): string {
+  return count === 0 ? '' : ` ${plural(count, noun)} marked.`;
+}
+
+/** Distinct ids across a list of highlight groups. */
+function countIds(groups: { ids: string[] }[]): number {
+  return new Set(groups.flatMap((g) => g.ids)).size;
+}
+
 function describeArray(s: ArraySnapshot): string {
   const n = s.elements.length;
   if (n === 0) return 'Empty array.';
@@ -60,7 +70,9 @@ function describeArray(s: ArraySnapshot): string {
 
 function describeLinked(s: LinkedSnapshot): string {
   const noun = s.mode === 'stack' ? 'Stack' : s.mode === 'queue' ? 'Queue' : 'Linked list';
-  const ids = s.layout ?? chainOrder(s);
+  const chain = s.layout ?? chainOrder(s);
+  // A node with no pointer to it is still drawn, so never report an empty list while nodes exist.
+  const ids = chain.length > 0 ? chain : Object.keys(s.nodes);
   const values = ids.map((id) => s.nodes[id]?.value ?? '?');
   if (values.length === 0) return `${noun} is empty.`;
   const shape = `${s.doubly ? 'doubly linked' : 'singly linked'}${s.circular ? ', circular' : ''}`;
@@ -84,6 +96,23 @@ function chainOrder(s: LinkedSnapshot): string[] {
   return order;
 }
 
+/** Ids reachable from the root: the renderer draws these, and nothing else. */
+function treeNodes(s: TreeSnapshot): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const walk = (id: string | null): void => {
+    if (id === null || seen.has(id)) return;
+    const node = s.nodes[id];
+    if (!node) return;
+    seen.add(id);
+    out.push(id);
+    walk(node.left);
+    walk(node.right);
+  };
+  walk(s.root);
+  return out;
+}
+
 function treeHeight(s: TreeSnapshot, id: string | null, seen = new Set<string>()): number {
   if (id === null || seen.has(id)) return 0;
   seen.add(id);
@@ -93,7 +122,7 @@ function treeHeight(s: TreeSnapshot, id: string | null, seen = new Set<string>()
 }
 
 function describeTree(s: TreeSnapshot): string {
-  const count = Object.keys(s.nodes).length;
+  const count = treeNodes(s).length;
   if (count === 0 || s.root === null) return 'Empty tree.';
   const root = s.nodes[s.root];
   const visited =
@@ -117,6 +146,8 @@ function describeGraph(s: GraphSnapshot): string {
   return (
     `${kind} graph with ${plural(nodes, 'node')} and ${plural(edges, 'edge')}.` +
     visited +
+    marked(countIds(s.highlights), 'node') +
+    marked(countIds(s.edgeHighlights), 'edge') +
     describePointers(s.pointers, (id) => `on ${s.nodes[id]?.label ?? id}`)
   );
 }
@@ -127,9 +158,11 @@ function describeGrid(s: GridSnapshot): string {
     0,
   );
   const path = s.path.length > 0 ? ` A path of ${plural(s.path.length, 'cell')} is marked.` : '';
+  const cells = new Set(s.highlights.flatMap((h) => h.cells.map(([r, c]) => `${r},${c}`)));
   return (
     `Table of ${plural(s.rows, 'row')} and ${plural(s.cols, 'column')}, ` +
     `${filled} of ${s.rows * s.cols} cells filled.` +
+    marked(cells.size, 'cell') +
     path +
     describePointers(s.pointers, ([row, col]) => `at row ${row}, column ${col}`)
   );
@@ -140,7 +173,7 @@ function describeHash(s: HashSnapshot): string {
   const detail =
     s.mode === 'chaining'
       ? ` Longest chain: ${Math.max(0, ...s.buckets.map((b) => b.length))}.`
-      : ` ${s.tombstones.filter(Boolean).length} tombstones.`;
+      : ` ${plural(s.tombstones.filter(Boolean).length, 'tombstone')}.`;
   return (
     `${s.mode === 'chaining' ? 'Chained' : 'Open addressing'} hash table with ` +
     `${plural(s.capacity, 'slot')} holding ${plural(s.size, 'key')}, load factor ${load}%.` +
