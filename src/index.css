@@ -269,6 +269,16 @@ body {
   .prose-learn strong {
     font-weight: 600;
   }
+  .prose-learn a {
+    color: var(--color-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose-learn table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 
   /* Thin scrollbars inside panels. */
   .scroll-thin {

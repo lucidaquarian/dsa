@@ -35,5 +35,5 @@ procedure MIN-COINS(coins, amount)
 ## Pitfalls
 
 - Omitting the `coin <= a` guard indexes below zero.
-- A large finite sentinel instead of `Infinity` risks `sentinel + 1` being accepted as a real answer.
+- A large finite sentinel works with the strict `<` here, but the final unreachable check must compare against the same sentinel, or `-1` is never returned.
 - The `-1` return for unreachable amounts is not a coin count; callers must check it.

@@ -33,7 +33,7 @@ procedure FIB(n)
 
 ## Pitfalls
 
-- Starting the loop at `i = 1` or summing `dp[i - 1]` twice gives values that look plausible for small `n`.
+- Starting the loop at `i = 1` reads `dp[-1]` and fills the table with `NaN`; summing `dp[i - 1]` twice gives powers of two that look plausible for small `n`.
 - For `n = 0` the loop never runs, so the seeded `dp[0]` must already be correct.
 - The table keeps values never read again; the animation shows only the last two cells being consulted.
 - Results overflow safe integers near `n = 79`.

@@ -26,7 +26,7 @@ procedure QUICK-SORT(a, lo, hi)
 
 ## Complexity
 
-Partitioning a range of length `m` costs `m − 1` comparisons, so total time is the sum of range lengths over the recursion tree. A pivot near the middle gives O(log n) levels of O(n) work: O(n log n) best and average. An always-extreme pivot, as with sorted input, leaves one side empty and the tree degenerates to `n` levels: O(n²). Space is O(log n) for the balanced recursion stack; partitioning is in place.
+Partitioning a range of length `m` costs `m − 1` comparisons, so total time is the sum of range lengths over the recursion tree. A pivot near the middle gives O(log n) levels of O(n) work: O(n log n) best and average. An always-extreme pivot, as with sorted input, leaves one side empty and the tree degenerates to `n` levels: O(n²). Space is O(log n) for the recursion stack when partitions are balanced; partitioning is in place. In the degenerate O(n²) case the stack also grows to O(n), since the code recurses on the larger side without a depth guard.
 
 ## When to use
 

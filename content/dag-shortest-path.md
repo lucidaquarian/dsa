@@ -38,6 +38,6 @@ procedure DAG-SHORTEST-PATH(graph, s)
 ## Pitfalls
 
 - A graph with a cycle yields an invalid order and silently wrong distances; validate acyclicity first.
-- Relaxing from a vertex with no distance would treat it as `0`; the `undefined` guard is essential.
+- Without the guard, `undefined + w` is `NaN` and fails every comparison; the guard makes that skip explicit instead of accidental.
 - Vertices before the source in the order are unreachable and must stay undefined.
 - Sorting on reversed edges flips the order and breaks the invariant.

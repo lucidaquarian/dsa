@@ -31,7 +31,7 @@ procedure DIJKSTRA(graph, s)
 
 - Each successful relaxation pushes one heap entry, so there are at most `E` pushes and pops at `O(log V)` each, plus one settling pop per vertex, giving `O((V + E) log V)`.
 - Nothing in the loop depends on the input's shape, so best, average and worst coincide.
-- Space is `O(V)` for `dist`, `done` and the live heap entries.
+- Space is `O(V)` for `dist` and `done`; the lazy heap can hold up to `E` entries, so that figure assumes a decrease-key heap or a sparse graph.
 
 ## When to use
 
@@ -41,6 +41,6 @@ procedure DIJKSTRA(graph, s)
 
 ## Pitfalls
 
-- One negative edge breaks the greedy guarantee: a settled vertex may later deserve a cheaper path that is never applied.
+- One negative edge breaks the greedy guarantee: a settled vertex may later receive a cheaper distance, but its new heap entry is skipped by `done`, so the improvement never propagates to its neighbours.
 - Omitting the `done` check re-processes stale heap entries.
 - Comparing against a missing `dist` entry needs an explicit `Infinity` default.

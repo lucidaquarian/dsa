@@ -36,7 +36,7 @@ The scan touches all R·C cells, and each land cell enters a queue once with fou
 
 - Counting regions in images or game boards.
 - Grids where adjacency lists waste memory.
-- Use union-find when cells flip between land and water.
+- Use union-find when cells turn from water to land one at a time and the count is needed after each change.
 - Use flood fill for one region from a known seed.
 
 ## Pitfalls

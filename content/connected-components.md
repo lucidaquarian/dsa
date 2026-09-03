@@ -29,7 +29,7 @@ procedure COMPONENTS(graph)
 
 ## Complexity
 
-The outer loop touches every node, and each sweep labels a node once and scans its edges once, so the total across all components is O(V + E) whether the graph is one piece or V isolated nodes; best, average and worst coincide. Space is O(V) for the label map plus a stack holding at most one entry per edge endpoint.
+The outer loop touches every node, and each sweep labels a node once and scans its edges once, so the total across all components is O(V + E) whether the graph is one piece or V isolated nodes; best, average and worst coincide. Space is O(V) for the label map; the stack receives one push per edge endpoint, so it is O(E) in this unchecked form and O(V) only if neighbours are tested before pushing.
 
 ## When to use
 

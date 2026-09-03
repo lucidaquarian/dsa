@@ -6,7 +6,7 @@ The patience method keeps a compact summary instead: `tails[k]` is the smallest 
 
 The `tails` array is always sorted, so the place for a new value `x` is found by binary search: the first tail not less than `x`. If `x` exceeds every tail it extends the longest chain and the array grows; otherwise it replaces the tail found, tightening that length.
 
-On the canvas, watch the binary search narrow `lo` and `hi`, then either append or overwrite. The array only ever grows, and its contents are not themselves a valid subsequence.
+On the canvas, watch the binary search narrow `lo` and `hi`, then either append or overwrite. The array only ever grows in length, and its contents are not in general a valid subsequence of the input.
 
 ## Pseudocode
 
@@ -25,7 +25,7 @@ procedure LIS(a)
 ## Complexity
 
 - Each of the `n` elements does one binary search over at most `n` tails, costing `O(log n)`, so total time is `O(n log n)`.
-- Sorted or reversed input still runs the search every time, so best, average and worst are all `O(n log n)`.
+- Increasing input grows `tails` to `n` and makes every search `O(log n)`; the bound quoted for best, average and worst is `O(n log n)`.
 - Space is `O(n)` for `tails` in the worst case, when the input is already increasing.
 
 ## When to use

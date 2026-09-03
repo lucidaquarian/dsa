@@ -29,7 +29,7 @@ DELETE(key): SEARCH, then mark the slot as a tombstone
 ## Complexity
 
 - A key found or placed at its home slot costs one hash and one comparison, `O(1)`.
-- With load factor `α` the expected probes for a miss are `O(1/(1−α))`; capping `α` at 0.7 bounds this near three.
+- With load factor `α` the expected probes for a miss are `O(1/(1−α))`; at `α = 0.7` that is about 3.3 under uniform hashing, and clustering roughly doubles it for linear probing.
 - One cluster spanning the table forces up to `n` probes, the `O(n)` worst case.
 - Space is `O(m)` for the slot array plus the parallel tombstone array.
 

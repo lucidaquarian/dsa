@@ -1,14 +1,16 @@
 import { useParams } from 'react-router';
 import { Canvas } from '@/components/Canvas';
 import { CodePanel } from '@/components/CodePanel';
-import { LearnPanel } from '@/components/LearnPanel';
 import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { Scrubber } from '@/components/Scrubber';
 import { ShareButton } from '@/components/ShareButton';
 import { SpeedSlider } from '@/components/SpeedSlider';
-import { useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
+
+// The markdown stack is only needed once the Learn tab is opened.
+const LearnPanel = lazy(() => import('@/components/LearnPanel'));
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
@@ -31,6 +33,10 @@ export function AlgorithmPage() {
   useKeyboardShortcuts();
   useShareUrl(algorithmId);
   const [tab, setTab] = useState<'code' | 'learn'>('code');
+  const tabRefs = useRef<Record<'code' | 'learn', HTMLButtonElement | null>>({
+    code: null,
+    learn: null,
+  });
 
   if (algorithm?.id !== algorithmId) {
     return <div className="p-6 text-sm">{error ?? 'Loading…'}</div>;
@@ -81,15 +87,30 @@ export function AlgorithmPage() {
       <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
         <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
           <div className="border-border flex items-center justify-between border-b px-2 py-1.5">
-            <div role="tablist" aria-label="Code or learn" className="flex gap-1">
+            <div
+              role="tablist"
+              aria-label="Code or learn"
+              className="flex gap-1"
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                const next = tab === 'code' ? 'learn' : 'code';
+                setTab(next);
+                tabRefs.current[next]?.focus();
+              }}
+            >
               {(['code', 'learn'] as const).map((t) => (
                 <button
                   key={t}
+                  ref={(el) => {
+                    tabRefs.current[t] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`tab-${t}`}
                   aria-selected={tab === t}
-                  aria-controls={`panel-${t}`}
+                  aria-controls={tab === t ? `panel-${t}` : undefined}
+                  tabIndex={tab === t ? 0 : -1}
                   onClick={() => {
                     setTab(t);
                   }}
@@ -115,7 +136,9 @@ export function AlgorithmPage() {
             {tab === 'code' ? (
               <CodePanel source={algorithm.source.ts} activeLine={event?.line ?? null} />
             ) : (
-              <LearnPanel algorithmId={algorithm.id} />
+              <Suspense fallback={<div className="text-ink-muted p-4 text-sm">Loading…</div>}>
+                <LearnPanel key={algorithm.id} algorithmId={algorithm.id} />
+              </Suspense>
             )}
           </div>
         </div>

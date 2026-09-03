@@ -44,5 +44,5 @@ procedure UNION(a, b)
 ## Pitfalls
 
 - Skipping rank or size heuristics allows a chain of length `n` and linear-time `find`.
-- Recursive compression can overflow the stack on deep trees; an iterative two-pass version avoids this.
+- Without union by rank a chain of length n makes recursive compression overflow the stack; with rank the depth stays below log₂ n, so the recursion here is safe.
 - Ignoring the return value of `union` discards the cycle signal.

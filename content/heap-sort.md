@@ -27,7 +27,7 @@ procedure SIFT-DOWN(a, i, size)
 
 ## Complexity
 
-Each `siftDown` walks one root-to-leaf path: O(log n). Building the heap sifts `n/2` nodes, most near the leaves, totalling O(n). Extraction does `n − 1` swaps each followed by an O(log n) sift, which dominates: O(n log n) in every case, since heap shape never depends on input order. Space is O(1): the heap lives inside the array.
+Each `siftDown` walks one root-to-leaf path: O(log n). Building the heap sifts `n/2` nodes, most near the leaves, totalling O(n). Extraction does `n − 1` swaps each followed by an O(log n) sift, which dominates: O(n log n) in every case for distinct keys: the shape is fixed, and with distinct values the n − 1 extractions cannot all stop early, so the sift work stays Θ(n log n). Space is O(1): the heap lives inside the array.
 
 ## When to use
 

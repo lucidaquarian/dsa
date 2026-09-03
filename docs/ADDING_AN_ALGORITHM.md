@@ -197,7 +197,7 @@ that checks the final snapshot against a reference implementation, runs a
 `fast-check` property, and calls `expectValidLineReferences`. Add one or two
 trace-specific assertions (for example "shows `aux` while merging").
 
-## 7. Capture evidence for the PR
+## 8. Capture evidence for the PR
 
 ```
 pnpm dev
@@ -206,8 +206,3 @@ pnpm evidence <category>/<id> --out evidence/<id>
 
 Copy the folder to the `chore/evidence` branch under `pr-<number>/` and embed
 the images in the PR body. See `CLAUDE.md` for the link format.
-
-## 8. Add `content/<id>.md` (Phase 5)
-
-Long-form explanation, complexity derivation, when to use, pitfalls. Not
-required until the Learn tab exists.

@@ -17,7 +17,7 @@ procedure PRIM(graph, start)
   mst <- []
   while pq not empty and |inTree| < V
     (_, e) <- pop-min(pq)
-    v <- endpoint of e not in inTree
+    v <- the endpoint of e opposite the one already in inTree
     if v in inTree then continue
     add v to inTree
     append e to mst
@@ -41,7 +41,7 @@ procedure PRIM(graph, start)
 
 ## Pitfalls
 
-- Pushing edges to vertices already inside is unavoidable, but forgetting to skip them on pop creates cycles.
+- Entries go stale when their far end joins the tree before they pop; forgetting to skip them creates cycles.
 - A disconnected graph empties the heap early and yields only the start vertex's component.
 - Keying the heap on vertex distance instead of edge weight turns the method into Dijkstra.
 - Tie order among equal weights decides which tree comes out, so a deterministic heap matters.

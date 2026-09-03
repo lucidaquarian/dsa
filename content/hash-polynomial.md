@@ -6,7 +6,7 @@ Strings cannot be taken modulo `m` directly, so a string hash first turns the ch
 
 Horner's rule makes this cheap. Rather than computing powers of `p`, the loop maintains `h = h × p + code` and reduces modulo `m` each time, so the hash costs one multiply and one add per character and never overflows.
 
-On the canvas, watch `h` grow character by character, then watch the word drop into bucket `h`. Anagrams land in different buckets because position matters.
+On the canvas, watch `h` grow character by character, then watch the word drop into bucket `h`. Anagrams usually land in different buckets because position matters, though the modulo can still make them collide.
 
 ## Pseudocode
 

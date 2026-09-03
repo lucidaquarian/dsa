@@ -9,7 +9,7 @@ const source = `function insert(node: Node | null, value: number): Node {
   update(node);
   const balance = height(node.left) - height(node.right);
   if (balance > 1 && value < node.left.value) return rotateRight(node);
-  if (balance < -1 && value > node.right.value) return rotateLeft(node);
+  if (balance < -1 && value >= node.right.value) return rotateLeft(node);
   if (balance > 1) { node.left = rotateLeft(node.left); return rotateRight(node); }
   if (balance < -1) { node.right = rotateRight(node.right); return rotateLeft(node); }
   return node;
@@ -135,7 +135,9 @@ export const avlInsert = defineAlgorithm({
         t.line(3).say(`${value} < ${nv}: go left.`).highlightNode([node], 'compare');
         insert(t.left(node), value, node, 'left');
       } else {
-        t.line(4).say(`${value} > ${nv}: go right.`).highlightNode([node], 'compare');
+        t.line(4)
+          .say(`${value} ${value === nv ? '=' : '>'} ${nv}: go right.`)
+          .highlightNode([node], 'compare');
         insert(t.right(node), value, node, 'right');
       }
       t.pointer('cur', node);
@@ -152,7 +154,7 @@ export const avlInsert = defineAlgorithm({
         t.line(7).say('Left-left case: one right rotation.').note('LL');
         return rotateRight(node, 7);
       }
-      if (balance < -1 && right !== null && value > Number(t.value(right))) {
+      if (balance < -1 && right !== null && value >= Number(t.value(right))) {
         t.line(8).say('Right-right case: one left rotation.').note('RR');
         return rotateLeft(node, 8);
       }

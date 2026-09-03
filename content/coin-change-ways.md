@@ -35,4 +35,4 @@ procedure COUNT-WAYS(coins, amount)
 
 - Reversing the loop nesting counts permutations, and the visualisation shows very different final numbers.
 - `ways[0] = 1` is essential; without it every cell stays zero.
-- A coin of value `0` makes the counts diverge; denominations must be positive.
+- A coin of value `0` doubles every count on its pass (the true count is infinite); denominations must be positive.

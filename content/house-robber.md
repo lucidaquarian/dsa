@@ -35,4 +35,4 @@ procedure ROB(houses)
 
 - Reading `best[i - 2]` when `i = 1` is out of bounds; the `i > 1` guard prevents it.
 - An empty array returns `best[-1]`, which is `undefined`; handle `n = 0` explicitly.
-- Taking every other house is not optimal; the visualisation shows irregular patterns of chosen houses.
+- Taking every other house is not always optimal; the visualisation shows irregular patterns of chosen houses.

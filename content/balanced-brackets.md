@@ -24,7 +24,7 @@ procedure IS-BALANCED(s)
 
 ## Complexity
 
-Each character is examined once with at most one O(1) push or pop, so the scan is O(n). A balanced string needs the full pass, so best, average, and worst are all O(n). Space is O(n) in the worst case, a run of openers such as `((((`, since each sits on the stack until a closer arrives.
+Each character is examined once with at most one O(1) push or pop, so the scan is O(n). A balanced string, the interesting case, needs the full pass, so best, average, and worst are all O(n); only an early mismatch, such as a leading closer, returns sooner. Space is O(n) in the worst case, a run of openers such as `((((`, since each sits on the stack until a closer arrives.
 
 ## When to use
 
@@ -36,5 +36,5 @@ Each character is examined once with at most one O(1) push or pop, so the scan i
 ## Pitfalls
 
 - Returning `true` when the loop ends without checking the stack is empty accepts `(()`.
-- Popping without the empty check misbehaves on a leading closer.
+- In languages where popping an empty stack throws, the empty check is essential; here `pop()` yields `undefined`, which never matches an opener, so the guard only makes the intent explicit.
 - Counting brackets instead of using a stack accepts `([)]`.

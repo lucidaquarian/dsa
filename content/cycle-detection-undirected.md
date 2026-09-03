@@ -37,7 +37,7 @@ Each node is entered once and each edge examined at most twice, so a full search
 - Verifying that a graph is a forest or a tree.
 - Checking links for redundancy before building a spanning tree.
 - Use union-find when edges arrive one at a time.
-- For directed graphs use the gray-node method instead.
+- For directed graphs use the grey-node method instead.
 
 ## Pitfalls
 

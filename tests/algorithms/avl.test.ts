@@ -84,3 +84,18 @@ describe('AVL insert', () => {
     ).toContain('avl-insert');
   });
 });
+
+describe('AVL insert with duplicate keys', () => {
+  it('routes equal keys right and still rebalances without throwing', () => {
+    for (const values of [
+      [1, 2, 2],
+      [3, 2, 2],
+      [5, 3, 8, 8, 8],
+      [1, 1, 1, 1],
+    ]) {
+      const trace = avlInsert.run({ values });
+      const s = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+      expect(Object.keys(s.nodes)).toHaveLength(values.length);
+    }
+  });
+});

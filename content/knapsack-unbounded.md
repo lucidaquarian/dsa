@@ -28,11 +28,11 @@ procedure UNBOUNDED(w, v, cap)
 ## When to use
 
 - Rod cutting, cutting stock and resource allocation where each option can be repeated.
-- Reach for 0/1 knapsack when each item is available once; its inner loop must run backwards.
+- Reach for 0/1 knapsack when each item is available once; its one-row version must run the capacity loop backwards.
 - Reach for bounded knapsack with binary splitting when each item has a limited count.
 
 ## Pitfalls
 
 - This and the one-row 0/1 knapsack both use one array; the direction of the capacity loop decides whether reuse is allowed.
 - Omitting the `w[i] <= c` guard indexes below zero.
-- An item with weight zero and positive value makes the answer unbounded.
+- An item with weight zero and positive value has no finite optimum; this code silently adds its value once per capacity instead of reporting that.

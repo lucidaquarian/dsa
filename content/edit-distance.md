@@ -4,7 +4,7 @@
 
 The edit distance between two strings is the fewest single-character insertions, deletions and substitutions that turn one into the other.
 
-The table `dp[i][j]` holds the distance between the first `i` characters of `a` and the first `j` of `b`. If the last characters match, the answer is the diagonal cell. Otherwise one edit is spent on the cheapest of delete (above), insert (left) or substitute (diagonal). Row and column zero hold the string lengths.
+The table `dp[i][j]` holds the distance between the first `i` characters of `a` and the first `j` of `b`. If the last characters match, the answer is the diagonal cell. Otherwise one edit is spent on the cheapest of delete (above), insert (left) or substitute (diagonal). Row and column zero hold the prefix lengths `i` and `j`, the cost of building a prefix from nothing.
 
 On the canvas, watch the first row and column fill with `0, 1, 2, ...`, then the interior row by row. Matches copy the diagonal; mismatches highlight three neighbours and take the minimum plus one.
 

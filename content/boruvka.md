@@ -42,6 +42,6 @@ procedure BORUVKA(graph)
 
 ## Pitfalls
 
-- With equal weights, components can pick different cheapest edges that together form a cycle; a strict tie-break by edge index is needed.
+- Equal weights need a consistent tie-break; the strict `<` keeps the earliest edge in list order, and the `union` check discards an edge that would close a cycle when two components choose differently.
 - A disconnected graph never reaches one component, so the loop must also stop when no component finds an outgoing edge.
 - Keying `cheapest` on the raw endpoint instead of `find` breaks once vertices have merged.

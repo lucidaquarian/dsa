@@ -18,7 +18,7 @@ procedure LCS(a, b)
       if a[i - 1] = b[j - 1] then dp[i][j] := dp[i - 1][j - 1] + 1
       else dp[i][j] := max(dp[i - 1][j], dp[i][j - 1])
   walk back from (m, n): on a match prepend the character and move
-  diagonally, otherwise move to the larger of up and left
+  diagonally, otherwise move to the larger of up and left, going up on ties
   return the collected string
 ```
 

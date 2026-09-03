@@ -15,7 +15,10 @@ describe('explainers', () => {
       const headings = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]?.trim());
       expect(headings, `sections of ${id}`).toEqual([...REQUIRED_SECTIONS]);
       expect(text.startsWith('# '), `${id} starts with a title`).toBe(true);
-      expect(/^## Pseudocode\n+```/m.test(text), `${id} has a fenced pseudocode block`).toBe(true);
+      expect(
+        /^## Pseudocode\r?\n(\r?\n)*```/m.test(text),
+        `${id} has a fenced pseudocode block`,
+      ).toBe(true);
       const count = words(text);
       expect(count, `${id} word count`).toBeGreaterThanOrEqual(150);
       expect(count, `${id} word count`).toBeLessThanOrEqual(420);

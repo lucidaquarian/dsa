@@ -11,7 +11,7 @@ const source = `function dfsIterative(graph: Graph, start: Node): Node[] {
     if (visited.has(u)) continue;
     visited.add(u);
     order.push(u);
-    for (const v of graph.neighbors(u).reverse()) {
+    for (const v of [...graph.neighbors(u)].reverse()) {
       if (!visited.has(v)) stack.push(v);
     }
   }

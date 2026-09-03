@@ -4,13 +4,13 @@ import { App } from '@/App';
 import { LearnPanel } from '@/components/LearnPanel';
 
 describe('Learn tab', () => {
-  it('switches between the code panel and the explainer', () => {
+  it('switches between the code panel and the explainer', async () => {
     render(<App initialPath="/sorting/bubble-sort?seed=2" />);
     expect(screen.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('code-panel')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Learn' }));
     expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'true');
-    const panel = screen.getByTestId('learn-panel');
+    const panel = await screen.findByTestId('learn-panel');
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveTextContent(/Intuition/);
     expect(screen.queryByTestId('code-panel')).not.toBeInTheDocument();
