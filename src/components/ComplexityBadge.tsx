@@ -9,7 +9,7 @@ export function ComplexityBadge({ complexity }: { complexity: Complexity }) {
   );
   return (
     <div
-      className="border-border grid grid-cols-4 gap-2 rounded-md border p-2"
+      className="border-border grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border p-2"
       aria-label="Complexity"
     >
       {cell('Best', complexity.time.best)}
