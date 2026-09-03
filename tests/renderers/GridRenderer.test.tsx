@@ -13,6 +13,8 @@ describe('GridRenderer', () => {
     s = applyGridEvent(s, { type: 'setCell', row: 1, col: 2, value: 9 });
     s = applyGridEvent(s, { type: 'pathCell', cells: [[0, 0]] });
     s = applyGridEvent(s, { type: 'highlightCell', cells: [[0, 1]], style: 'visited' });
+    // A persistent highlight on a path cell must not hide the path.
+    s = applyGridEvent(s, { type: 'highlightCell', cells: [[0, 0]], style: 'sorted' });
     s = applyGridEvent(s, { type: 'pointer', name: 'k', cell: [1, 0] });
     const { container } = render(
       <GridRenderer
@@ -51,5 +53,28 @@ describe('GridRenderer', () => {
       <GridRenderer snapshot={createGridSnapshot(0, 0)} event={null} width={100} height={100} />,
     );
     expect(screen.getByText('Empty grid')).toBeInTheDocument();
+  });
+});
+
+describe('GridRenderer precedence', () => {
+  it('lets a transient active cell win over the path', () => {
+    let s = createGridSnapshot(1, 2, { fill: 0 });
+    s = applyGridEvent(s, {
+      type: 'pathCell',
+      cells: [
+        [0, 0],
+        [0, 1],
+      ],
+    });
+    render(
+      <GridRenderer
+        snapshot={s}
+        event={{ type: 'setCell', row: 0, col: 1, value: 3 }}
+        width={200}
+        height={100}
+      />,
+    );
+    const cells = screen.getAllByTestId('cell');
+    expect(cells.map((c) => c.dataset.state)).toEqual(['path', 'active']);
   });
 });
