@@ -6,6 +6,7 @@ import { LinkedRenderer } from './LinkedRenderer';
 import { TreeRenderer } from './TreeRenderer';
 import { CompositeRenderer } from './CompositeRenderer';
 import { GraphRenderer } from './GraphRenderer';
+import { HashTableRenderer } from './HashTableRenderer';
 
 export type { RendererProps } from './types';
 
@@ -72,6 +73,15 @@ export function renderStructure(
           height={height}
         />
       );
+    case 'hash':
+      return (
+        <HashTableRenderer
+          snapshot={snapshot as SnapshotMap['hash']}
+          event={event as TraceEvent<'hash'> | null}
+          width={width}
+          height={height}
+        />
+      );
   }
 }
 
@@ -80,6 +90,7 @@ export {
   CompositeRenderer,
   GraphRenderer,
   GridRenderer,
+  HashTableRenderer,
   LinkedRenderer,
   TreeRenderer,
 };

@@ -241,8 +241,46 @@ export interface GridSnapshot {
   auxiliary: Record<string, AuxiliaryState>;
 }
 
+export type HashMode = 'chaining' | 'open';
+export type HashValue = number | string | null;
+
+export interface HashEntry {
+  key: string;
+  value: HashValue;
+}
+
+/** Events for hash tables: chained buckets, or open-addressing slots with tombstones. */
+export type HashEvent =
+  /** Appends to the bucket's chain (chaining) or fills an empty or tombstoned slot (open). */
+  | { type: 'insert'; slot: number; key: string; value?: HashValue }
+  /** Removes the key from its bucket; in open mode the slot becomes a tombstone. */
+  | { type: 'remove'; slot: number; key: string }
+  | { type: 'setValue'; slot: number; key: string; value: HashValue }
+  /** Transient probe sequence drawn as arrows between slots; read from the event, not the snapshot. */
+  | { type: 'probe'; slots: number[] }
+  | { type: 'highlightSlot'; slots: number[]; style: HighlightStyle }
+  | { type: 'highlightEntry'; keys: string[]; style: HighlightStyle }
+  | { type: 'pointer'; name: string; slot: number | null }
+  /** Replaces the table with an empty one of the new capacity (the algorithm re-inserts). */
+  | { type: 'resize'; capacity: number }
+  | CommonEvent;
+
+export interface HashSnapshot {
+  mode: HashMode;
+  capacity: number;
+  /** One chain per bucket; in open mode each slot holds at most one entry. */
+  buckets: HashEntry[][];
+  /** Open addressing only: slots whose entry was removed and still count as occupied for probing. */
+  tombstones: boolean[];
+  size: number;
+  highlights: { slots: number[]; style: HighlightStyle }[];
+  entryHighlights: { keys: string[]; style: HighlightStyle }[];
+  pointers: Record<string, number>;
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
 /**
- * Per-kind event and snapshot maps. Later phases add a `hash` entry here.
+ * Per-kind event and snapshot maps.
  */
 export interface EventMap {
   array: ArrayEvent;
@@ -251,6 +289,7 @@ export interface EventMap {
   tree: TreeEvent;
   composite: CompositeEvent;
   graph: GraphEvent;
+  hash: HashEvent;
 }
 
 export interface SnapshotMap {
@@ -260,6 +299,7 @@ export interface SnapshotMap {
   tree: TreeSnapshot;
   composite: CompositeSnapshot;
   graph: GraphSnapshot;
+  hash: HashSnapshot;
 }
 
 /** Structure kinds that have an event and snapshot type defined. */

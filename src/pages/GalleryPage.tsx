@@ -3,11 +3,13 @@ import { applyGridEvent, createGridSnapshot } from '@/engine/reducers/grid';
 import { applyLinkedEvent, createLinkedSnapshot } from '@/engine/reducers/linked';
 import { applyTreeEvent, buildBst } from '@/engine/reducers/tree';
 import { applyGraphEvent, createGraphSnapshot } from '@/engine/reducers/graph';
+import { applyHashEvent, createHashSnapshot } from '@/engine/reducers/hash';
 import { PRESETS } from '@/algorithms/graphs/generate';
 import type { SnapshotMap, TraceEvent } from '@/engine/trace';
 import {
   ArrayRenderer,
   GraphRenderer,
+  HashTableRenderer,
   GridRenderer,
   LinkedRenderer,
   TreeRenderer,
@@ -130,6 +132,40 @@ function graphSample(): { snapshot: SnapshotMap['graph']; event: TraceEvent<'gra
   return { snapshot: s, event: { type: 'visit', id: 'n3' } };
 }
 
+function chainingSample(): { snapshot: SnapshotMap['hash']; event: TraceEvent<'hash'> } {
+  let s = createHashSnapshot(7, 'chaining');
+  for (const [slot, key, value] of [
+    [1, '15', 'a'],
+    [1, '22', 'b'],
+    [3, '10', 'c'],
+    [5, '12', 'd'],
+    [1, '29', 'e'],
+  ] as const) {
+    s = applyHashEvent(s, { type: 'insert', slot, key, value });
+  }
+  s = applyHashEvent(s, { type: 'highlightSlot', slots: [1], style: 'active' });
+  s = applyHashEvent(s, { type: 'highlightEntry', keys: ['22'], style: 'found' });
+  s = applyHashEvent(s, { type: 'pointer', name: 'h', slot: 1 });
+  return { snapshot: s, event: { type: 'insert', slot: 1, key: '29', value: 'e' } };
+}
+
+function openSample(): { snapshot: SnapshotMap['hash']; event: TraceEvent<'hash'> } {
+  let s = createHashSnapshot(11, 'open');
+  for (const [slot, key] of [
+    [3, '14'],
+    [4, '25'],
+    [5, '36'],
+    [8, '19'],
+    [0, '11'],
+  ] as const) {
+    s = applyHashEvent(s, { type: 'insert', slot, key });
+  }
+  s = applyHashEvent(s, { type: 'remove', slot: 4, key: '25' });
+  s = applyHashEvent(s, { type: 'highlightSlot', slots: [6], style: 'found' });
+  s = applyHashEvent(s, { type: 'pointer', name: 'i', slot: 6 });
+  return { snapshot: s, event: { type: 'probe', slots: [3, 4, 5, 6] } };
+}
+
 /** Renders one sample snapshot per renderer so their visual state can be checked without a trace. */
 export function GalleryPage() {
   const array = arraySample();
@@ -138,6 +174,8 @@ export function GalleryPage() {
   const stack = stackSample();
   const treeS = treeSample();
   const graphS = graphSample();
+  const chaining = chainingSample();
+  const open = openSample();
   return (
     <div className="flex flex-col gap-8 p-6">
       <section>
@@ -182,6 +220,23 @@ export function GalleryPage() {
           GraphRenderer: weighted preset with visited, distance meta, path edges, found, pointer
         </h2>
         <GraphRenderer snapshot={graphS.snapshot} event={graphS.event} width={640} height={320} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          HashTableRenderer: chaining with an active bucket, a found entry, a pointer, and an insert
+        </h2>
+        <HashTableRenderer
+          snapshot={chaining.snapshot}
+          event={chaining.event}
+          width={640}
+          height={260}
+        />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          HashTableRenderer: open addressing with a tombstone, a probe sequence, found, pointer
+        </h2>
+        <HashTableRenderer snapshot={open.snapshot} event={open.event} width={640} height={120} />
       </section>
       <section>
         <h2 className="mb-2 text-sm font-semibold">
