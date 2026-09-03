@@ -1,4 +1,10 @@
 import { climbingStairs } from './climbingStairs';
+import { editDistance } from './editDistance';
+import { knapsack1d } from './knapsack1d';
+import { knapsack2d } from './knapsack2d';
+import { lcs } from './lcs';
+import { minCostPath } from './minCostPath';
+import { unboundedKnapsack } from './unboundedKnapsack';
 import { coinChangeMin } from './coinChangeMin';
 import { coinChangeWays } from './coinChangeWays';
 import { fibMemo } from './fibMemo';
@@ -20,4 +26,10 @@ export const dpAlgorithms = [
   coinChangeMin,
   lisQuadratic,
   lisPatience,
+  minCostPath,
+  knapsack2d,
+  knapsack1d,
+  unboundedKnapsack,
+  lcs,
+  editDistance,
 ];
