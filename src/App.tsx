@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { createBrowserRouter, createMemoryRouter, RouterProvider } from 'react-router';
 import { Layout } from '@/components/Layout';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
+import { CurriculumPage } from '@/pages/CurriculumPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { HomePage } from '@/pages/HomePage';
 import { RacePage } from '@/pages/RacePage';
@@ -14,6 +15,7 @@ export const routes = [
       { index: true, Component: HomePage },
       { path: 'gallery', Component: GalleryPage },
       { path: 'race', Component: RacePage },
+      { path: 'curriculum', Component: CurriculumPage },
       { path: ':category/:algorithmId', Component: AlgorithmPage },
     ],
   },

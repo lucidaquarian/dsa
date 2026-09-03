@@ -80,6 +80,21 @@ body {
 }
 
 /*
+ * Reduced motion: `MotionConfig reducedMotion="user"` covers the Motion springs, this covers
+ * the CSS transitions renderers use for colour and height.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
  * Component classes live in Tailwind's components layer so utilities such as `lg:hidden`
  * still win over them.
  */

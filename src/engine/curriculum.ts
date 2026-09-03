@@ -1,0 +1,213 @@
+/**
+ * Reading order for the whole catalogue: stages from the first sort to the
+ * hardest string algorithm, each one a short list of pages to work through.
+ * Every algorithm in the registry belongs to exactly one stage (enforced by
+ * `tests/engine/curriculum.test.ts`), so a new algorithm has to be placed here.
+ */
+
+export type Level = 'beginner' | 'intermediate' | 'advanced';
+
+export const LEVELS: readonly Level[] = ['beginner', 'intermediate', 'advanced'];
+
+export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+};
+
+export const LEVEL_BLURBS: Readonly<Record<Level, string>> = {
+  beginner: 'Loops, pointers, and the two ways to store a sequence.',
+  intermediate: 'Recursion, the classic containers, and traversal.',
+  advanced: 'Weighted graphs, overlapping subproblems, and linear-time string search.',
+};
+
+export interface Stage {
+  /** URL fragment and prerequisite key. */
+  id: string;
+  title: string;
+  level: Level;
+  /** One sentence on what the stage is for. */
+  goal: string;
+  /** Ids of stages that come first. */
+  prerequisites: string[];
+  /** Algorithm ids in the order they should be read. */
+  algorithms: string[];
+}
+
+export const CURRICULUM: readonly Stage[] = [
+  {
+    id: 'first-sorts',
+    title: 'Your first sorts',
+    level: 'beginner',
+    goal: 'Watch three quadratic sorts to see what a comparison and a swap cost.',
+    prerequisites: [],
+    algorithms: ['bubble-sort', 'insertion-sort', 'selection-sort'],
+  },
+  {
+    id: 'searching',
+    title: 'Searching',
+    level: 'beginner',
+    goal: 'Look at every value, then use order to throw half the range away each step.',
+    prerequisites: ['first-sorts'],
+    algorithms: ['linear-search', 'binary-search'],
+  },
+  {
+    id: 'linked-lists',
+    title: 'Linked lists',
+    level: 'beginner',
+    goal: 'Trade indexing for cheap insertion, and learn to rewire pointers without losing the tail.',
+    prerequisites: [],
+    algorithms: [
+      'linked-list-traverse',
+      'linked-list-search',
+      'linked-list-insert',
+      'linked-list-delete',
+      'linked-list-reverse',
+    ],
+  },
+  {
+    id: 'stacks-queues',
+    title: 'Stacks and queues',
+    level: 'beginner',
+    goal: 'Restrict where you may add and remove, and useful behaviour falls out.',
+    prerequisites: ['linked-lists'],
+    algorithms: ['stack-operations', 'queue-operations', 'deque-operations', 'balanced-brackets'],
+  },
+  {
+    id: 'divide-and-conquer',
+    title: 'Divide and conquer',
+    level: 'intermediate',
+    goal: 'Split the array, solve the halves, and combine: the same idea gives two n log n sorts.',
+    prerequisites: ['first-sorts'],
+    algorithms: ['merge-sort', 'quick-sort'],
+  },
+  {
+    id: 'trees',
+    title: 'Binary search trees',
+    level: 'intermediate',
+    goal: 'Keep an ordering invariant while inserting and deleting, then restore balance by rotating.',
+    prerequisites: ['searching', 'linked-lists'],
+    algorithms: ['bst-insert', 'bst-search', 'bst-traversal', 'bst-delete', 'avl-insert'],
+  },
+  {
+    id: 'heaps',
+    title: 'Heaps and priority queues',
+    level: 'intermediate',
+    goal: 'Store a tree in an array, keep only the parent-child rule, and get the smallest item cheaply.',
+    prerequisites: ['trees'],
+    algorithms: ['heap-insert', 'heap-extract-min', 'build-heap', 'heap-sort'],
+  },
+  {
+    id: 'hashing',
+    title: 'Hash tables',
+    level: 'intermediate',
+    goal: 'Turn a key into a slot, then deal with the collisions that always follow.',
+    prerequisites: ['linked-lists'],
+    algorithms: [
+      'hash-division',
+      'hash-multiplication',
+      'hash-polynomial',
+      'hash-chaining',
+      'hash-linear-probing',
+      'hash-quadratic-probing',
+      'hash-double-hashing',
+      'two-sum',
+      'anagram-groups',
+      'frequency-count',
+    ],
+  },
+  {
+    id: 'graph-traversal',
+    title: 'Graph traversal',
+    level: 'intermediate',
+    goal: 'Visit every reachable node with a queue or a stack, and read the structure off the order.',
+    prerequisites: ['stacks-queues'],
+    algorithms: [
+      'bfs',
+      'dfs-recursive',
+      'dfs-iterative',
+      'connected-components',
+      'flood-fill',
+      'count-islands',
+      'cycle-detection-undirected',
+      'cycle-detection-directed',
+      'bipartite-check',
+      'topological-sort-kahn',
+      'topological-sort-dfs',
+    ],
+  },
+  {
+    id: 'shortest-paths',
+    title: 'Shortest paths',
+    level: 'advanced',
+    goal: 'Add weights, and pick the algorithm that matches what the weights are allowed to be.',
+    prerequisites: ['graph-traversal', 'heaps'],
+    algorithms: [
+      'bfs-shortest-path',
+      'dag-shortest-path',
+      'dijkstra',
+      'zero-one-bfs',
+      'bellman-ford',
+      'a-star',
+      'floyd-warshall',
+    ],
+  },
+  {
+    id: 'spanning-trees',
+    title: 'Disjoint sets and spanning trees',
+    level: 'advanced',
+    goal: 'Track which nodes are already joined, then connect everything as cheaply as possible.',
+    prerequisites: ['graph-traversal', 'heaps'],
+    algorithms: ['union-find', 'kruskal', 'prim', 'boruvka'],
+  },
+  {
+    id: 'dynamic-programming',
+    title: 'Dynamic programming',
+    level: 'advanced',
+    goal: 'Spot the subproblems you keep solving twice, cache them, and read the answer back out.',
+    prerequisites: ['divide-and-conquer'],
+    algorithms: [
+      'fibonacci-recursive',
+      'fibonacci-memoization',
+      'fibonacci-tabulation',
+      'fibonacci-space-optimized',
+      'climbing-stairs',
+      'house-robber',
+      'coin-change-ways',
+      'coin-change-min',
+      'lis-quadratic',
+      'lis-patience',
+      'min-cost-path',
+      'knapsack-01',
+      'knapsack-01-1d',
+      'knapsack-unbounded',
+      'longest-common-subsequence',
+      'edit-distance',
+    ],
+  },
+  {
+    id: 'strings',
+    title: 'Pattern matching',
+    level: 'advanced',
+    goal: 'Slide a pattern along a text, then avoid re-reading what you have already matched.',
+    prerequisites: ['hashing'],
+    algorithms: ['naive-pattern-matching', 'rabin-karp', 'kmp'],
+  },
+];
+
+/** Every algorithm id in reading order. */
+export function curriculumOrder(): string[] {
+  return CURRICULUM.flatMap((stage) => stage.algorithms);
+}
+
+/** The stage an algorithm belongs to, or undefined if it is not placed yet. */
+export function stageOf(algorithmId: string): Stage | undefined {
+  return CURRICULUM.find((stage) => stage.algorithms.includes(algorithmId));
+}
+
+/** The algorithm after `algorithmId` in reading order, or undefined at the end. */
+export function nextInCurriculum(algorithmId: string): string | undefined {
+  const order = curriculumOrder();
+  const index = order.indexOf(algorithmId);
+  return index === -1 ? undefined : order[index + 1];
+}

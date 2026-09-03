@@ -1,4 +1,5 @@
 import { AuxiliaryPanel } from '@/components/AuxiliaryPanel';
+import { describeSnapshot } from '@/engine/describe';
 import { useElementSize } from '@/hooks/useElementSize';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
 import { renderStructure } from '@/renderers';
@@ -23,9 +24,16 @@ export function Canvas() {
       style={{ padding: PADDING }}
       data-testid="canvas"
     >
-      {trace && snapshot && width > 0 && innerHeight > 0 && (
-        <div style={{ height: innerHeight }}>
-          {renderStructure(trace, snapshot, event, width - PADDING * 2, innerHeight)}
+      {trace && snapshot && (
+        // role="img" with a label is the whole alternative: the shapes inside carry no text.
+        <div
+          style={{ height: Math.max(0, innerHeight) }}
+          role="img"
+          aria-label={describeSnapshot(trace.structure, snapshot)}
+        >
+          {width > 0 &&
+            innerHeight > 0 &&
+            renderStructure(trace, snapshot, event, width - PADDING * 2, innerHeight)}
         </div>
       )}
       {hasAux && (

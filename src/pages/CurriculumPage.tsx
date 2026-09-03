@@ -1,0 +1,104 @@
+import { Link } from 'react-router';
+import { registry } from '@/algorithms';
+import {
+  CURRICULUM,
+  LEVEL_BLURBS,
+  LEVEL_LABELS,
+  LEVELS,
+  curriculumOrder,
+  type Stage,
+} from '@/engine/curriculum';
+import { CATEGORY_LABELS } from '@/engine/registry';
+
+function StageCard({ stage, number }: { stage: Stage; number: number }) {
+  const algorithms = stage.algorithms.map((id) => registry.byId(id)).filter((a) => a !== undefined);
+  const after = stage.prerequisites
+    .map((id) => CURRICULUM.find((s) => s.id === id)?.title)
+    .filter((title) => title !== undefined);
+  return (
+    <section
+      className="card flex flex-col gap-3 p-4"
+      id={stage.id}
+      aria-labelledby={`h-${stage.id}`}
+    >
+      <div className="flex items-baseline gap-2.5">
+        <span className="text-ink-muted font-mono text-[11px] tabular-nums">
+          {String(number).padStart(2, '0')}
+        </span>
+        <h3 id={`h-${stage.id}`} className="text-[14px] font-semibold tracking-tight">
+          {stage.title}
+        </h3>
+        <span className="text-ink-muted ml-auto text-[11px] tabular-nums">
+          {algorithms.length} pages
+        </span>
+      </div>
+      <p className="text-ink-muted -mt-1.5 text-[13px] leading-relaxed">{stage.goal}</p>
+      {after.length > 0 && (
+        <p className="text-ink-muted text-[11px]">After {after.join(' and ')}</p>
+      )}
+      <ol className="flex flex-col gap-px">
+        {algorithms.map((a, i) => (
+          <li key={a.id}>
+            <Link
+              to={`/${a.category}/${a.id}`}
+              className="hover:bg-surface-alt flex items-baseline gap-2 rounded-md px-2 py-1.5 transition-colors"
+            >
+              <span className="text-ink-muted w-4 shrink-0 text-right font-mono text-[10px] tabular-nums">
+                {i + 1}
+              </span>
+              <span className="text-[13px] leading-snug">{a.name}</span>
+              <span className="text-ink-muted ml-auto shrink-0 text-[10px]">
+                {CATEGORY_LABELS[a.category]}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function CurriculumPage() {
+  const order = curriculumOrder();
+  const first = registry.byId(order[0] ?? '');
+  const numbers = new Map(CURRICULUM.map((stage, i) => [stage.id, i + 1]));
+  return (
+    <div className="scroll-thin flex h-full flex-col gap-8 overflow-y-auto p-6 lg:p-10">
+      <div className="max-w-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight">Curriculum</h1>
+        <p className="text-ink-muted mt-2 text-[15px] leading-relaxed">
+          All {order.length} pages in the order they build on each other, from the first sort to
+          linear-time pattern matching. Each stage assumes the ones listed after it, and every page
+          stands on its own if you would rather jump in.
+        </p>
+        {first && (
+          <Link
+            to={`/${first.category}/${first.id}`}
+            className="btn btn-primary mt-4 px-3 py-2 text-[13px]"
+          >
+            Start with {first.name}
+          </Link>
+        )}
+      </div>
+      {LEVELS.map((level) => {
+        const stages = CURRICULUM.filter((stage) => stage.level === level);
+        if (stages.length === 0) return null;
+        return (
+          <section key={level} aria-labelledby={`level-${level}`}>
+            <div className="mb-3 flex items-baseline gap-3">
+              <h2 id={`level-${level}`} className="text-[15px] font-semibold tracking-tight">
+                {LEVEL_LABELS[level]}
+              </h2>
+              <span className="text-ink-muted text-[13px]">{LEVEL_BLURBS[level]}</span>
+            </div>
+            <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {stages.map((stage) => (
+                <StageCard key={stage.id} stage={stage} number={numbers.get(stage.id) ?? 0} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

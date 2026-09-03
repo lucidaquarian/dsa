@@ -35,6 +35,9 @@ export function HomePage() {
               Start with {first.name}
             </Link>
           )}
+          <Link to="/curriculum" className="btn px-3 py-2 text-[13px]">
+            Follow the curriculum
+          </Link>
           <Link to="/race" className="btn px-3 py-2 text-[13px]">
             Race the sorting algorithms
           </Link>

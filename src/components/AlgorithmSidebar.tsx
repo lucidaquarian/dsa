@@ -13,9 +13,14 @@ export function AlgorithmSidebar() {
     <nav className="flex flex-col gap-5 px-3 py-4" aria-label="Algorithms">
       <div>
         <div className="mb-1.5 px-2">
-          <span className="panel-title">Explore</span>
+          <h2 className="panel-title">Explore</h2>
         </div>
         <ul className="flex flex-col gap-px">
+          <li>
+            <NavLink to="/curriculum" className={linkClass}>
+              Curriculum
+            </NavLink>
+          </li>
           <li>
             <NavLink to="/race" className={linkClass}>
               Sorting race
@@ -26,7 +31,7 @@ export function AlgorithmSidebar() {
       {registry.byCategory().map(({ category, algorithms }) => (
         <div key={category}>
           <div className="mb-1.5 flex items-center justify-between px-2">
-            <span className="panel-title">{CATEGORY_LABELS[category]}</span>
+            <h2 className="panel-title">{CATEGORY_LABELS[category]}</h2>
             <span className="text-ink-muted text-[10px] tabular-nums">{algorithms.length}</span>
           </div>
           <ul className="flex flex-col gap-px">

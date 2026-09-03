@@ -31,7 +31,7 @@ export function AlgorithmPage() {
   const algorithm = useSessionStore((s) => s.algorithm);
   const error = useSessionStore((s) => s.error);
   const controller = usePlaybackController();
-  const { cursor, total } = usePlaybackState();
+  const { cursor, total, playing } = usePlaybackState();
   useKeyboardShortcuts();
   useShareUrl(algorithmId);
   const quiz = useQuiz();
@@ -57,6 +57,10 @@ export function AlgorithmPage() {
             </span>
           </div>
           <div className="flex items-center gap-3">
+            <p className="sr-only">
+              Keyboard shortcuts: space plays or pauses, left and right arrows step, Home and End
+              jump to the start or the end, and R generates a new random input.
+            </p>
             <div
               className="text-ink-muted hidden items-center gap-3 text-[11px] xl:flex"
               aria-hidden="true"
@@ -162,6 +166,7 @@ export function AlgorithmPage() {
             message={controller.currentMessage()}
             cursor={cursor}
             total={total}
+            playing={playing}
           />
         </div>
         <div className="card shrink-0">

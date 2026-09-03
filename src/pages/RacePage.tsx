@@ -237,6 +237,10 @@ export function RacePage() {
               each algorithm does. Open a lane's page to see it with narration.
             </p>
           </div>
+          <p className="sr-only">
+            Keyboard shortcuts: space plays or pauses, left and right arrows step, Home and End jump
+            to the start or the end, and R starts a race on new random values.
+          </p>
           <div
             className="text-ink-muted hidden items-center gap-3 text-[11px] xl:flex"
             aria-hidden="true"
