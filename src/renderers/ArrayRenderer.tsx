@@ -142,15 +142,6 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
           'window-char',
         ),
       )}
-      {snapshot.window && (
-        <div
-          className="text-ink-muted absolute text-[10px]"
-          style={{ left: Math.max(0, snapshot.window.offset * slot - 2), top: windowTop - 12 }}
-          data-testid="window-offset"
-        >
-          s = {snapshot.window.offset}
-        </div>
-      )}
       {[...pointersByIndex.entries()].map(([index, names]) => (
         <div
           key={index}

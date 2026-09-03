@@ -75,7 +75,6 @@ describe('ArrayRenderer string mode', () => {
     expect(parseFloat(win[0]?.style.left ?? '0')).toBeCloseTo(
       parseFloat(chars[3]?.style.left ?? '0'),
     );
-    expect(screen.getByTestId('window-offset')).toHaveTextContent('s = 3');
     expect(screen.getByTestId('pointer')).toHaveTextContent('s');
   });
 });
