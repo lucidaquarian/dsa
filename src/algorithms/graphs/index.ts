@@ -5,8 +5,12 @@ import { bfsShortestPath } from './bfsShortestPath';
 import { dagShortestPath } from './dagShortestPath';
 import { dijkstra } from './dijkstra';
 import { floydWarshall } from './floydWarshall';
+import { kruskal } from './kruskal';
+import { prim } from './prim';
+import { unionFind } from './unionFind';
 import { zeroOneBfs } from './zeroOneBfs';
 import { bipartiteCheck } from './bipartiteCheck';
+import { boruvka } from './boruvka';
 import { connectedComponents } from './components';
 import { cycleDirected } from './cycleDirected';
 import { cycleUndirected } from './cycleUndirected';
@@ -32,4 +36,8 @@ export const graphAlgorithms = [
   dagShortestPath,
   aStar,
   floydWarshall,
+  unionFind,
+  kruskal,
+  prim,
+  boruvka,
 ];
