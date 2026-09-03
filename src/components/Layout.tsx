@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
@@ -7,7 +7,9 @@ import { ThemeToggle } from './ThemeToggle';
 export function Layout() {
   const { setting } = useTheme();
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  // The attribute is already set before mount (index.html and initTheme); this keeps it in
+  // sync when the setting changes from another tab, before the browser paints.
+  useLayoutEffect(() => {
     applyTheme(setting);
   }, [setting]);
   return (

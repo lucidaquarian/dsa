@@ -23,6 +23,11 @@ export function applyTheme(setting: ThemeSetting): void {
   else document.documentElement.dataset.theme = setting;
 }
 
+/** Applies the stored setting; called once before React mounts so no frame renders unthemed. */
+export function initTheme(): void {
+  applyTheme(read());
+}
+
 export function setTheme(setting: ThemeSetting): void {
   try {
     if (setting === 'system') localStorage.removeItem(STORAGE_KEY);

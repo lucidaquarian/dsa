@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { applyTheme, setTheme } from '@/hooks/useTheme';
+import { applyTheme, initTheme, setTheme } from '@/hooks/useTheme';
 
 afterEach(() => {
   setTheme('system');
@@ -28,10 +28,16 @@ describe('theme', () => {
     expect(localStorage.getItem('algogarden.theme')).toBeNull();
   });
 
-  it('applyTheme reflects a stored setting on load', () => {
+  it('initTheme reflects a stored setting before React mounts', () => {
     localStorage.setItem('algogarden.theme', 'dark');
-    applyTheme('dark');
+    delete document.documentElement.dataset.theme;
+    initTheme();
     expect(document.documentElement.dataset.theme).toBe('dark');
+    localStorage.setItem('algogarden.theme', 'bogus');
+    initTheme();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    applyTheme('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 });
 
