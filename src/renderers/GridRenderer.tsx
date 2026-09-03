@@ -25,8 +25,9 @@ export function GridRenderer({ snapshot, event, width, height }: RendererProps<'
   const gridW = cols * cell;
   const gridH = rows * cell;
   const styles = new Map<string, StateToken>();
-  for (const c of snapshot.path) styles.set(key(c), 'path');
   for (const h of snapshot.highlights) for (const c of h.cells) styles.set(key(c), h.style);
+  // The reconstructed answer is the point of the table, so it wins over persistent highlights.
+  for (const c of snapshot.path) styles.set(key(c), 'path');
   const transient = new Map<string, HighlightStyle>();
   if (event?.type === 'setCell') transient.set(key([event.row, event.col]), 'active');
   if (event?.type === 'dependency') {
