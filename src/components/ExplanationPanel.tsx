@@ -13,17 +13,22 @@ interface Props {
 export function ExplanationPanel({ algorithm, event, message, cursor, total }: Props) {
   const text = message ?? (cursor === 0 ? 'Press play or step forward to begin.' : null);
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-col gap-3 p-4">
       <div>
-        <div className="text-ink-muted text-xs">
-          Step {cursor} of {total}
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-ink-muted tabular-nums">
+            Step {cursor} of {total}
+          </span>
           {event && (
-            <span className="ml-2 font-mono" data-event-type={event.type}>
+            <span
+              className="bg-surface-alt text-ink-muted rounded-full px-2 py-0.5 font-mono text-[10px]"
+              data-event-type={event.type}
+            >
               {event.type}
             </span>
           )}
         </div>
-        <p className="mt-1 min-h-10 text-sm" aria-live="polite">
+        <p className="mt-1.5 min-h-10 text-[13.5px] leading-relaxed" aria-live="polite">
           {text}
         </p>
       </div>
@@ -32,7 +37,7 @@ export function ExplanationPanel({ algorithm, event, message, cursor, total }: P
         {algorithm.tags.map((tag) => (
           <span
             key={tag}
-            className="bg-surface-alt border-border rounded-full border px-2 py-0.5 text-[11px]"
+            className="border-border text-ink-muted rounded-full border px-2 py-0.5 text-[11px]"
           >
             {tag}
           </span>

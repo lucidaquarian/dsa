@@ -17,8 +17,9 @@ function IconButton({ label, onClick, disabled, children, primary }: ButtonProps
       onClick={onClick}
       disabled={disabled}
       className={
-        'border-border flex h-8 w-9 items-center justify-center rounded-md border transition disabled:opacity-40 ' +
-        (primary ? 'bg-accent text-white hover:brightness-110' : 'bg-surface-alt hover:bg-border')
+        primary
+          ? 'bg-accent flex h-9 w-9 items-center justify-center rounded-full text-white shadow-sm transition hover:brightness-110 disabled:opacity-40'
+          : 'text-ink hover:bg-surface-alt flex h-8 w-8 items-center justify-center rounded-full transition disabled:opacity-35 disabled:hover:bg-transparent'
       }
     >
       <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -43,7 +44,11 @@ export function PlaybackControls() {
   const atStart = cursor === 0;
   const atEnd = cursor >= total;
   return (
-    <div className="flex items-center gap-2" role="group" aria-label="Playback controls">
+    <div
+      className="border-border bg-surface-raised flex items-center gap-1 rounded-full border px-1.5 py-1 shadow-sm"
+      role="group"
+      aria-label="Playback controls"
+    >
       <IconButton
         label="Restart"
         onClick={() => {

@@ -2,14 +2,14 @@ import type { Complexity } from '@/engine/registry';
 
 export function ComplexityBadge({ complexity }: { complexity: Complexity }) {
   const cell = (label: string, value: string) => (
-    <div className="flex flex-col">
-      <span className="text-ink-muted text-[10px] uppercase tracking-wide">{label}</span>
+    <div className="flex flex-col gap-0.5">
+      <span className="panel-title">{label}</span>
       <span className="font-mono text-xs whitespace-nowrap">{value}</span>
     </div>
   );
   return (
     <div
-      className="border-border grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border p-2"
+      className="bg-surface-alt grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg px-3 py-2.5"
       aria-label="Complexity"
     >
       {cell('Best', complexity.time.best)}

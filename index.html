@@ -8,6 +8,13 @@
       href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E"
     />
     <title>AlgoGarden</title>
+    <script>
+      // Pin the saved theme before any CSS resolves so the first paint is already correct.
+      try {
+        var t = localStorage.getItem('algogarden.theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
