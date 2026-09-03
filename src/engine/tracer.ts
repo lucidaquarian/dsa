@@ -23,6 +23,15 @@ import {
   type TreeOptions,
 } from './reducers/tree';
 import { applyCompositeEvent, createCompositeSnapshot } from './reducers/composite';
+import {
+  applyGraphEvent,
+  createGraphSnapshot,
+  edgeBetween,
+  neighbors,
+  nodeIds,
+  type GraphSpec,
+  type Neighbor,
+} from './reducers/graph';
 import { clone, deepFreeze } from './snapshot';
 import type {
   AuxiliaryKind,
@@ -517,5 +526,104 @@ export class CompositeTracer extends Tracer<'composite'> {
 
   note(text: string): void {
     this.emit({ type: 'note', text });
+  }
+}
+
+/** Typed facade for graph algorithms. Nodes and edges are addressed by id. */
+export class GraphTracer extends Tracer<'graph'> {
+  constructor(initial: SnapshotMap['graph']) {
+    super('graph', initial, applyGraphEvent);
+  }
+
+  static fromSpec(spec: GraphSpec): GraphTracer {
+    return new GraphTracer(createGraphSnapshot(spec));
+  }
+
+  get directed(): boolean {
+    return this.state.directed;
+  }
+
+  ids(): string[] {
+    return nodeIds(this.state);
+  }
+
+  label(id: string): string {
+    const n = this.state.nodes[id];
+    if (!n) throw new RangeError(`Unknown node id: ${id}`);
+    return n.label;
+  }
+
+  neighbors(id: string): Neighbor[] {
+    return neighbors(this.state, id);
+  }
+
+  edgeBetween(a: string, b: string): string | null {
+    return edgeBetween(this.state, a, b)?.id ?? null;
+  }
+
+  weight(edgeId: string): number {
+    const e = this.state.edges[edgeId];
+    if (!e) throw new RangeError(`Unknown edge id: ${edgeId}`);
+    return e.weight ?? 1;
+  }
+
+  edgeIds(): string[] {
+    return Object.keys(this.state.edges);
+  }
+
+  at(pointer: string): string | null {
+    return this.state.pointers[pointer] ?? null;
+  }
+
+  addNode(id: string, label = id, pos?: { x: number; y: number } | null): void {
+    this.emit({ type: 'addNode', id, label, pos: pos ?? null });
+  }
+
+  removeNode(id: string): void {
+    this.emit({ type: 'removeNode', id });
+  }
+
+  addEdge(id: string, from: string, to: string, weight?: number | null): void {
+    this.emit({ type: 'addEdge', id, from, to, weight: weight ?? null });
+  }
+
+  removeEdge(id: string): void {
+    this.emit({ type: 'removeEdge', id });
+  }
+
+  setEdgeWeight(id: string, weight: number | null): void {
+    this.emit({ type: 'setEdgeWeight', id, weight });
+  }
+
+  visit(id: string): void {
+    this.emit({ type: 'visit', id });
+  }
+
+  highlightNode(ids: string[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightNode', ids, style });
+  }
+
+  highlightEdge(ids: string[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightEdge', ids, style });
+  }
+
+  setNodeMeta(id: string, key: string, value: number | string | null): void {
+    this.emit({ type: 'setNodeMeta', id, key, value });
+  }
+
+  pointer(name: string, id: string | null): void {
+    this.emit({ type: 'pointer', name, id });
+  }
+
+  auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
+    this.emit({ type: 'auxiliary', name, kind, state });
+  }
+
+  note(text: string): void {
+    this.emit({ type: 'note', text });
+  }
+
+  clear(): void {
+    this.emit({ type: 'clear' });
   }
 }

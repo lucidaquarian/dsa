@@ -85,10 +85,10 @@ describe('ArrayTracer', () => {
 
   it('applies default weights only at playback time (events carry none)', () => {
     const t = ArrayTracer.fromValues([1, 2]);
-    t.emit({ type: 'compare', indices: [0, 1], weight: 3 });
+    t.emit({ type: 'compare', indices: [0, 1], duration: 3 });
     t.compare(0, 1);
     const trace = t.finish();
-    expect(trace.events[0]?.weight).toBe(3);
-    expect(trace.events[1]?.weight).toBeUndefined();
+    expect(trace.events[0]?.duration).toBe(3);
+    expect(trace.events[1]?.duration).toBeUndefined();
   });
 });

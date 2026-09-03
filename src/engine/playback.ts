@@ -21,7 +21,7 @@ export const BASE_DELAY_MS = 600;
 export const SPEED_MIN = 0.25;
 export const SPEED_MAX = 8;
 
-/** Default duration multipliers by event type. Events may override with `weight`. */
+/** Default duration multipliers by event type. Events may override with `duration`. */
 export const DEFAULT_WEIGHTS: Readonly<Record<string, number>> = {
   swap: 1.5,
   set: 1.2,
@@ -36,8 +36,8 @@ export const DEFAULT_WEIGHTS: Readonly<Record<string, number>> = {
   clear: 0.3,
 };
 
-export function eventWeight(event: { type: string; weight?: number }): number {
-  if (event.weight !== undefined) return event.weight;
+export function eventWeight(event: { type: string; duration?: number }): number {
+  if (event.duration !== undefined) return event.duration;
   return DEFAULT_WEIGHTS[event.type] ?? 1;
 }
 

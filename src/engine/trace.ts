@@ -17,7 +17,7 @@ export interface BaseEvent {
   /** Plain-language narration for this step. */
   message?: string;
   /** Playback duration multiplier. Defaults per event type; see playback.ts. */
-  weight?: number;
+  duration?: number;
   /** Reserved: a minor event may be skipped when stepping (not scrubbing). */
   minor?: boolean;
 }
@@ -151,7 +151,7 @@ export interface TreeSnapshot {
   auxiliary: Record<string, AuxiliaryState>;
 }
 
-export type PanelKind = 'array' | 'grid' | 'linked' | 'tree';
+export type PanelKind = 'array' | 'grid' | 'linked' | 'tree' | 'graph';
 
 /** One event addressed to a named panel of a composite structure. */
 export type PanelEvent = {
@@ -170,6 +170,49 @@ export interface CompositeSnapshot {
   /** Relative widths (row) or heights (column), one per panel. */
   weights: number[];
   panels: Panel[];
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  /** Optional fixed position in unit coordinates (0..1). Renderers run a force layout when absent. */
+  pos: { x: number; y: number } | null;
+  meta: Record<string, number | string>;
+}
+
+export interface GraphEdge {
+  id: string;
+  from: string;
+  to: string;
+  weight: number | null;
+}
+
+/** Events for graphs. Nodes and edges are addressed by stable ids. */
+export type GraphEvent =
+  | { type: 'addNode'; id: string; label: string; pos?: { x: number; y: number } | null }
+  /** Removes the node and every incident edge. */
+  | { type: 'removeNode'; id: string }
+  | { type: 'addEdge'; id: string; from: string; to: string; weight?: number | null }
+  | { type: 'removeEdge'; id: string }
+  | { type: 'setEdgeWeight'; id: string; weight: number | null }
+  | { type: 'visit'; id: string }
+  | { type: 'highlightNode'; ids: string[]; style: HighlightStyle }
+  | { type: 'highlightEdge'; ids: string[]; style: HighlightStyle }
+  /** Small label next to a node (distance, discovery time, color). Null removes it. */
+  | { type: 'setNodeMeta'; id: string; key: string; value: number | string | null }
+  | { type: 'pointer'; name: string; id: string | null }
+  | CommonEvent;
+
+export interface GraphSnapshot {
+  directed: boolean;
+  weighted: boolean;
+  nodes: Record<string, GraphNode>;
+  edges: Record<string, GraphEdge>;
+  pointers: Record<string, string>;
+  visited: string[];
+  highlights: { ids: string[]; style: HighlightStyle }[];
+  edgeHighlights: { ids: string[]; style: HighlightStyle }[];
   auxiliary: Record<string, AuxiliaryState>;
 }
 
@@ -199,8 +242,7 @@ export interface GridSnapshot {
 }
 
 /**
- * Per-kind event and snapshot maps. Later phases add `graph` and `hash`
- * entries here.
+ * Per-kind event and snapshot maps. Later phases add a `hash` entry here.
  */
 export interface EventMap {
   array: ArrayEvent;
@@ -208,6 +250,7 @@ export interface EventMap {
   linked: LinkedEvent;
   tree: TreeEvent;
   composite: CompositeEvent;
+  graph: GraphEvent;
 }
 
 export interface SnapshotMap {
@@ -216,6 +259,7 @@ export interface SnapshotMap {
   linked: LinkedSnapshot;
   tree: TreeSnapshot;
   composite: CompositeSnapshot;
+  graph: GraphSnapshot;
 }
 
 /** Structure kinds that have an event and snapshot type defined. */

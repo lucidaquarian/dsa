@@ -5,6 +5,7 @@ import { GridRenderer } from './GridRenderer';
 import { LinkedRenderer } from './LinkedRenderer';
 import { TreeRenderer } from './TreeRenderer';
 import { CompositeRenderer } from './CompositeRenderer';
+import { GraphRenderer } from './GraphRenderer';
 
 export type { RendererProps } from './types';
 
@@ -62,7 +63,23 @@ export function renderStructure(
           height={height}
         />
       );
+    case 'graph':
+      return (
+        <GraphRenderer
+          snapshot={snapshot as SnapshotMap['graph']}
+          event={event as TraceEvent<'graph'> | null}
+          width={width}
+          height={height}
+        />
+      );
   }
 }
 
-export { ArrayRenderer, CompositeRenderer, GridRenderer, LinkedRenderer, TreeRenderer };
+export {
+  ArrayRenderer,
+  CompositeRenderer,
+  GraphRenderer,
+  GridRenderer,
+  LinkedRenderer,
+  TreeRenderer,
+};

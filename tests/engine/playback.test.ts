@@ -166,6 +166,6 @@ describe('PlaybackController', () => {
   it('eventWeight falls back to defaults and honours overrides', () => {
     expect(eventWeight({ type: 'swap' })).toBe(1.5);
     expect(eventWeight({ type: 'unknown-type' })).toBe(1);
-    expect(eventWeight({ type: 'swap', weight: 0.1 })).toBe(0.1);
+    expect(eventWeight({ type: 'swap', duration: 0.1 })).toBe(0.1);
   });
 });

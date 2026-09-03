@@ -2,6 +2,7 @@ import type { CompositeEvent, CompositeSnapshot, Panel, PanelEvent } from '../tr
 import { applyArrayEvent } from './array';
 import { applyGridEvent } from './grid';
 import { applyLinkedEvent } from './linked';
+import { applyGraphEvent } from './graph';
 import { applyTreeEvent } from './tree';
 
 export function createCompositeSnapshot(
@@ -39,6 +40,8 @@ function applyPanelEvent(panel: Panel, e: PanelEvent): Panel {
       return { ...panel, kind: 'linked', state: applyLinkedEvent(panel.state as never, e.event) };
     case 'tree':
       return { ...panel, kind: 'tree', state: applyTreeEvent(panel.state as never, e.event) };
+    case 'graph':
+      return { ...panel, kind: 'graph', state: applyGraphEvent(panel.state as never, e.event) };
   }
 }
 
