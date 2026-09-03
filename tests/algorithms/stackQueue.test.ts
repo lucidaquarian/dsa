@@ -75,8 +75,9 @@ describe('parseOps', () => {
   });
   it('rejects unknown ops, missing values, and stray values', () => {
     expect(() => parseOps('shove 3', ['push'], ['push'])).toThrow(/Unknown operation/);
-    expect(() => parseOps('push', ['push'], ['push'])).toThrow(/needs an integer/);
-    expect(() => parseOps('push x', ['push'], ['push'])).toThrow(/needs an integer/);
+    expect(() => parseOps('push', ['push'], ['push'])).toThrow(/needs exactly one integer/);
+    expect(() => parseOps('push x', ['push'], ['push'])).toThrow(/needs exactly one integer/);
+    expect(() => parseOps('push 3 4', ['push'], ['push'])).toThrow(/needs exactly one integer/);
     expect(() => parseOps('pop 3', ['pop'], [])).toThrow(/takes no value/);
     expect(() => parseOps('  ', ['pop'], [])).toThrow(/at least one/);
   });

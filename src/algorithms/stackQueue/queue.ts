@@ -19,6 +19,9 @@ const source = `class Queue {
     if (this.front === null) this.rear = null;
     return value;
   }
+  peek(): number | undefined {
+    return this.front?.value;
+  }
 }
 `;
 
@@ -26,7 +29,7 @@ const ALLOWED = ['enqueue', 'dequeue', 'peek'] as const;
 
 export const queueOperations = defineAlgorithm({
   id: 'queue-operations',
-  name: 'Queue: enqueue, dequeue',
+  name: 'Queue: enqueue, dequeue, peek',
   category: 'stack-queue',
   structure: 'linked',
   complexity: { time: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' }, space: 'O(n)' },
@@ -94,14 +97,14 @@ export const queueOperations = defineAlgorithm({
         t.line(15).say(`Return ${value}.`).deleteNode(front);
         t.auxiliary('output', 'array', output.slice());
       } else {
-        t.line(10).say('peek at the front.').note('peek');
+        t.line(17).say('peek at the front.').note('peek');
         if (front === null) {
           output.push('empty');
-          t.line(11).say('The queue is empty.').auxiliary('output', 'array', output.slice());
+          t.line(18).say('The queue is empty.').auxiliary('output', 'array', output.slice());
           continue;
         }
         output.push(Number(t.value(front)));
-        t.line(12)
+        t.line(18)
           .say(`The front value is ${t.value(front)}; the queue is unchanged.`)
           .highlightNode([front], 'found');
         t.auxiliary('output', 'array', output.slice());
