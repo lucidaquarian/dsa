@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import type { SnapshotMap, Trace, TraceEvent, TracedKind } from '@/engine/trace';
 import { ArrayRenderer } from './ArrayRenderer';
 import { GridRenderer } from './GridRenderer';
+import { LinkedRenderer } from './LinkedRenderer';
 
 export type { RendererProps } from './types';
 
@@ -32,7 +33,16 @@ export function renderStructure(
           height={height}
         />
       );
+    case 'linked':
+      return (
+        <LinkedRenderer
+          snapshot={snapshot as SnapshotMap['linked']}
+          event={event as TraceEvent<'linked'> | null}
+          width={width}
+          height={height}
+        />
+      );
   }
 }
 
-export { ArrayRenderer, GridRenderer };
+export { ArrayRenderer, GridRenderer, LinkedRenderer };

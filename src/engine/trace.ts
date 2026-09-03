@@ -65,6 +65,46 @@ export interface ArraySnapshot {
   auxiliary: Record<string, AuxiliaryState>;
 }
 
+export type NodeValue = number | string;
+export type LinkedMode = 'list' | 'stack' | 'queue';
+
+/** Events for linked lists, stacks, and queues. Nodes are addressed by stable ids, never positions. */
+export type LinkedEvent =
+  | { type: 'createNode'; id: string; value: NodeValue }
+  | { type: 'deleteNode'; id: string }
+  /** Sets `next[from] = to`. `to` null clears the link. */
+  | { type: 'link'; from: string; to: string | null }
+  | { type: 'visit'; id: string }
+  | { type: 'highlightNode'; ids: string[]; style: HighlightStyle }
+  | { type: 'highlightEdge'; edges: [string, string][]; style: HighlightStyle }
+  | { type: 'setNodeValue'; id: string; value: NodeValue }
+  | { type: 'pointer'; name: string; id: string | null }
+  /** Fixes the render order so nodes stay put while links change (for example during reverse). Null restores chain order. */
+  | { type: 'layout'; ids: string[] | null }
+  | CommonEvent;
+
+export interface LinkedNode {
+  id: string;
+  value: NodeValue;
+}
+
+export interface LinkedSnapshot {
+  mode: LinkedMode;
+  doubly: boolean;
+  circular: boolean;
+  nodes: Record<string, LinkedNode>;
+  /** Successor links. Every node has an entry; null means no successor. */
+  next: Record<string, string | null>;
+  /** Named pointers to node ids. `head` is the render root (`top` for stacks, `front` for queues). */
+  pointers: Record<string, string>;
+  /** Explicit render order; when null the renderer walks `next` from the root pointer. */
+  layout: string[] | null;
+  visited: string[];
+  highlights: { ids: string[]; style: HighlightStyle }[];
+  edgeHighlights: { edges: [string, string][]; style: HighlightStyle }[];
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
 export type CellValue = number | string | null;
 export type CellRef = [row: number, col: number];
 
@@ -91,17 +131,19 @@ export interface GridSnapshot {
 }
 
 /**
- * Per-kind event and snapshot maps. Later phases add `linked`, `tree`,
- * `graph`, `hash`, and `composite` entries here.
+ * Per-kind event and snapshot maps. Later phases add `tree`, `graph`,
+ * `hash`, and `composite` entries here.
  */
 export interface EventMap {
   array: ArrayEvent;
   grid: GridEvent;
+  linked: LinkedEvent;
 }
 
 export interface SnapshotMap {
   array: ArraySnapshot;
   grid: GridSnapshot;
+  linked: LinkedSnapshot;
 }
 
 /** Structure kinds that have an event and snapshot type defined. */

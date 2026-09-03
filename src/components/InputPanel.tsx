@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createRng, randomSeed } from '@/engine/random';
-import type { InputSchema, IntArrayField, IntField } from '@/engine/registry';
+import type { InputSchema, IntArrayField, IntField, SelectField } from '@/engine/registry';
 import { useSessionStore } from '@/store/sessionStore';
 
 /** The session input as a record, or an empty record when it is not an object. */
@@ -176,6 +176,30 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
   );
 }
 
+function SelectInput({ field, value }: { field: SelectField; value: string }) {
+  const setInput = useSessionStore((s) => s.setInput);
+  const input = useSessionStore((s) => s.input);
+  return (
+    <label className="flex flex-col gap-1 text-xs">
+      <span className="text-ink-muted">{field.label}</span>
+      <select
+        aria-label={field.label}
+        value={value}
+        onChange={(e) => {
+          setInput({ ...asRecord(input), [field.key]: e.target.value });
+        }}
+        className="border-border bg-surface-alt w-36 rounded-md border px-2 py-1.5 text-xs"
+      >
+        {field.options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function InputPanel({ schema }: { schema: InputSchema }) {
   const input = useSessionStore((s) => s.input);
   const seed = useSessionStore((s) => s.seed);
@@ -209,6 +233,12 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
               value={values}
             />
           );
+        }
+        if (field.kind === 'select') {
+          const raw = record[field.key];
+          const value =
+            typeof raw === 'string' && field.options.includes(raw) ? raw : field.default;
+          return <SelectInput key={`${seed}:${field.key}`} field={field} value={value} />;
         }
         if (field.kind === 'int') {
           const raw = record[field.key];

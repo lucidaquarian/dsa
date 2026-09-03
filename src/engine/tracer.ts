@@ -5,11 +5,19 @@ import {
   gridFromCells,
   type GridOptions,
 } from './reducers/grid';
+import {
+  applyLinkedEvent,
+  chainFrom,
+  createLinkedSnapshot,
+  ROOT_POINTER,
+  type LinkedOptions,
+} from './reducers/linked';
 import { clone, deepFreeze } from './snapshot';
 import type {
   AuxiliaryKind,
   CellRef,
   CellValue,
+  NodeValue,
   HighlightStyle,
   Reducer,
   SnapshotMap,
@@ -210,6 +218,107 @@ export class GridTracer extends Tracer<'grid'> {
 
   pointer(name: string, cell: CellRef | null): void {
     this.emit({ type: 'pointer', name, cell });
+  }
+
+  auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
+    this.emit({ type: 'auxiliary', name, kind, state });
+  }
+
+  note(text: string): void {
+    this.emit({ type: 'note', text });
+  }
+
+  clear(): void {
+    this.emit({ type: 'clear' });
+  }
+}
+
+/** Typed facade for linked lists, stacks, and queues. Nodes are addressed by id. */
+export class LinkedTracer extends Tracer<'linked'> {
+  private counter: number;
+  private readonly prefix: string;
+
+  constructor(initial: SnapshotMap['linked'], idPrefix = 'n') {
+    super('linked', initial, applyLinkedEvent);
+    this.prefix = idPrefix;
+    this.counter = Object.keys(initial.nodes).length;
+  }
+
+  static fromValues(values: readonly NodeValue[], options: LinkedOptions = {}): LinkedTracer {
+    return new LinkedTracer(createLinkedSnapshot(values, options), options.idPrefix ?? 'n');
+  }
+
+  /** The pointer that anchors rendering for this snapshot's mode. */
+  get rootPointer(): string {
+    return ROOT_POINTER[this.state.mode];
+  }
+
+  /** Id the named pointer refers to, or null. */
+  at(pointer: string): string | null {
+    return this.state.pointers[pointer] ?? null;
+  }
+
+  value(id: string): NodeValue {
+    const node = this.state.nodes[id];
+    if (!node) throw new RangeError(`Unknown node id: ${id}`);
+    return node.value;
+  }
+
+  nextOf(id: string): string | null {
+    if (!(id in this.state.nodes)) throw new RangeError(`Unknown node id: ${id}`);
+    return this.state.next[id] ?? null;
+  }
+
+  /** Ids in order from the root pointer. */
+  chain(): string[] {
+    return chainFrom(this.state, this.at(this.rootPointer));
+  }
+
+  values(): NodeValue[] {
+    return this.chain().map((id) => this.value(id));
+  }
+
+  size(): number {
+    return Object.keys(this.state.nodes).length;
+  }
+
+  /** Creates a detached node and returns its id. */
+  createNode(value: NodeValue, id?: string): string {
+    const nodeId = id ?? `${this.prefix}${this.counter++}`;
+    this.emit({ type: 'createNode', id: nodeId, value });
+    return nodeId;
+  }
+
+  deleteNode(id: string): void {
+    this.emit({ type: 'deleteNode', id });
+  }
+
+  link(from: string, to: string | null): void {
+    this.emit({ type: 'link', from, to });
+  }
+
+  visit(id: string): void {
+    this.emit({ type: 'visit', id });
+  }
+
+  highlightNode(ids: string[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightNode', ids, style });
+  }
+
+  highlightEdge(edges: [string, string][], style: HighlightStyle): void {
+    this.emit({ type: 'highlightEdge', edges, style });
+  }
+
+  setNodeValue(id: string, value: NodeValue): void {
+    this.emit({ type: 'setNodeValue', id, value });
+  }
+
+  pointer(name: string, id: string | null): void {
+    this.emit({ type: 'pointer', name, id });
+  }
+
+  layout(ids: string[] | null): void {
+    this.emit({ type: 'layout', ids });
   }
 
   auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {

@@ -101,6 +101,11 @@ describe('binary search trace', () => {
 
 describe('registry', () => {
   it('lists searching after sorting', () => {
-    expect(registry.byCategory().map((g) => g.category)).toEqual(['sorting', 'searching']);
+    expect(
+      registry
+        .byCategory()
+        .map((g) => g.category)
+        .slice(0, 2),
+    ).toEqual(['sorting', 'searching']);
   });
 });

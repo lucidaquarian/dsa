@@ -1,7 +1,8 @@
 import { applyArrayEvent, createArraySnapshot } from '@/engine/reducers/array';
 import { applyGridEvent, createGridSnapshot } from '@/engine/reducers/grid';
+import { applyLinkedEvent, createLinkedSnapshot } from '@/engine/reducers/linked';
 import type { SnapshotMap, TraceEvent } from '@/engine/trace';
-import { ArrayRenderer, GridRenderer } from '@/renderers';
+import { ArrayRenderer, GridRenderer, LinkedRenderer } from '@/renderers';
 import { STATE_TOKENS, stateColor } from '@/theme/tokens';
 
 function arraySample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
@@ -67,10 +68,30 @@ function gridSample(): { snapshot: SnapshotMap['grid']; event: TraceEvent<'grid'
   };
 }
 
+function linkedSample(): { snapshot: SnapshotMap['linked']; event: TraceEvent<'linked'> } {
+  let s = createLinkedSnapshot([12, 7, 30, 4]);
+  s = applyLinkedEvent(s, { type: 'createNode', id: 'x', value: 19 });
+  s = applyLinkedEvent(s, { type: 'pointer', name: 'prev', id: 'n1' });
+  s = applyLinkedEvent(s, { type: 'pointer', name: 'cur', id: 'n2' });
+  s = applyLinkedEvent(s, { type: 'visit', id: 'n0' });
+  s = applyLinkedEvent(s, { type: 'visit', id: 'n1' });
+  s = applyLinkedEvent(s, { type: 'highlightNode', ids: ['x'], style: 'active' });
+  s = applyLinkedEvent(s, { type: 'link', from: 'x', to: 'n2' });
+  return { snapshot: s, event: { type: 'link', from: 'x', to: 'n2' } };
+}
+
+function stackSample(): SnapshotMap['linked'] {
+  let s = createLinkedSnapshot(['(', '[', '{'], { mode: 'stack' });
+  s = applyLinkedEvent(s, { type: 'highlightNode', ids: ['n0'], style: 'compare' });
+  return s;
+}
+
 /** Renders one sample snapshot per renderer so their visual state can be checked without a trace. */
 export function GalleryPage() {
   const array = arraySample();
   const grid = gridSample();
+  const linked = linkedSample();
+  const stack = stackSample();
   return (
     <div className="flex flex-col gap-8 p-6">
       <section>
@@ -92,6 +113,16 @@ export function GalleryPage() {
           ArrayRenderer: swap event, range, pointers, sorted, found, aux
         </h2>
         <ArrayRenderer snapshot={array.snapshot} event={array.event} width={640} height={260} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          LinkedRenderer: list with visited, pointers, a detached node being linked in
+        </h2>
+        <LinkedRenderer snapshot={linked.snapshot} event={linked.event} width={640} height={170} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">LinkedRenderer: stack mode</h2>
+        <LinkedRenderer snapshot={stack} event={null} width={300} height={220} />
       </section>
       <section>
         <h2 className="mb-2 text-sm font-semibold">
