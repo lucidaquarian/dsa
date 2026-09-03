@@ -68,11 +68,13 @@ export function inorder(state: TreeSnapshot, start: string | null = state.root):
   return out;
 }
 
-export function height(state: TreeSnapshot, id: string | null): number {
-  if (id === null) return 0;
+/** Height in nodes; a cycle guard keeps a malformed snapshot from recursing forever. */
+export function height(state: TreeSnapshot, id: string | null, seen = new Set<string>()): number {
+  if (id === null || seen.has(id)) return 0;
   const node = state.nodes[id];
   if (!node) return 0;
-  return 1 + Math.max(height(state, node.left), height(state, node.right));
+  seen.add(id);
+  return 1 + Math.max(height(state, node.left, seen), height(state, node.right, seen));
 }
 
 /** Pure reducer: returns a new snapshot, never mutates the input. */
