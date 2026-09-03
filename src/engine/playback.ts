@@ -69,6 +69,8 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
   private frame: number | null = null;
   /** Timestamp at which the current step began. */
   private stepStart = 0;
+  /** Forward gate: the cursor never advances past this value while set (quiz mode). */
+  private limit: number | null = null;
 
   constructor(clock: PlaybackClock = browserClock()) {
     this.clock = clock;
@@ -77,6 +79,7 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
   load(trace: Trace<K>): void {
     this.stopFrames();
     this.trace = trace;
+    this.limit = null;
     this.setState({
       cursor: 0,
       total: trace.events.length,
@@ -129,9 +132,23 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
     };
   }
 
+  /** Holds the cursor at `index` until released with null; a cursor already past it stays put. */
+  setLimit(index: number | null): void {
+    this.limit = index === null ? null : clamp(Math.round(index), 0, this.state.total);
+    if (this.limit !== null && this.state.playing && this.state.cursor >= this.limit) this.pause();
+  }
+
+  getLimit(): number | null {
+    return this.limit;
+  }
+
+  private ceiling(): number {
+    return this.limit === null ? this.state.total : Math.min(this.limit, this.state.total);
+  }
+
   play(): void {
     if (!this.trace || this.state.playing) return;
-    if (this.state.cursor >= this.state.total) return;
+    if (this.state.cursor >= this.ceiling()) return;
     this.stepStart = this.clock.now();
     this.setState({ ...this.state, playing: true });
     this.requestFrame();
@@ -160,11 +177,16 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
 
   seek(index: number): void {
     if (!this.trace) return;
-    const cursor = clamp(Math.round(index), 0, this.state.total);
+    const target = clamp(Math.round(index), 0, this.state.total);
+    // The gate only holds forward motion; stepping back below it is always allowed.
+    const cursor =
+      target > this.state.cursor
+        ? Math.min(target, Math.max(this.ceiling(), this.state.cursor))
+        : target;
     if (cursor === this.state.cursor) return;
     this.stepStart = this.clock.now();
     this.setState({ ...this.state, cursor });
-    if (this.state.playing && cursor >= this.state.total) this.pause();
+    if (this.state.playing && cursor >= this.ceiling()) this.pause();
   }
 
   restart(): void {
@@ -210,13 +232,14 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
     if (!this.state.playing) return;
     let cursor = this.state.cursor;
     let advanced = false;
-    while (cursor < this.state.total && time - this.stepStart >= this.currentDelayAt(cursor)) {
+    const ceiling = this.ceiling();
+    while (cursor < ceiling && time - this.stepStart >= this.currentDelayAt(cursor)) {
       this.stepStart += this.currentDelayAt(cursor);
       cursor += 1;
       advanced = true;
     }
     if (advanced) this.setState({ ...this.state, cursor });
-    if (cursor >= this.state.total) {
+    if (cursor >= ceiling) {
       this.setState({ ...this.state, playing: false });
       return;
     }

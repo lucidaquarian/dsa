@@ -4,6 +4,7 @@ import { CodePanel } from '@/components/CodePanel';
 import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
+import { QuizPanel } from '@/components/QuizPanel';
 import { Scrubber } from '@/components/Scrubber';
 import { ShareButton } from '@/components/ShareButton';
 import { SpeedSlider } from '@/components/SpeedSlider';
@@ -14,6 +15,7 @@ const LearnPanel = lazy(() => import('@/components/LearnPanel'));
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
+import { useQuiz } from '@/hooks/useQuiz';
 import { useShareUrl } from '@/hooks/useShareUrl';
 import { useSessionStore } from '@/store/sessionStore';
 
@@ -32,6 +34,7 @@ export function AlgorithmPage() {
   const { cursor, total } = usePlaybackState();
   useKeyboardShortcuts();
   useShareUrl(algorithmId);
+  const quiz = useQuiz();
   const [tab, setTab] = useState<'code' | 'learn'>('code');
   const tabRefs = useRef<Record<'code' | 'learn', HTMLButtonElement | null>>({
     code: null,
@@ -67,6 +70,15 @@ export function AlgorithmPage() {
                 </span>
               ))}
             </div>
+            <button
+              type="button"
+              className={quiz.enabled ? 'btn btn-primary' : 'btn'}
+              aria-pressed={quiz.enabled}
+              onClick={quiz.toggle}
+              title="Pause before key steps and predict what happens"
+            >
+              Quiz
+            </button>
             <ShareButton />
           </div>
         </header>
@@ -78,6 +90,7 @@ export function AlgorithmPage() {
             {error}
           </div>
         )}
+        <QuizPanel quiz={quiz} />
         <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2">
           <PlaybackControls />
           <Scrubber />
