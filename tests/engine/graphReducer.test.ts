@@ -66,6 +66,18 @@ describe('applyGraphEvent', () => {
     expect(() => applyGraphEvent(s, { type: 'removeEdge', id: 'nope' })).toThrow(RangeError);
   });
 
+  it('removeNode also drops the node from visited and node highlights', () => {
+    let s = applyGraphEvent(base(), { type: 'visit', id: 'c' });
+    s = applyGraphEvent(s, { type: 'visit', id: 'a' });
+    s = applyGraphEvent(s, { type: 'highlightNode', ids: ['a', 'c'], style: 'found' });
+    s = applyGraphEvent(s, { type: 'setNodeMeta', id: 'c', key: 'd', value: 3 });
+    s = applyGraphEvent(s, { type: 'removeNode', id: 'c' });
+    expect(s.visited).toEqual(['a']);
+    expect(s.highlights).toEqual([{ ids: ['a'], style: 'found' }]);
+    expect(s.nodes.c).toBeUndefined();
+    expect(s.edges.e1).toBeUndefined();
+  });
+
   it('weights, visits, highlights, meta, pointers, and clear', () => {
     let s = applyGraphEvent(base(), { type: 'setEdgeWeight', id: 'e0', weight: 9 });
     expect(s.edges.e0?.weight).toBe(9);

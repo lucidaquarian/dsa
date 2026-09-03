@@ -62,6 +62,10 @@ export const floodFill = defineAlgorithm({
         continue;
       }
       t.pointer('cur', cell);
+      if (Number(t.cell(i, j)) === FILL_COLOR) {
+        t.line(8).say(`(${i}, ${j}) is already filled. Skip.`).note('filled');
+        continue;
+      }
       if (Number(t.cell(i, j)) !== old) {
         t.line(8)
           .say(`(${i}, ${j}) holds ${t.cell(i, j)}, not ${old}. Skip.`)
@@ -76,7 +80,7 @@ export const floodFill = defineAlgorithm({
       show();
     }
     t.pointer('cur', null);
-    t.line(1)
+    t.line(5)
       .say(`Stack empty. ${filled.length} cell${filled.length === 1 ? '' : 's'} filled.`)
       .auxiliary('filled', 'map', { cells: filled.length });
     return t.finish();
