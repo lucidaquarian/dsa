@@ -55,3 +55,26 @@ describe('GridRenderer', () => {
     expect(screen.getByText('Empty grid')).toBeInTheDocument();
   });
 });
+
+describe('GridRenderer precedence', () => {
+  it('lets a transient active cell win over the path', () => {
+    let s = createGridSnapshot(1, 2, { fill: 0 });
+    s = applyGridEvent(s, {
+      type: 'pathCell',
+      cells: [
+        [0, 0],
+        [0, 1],
+      ],
+    });
+    render(
+      <GridRenderer
+        snapshot={s}
+        event={{ type: 'setCell', row: 0, col: 1, value: 3 }}
+        width={200}
+        height={100}
+      />,
+    );
+    const cells = screen.getAllByTestId('cell');
+    expect(cells.map((c) => c.dataset.state)).toEqual(['path', 'active']);
+  });
+});
