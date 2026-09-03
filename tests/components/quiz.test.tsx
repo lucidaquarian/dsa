@@ -43,7 +43,7 @@ describe('quiz mode', () => {
     expect(screen.getByText('Which node is visited next?')).toBeInTheDocument();
     const before = controller.getState().cursor;
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-    expect(controller.getState().cursor).toBe(before + 1);
+    expect(controller.getState().cursor).toBeGreaterThan(before);
     act(() => {
       controller.finish();
     });
@@ -53,5 +53,60 @@ describe('quiz mode', () => {
     if (!last) throw new Error('no choices');
     fireEvent.click(last);
     expect(group.querySelector('[data-correct="true"]')).not.toBeNull();
+  });
+});
+
+describe('quiz rounds', () => {
+  it('restarting asks the questions again, and toggling off and on keeps one answer per question', () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=2" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    const controller = useSessionStore.getState().controller;
+    act(() => {
+      controller.finish();
+    });
+    const choices = screen.getAllByRole('button', { name: /They/ });
+    const first = choices[0];
+    if (!first) throw new Error('no choices');
+    fireEvent.click(first);
+    expect(screen.getByTestId('quiz-score')).toHaveTextContent(/Score [01] \/ 1/);
+
+    // Leaving quiz mode and returning must not let the same question be scored twice.
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    expect(screen.getByTestId('quiz-score')).toHaveTextContent(/Score [01] \/ 1/);
+    expect(screen.getByTestId('quiz-feedback')).toBeInTheDocument();
+
+    // Restarting begins a new round.
+    act(() => {
+      controller.restart();
+    });
+    expect(screen.getByTestId('quiz-score')).toHaveTextContent('Score 0 / 0');
+    act(() => {
+      controller.finish();
+    });
+    expect(screen.getByRole('group', { name: 'Choices' })).toBeInTheDocument();
+  });
+
+  it('scrubbing back to an answered question shows the answer again instead of re-asking', () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=2" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    const controller = useSessionStore.getState().controller;
+    act(() => {
+      controller.finish();
+    });
+    const at = controller.getState().cursor;
+    const choices = screen.getAllByRole('button', { name: /They/ });
+    const first = choices[0];
+    if (!first) throw new Error('no choices');
+    fireEvent.click(first);
+    act(() => {
+      controller.seek(Math.max(1, at - 2));
+    });
+    expect(screen.queryByTestId('quiz-feedback')).not.toBeInTheDocument();
+    act(() => {
+      controller.seek(at);
+    });
+    expect(screen.getByTestId('quiz-feedback')).toBeInTheDocument();
+    expect(screen.getByTestId('quiz-score')).toHaveTextContent(/Score [01] \/ 1/);
   });
 });

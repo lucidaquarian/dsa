@@ -1,14 +1,19 @@
+import { useEffect, useRef } from 'react';
 import type { QuizState } from '@/hooks/useQuiz';
 
 /** The question card shown above the playback controls while quiz mode holds the cursor. */
 export function QuizPanel({ quiz }: { quiz: QuizState }) {
-  if (!quiz.enabled) return null;
   const { pending, answered, score } = quiz;
+  const continueRef = useRef<HTMLButtonElement | null>(null);
+  // Answering disables the choices, which would drop focus; move it to the way forward.
+  useEffect(() => {
+    if (answered) continueRef.current?.focus();
+  }, [answered]);
+  if (!quiz.enabled) return null;
   return (
     <div
       className="border-border bg-accent-soft/40 flex flex-col gap-2 border-t px-4 py-3"
       data-testid="quiz-panel"
-      aria-live="polite"
     >
       <div className="flex items-center justify-between text-xs">
         <span className="panel-title">Predict the next step</span>
@@ -24,13 +29,9 @@ export function QuizPanel({ quiz }: { quiz: QuizState }) {
             {pending.choices.map((c) => {
               const picked = answered?.choice === c.id;
               const isAnswer = c.id === pending.answer;
-              const tone = answered
-                ? isAnswer
-                  ? 'border-state-found bg-state-found text-white'
-                  : picked
-                    ? 'border-state-error bg-state-error text-white'
-                    : 'btn'
-                : 'btn';
+              // Tinted rather than filled: white on the state colours fails contrast in dark mode.
+              const marked = answered !== null && (isAnswer || picked);
+              const color = isAnswer ? 'var(--color-state-found)' : 'var(--color-state-error)';
               return (
                 <button
                   key={c.id}
@@ -39,31 +40,43 @@ export function QuizPanel({ quiz }: { quiz: QuizState }) {
                   onClick={() => {
                     quiz.answer(c.id);
                   }}
-                  className={
-                    tone === 'btn'
-                      ? 'btn px-3 py-1.5 text-[13px]'
-                      : `inline-flex items-center rounded-lg border px-3 py-1.5 text-[13px] font-medium ${tone}`
+                  className="btn px-3 py-1.5 text-[13px] disabled:opacity-100"
+                  style={
+                    marked
+                      ? {
+                          borderColor: color,
+                          color,
+                          background: `color-mix(in oklab, ${color} 14%, transparent)`,
+                          fontWeight: 600,
+                        }
+                      : undefined
                   }
                   data-correct={answered && isAnswer ? 'true' : undefined}
+                  data-picked={picked ? 'true' : undefined}
                 >
-                  {c.label}
+                  {answered && isAnswer ? `✓ ${c.label}` : marked ? `✗ ${c.label}` : c.label}
                 </button>
               );
             })}
           </div>
-          {answered && (
+          {answered ? (
             <div
               className="flex flex-wrap items-center gap-3 text-[13px]"
               data-testid="quiz-feedback"
+              aria-live="polite"
             >
               <span className="font-semibold">{answered.correct ? 'Correct.' : 'Not quite.'}</span>
               <span className="text-ink-muted">{pending.explanation}</span>
-              <button type="button" className="btn btn-primary" onClick={quiz.continueAfter}>
+              <button
+                type="button"
+                ref={continueRef}
+                className="btn btn-primary"
+                onClick={quiz.continueAfter}
+              >
                 Continue
               </button>
             </div>
-          )}
-          {!answered && (
+          ) : (
             <div>
               <button type="button" className="btn" onClick={quiz.skip}>
                 Skip
@@ -76,7 +89,7 @@ export function QuizPanel({ quiz }: { quiz: QuizState }) {
           {quiz.upcoming
             ? `Play or step forward; playback pauses at step ${quiz.upcoming.pauseAt} for the next question.`
             : quiz.questionCount === 0
-              ? 'This trace has no questions to ask.'
+              ? 'This trace has no questions to ask. Traces that combine several panels, and those whose next move is always announced before it happens, are left out.'
               : 'No more questions ahead. Restart to try again.'}
         </p>
       )}

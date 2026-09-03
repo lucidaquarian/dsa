@@ -9,6 +9,7 @@ export interface QuizState {
   pending: Question | null;
   /** The next question ahead of the cursor (pending or not). */
   upcoming: Question | null;
+  /** The answer given to the pending question, tied to its pause point. */
   answered: { choice: string; correct: boolean } | null;
   score: { correct: number; total: number };
   questionCount: number;
@@ -24,18 +25,27 @@ export function useQuiz(): QuizState {
   const { cursor } = usePlaybackState();
   const trace = useSessionStore((s) => s.trace);
   const [enabled, setEnabled] = useState(false);
-  const [answered, setAnswered] = useState<QuizState['answered']>(null);
-  const [score, setScore] = useState({ correct: 0, total: 0 });
+  // Keyed by pause point so leaving a question and coming back restores its answer instead of
+  // asking again (which would score it twice).
+  const [answers, setAnswers] = useState<Record<number, { choice: string; correct: boolean }>>({});
   const [passed, setPassed] = useState<number>(-1);
   const questions = useMemo(() => (trace ? buildQuestions(trace) : []), [trace]);
 
-  // A new trace starts a new round (state reset during render, per the React docs pattern).
+  // A new trace, or a restart, begins a new round (state reset during render, per the React docs).
   const [seenTrace, setSeenTrace] = useState(trace);
   if (seenTrace !== trace) {
     setSeenTrace(trace);
-    setScore({ correct: 0, total: 0 });
-    setAnswered(null);
+    setAnswers({});
     setPassed(-1);
+  }
+  // Returning to the start begins a new round; answering a question that sits at cursor 0 does not.
+  const [prevCursor, setPrevCursor] = useState(cursor);
+  if (prevCursor !== cursor) {
+    setPrevCursor(cursor);
+    if (cursor === 0 && prevCursor > 0) {
+      setAnswers({});
+      setPassed(-1);
+    }
   }
 
   const upcoming = useMemo(
@@ -49,6 +59,11 @@ export function useQuiz(): QuizState {
     [enabled, questions, cursor, passed],
   );
   const pending = upcoming?.pauseAt === cursor ? upcoming : null;
+  const answered = pending ? (answers[pending.pauseAt] ?? null) : null;
+  const score = useMemo(() => {
+    const given = Object.values(answers);
+    return { correct: given.filter((a) => a.correct).length, total: given.length };
+  }, [answers]);
 
   // Keep the controller's gate on the upcoming question.
   useEffect(() => {
@@ -57,31 +72,22 @@ export function useQuiz(): QuizState {
 
   const toggle = useCallback(() => {
     setEnabled((v) => !v);
-    setAnswered(null);
   }, []);
 
   const answer = useCallback(
     (choiceId: string) => {
-      if (!pending || answered) return;
-      const correct = choiceId === pending.answer;
-      setAnswered({ choice: choiceId, correct });
-      setScore((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
+      if (!pending || answers[pending.pauseAt]) return;
+      setAnswers((prev) => ({
+        ...prev,
+        [pending.pauseAt]: { choice: choiceId, correct: choiceId === pending.answer },
+      }));
     },
-    [pending, answered],
+    [pending, answers],
   );
 
-  const continueAfter = useCallback(() => {
+  const advance = useCallback(() => {
     if (!pending) return;
     setPassed(pending.pauseAt);
-    setAnswered(null);
-    controller.setLimit(null);
-    controller.seek(pending.revealTo);
-  }, [controller, pending]);
-
-  const skip = useCallback(() => {
-    if (!pending) return;
-    setPassed(pending.pauseAt);
-    setAnswered(null);
     controller.setLimit(null);
     controller.seek(pending.revealTo);
   }, [controller, pending]);
@@ -95,7 +101,7 @@ export function useQuiz(): QuizState {
     questionCount: questions.length,
     toggle,
     answer,
-    continueAfter,
-    skip,
+    continueAfter: advance,
+    skip: advance,
   };
 }
