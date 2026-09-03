@@ -58,7 +58,7 @@ export const anagramGroups = defineAlgorithm({
     return { words: rng.shuffle(set).join(', ') };
   },
   run(input: WordListInput) {
-    const words = parseWords(input.words);
+    const words = parseWords(input.words, false);
     const t = HashTracer.empty(M, 'chaining');
     t.line(2)
       .say(
@@ -74,7 +74,8 @@ export const anagramGroups = defineAlgorithm({
       t.auxiliary('key', 'map', { word: w, key, bucket: slot });
       const existing = t.bucket(slot).find((e) => e.key === key);
       if (!existing) {
-        t.line(5).say(`No group for "${key}" yet: start one.`).insert(slot, key, w);
+        t.line(5).say(`No group for "${key}" yet: start an empty one.`).insert(slot, key, '');
+        t.line(6).say(`Add "${w}" to it.`).setValue(slot, key, w);
         t.highlightEntry([key], 'active');
       } else {
         const list = `${String(existing.value)}, ${w}`;

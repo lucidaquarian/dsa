@@ -76,13 +76,16 @@ export function generateWords(seed: number): WordsInput {
   return { words: rng.shuffle(WORDS).slice(0, n).join(', '), m: [7, 11, 13][rng.int(0, 2)] ?? 11 };
 }
 
-/** Splits on commas and whitespace, drops empties and duplicates, keeps at most 16 words of 12 characters. */
-export function parseWords(text: string): string[] {
+/**
+ * Splits on commas and whitespace, drops empties (and duplicates unless `unique` is false), and
+ * keeps at most 16 words of 12 characters.
+ */
+export function parseWords(text: string, unique = true): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of text.split(/[,\s]+/)) {
     const w = Array.from(raw).slice(0, 12).join('');
-    if (w.length === 0 || seen.has(w)) continue;
+    if (w.length === 0 || (unique && seen.has(w))) continue;
     seen.add(w);
     out.push(w);
     if (out.length === 16) break;

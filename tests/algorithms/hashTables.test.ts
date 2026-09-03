@@ -163,6 +163,7 @@ describe('Separate chaining', () => {
         expect(s.size).toBe(ref.size);
         expect(s.buckets.map((b) => b.map((e) => Number(e.key)))).toEqual(ref.buckets);
         expect(results(trace)).toEqual(ref.out);
+        expectValidLineReferences(hashChaining, trace);
       }),
       { numRuns: 100 },
     );
@@ -186,6 +187,7 @@ describe.each([
         expect(s.tombstones).toEqual(ref.deleted);
         expect(results(trace)).toEqual(ref.out);
         expect(s.pointers).toEqual({});
+        expectValidLineReferences(meta, trace);
       }),
       { numRuns: 60 },
     );
@@ -290,5 +292,46 @@ describe('lines and edge cases', () => {
     expectValidLineReferences(anagramGroups, anagramGroups.run({ words: '' }));
     expectValidLineReferences(frequencyCount, frequencyCount.run({ text: '' }));
     expect(() => hashChaining.run({ m: 5, ops: 'jump 3' })).toThrow();
+  });
+});
+
+describe('Review follow-ups', () => {
+  it('a rehash triggered inside a rehash does not resume load-factor narration for the outer one', () => {
+    const trace = doubleHashing.run({
+      m: 3,
+      ops: 'insert 99, insert 33, insert 885, insert 50, insert 13, insert 468, insert 25, insert 532, insert 150, insert 7',
+    });
+    const messages = trace.events.map((e) => e.message ?? '');
+    let depth = 0;
+    let nested = false;
+    for (const m of messages) {
+      if (m.startsWith('Double the table')) {
+        depth++;
+        if (depth > 1) nested = true;
+      }
+      if (m.startsWith('Rehash done')) depth--;
+      if (depth > 0) expect(m.startsWith('Load factor')).toBe(false);
+    }
+    expect(nested).toBe(true);
+    expect(depth).toBe(0);
+    expectValidLineReferences(doubleHashing, trace);
+  });
+
+  it('every probe step carries its arrows with the verdict and a second tombstone is narrated', () => {
+    const trace = linearProbing.run({
+      m: 3,
+      ops: 'insert 1, insert 4, delete 1, delete 4, insert 7',
+    });
+    const probes = trace.events.filter((e) => e.type === 'probe');
+    expect(probes.every((e) => e.message?.startsWith('Probe ') === true)).toBe(true);
+    expect(trace.events.some((e) => e.message?.includes('Another tombstone'))).toBe(true);
+    const messages = trace.events.map((e) => e.message ?? '');
+    expect(messages.filter((m) => m.startsWith('Probe ')).length).toBe(probes.length);
+  });
+
+  it('anagram groups keep duplicate words, as groupAnagrams would', () => {
+    const s = last(anagramGroups.run({ words: 'eat, eat, tea' }));
+    expect(s.size).toBe(1);
+    expect(String(s.buckets.flat()[0]?.value)).toBe('eat, eat, tea');
   });
 });
