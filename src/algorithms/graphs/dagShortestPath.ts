@@ -124,7 +124,7 @@ export const dagShortestPath = defineAlgorithm({
     }
     t.pointer('u', null);
     t.line(11)
-      .say('Every node was relaxed exactly once, in order.')
+      .say('Every reachable node was relaxed exactly once, in order.')
       .auxiliary('distances', 'map', distanceTable(t, dist));
     finishWithPath(t, 11, parentEdge, parentNode, s, target, dist);
     return t.finish();

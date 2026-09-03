@@ -46,6 +46,7 @@ export function generateGraphInput(
     : generateGraph(kind as GraphKind, seed, size.default, {
         directed: o.directed,
         weighted: o.weighted,
+        weightRange: o.weightRange,
         ...extra,
       });
   return { graph, graphKind: kind, graphSize: size.default };
