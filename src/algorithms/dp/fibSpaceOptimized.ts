@@ -73,6 +73,8 @@ export const fibSpaceOptimized = defineAlgorithm({
       [a, b] = [b, next];
     }
     t.pointer('i', null);
+    t.highlightCell([], 'active');
+    t.highlightCell([], 'muted');
     const result = n === 0 ? a : b;
     t.line(6)
       .say(`fib(${n}) = ${result}, using two variables instead of a table.`)

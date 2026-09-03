@@ -41,8 +41,8 @@ export const lisPatience = defineAlgorithm({
       let lo = 0;
       let hi = tails.length;
       t.line(4).say(`Binary search tails[0..${hi}) for the first value ≥ ${x}.`);
-      t.pointer('lo', hi > 0 ? [1, lo] : null);
-      t.pointer('hi', hi > 0 ? [1, Math.min(hi, n - 1)] : null);
+      t.pointer('lo', [1, lo]);
+      t.pointer('hi', [1, hi]);
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
         const tm = tails[mid] ?? 0;
@@ -58,8 +58,8 @@ export const lisPatience = defineAlgorithm({
             .say(`tails[${mid}] = ${tm} ≥ ${x}: look left, hi = ${hi}.`)
             .highlightCell([[1, mid]], 'compare');
         }
-        t.pointer('lo', lo < tails.length ? [1, lo] : null);
-        t.pointer('hi', hi < tails.length ? [1, hi] : null);
+        t.pointer('lo', [1, lo]);
+        t.pointer('hi', [1, hi]);
       }
       t.pointer('mid', null);
       t.highlightCell([], 'compare');
@@ -84,7 +84,7 @@ export const lisPatience = defineAlgorithm({
     t.highlightCell([], 'swap');
     t.line(11)
       .say(
-        `${tails.length} piles, so the longest increasing subsequence has length ${tails.length}. The tails row is not itself a subsequence.`,
+        `${tails.length} pile${tails.length === 1 ? '' : 's'}, so the longest increasing subsequence has length ${tails.length}. The tails row is not itself a subsequence.`,
       )
       .highlightCell(
         Array.from({ length: tails.length }, (_, k) => [1, k]),

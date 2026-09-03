@@ -1,7 +1,7 @@
 import { defineAlgorithm } from '@/engine/registry';
 import { GridTracer } from '@/engine/tracer';
 import type { CellRef } from '@/engine/trace';
-import { coinSchema, generateCoins, indexLabels, type CoinInput } from './input';
+import { cleanCoins, coinSchema, generateCoins, indexLabels, type CoinInput } from './input';
 
 const source = `function countWays(coins: number[], amount: number): number {
   const ways = new Array(amount + 1).fill(0);
@@ -29,7 +29,7 @@ export const coinChangeWays = defineAlgorithm({
   inputSchema: coinSchema,
   generateInput: generateCoins,
   run(input: CoinInput) {
-    const coins = [...new Set(input.coins)].sort((a, b) => a - b);
+    const coins = cleanCoins(input.coins);
     const amount = input.amount;
     // One row per processed coin so the coin-by-coin outer loop is visible; the code keeps one row.
     const t = GridTracer.fromCells(
@@ -67,7 +67,10 @@ export const coinChangeWays = defineAlgorithm({
       }
       t.pointer('a', null);
       t.highlightCell(
-        Array.from({ length: amount + 1 }, (_, a) => [row, a]),
+        Array.from({ length: (row + 1) * (amount + 1) }, (_, k) => [
+          Math.floor(k / (amount + 1)),
+          k % (amount + 1),
+        ]),
         'sorted',
       );
     });
