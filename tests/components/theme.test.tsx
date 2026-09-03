@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { App } from '@/App';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { applyTheme, setTheme } from '@/hooks/useTheme';
 
@@ -31,5 +32,22 @@ describe('theme', () => {
     localStorage.setItem('algogarden.theme', 'dark');
     applyTheme('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+});
+
+describe('mobile navigation', () => {
+  it('toggles the algorithm list with the Browse button and closes it on navigation', () => {
+    render(<App initialPath="/" />);
+    const button = screen.getByRole('button', { name: 'Browse' });
+    const nav = document.getElementById('algorithm-nav');
+    expect(nav?.className).toContain('hidden');
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
+    expect(nav?.className).not.toContain('hidden');
+    fireEvent.click(screen.getByRole('link', { name: 'Binary search' }));
+    expect(screen.getByRole('button', { name: 'Browse' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 });

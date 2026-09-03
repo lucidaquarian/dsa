@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
@@ -6,6 +6,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 export function Layout() {
   const { setting } = useTheme();
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     applyTheme(setting);
   }, [setting]);
@@ -22,9 +23,32 @@ export function Layout() {
             </span>
             <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
           </Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              className="btn lg:hidden"
+              aria-expanded={open}
+              aria-controls="algorithm-nav"
+              onClick={() => {
+                setOpen((v) => !v);
+              }}
+            >
+              {open ? 'Close' : 'Browse'}
+            </button>
+          </div>
         </div>
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto lg:max-h-none">
+        <div
+          id="algorithm-nav"
+          onClick={(e) => {
+            // Following a link closes the mobile drawer; on desktop the list is always visible.
+            if (e.target instanceof HTMLElement && e.target.closest('a')) setOpen(false);
+          }}
+          className={
+            'scroll-thin min-h-0 flex-1 overflow-y-auto lg:block lg:max-h-none ' +
+            (open ? 'max-h-[60vh]' : 'hidden')
+          }
+        >
           <AlgorithmSidebar />
         </div>
       </aside>
