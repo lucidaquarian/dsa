@@ -199,6 +199,87 @@ body {
     box-shadow: 0 0 0 1px var(--color-accent);
   }
 
+  /* Explainer typography (the Learn tab). */
+  .prose-learn {
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .prose-learn h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+  }
+  .prose-learn h2 {
+    color: var(--color-ink-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: 18px 0 6px;
+  }
+  .prose-learn p {
+    margin: 0 0 8px;
+  }
+  .prose-learn ul,
+  .prose-learn ol {
+    margin: 0 0 8px;
+    padding-left: 18px;
+  }
+  .prose-learn ul {
+    list-style: disc;
+  }
+  .prose-learn ol {
+    list-style: decimal;
+  }
+  .prose-learn li {
+    margin: 2px 0;
+  }
+  .prose-learn code {
+    background: var(--color-surface-alt);
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: 12px;
+  }
+  .prose-learn pre {
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    margin: 0 0 10px;
+  }
+  .prose-learn pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .prose-learn table {
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin: 0 0 10px;
+  }
+  .prose-learn th,
+  .prose-learn td {
+    border: 1px solid var(--color-border);
+    padding: 3px 8px;
+    text-align: left;
+  }
+  .prose-learn strong {
+    font-weight: 600;
+  }
+  .prose-learn a {
+    color: var(--color-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose-learn table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
   /* Thin scrollbars inside panels. */
   .scroll-thin {
     scrollbar-width: thin;

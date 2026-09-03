@@ -180,7 +180,16 @@ Shared helpers live next to the category (`sorting/input.ts`,
 Add the export to the category `index.ts`. The sidebar, routes, and registry
 tests pick it up from there.
 
-## 6. Test it
+## 6. Write the explainer
+
+Add `content/<id>.md`, shown in the Learn tab. Use exactly these sections, in
+this order, each as a `##` heading: Intuition, Pseudocode (one fenced block),
+Complexity (derive the registry's bounds, do not just restate them), When to
+use, Pitfalls. Aim for 180 to 320 words. `tests/content.test.ts` checks that
+every algorithm has a file with those sections and that every file names an
+algorithm. Files starting with `_` are ignored.
+
+## 7. Test it
 
 Add the algorithm to `tests/algorithms/<category>.test.ts`. For sorting, one
 line: `describeSortingAlgorithm(meta)`. For a new category, write a harness
@@ -188,7 +197,7 @@ that checks the final snapshot against a reference implementation, runs a
 `fast-check` property, and calls `expectValidLineReferences`. Add one or two
 trace-specific assertions (for example "shows `aux` while merging").
 
-## 7. Capture evidence for the PR
+## 8. Capture evidence for the PR
 
 ```
 pnpm dev
@@ -197,8 +206,3 @@ pnpm evidence <category>/<id> --out evidence/<id>
 
 Copy the folder to the `chore/evidence` branch under `pr-<number>/` and embed
 the images in the PR body. See `CLAUDE.md` for the link format.
-
-## 8. Add `content/<id>.md` (Phase 5)
-
-Long-form explanation, complexity derivation, when to use, pitfalls. Not
-required until the Learn tab exists.
