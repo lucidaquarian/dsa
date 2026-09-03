@@ -96,6 +96,7 @@ export function bipartite(seed: number, n: number, options: GraphOptions = {}): 
     },
   }));
   const edges: GraphSpec['edges'] = [];
+  if (n < 2) return finish({ directed: false, weighted: options.weighted ?? false, nodes, edges });
   const seen = new Set<string>();
   const add = (a: number, b: number) => {
     if (seen.has(`${a}-${b}`)) return false;
@@ -113,25 +114,71 @@ export function bipartite(seed: number, n: number, options: GraphOptions = {}): 
   return finish({ directed: false, weighted: options.weighted ?? false, nodes, edges });
 }
 
-/** Grid graph with fixed positions; `walls` marks cells removed to form a maze-like layout. */
+/** True when every cell in `present` can reach every other one through four-neighbour moves. */
+function gridConnected(present: Set<string>, cells: readonly [number, number][]): boolean {
+  const first = cells.find(([r, c]) => present.has(`r${r}c${c}`));
+  if (!first) return true;
+  const seen = new Set<string>([`r${first[0]}c${first[1]}`]);
+  const stack: [number, number][] = [first];
+  while (stack.length > 0) {
+    const [r, c] = stack.pop() ?? [0, 0];
+    for (const [nr, nc] of [
+      [r + 1, c],
+      [r - 1, c],
+      [r, c + 1],
+      [r, c - 1],
+    ] as const) {
+      const id = `r${nr}c${nc}`;
+      if (present.has(id) && !seen.has(id)) {
+        seen.add(id);
+        stack.push([nr, nc]);
+      }
+    }
+  }
+  return seen.size === present.size;
+}
+
+/**
+ * Grid graph with fixed positions. Walls remove cells to form a maze-like layout while keeping
+ * the remaining cells connected and both corners present; `walls` fixes the count, `wallRate`
+ * picks a share of the cells.
+ */
 export function gridGraph(
   rows: number,
   cols: number,
-  options: GraphOptions & { seed?: number; wallRate?: number } = {},
+  options: GraphOptions & { seed?: number; wallRate?: number; walls?: number } = {},
 ): GraphSpec {
   const rng = createRng(options.seed ?? 1);
-  const wallRate = options.wallRate ?? 0;
-  const nodes: GraphSpec['nodes'] = [];
-  const present = new Set<string>();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
+  const cells: [number, number][] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push([r, c]);
+  const present = new Set(cells.map(([r, c]) => `r${r}c${c}`));
+  const wanted = options.walls ?? Math.round((options.wallRate ?? 0) * cells.length);
+  const order = rng.shuffle(cells);
+  let removed = 0;
+  let progress = true;
+  // A cell can only go when the rest stays connected; cells skipped as cut points in one pass
+  // may become removable later, so keep sweeping until the target is met or nothing changes.
+  while (removed < wanted && progress) {
+    progress = false;
+    for (const [r, c] of order) {
+      if (removed >= wanted) break;
       const id = `r${r}c${c}`;
       const isCorner = (r === 0 && c === 0) || (r === rows - 1 && c === cols - 1);
-      if (!isCorner && rng.next() < wallRate) continue;
-      present.add(id);
-      nodes.push({ id, label: `${r},${c}`, pos: { x: (c + 0.5) / cols, y: (r + 0.5) / rows } });
+      if (isCorner || !present.has(id)) continue;
+      present.delete(id);
+      if (gridConnected(present, cells)) {
+        removed++;
+        progress = true;
+      } else present.add(id);
     }
   }
+  const nodes: GraphSpec['nodes'] = cells
+    .filter(([r, c]) => present.has(`r${r}c${c}`))
+    .map(([r, c]) => ({
+      id: `r${r}c${c}`,
+      label: `${r},${c}`,
+      pos: { x: (c + 0.5) / cols, y: (r + 0.5) / rows },
+    }));
   const edges: GraphSpec['edges'] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -205,9 +252,10 @@ export function generateGraph(
     case 'bipartite':
       return bipartite(seed, n, options);
     case 'grid': {
-      const cols = Math.max(2, Math.ceil(Math.sqrt(n)));
-      const rows = Math.max(2, Math.ceil(n / cols));
-      return gridGraph(rows, cols, { ...options, seed, wallRate: 0.2 });
+      const cells = Math.ceil(n * 1.3);
+      const cols = Math.max(2, Math.ceil(Math.sqrt(cells)));
+      const rows = Math.max(2, Math.ceil(cells / cols));
+      return gridGraph(rows, cols, { ...options, seed, walls: rows * cols - n });
     }
     case 'complete':
       return completeGraph(Math.min(n, 8), { ...options, seed });
