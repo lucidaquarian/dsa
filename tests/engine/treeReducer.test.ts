@@ -83,6 +83,16 @@ describe('applyTreeEvent', () => {
     expect(inorder(s)).toEqual([1, 3, 6, 8, 10]);
   });
 
+  it('height terminates on a cyclic snapshot', () => {
+    const s = applyTreeEvent(buildBst([1, 2]), {
+      type: 'setChild',
+      parent: 't1',
+      side: 'right',
+      child: 't0',
+    });
+    expect(height(s, s.root)).toBe(2);
+  });
+
   it('never mutates a frozen input', () => {
     const s = base();
     applyTreeEvent(s, { type: 'setChild', parent: 't0', side: 'left', child: null });

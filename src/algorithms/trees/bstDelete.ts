@@ -124,14 +124,7 @@ export const bstDelete = defineAlgorithm({
     }
     t.pointer('cur', null);
     t.pointer('parent', null);
-    t.line(20)
-      .say(
-        `Remove the node. In-order is now ${t
-          .inorderValues()
-          .filter((v, i, a) => !(v === value && a.indexOf(v) !== i))
-          .join(', ')}.`,
-      )
-      .deleteNode(cur);
+    t.line(20).say('Remove the node.').deleteNode(cur);
     t.auxiliary('in-order', 'array', t.inorderValues());
     return t.finish();
   },
