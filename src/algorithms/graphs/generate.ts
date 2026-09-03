@@ -1,7 +1,8 @@
 import { createRng, type Rng } from '@/engine/random';
 import type { GraphSpec } from '@/engine/reducers/graph';
 
-export type GraphKind = 'connected' | 'dag' | 'bipartite' | 'grid' | 'complete' | 'cycle' | 'tree';
+export type GraphKind =
+  'connected' | 'dag' | 'bipartite' | 'grid' | 'complete' | 'cycle' | 'tree' | 'disconnected';
 
 export interface GraphOptions {
   directed?: boolean;
@@ -237,6 +238,44 @@ export function randomTree(seed: number, n: number, options: GraphOptions = {}):
   return connectedGraph(seed, n, { ...options, density: 0 });
 }
 
+/** Two or three connected pieces with no edges between them. */
+export function disconnected(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  const rng = createRng(seed);
+  const parts = n >= 6 ? rng.int(2, 3) : 2;
+  const sizes: number[] = [];
+  let left = n;
+  for (let p = 0; p < parts; p++) {
+    const size =
+      p === parts - 1 ? left : Math.max(1, Math.round(left / (parts - p)) + rng.int(-1, 1));
+    sizes.push(Math.min(size, left - (parts - p - 1)));
+    left -= sizes[p] ?? 0;
+  }
+  const nodes: GraphSpec['nodes'] = [];
+  const edges: GraphSpec['edges'] = [];
+  let offset = 0;
+  sizes.forEach((size, p) => {
+    const piece = connectedGraph(seed * 31 + p, size, options);
+    for (const node of piece.nodes) {
+      const i = offset + Number(node.id.slice(1));
+      nodes.push({ id: `n${i}`, label: label(i) });
+    }
+    for (const e of piece.edges) {
+      edges.push({
+        from: `n${offset + Number(e.from.slice(1))}`,
+        to: `n${offset + Number(e.to.slice(1))}`,
+        weight: e.weight,
+      });
+    }
+    offset += size;
+  });
+  return finish({
+    directed: options.directed ?? false,
+    weighted: options.weighted ?? false,
+    nodes,
+    edges,
+  });
+}
+
 /** Dispatch by kind, for the input panel. */
 export function generateGraph(
   kind: GraphKind,
@@ -260,9 +299,11 @@ export function generateGraph(
     case 'complete':
       return completeGraph(Math.min(n, 8), { ...options, seed });
     case 'cycle':
-      return cycleGraph(n, { ...options, seed });
+      return cycleGraph(Math.max(3, n), { ...options, seed });
     case 'tree':
       return randomTree(seed, n, options);
+    case 'disconnected':
+      return disconnected(seed, n, options);
   }
 }
 
