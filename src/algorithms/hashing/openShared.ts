@@ -1,0 +1,269 @@
+import { HashTracer } from '@/engine/tracer';
+import { clampM, parseHashOps, type TableInput } from './ops';
+
+export interface ProbeScheme {
+  /** Slot for the i-th probe of `key` in a table of `m` slots. */
+  probe: (key: number, i: number, m: number) => number;
+  /** Rehash when size / m exceeds this after an insert. */
+  maxLoad: number;
+  /** The `probe` method line shown in the code panel. */
+  probeLine: string;
+  /** One-line explanation of the scheme used in narration. */
+  describe: (key: number, m: number) => string;
+}
+
+/** Shared displayed source; line 4 is the probe method and differs per scheme. */
+export function openSource(scheme: ProbeScheme): string {
+  return `class OpenTable {
+  slots: (number | null)[]; deleted: boolean[]; size = 0;
+  constructor(m: number) { this.slots = Array(m).fill(null); this.deleted = Array(m).fill(false); }
+  ${scheme.probeLine}
+  insert(key: number): void {
+    let free = -1;
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.probe(key, i);
+      if (this.slots[s] === key) return;
+      if (this.deleted[s] && free < 0) free = s;
+      if (this.slots[s] === null && !this.deleted[s]) { this.place(free < 0 ? s : free, key); return; }
+    }
+    if (free >= 0) { this.place(free, key); return; }
+    this.rehash(); this.insert(key);
+  }
+  place(s: number, key: number): void {
+    this.slots[s] = key; this.deleted[s] = false;
+    if (++this.size > ${scheme.maxLoad} * this.slots.length) this.rehash();
+  }
+  search(key: number): boolean {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.probe(key, i);
+      if (this.slots[s] === key) return true;
+      if (this.slots[s] === null && !this.deleted[s]) return false;
+    }
+    return false;
+  }
+  delete(key: number): boolean {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.probe(key, i);
+      if (this.slots[s] === key) { this.slots[s] = null; this.deleted[s] = true; this.size--; return true; }
+      if (this.slots[s] === null && !this.deleted[s]) return false;
+    }
+    return false;
+  }
+  rehash(): void {
+    const live = this.slots.filter((k) => k !== null);
+    this.slots = Array(this.slots.length * 2).fill(null); this.deleted = this.slots.map(() => false); this.size = 0;
+    for (const key of live) this.insert(key);
+  }
+}
+`;
+}
+
+const L = {
+  insert: 5,
+  loop: 7,
+  probe: 8,
+  dup: 9,
+  tomb: 10,
+  empty: 11,
+  useTomb: 13,
+  full: 14,
+  place: 17,
+  placeLoad: 18,
+  search: 20,
+  searchHit: 23,
+  searchMiss: 24,
+  searchExhaust: 26,
+  del: 28,
+  delHit: 31,
+  delMiss: 32,
+  delExhaust: 34,
+  rehashLive: 37,
+  rehashNew: 38,
+  rehashInsert: 39,
+};
+
+/** Runs an operation list on an open-addressing table with the given probe scheme. */
+export function runOpen(input: TableInput, scheme: ProbeScheme) {
+  const ops = parseHashOps(input.ops);
+  const t = HashTracer.empty(clampM(input.m), 'open');
+  const load = () => ({
+    size: t.size,
+    m: t.capacity,
+    load: (t.size / t.capacity).toFixed(2),
+    limit: scheme.maxLoad,
+  });
+  const at = (s: number): number | null => {
+    const e = t.bucket(s)[0];
+    return e ? Number(e.key) : null;
+  };
+  const isFree = (s: number) => at(s) === null && !t.isTombstone(s);
+  t.line(3)
+    .say(`An empty open-addressing table with ${t.capacity} slots.`)
+    .auxiliary('load', 'map', load());
+
+  let rehashing = false;
+
+  const place = (s: number, key: number) => {
+    t.line(L.place)
+      .say(`Place ${key} in slot ${s}${t.isTombstone(s) ? ', reusing the tombstone' : ''}.`)
+      .insert(s, String(key), null);
+    if (rehashing) return;
+    const alpha = t.size / t.capacity;
+    t.line(L.placeLoad)
+      .say(
+        `Load factor ${t.size}/${t.capacity} = ${alpha.toFixed(2)}${alpha > scheme.maxLoad ? ` exceeds ${scheme.maxLoad}: rehash.` : ` stays within ${scheme.maxLoad}.`}`,
+      )
+      .auxiliary('load', 'map', load());
+    if (alpha > scheme.maxLoad) rehash();
+  };
+
+  const insert = (key: number) => {
+    let free = -1;
+    const seq: number[] = [];
+    t.line(L.insert)
+      .say(`insert(${key}). ${scheme.describe(key, t.capacity)}`)
+      .note('op');
+    for (let i = 0; i < t.capacity; i++) {
+      const s = scheme.probe(key, i, t.capacity);
+      seq.push(s);
+      t.line(L.probe)
+        .say(`Probe ${i}: slot ${s}.`)
+        .probe([...seq]);
+      t.pointer('i', s);
+      if (at(s) === key) {
+        t.line(L.dup).say(`${key} is already here. Nothing to do.`).highlightSlot([s], 'found');
+        return;
+      }
+      if (t.isTombstone(s) && free < 0) {
+        free = s;
+        t.line(L.tomb)
+          .say(
+            `Slot ${s} is a tombstone: remember it, but keep probing in case ${key} is further along.`,
+          )
+          .note('tomb');
+      }
+      if (isFree(s)) {
+        t.line(L.empty).say(`Slot ${s} is empty, so ${key} is not in the table.`).note('empty');
+        place(free < 0 ? s : free, key);
+        return;
+      }
+      if (!t.isTombstone(s))
+        t.line(L.probe)
+          .say(`Slot ${s} holds ${at(s) ?? ''}: taken.`)
+          .note('taken');
+    }
+    if (free >= 0) {
+      t.line(L.useTomb)
+        .say(`Every probe hit something; use the first tombstone, slot ${free}.`)
+        .note('tomb');
+      place(free, key);
+      return;
+    }
+    t.line(L.full)
+      .say(`The probe sequence found no free slot: rehash, then insert again.`)
+      .note('full');
+    rehash();
+    insert(key);
+  };
+
+  const find = (
+    key: number,
+    hitLine: number,
+    missLine: number,
+    exhaustLine: number,
+  ): number | null => {
+    const seq: number[] = [];
+    for (let i = 0; i < t.capacity; i++) {
+      const s = scheme.probe(key, i, t.capacity);
+      seq.push(s);
+      t.line(L.probe + (hitLine - L.dup))
+        .say(`Probe ${i}: slot ${s}.`)
+        .probe([...seq]);
+      t.pointer('i', s);
+      if (at(s) === key) {
+        t.line(hitLine).say(`Slot ${s} holds ${key}: found.`).highlightSlot([s], 'found');
+        return s;
+      }
+      if (isFree(s)) {
+        t.line(missLine)
+          .say(`Slot ${s} is empty (not a tombstone), so ${key} cannot be further along: absent.`)
+          .highlightSlot([s], 'error');
+        return null;
+      }
+      t.line(L.probe + (hitLine - L.dup))
+        .say(
+          t.isTombstone(s)
+            ? `Slot ${s} is a tombstone: keep probing.`
+            : `Slot ${s} holds ${at(s) ?? ''}: keep probing.`,
+        )
+        .note('next');
+    }
+    t.line(exhaustLine)
+      .say(`Every slot was probed without finding ${key}: absent.`)
+      .note('exhaust');
+    return null;
+  };
+
+  const rehash = () => {
+    rehashing = true;
+    const live = t.entries().map((e) => Number(e.entry.key));
+    const next = t.capacity * 2;
+    t.line(L.rehashLive)
+      .say(`Collect the ${live.length} live keys; tombstones are dropped.`)
+      .highlightEntry(live.map(String), 'swap');
+    t.pointer('i', null);
+    t.line(L.rehashNew)
+      .say(`Double the table to ${next} slots and re-insert every key.`)
+      .resize(next);
+    t.auxiliary('load', 'map', load());
+    for (const key of live) {
+      t.line(L.rehashInsert).say(`Re-insert ${key}.`).note('reinsert');
+      insert(key);
+    }
+    rehashing = false;
+    t.line(L.rehashInsert)
+      .say(`Rehash done: load factor ${(t.size / t.capacity).toFixed(2)}.`)
+      .auxiliary('load', 'map', load());
+  };
+
+  for (const op of ops) {
+    t.highlightSlot([], 'found');
+    t.highlightSlot([], 'error');
+    if (op.name === 'insert') {
+      insert(op.key);
+      t.auxiliary('result', 'map', { op: `insert ${op.key}` });
+    } else if (op.name === 'search') {
+      t.line(L.search)
+        .say(`search(${op.key}). ${scheme.describe(op.key, t.capacity)}`)
+        .note('op');
+      const s = find(op.key, L.searchHit, L.searchMiss, L.searchExhaust);
+      t.auxiliary('result', 'map', { op: `search ${op.key}`, found: s !== null });
+    } else {
+      t.line(L.del)
+        .say(`delete(${op.key}). ${scheme.describe(op.key, t.capacity)}`)
+        .note('op');
+      const s = find(op.key, L.delHit, L.delMiss, L.delExhaust);
+      if (s !== null) {
+        t.line(L.delHit)
+          .say(
+            `Remove ${op.key} and leave a tombstone in slot ${s} so later probes keep going past it.`,
+          )
+          .remove(s, String(op.key));
+        t.auxiliary('load', 'map', load());
+      }
+      t.auxiliary('result', 'map', { op: `delete ${op.key}`, removed: s !== null });
+    }
+  }
+  t.pointer('i', null);
+  t.highlightSlot([], 'found');
+  t.highlightSlot([], 'error');
+  const tombs = Array.from({ length: t.capacity }, (_, s) => t.isTombstone(s)).filter(
+    Boolean,
+  ).length;
+  t.line(L.search)
+    .say(
+      `${ops.length} operations done: ${t.size} keys and ${tombs} tombstone${tombs === 1 ? '' : 's'} in ${t.capacity} slots, load factor ${(t.size / t.capacity).toFixed(2)}.`,
+    )
+    .auxiliary('load', 'map', load());
+  return t.finish();
+}
