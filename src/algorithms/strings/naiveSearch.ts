@@ -30,16 +30,20 @@ export const naiveSearch = defineAlgorithm({
     const t = ArrayTracer.fromString(text.join(''));
     const pat = codePoints(pattern.join(''));
     const matches: number[] = [];
+    if (n === 0) {
+      t.line(8).say('The text is empty: nothing to search.').auxiliary('matches', 'array', matches);
+      return t.finish();
+    }
     t.line(2)
       .say(`Slide "${pattern.join('')}" along the text, one position at a time.`)
       .window(pat, 0);
+    let dirty: 'compare' | 'error' | null = null;
     for (let s = 0; s + m <= n; s++) {
+      if (dirty) t.highlightWindow([], dirty);
+      t.window(pat, s);
       t.line(3)
         .say(`Shift s = ${s}: line the pattern up under text[${s}..${s + m - 1}].`)
-        .window(pat, s);
-      t.highlightWindow([], 'compare');
-      t.highlightWindow([], 'error');
-      t.pointer('s', s);
+        .pointer('s', s);
       let j = 0;
       while (j < m && text[s + j] === pattern[j]) {
         t.line(5)
@@ -49,6 +53,7 @@ export const naiveSearch = defineAlgorithm({
           Array.from({ length: j + 1 }, (_, k) => k),
           'compare',
         );
+        dirty = 'compare';
         j++;
       }
       if (j === m) {
@@ -70,6 +75,7 @@ export const naiveSearch = defineAlgorithm({
             `text[${s + j}] = '${text[s + j] ?? ''}' ≠ pattern[${j}] = '${pattern[j] ?? ''}': mismatch after ${j} character${j === 1 ? '' : 's'}. Shift by one.`,
           )
           .highlightWindow([j], 'error');
+        dirty = 'error';
       }
     }
     t.pointer('s', null);

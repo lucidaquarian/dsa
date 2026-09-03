@@ -104,7 +104,7 @@ drift from what the algorithm computed.
 | `highlightWindow(indices, style)` | string mode: persistent colour on window positions | yes |
 | `auxiliary(name, kind, state)` | named side structure (queue, stack, map) | yes |
 | `note(text)` | narration-only step | no |
-| `clear()` | drops highlights, ranges, pointers; keeps sorted and aux | yes |
+| `clear()` | drops highlights, ranges, pointers, and window highlights; keeps sorted, aux, and the window | yes |
 
 String mode: `ArrayTracer.fromString(text)` stores one code point per element
 and the renderer draws characters instead of bars, with the pattern window

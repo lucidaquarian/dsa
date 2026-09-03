@@ -78,6 +78,10 @@ export const kmp = defineAlgorithm({
     );
     const lps = p.map(() => 0);
     let len = 0;
+    if (n === 0 || m === 0) {
+      t.line(19).say('The text is empty: nothing to search.').auxiliary('matches', 'array', []);
+      return t.finish();
+    }
     t.line(2)
       .say(
         'lps[i] is the length of the longest proper prefix of pattern[0..i] that is also its suffix. lps[0] = 0.',
@@ -137,7 +141,7 @@ export const kmp = defineAlgorithm({
       t.panels(
         txt({ type: 'window', values: p, offset: i - j }),
         txt({ type: 'pointer', name: 'i', index: i }),
-        pat({ type: 'pointer', name: 'j', index: Math.min(j, m - 1) }),
+        pat({ type: 'pointer', name: 'j', index: j }),
       );
       if (codes[i] === p[j]) {
         i++;

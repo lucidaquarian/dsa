@@ -78,3 +78,31 @@ describe('ArrayRenderer string mode', () => {
     expect(screen.getByTestId('pointer')).toHaveTextContent('s');
   });
 });
+
+describe('ArrayRenderer string mode layout', () => {
+  it('keeps pointers below the index row without a window, shows glyphs for space and emoji, and fits the height', () => {
+    const codes = Array.from('a 😀', (c) => c.codePointAt(0) ?? 0);
+    let s = createArraySnapshot(codes, { mode: 'chars' });
+    s = applyArrayEvent(s, { type: 'pointer', name: 'i', index: 0 });
+    s = applyArrayEvent(s, { type: 'aux', values: [0, 1, 2] });
+    render(<ArrayRenderer snapshot={s} event={null} width={320} height={90} />);
+    const chars = screen.getAllByTestId('char');
+    expect(chars.map((c) => c.textContent)).toEqual(['a', '␣', '😀']);
+    const cellBottom =
+      parseFloat(chars[0]?.style.top ?? '0') + parseFloat(chars[0]?.style.height ?? '0');
+    const pointerTop = parseFloat(screen.getByTestId('pointer').style.top);
+    expect(pointerTop).toBeGreaterThanOrEqual(cellBottom + 10);
+    expect(parseFloat(chars[0]?.style.height ?? '0')).toBeLessThan(40);
+  });
+
+  it('never lets the text row exceed the width at 28 characters on a narrow canvas', () => {
+    const codes = Array.from('abcdefghijklmnopqrstuvwxyzab', (c) => c.codePointAt(0) ?? 0);
+    const s = createArraySnapshot(codes, { mode: 'chars' });
+    render(<ArrayRenderer snapshot={s} event={null} width={320} height={200} />);
+    const chars = screen.getAllByTestId('char');
+    const last = chars[chars.length - 1];
+    expect(
+      parseFloat(last?.style.left ?? '0') + parseFloat(last?.style.width ?? '0'),
+    ).toBeLessThanOrEqual(320);
+  });
+});

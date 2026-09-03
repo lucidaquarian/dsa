@@ -31,6 +31,8 @@ function persistentStyles(
 }
 
 const CHAR_ROW = 40;
+const MIN_CHAR_ROW = 16;
+const INDEX_ROW = 10;
 const WINDOW_GAP = 14;
 
 const glyph = (code: number): string => (code === 32 ? '␣' : String.fromCodePoint(code));
@@ -46,11 +48,20 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
   const slot = Math.min(44, width / n);
   const gap = Math.max(2, slot * 0.12);
   const cellW = slot - gap;
-  const cellH = Math.min(CHAR_ROW, cellW * 1.2);
-  const fontSize = cellW >= 30 ? 16 : cellW >= 20 ? 13 : 10;
+  // Rows: text cells, index labels, an optional window row, pointers, and an optional aux row.
+  const fixed =
+    RANGE_ROW +
+    INDEX_ROW +
+    POINTER_ROW +
+    6 +
+    (snapshot.window ? WINDOW_GAP : 0) +
+    (snapshot.aux ? AUX_ROW : 0);
+  const rows = snapshot.window ? 2 : 1;
+  const cellH = Math.max(MIN_CHAR_ROW, Math.min(CHAR_ROW, cellW * 1.2, (height - fixed) / rows));
+  const fontSize = cellW >= 30 && cellH >= 30 ? 16 : cellW >= 20 && cellH >= 20 ? 13 : 10;
   const textTop = RANGE_ROW;
   const windowTop = textTop + cellH + WINDOW_GAP;
-  const pointerTop = (snapshot.window ? windowTop + cellH : textTop + cellH) + 6;
+  const pointerTop = (snapshot.window ? windowTop + cellH : textTop + cellH + INDEX_ROW) + 6;
   const pointersByIndex = new Map<number, string[]>();
   for (const [name, index] of Object.entries(snapshot.pointers)) {
     const list = pointersByIndex.get(index) ?? [];
@@ -92,7 +103,7 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
   };
   return (
     <div
-      className="relative select-none overflow-x-auto"
+      className="relative select-none overflow-hidden"
       style={{ width, height }}
       data-testid="array-renderer"
       data-mode="chars"
@@ -156,7 +167,7 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
       {snapshot.aux && (
         <div
           className="absolute left-0 flex items-center gap-1 text-[11px]"
-          style={{ top: pointerTop + POINTER_ROW + 12 }}
+          style={{ top: pointerTop + POINTER_ROW + 4 }}
         >
           <span className="text-ink-muted mr-1">aux</span>
           {snapshot.aux.map((v, i) => (

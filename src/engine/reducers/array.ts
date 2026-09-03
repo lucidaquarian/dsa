@@ -23,6 +23,12 @@ export function createArraySnapshot(
   };
 }
 
+function assertCodePoint(value: number): void {
+  if (!Number.isInteger(value) || value < 0 || value > 0x10ffff) {
+    throw new RangeError(`${value} is not a code point`);
+  }
+}
+
 function assertIndex(state: ArraySnapshot, index: number): void {
   if (!Number.isInteger(index) || index < 0 || index >= state.elements.length) {
     throw new RangeError(`Array index ${index} out of bounds (length ${state.elements.length})`);
@@ -53,6 +59,7 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     }
     case 'set': {
       assertIndex(state, event.index);
+      if (state.mode === 'chars') assertCodePoint(event.value);
       const elements = state.elements.slice();
       const existing = elements[event.index];
       if (!existing) return state;
@@ -93,7 +100,12 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
       return { ...state, aux: event.values ? event.values.slice() : null };
     case 'window': {
       if (event.values === null) return { ...state, window: null, windowHighlights: [] };
-      if (!Number.isInteger(event.offset)) throw new RangeError('Window offset must be an integer');
+      const lo = Math.min(0, 1 - event.values.length);
+      const hi = state.elements.length;
+      if (!Number.isInteger(event.offset) || event.offset < lo || event.offset > hi) {
+        throw new RangeError(`Window offset ${event.offset} must be an integer in [${lo}, ${hi}]`);
+      }
+      for (const v of event.values) assertCodePoint(v);
       return { ...state, window: { values: event.values.slice(), offset: event.offset } };
     }
     case 'highlightWindow': {

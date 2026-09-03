@@ -50,9 +50,15 @@ export const rabinKarp = defineAlgorithm({
       )
       .window(pat, 0);
     show();
-    if (n < m) {
-      t.line(11).say('The text is shorter than the pattern: no match.').window(null, 0);
-      t.auxiliary('matches', 'array', matches);
+    if (n === 0 || n < m) {
+      t.line(6)
+        .say(
+          n === 0
+            ? 'The text is empty: the shift loop never runs.'
+            : 'The text is shorter than the pattern: the shift loop never runs.',
+        )
+        .window(null, 0);
+      t.line(11).say('No match.').auxiliary('matches', 'array', matches);
       return t.finish();
     }
     for (let i = 0; i < m; i++) {
@@ -68,14 +74,14 @@ export const rabinKarp = defineAlgorithm({
       t.highlightWindow([], 'compare');
       t.highlightWindow([], 'error');
       if (hp === ht) {
-        let same = true;
+        let mismatch = -1;
         for (let j = 0; j < m; j++) {
           if (codes[s + j] !== pat[j]) {
-            same = false;
+            mismatch = j;
             break;
           }
         }
-        if (same) {
+        if (mismatch < 0) {
           matches.push(s);
           t.line(7)
             .say(`Hashes agree and the characters agree: a match at ${s}.`)
@@ -89,12 +95,13 @@ export const rabinKarp = defineAlgorithm({
           );
           t.auxiliary('matches', 'array', matches);
         } else {
+          t.highlightWindow(
+            Array.from({ length: mismatch }, (_, k) => k),
+            'compare',
+          );
           t.line(7)
-            .say(`Hashes agree but the characters differ: a spurious hit. Compare and move on.`)
-            .highlightWindow(
-              Array.from({ length: m }, (_, k) => k),
-              'error',
-            );
+            .say(`Hashes agree but character ${mismatch} differs: a spurious hit. Move on.`)
+            .highlightWindow([mismatch], 'error');
         }
       } else {
         t.line(7)

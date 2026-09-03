@@ -8,6 +8,7 @@ import { naiveSearch } from '@/algorithms/strings/naiveSearch';
 import { rabinKarp } from '@/algorithms/strings/rabinKarp';
 import type { AlgorithmMeta } from '@/engine/registry';
 import type { ArraySnapshot, CompositeSnapshot, Trace } from '@/engine/trace';
+import { ArrayTracer, codePoints } from '@/engine/tracer';
 import { expectValidLineReferences } from './harness';
 
 const lastArray = (trace: Trace<'array'>): ArraySnapshot =>
@@ -136,5 +137,61 @@ describe('registry, lines, and determinism', () => {
       expectValidLineReferences(meta, meta.run({ text: 'aaaa', pattern: 'aa' }));
       expectValidLineReferences(meta, meta.run({ text: 'hello world', pattern: 'xyz' }));
     }
+  });
+});
+
+describe('Review follow-ups', () => {
+  it('empty text does not throw and every trace ends with no window, pointers, or window highlights', () => {
+    for (const meta of stringAlgorithms as AlgorithmMeta[]) {
+      for (const input of [
+        { text: '', pattern: '' },
+        { text: '', pattern: 'ab' },
+        { text: 'ab', pattern: '' },
+        meta.generateInput(3),
+      ]) {
+        const trace = meta.run(input);
+        expectValidLineReferences(meta, trace);
+        const final = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+        const arrays =
+          trace.structure === 'composite'
+            ? (final as CompositeSnapshot).panels.map((p) => p.state as ArraySnapshot)
+            : [final as ArraySnapshot];
+        for (const s of arrays) {
+          expect(s.window).toBeNull();
+          expect(s.pointers).toEqual({});
+          expect(s.windowHighlights).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('string tracer helpers round-trip text and the reducer bounds the window', () => {
+    expect(codePoints('a😀')).toEqual([97, 0x1f600]);
+    const t = ArrayTracer.fromString('hi 😀');
+    expect(t.state.mode).toBe('chars');
+    expect(t.text()).toBe('hi 😀');
+    expect(() => {
+      t.window([1, 2], -2);
+    }).toThrow(RangeError);
+    expect(() => {
+      t.window([1, 2], 5);
+    }).toThrow(RangeError);
+    expect(() => {
+      t.window([-1], 0);
+    }).toThrow(RangeError);
+    expect(() => {
+      t.set(0, 0x110000);
+    }).toThrow(RangeError);
+    t.window([104], 4);
+    t.window([104], 0);
+    expect(t.state.window?.offset).toBe(0);
+    t.window([], 0);
+    expect(t.state.window?.values).toEqual([]);
+  });
+
+  it('Rabin-Karp narrates a spurious hit on the window highlight step', () => {
+    const trace = rabinKarp.run({ text: 'abababab', pattern: 'ab' });
+    const spurious = trace.events.filter((e) => e.message?.includes('spurious'));
+    for (const e of spurious) expect(e.type).toBe('highlightWindow');
   });
 });
