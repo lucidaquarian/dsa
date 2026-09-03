@@ -1,0 +1,231 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { aStar, manhattan } from '@/algorithms/graphs/aStar';
+import { bellmanFord } from '@/algorithms/graphs/bellmanFord';
+import { bfsShortestPath } from '@/algorithms/graphs/bfsShortestPath';
+import { dagShortestPath, topoOrder } from '@/algorithms/graphs/dagShortestPath';
+import { dijkstra } from '@/algorithms/graphs/dijkstra';
+import {
+  generateGraph,
+  gridGraph,
+  type GraphKind,
+  type GraphOptions,
+} from '@/algorithms/graphs/generate';
+import { zeroOneBfs } from '@/algorithms/graphs/zeroOneBfs';
+import { createGraphSnapshot, neighbors, nodeIds, type GraphSpec } from '@/engine/reducers/graph';
+import type { GraphSnapshot, Trace } from '@/engine/trace';
+import { expectValidLineReferences } from './harness';
+
+const last = (trace: Trace<'graph'>): GraphSnapshot =>
+  trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+
+/** Reference Bellman-Ford: distances or null on a reachable negative cycle. */
+function refBellmanFord(spec: GraphSpec, start: string): Map<string, number> | null {
+  const s = createGraphSnapshot({ ...spec, directed: spec.directed, weighted: true });
+  const dist = new Map<string, number>([[start, 0]]);
+  const edges = Object.values(s.edges).flatMap((e) =>
+    spec.directed ? [e] : [e, { ...e, from: e.to, to: e.from }],
+  );
+  const n = nodeIds(s).length;
+  for (let i = 0; i < n - 1; i++) {
+    for (const e of edges) {
+      const du = dist.get(e.from);
+      if (du !== undefined && du + (e.weight ?? 1) < (dist.get(e.to) ?? Infinity))
+        dist.set(e.to, du + (e.weight ?? 1));
+    }
+  }
+  for (const e of edges) {
+    const du = dist.get(e.from);
+    if (du !== undefined && du + (e.weight ?? 1) < (dist.get(e.to) ?? Infinity)) return null;
+  }
+  return dist;
+}
+
+function refBfs(spec: GraphSpec, start: string): Map<string, number> {
+  const s = createGraphSnapshot(spec);
+  const dist = new Map([[start, 0]]);
+  const q = [start];
+  while (q.length) {
+    const u = q.shift();
+    if (!u) break;
+    for (const nb of neighbors(s, u))
+      if (!dist.has(nb.to)) {
+        dist.set(nb.to, (dist.get(u) ?? 0) + 1);
+        q.push(nb.to);
+      }
+  }
+  return dist;
+}
+
+const metaDistances = (s: GraphSnapshot, key = 'd') =>
+  new Map(
+    Object.values(s.nodes)
+      .filter((n) => typeof n.meta[key] === 'number')
+      .map((n) => [n.id, Number(n.meta[key])] as const),
+  );
+const pathLabels = (s: GraphSnapshot) => s.auxiliary.path?.state as string[];
+const firstId = (spec: GraphSpec) => spec.nodes[0]?.id ?? '';
+const lastId = (spec: GraphSpec) => spec.nodes[spec.nodes.length - 1]?.id ?? '';
+
+const seed = fc.integer({ min: 1, max: 5000 });
+const size = fc.integer({ min: 2, max: 10 });
+const graphOf = (kinds: GraphKind[], opts: GraphOptions = {}) =>
+  fc
+    .tuple(seed, size, fc.constantFrom(...kinds))
+    .map(([sd, n, kind]) => generateGraph(kind, sd, n, opts));
+
+function expectPathConsistent(spec: GraphSpec, s: GraphSnapshot, dist: Map<string, number>) {
+  const target = lastId(spec);
+  const path = pathLabels(s);
+  const labels = new Map(spec.nodes.map((n) => [n.label ?? n.id, n.id] as const));
+  if (dist.has(target)) {
+    expect(path.length).toBeGreaterThan(0);
+    expect(labels.get(path[0] ?? '')).toBe(firstId(spec));
+    expect(labels.get(path[path.length - 1] ?? '')).toBe(target);
+  } else {
+    expect(path).toEqual([]);
+  }
+}
+
+describe('BFS shortest path', () => {
+  it('finds a path whose length equals the BFS distance, or none when unreachable', () => {
+    fc.assert(
+      fc.property(graphOf(['connected', 'grid', 'tree', 'disconnected']), (graph) => {
+        const s = last(bfsShortestPath.run({ graph }));
+        const ref = refBfs(graph, firstId(graph));
+        const target = lastId(graph);
+        const path = pathLabels(s);
+        if (ref.has(target)) expect(path.length - 1).toBe(ref.get(target));
+        else expect(path).toEqual([]);
+      }),
+      { numRuns: 100 },
+    );
+    expectValidLineReferences(
+      bfsShortestPath,
+      bfsShortestPath.run(bfsShortestPath.generateInput(1)),
+    );
+    expectValidLineReferences(
+      bfsShortestPath,
+      bfsShortestPath.run({ graph: generateGraph('disconnected', 3, 6) }),
+    );
+  });
+});
+
+describe("Dijkstra's", () => {
+  it('matches reference distances on 100 seeded weighted graphs and marks a consistent path', () => {
+    fc.assert(
+      fc.property(graphOf(['connected', 'grid', 'dag'], { weighted: true }), (graph) => {
+        const s = last(dijkstra.run({ graph }));
+        const ref = refBellmanFord(graph, firstId(graph));
+        if (!ref) throw new Error('non-negative weights cannot have a negative cycle');
+        expect(metaDistances(s)).toEqual(ref);
+        expectPathConsistent(graph, s, ref);
+      }),
+      { numRuns: 100 },
+    );
+    for (let sd = 1; sd <= 10; sd++)
+      expectValidLineReferences(dijkstra, dijkstra.run(dijkstra.generateInput(sd)));
+  });
+});
+
+describe('Bellman-Ford', () => {
+  it('matches reference distances or detects the negative cycle on 100 seeded graphs', () => {
+    let cycles = 0;
+    fc.assert(
+      fc.property(
+        graphOf(['dag', 'connected'], { directed: true, weighted: true, weightRange: [-3, 9] }),
+        (graph) => {
+          const s = last(bellmanFord.run({ graph }));
+          const ref = refBellmanFord(graph, firstId(graph));
+          const flagged = (s.auxiliary.result?.state as { negativeCycle: boolean }).negativeCycle;
+          expect(flagged).toBe(ref === null);
+          if (ref) {
+            expect(metaDistances(s)).toEqual(ref);
+            expectPathConsistent(graph, s, ref);
+          } else cycles++;
+        },
+      ),
+      { numRuns: 100 },
+    );
+    expect(cycles).toBeGreaterThan(0);
+    for (let sd = 1; sd <= 10; sd++)
+      expectValidLineReferences(bellmanFord, bellmanFord.run(bellmanFord.generateInput(sd)));
+  });
+});
+
+describe('0-1 BFS', () => {
+  it('matches Dijkstra-equivalent distances on 0/1-weighted graphs', () => {
+    fc.assert(
+      fc.property(
+        graphOf(['connected', 'grid'], { weighted: true, weightRange: [0, 1] }),
+        (graph) => {
+          const s = last(zeroOneBfs.run({ graph }));
+          const ref = refBellmanFord(graph, firstId(graph));
+          if (!ref) throw new Error('unexpected');
+          expect(metaDistances(s)).toEqual(ref);
+          expectPathConsistent(graph, s, ref);
+        },
+      ),
+      { numRuns: 100 },
+    );
+    expectValidLineReferences(zeroOneBfs, zeroOneBfs.run(zeroOneBfs.generateInput(2)));
+  });
+});
+
+describe('DAG shortest path', () => {
+  it('matches reference distances from the first source, with negative weights allowed', () => {
+    fc.assert(
+      fc.property(
+        graphOf(['dag'], { directed: true, weighted: true, weightRange: [-2, 9] }),
+        (graph) => {
+          const s = last(dagShortestPath.run({ graph }));
+          const start = topoOrder(graph)[0] ?? '';
+          const ref = refBellmanFord(graph, start);
+          if (!ref) throw new Error('a DAG has no cycles');
+          expect(metaDistances(s)).toEqual(ref);
+          const order = topoOrder(graph);
+          const pos = new Map(order.map((id, i) => [id, i] as const));
+          for (const e of graph.edges)
+            expect((pos.get(e.from) ?? -1) < (pos.get(e.to) ?? -1)).toBe(true);
+        },
+      ),
+      { numRuns: 100 },
+    );
+    expectValidLineReferences(
+      dagShortestPath,
+      dagShortestPath.run(dagShortestPath.generateInput(3)),
+    );
+  });
+});
+
+describe('A*', () => {
+  it('finds an optimal path on grid mazes or reports unreachable, and the heuristic is admissible', () => {
+    expect(manhattan('r0c0', 'r3c4')).toBe(7);
+    fc.assert(
+      fc.property(
+        seed,
+        fc.integer({ min: 2, max: 7 }),
+        fc.integer({ min: 2, max: 7 }),
+        (sd, rows, cols) => {
+          const graph = gridGraph(rows, cols, { seed: sd, wallRate: 0.25 });
+          const s = last(aStar.run({ graph }));
+          const ref = refBfs(graph, firstId(graph));
+          const target = lastId(graph);
+          const path = pathLabels(s);
+          if (ref.has(target)) expect(path.length - 1).toBe(ref.get(target));
+          else expect(path).toEqual([]);
+          for (const [id, d] of ref)
+            expect(manhattan(id, target)).toBeLessThanOrEqual(
+              ref.get(target) === undefined ? Infinity : d + (ref.get(target) ?? 0),
+            );
+        },
+      ),
+      { numRuns: 100 },
+    );
+    expectValidLineReferences(aStar, aStar.run(aStar.generateInput(1)));
+    expectValidLineReferences(
+      aStar,
+      aStar.run({ graph: gridGraph(3, 3, { seed: 5, wallRate: 0.9 }) }),
+    );
+  });
+});

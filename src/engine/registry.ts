@@ -72,6 +72,7 @@ export interface GraphField {
   size: { min: number; max: number; default: number };
   directed?: boolean;
   weighted?: boolean;
+  weightRange?: [number, number];
 }
 export type InputField = IntArrayField | IntField | StringField | SelectField | GraphField;
 

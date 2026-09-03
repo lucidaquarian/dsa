@@ -1,4 +1,10 @@
+import { aStar } from './aStar';
+import { bellmanFord } from './bellmanFord';
 import { bfs } from './bfs';
+import { bfsShortestPath } from './bfsShortestPath';
+import { dagShortestPath } from './dagShortestPath';
+import { dijkstra } from './dijkstra';
+import { zeroOneBfs } from './zeroOneBfs';
 import { bipartiteCheck } from './bipartiteCheck';
 import { connectedComponents } from './components';
 import { cycleDirected } from './cycleDirected';
@@ -18,4 +24,10 @@ export const graphAlgorithms = [
   bipartiteCheck,
   topoKahn,
   topoDfs,
+  bfsShortestPath,
+  dijkstra,
+  bellmanFord,
+  zeroOneBfs,
+  dagShortestPath,
+  aStar,
 ];

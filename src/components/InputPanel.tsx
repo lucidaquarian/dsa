@@ -229,6 +229,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
       generateGraph(nextKind as GraphField['kinds'][number], randomSeed(), nextSize, {
         directed: field.directed,
         weighted: field.weighted,
+        weightRange: field.weightRange,
       });
     setInput({
       ...asRecord(input),
