@@ -119,7 +119,7 @@ export const hashChaining = defineAlgorithm({
           .auxiliary('result', 'map', { op: `search ${op.key}`, found });
         if (!found) t.highlightSlot([slotOf(op.key)], 'error');
       } else {
-        t.line(13).say(`delete(${op.key}).`).note('op');
+        t.line(12).say(`delete(${op.key}).`).note('op');
         const { slot, found } = walk(op.key, 14);
         if (found) {
           t.line(16)

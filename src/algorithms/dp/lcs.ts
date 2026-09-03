@@ -3,6 +3,7 @@ import { GridTracer } from '@/engine/tracer';
 import type { CellRef } from '@/engine/trace';
 import {
   charLabels,
+  cleanNote,
   cleanString,
   generateTwoStrings,
   twoStringSchema,
@@ -49,7 +50,9 @@ export const lcs = defineAlgorithm({
     const dp: number[][] = Array.from({ length: m + 1 }, () =>
       Array.from({ length: n + 1 }, () => 0),
     );
-    t.line(2).say('An empty prefix shares nothing with anything: the first row and column are 0.');
+    t.line(2).say(
+      `An empty prefix shares nothing with anything: the first row and column are 0.${cleanNote('String a', input.a, a.join(''))}${cleanNote('String b', input.b, b.join(''))}`,
+    );
     for (let i = 0; i <= m; i++) t.setCell(i, 0, 0);
     for (let j = 0; j <= n; j++) t.setCell(0, j, 0);
     const done: CellRef[] = [];
@@ -99,7 +102,7 @@ export const lcs = defineAlgorithm({
       .say(
         `dp[${m}][${n}] = ${dp[m]?.[n] ?? 0}. Walk back from the corner to read the subsequence.`,
       )
-      .highlightCell([[m, n]], 'found');
+      .pathCell([[m, n]]);
     while (i > 0 && j > 0) {
       const ca = a[i - 1] ?? '';
       const cb = b[j - 1] ?? '';

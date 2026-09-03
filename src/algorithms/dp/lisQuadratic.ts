@@ -40,6 +40,7 @@ export const lisQuadratic = defineAlgorithm({
         if (aj < ai && (len[j] ?? 1) + 1 > (len[i] ?? 1)) {
           len[i] = (len[j] ?? 1) + 1;
           prev[i] = j;
+          t.highlightCell([], 'compare');
           t.line(5)
             .say(`${aj} < ${ai} and len[${j}] + 1 = ${len[i]} is longer: len[${i}] = ${len[i]}.`)
             .dependency([1, i], [[1, j]]);

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { editDistance } from '@/algorithms/dp/editDistance';
-import { cleanString, items } from '@/algorithms/dp/input2d';
+import { cleanNote, cleanString, items, trimNote } from '@/algorithms/dp/input2d';
 import { knapsack1d } from '@/algorithms/dp/knapsack1d';
 import { knapsack2d } from '@/algorithms/dp/knapsack2d';
 import { lcs } from '@/algorithms/dp/lcs';
@@ -241,5 +241,65 @@ describe('lines and determinism', () => {
       knapsack2d,
       knapsack2d.run({ weights: [9], values: [5], capacity: 1 }),
     );
+  });
+});
+
+describe('Review follow-ups', () => {
+  it('the one-row knapsack shows the 1D array after each item, row by row', () => {
+    fc.assert(
+      fc.property(knapsackInput, (input) => {
+        const its = items(input);
+        const s = lastGrid(knapsack1d.run(input));
+        const dp = Array.from({ length: input.capacity + 1 }, () => 0);
+        expect(s.cells[0]).toEqual(dp);
+        its.forEach((it, k) => {
+          for (let c = input.capacity; c >= it.w; c--)
+            dp[c] = Math.max(dp[c] ?? 0, (dp[c - it.w] ?? 0) + it.v);
+          expect(s.cells[k + 1]).toEqual([...dp]);
+        });
+        expect(s.rowLabels?.slice(1)).toEqual(its.map((it) => `w${it.w} v${it.v}`));
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('every 2D trace ends with no pointers or transient highlights', () => {
+    for (const meta of [
+      knapsack2d,
+      knapsack1d,
+      unboundedKnapsack,
+      lcs,
+      editDistance,
+    ] as AlgorithmMeta[]) {
+      for (let seed = 1; seed <= 5; seed++) {
+        const trace = meta.run(meta.generateInput(seed));
+        const s = (trace.snapshots[trace.snapshots.length - 1] ?? trace.initial) as GridSnapshot;
+        expect(s.pointers).toEqual({});
+        for (const style of ['compare', 'active']) {
+          expect(s.highlights.find((h) => h.style === style)?.cells ?? []).toEqual([]);
+        }
+      }
+    }
+    const s = lastComposite(minCostPath.run({ rows: 3, cols: 4, seed: 9 }));
+    for (const panel of s.panels) expect(panel.state.pointers).toEqual({});
+  });
+
+  it('narrates trimmed item lists, heavy items, and cleaned strings', () => {
+    const say = (trace: { events: { message?: string }[] }) =>
+      trace.events.map((e) => e.message ?? '').join('\n');
+    expect(trimNote({ weights: [1, 2, 3], values: [4], capacity: 5 })).toContain(
+      'only the first 1 pair is used',
+    );
+    expect(trimNote({ weights: [1], values: [4], capacity: 5 })).toBe('');
+    expect(say(knapsack2d.run({ weights: [1, 2, 3], values: [4], capacity: 5 }))).toContain(
+      'differ in length',
+    );
+    expect(say(knapsack1d.run({ weights: [12], values: [5], capacity: 10 }))).toContain(
+      'heavier than the capacity',
+    );
+    expect(cleanNote('String a', 'a b', 'ab')).toContain('whitespace removed');
+    expect(cleanNote('String a', 'abcdefghij', 'abcdefgh')).toContain('cut to 8 characters');
+    expect(cleanNote('String a', 'ab', 'ab')).toBe('');
+    expect(say(lcs.run({ a: 'a b', b: 'ab' }))).toContain('cleaned to "ab"');
   });
 });

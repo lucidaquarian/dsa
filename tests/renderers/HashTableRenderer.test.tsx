@@ -64,3 +64,34 @@ describe('HashTableRenderer', () => {
     expect(screen.getByText('Empty table')).toBeTruthy();
   });
 });
+
+describe('HashTableRenderer event styling', () => {
+  it('marks the removed slot as error and the updated entry as active, and shows key: value in open mode', () => {
+    let s = createHashSnapshot(3, 'open');
+    s = applyHashEvent(s, { type: 'insert', slot: 0, key: 'x', value: 5 });
+    s = applyHashEvent(s, { type: 'insert', slot: 2, key: 'y' });
+    s = applyHashEvent(s, { type: 'remove', slot: 2, key: 'y' });
+    const { unmount } = render(
+      <HashTableRenderer
+        snapshot={s}
+        event={{ type: 'remove', slot: 2, key: 'y' }}
+        width={300}
+        height={100}
+      />,
+    );
+    let slots = screen.getAllByTestId('slot');
+    expect(slots[2]?.dataset.state).toBe('error');
+    expect(screen.getByTestId('entry')).toHaveTextContent('x: 5');
+    unmount();
+    render(
+      <HashTableRenderer
+        snapshot={s}
+        event={{ type: 'setValue', slot: 0, key: 'x', value: 5 }}
+        width={300}
+        height={100}
+      />,
+    );
+    slots = screen.getAllByTestId('slot');
+    expect(slots[0]?.dataset.state).toBe('active');
+  });
+});

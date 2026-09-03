@@ -24,7 +24,9 @@ export const fibTabulation = defineAlgorithm({
     const n = input.n;
     const t = rowTracer('dp', n + 1);
     const dp: number[] = [0, 1];
-    t.line(2).say('Base cases: dp[0] = 0 and dp[1] = 1.').setCell(0, 0, 0);
+    t.line(2)
+      .say(n >= 1 ? 'Base cases: dp[0] = 0 and dp[1] = 1.' : 'Base case: dp[0] = 0.')
+      .setCell(0, 0, 0);
     if (n >= 1) t.setCell(0, 1, 1);
     t.highlightCell(
       n >= 1

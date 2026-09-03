@@ -46,6 +46,15 @@ export function items(input: KnapsackInput): { w: number; v: number }[] {
   }));
 }
 
+/** A sentence for the narration when the two item lists differ in length and were trimmed. */
+export function trimNote(input: KnapsackInput): string {
+  const longer = Math.max(input.weights.length, input.values.length);
+  const n = items(input).length;
+  return longer > n
+    ? ` The weight and value lists differ in length, so only the first ${n} pair${n === 1 ? '' : 's'} ${n === 1 ? 'is' : 'are'} used.`
+    : '';
+}
+
 export interface TwoStringInput {
   a: string;
   b: string;
@@ -63,6 +72,17 @@ export function twoStringSchema(a: string, b: string, maxLength = 8): InputSchem
 /** Strips whitespace and clamps to `max` characters so the table stays readable. */
 export function cleanString(s: string, max = 8): string {
   return Array.from(s.replace(/\s+/g, '')).slice(0, max).join('');
+}
+
+/** A sentence for the narration when cleaning changed what the user typed. */
+export function cleanNote(label: string, raw: string, cleaned: string): string {
+  if (raw === cleaned) return '';
+  const trimmed = Array.from(raw.replace(/\s+/g, '')).length > Array.from(cleaned).length;
+  const spaced = /\s/.test(raw);
+  const reasons = [spaced ? 'whitespace removed' : '', trimmed ? 'cut to 8 characters' : ''].filter(
+    Boolean,
+  );
+  return ` ${label} was cleaned to "${cleaned}" (${reasons.join(', ')}).`;
 }
 
 const WORD_PAIRS: [string, string][] = [

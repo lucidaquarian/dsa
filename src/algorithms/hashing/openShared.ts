@@ -101,13 +101,14 @@ export function runOpen(input: TableInput, scheme: ProbeScheme) {
     .say(`An empty open-addressing table with ${t.capacity} slots.`)
     .auxiliary('load', 'map', load());
 
-  let rehashing = false;
+  // Depth rather than a flag: a re-insert during a rehash can itself trigger a rehash.
+  let rehashDepth = 0;
 
   const place = (s: number, key: number) => {
     t.line(L.place)
       .say(`Place ${key} in slot ${s}${t.isTombstone(s) ? ', reusing the tombstone' : ''}.`)
       .insert(s, String(key), null);
-    if (rehashing) return;
+    if (rehashDepth > 0) return;
     const alpha = t.size / t.capacity;
     t.line(L.placeLoad)
       .say(
@@ -126,31 +127,36 @@ export function runOpen(input: TableInput, scheme: ProbeScheme) {
     for (let i = 0; i < t.capacity; i++) {
       const s = scheme.probe(key, i, t.capacity);
       seq.push(s);
-      t.line(L.probe)
-        .say(`Probe ${i}: slot ${s}.`)
-        .probe([...seq]);
       t.pointer('i', s);
+      // One narrated step per probe, carrying the arrows so they stay visible with the verdict.
+      const verdict = (line: number, text: string) => {
+        t.line(line)
+          .say(`Probe ${i}: slot ${s}. ${text}`)
+          .probe([...seq]);
+      };
       if (at(s) === key) {
-        t.line(L.dup).say(`${key} is already here. Nothing to do.`).highlightSlot([s], 'found');
+        t.highlightSlot([s], 'found');
+        verdict(L.dup, `${key} is already here. Nothing to do.`);
         return;
       }
-      if (t.isTombstone(s) && free < 0) {
-        free = s;
-        t.line(L.tomb)
-          .say(
-            `Slot ${s} is a tombstone: remember it, but keep probing in case ${key} is further along.`,
-          )
-          .note('tomb');
+      if (t.isTombstone(s)) {
+        if (free < 0) {
+          free = s;
+          verdict(
+            L.tomb,
+            `A tombstone: remember it, but keep probing in case ${key} is further along.`,
+          );
+        } else {
+          verdict(L.tomb, `Another tombstone; slot ${free} is still the first one to reuse.`);
+        }
+        continue;
       }
       if (isFree(s)) {
-        t.line(L.empty).say(`Slot ${s} is empty, so ${key} is not in the table.`).note('empty');
+        verdict(L.empty, `Empty, so ${key} is not in the table.`);
         place(free < 0 ? s : free, key);
         return;
       }
-      if (!t.isTombstone(s))
-        t.line(L.probe)
-          .say(`Slot ${s} holds ${at(s) ?? ''}: taken.`)
-          .note('taken');
+      verdict(L.loop, `Holds ${at(s) ?? ''}: taken.`);
     }
     if (free >= 0) {
       t.line(L.useTomb)
@@ -173,30 +179,31 @@ export function runOpen(input: TableInput, scheme: ProbeScheme) {
     exhaustLine: number,
   ): number | null => {
     const seq: number[] = [];
+    // The search and delete loops have the same shape, two lines above their hit line.
+    const loopLine = hitLine - 2;
     for (let i = 0; i < t.capacity; i++) {
       const s = scheme.probe(key, i, t.capacity);
       seq.push(s);
-      t.line(L.probe + (hitLine - L.dup))
-        .say(`Probe ${i}: slot ${s}.`)
-        .probe([...seq]);
       t.pointer('i', s);
+      const verdict = (line: number, text: string) => {
+        t.line(line)
+          .say(`Probe ${i}: slot ${s}. ${text}`)
+          .probe([...seq]);
+      };
       if (at(s) === key) {
-        t.line(hitLine).say(`Slot ${s} holds ${key}: found.`).highlightSlot([s], 'found');
+        t.highlightSlot([s], 'found');
+        verdict(hitLine, `Holds ${key}: found.`);
         return s;
       }
       if (isFree(s)) {
-        t.line(missLine)
-          .say(`Slot ${s} is empty (not a tombstone), so ${key} cannot be further along: absent.`)
-          .highlightSlot([s], 'error');
+        t.highlightSlot([s], 'error');
+        verdict(missLine, `Empty (not a tombstone), so ${key} cannot be further along: absent.`);
         return null;
       }
-      t.line(L.probe + (hitLine - L.dup))
-        .say(
-          t.isTombstone(s)
-            ? `Slot ${s} is a tombstone: keep probing.`
-            : `Slot ${s} holds ${at(s) ?? ''}: keep probing.`,
-        )
-        .note('next');
+      verdict(
+        loopLine,
+        t.isTombstone(s) ? 'A tombstone: keep probing.' : `Holds ${at(s) ?? ''}: keep probing.`,
+      );
     }
     t.line(exhaustLine)
       .say(`Every slot was probed without finding ${key}: absent.`)
@@ -205,7 +212,7 @@ export function runOpen(input: TableInput, scheme: ProbeScheme) {
   };
 
   const rehash = () => {
-    rehashing = true;
+    rehashDepth++;
     const live = t.entries().map((e) => Number(e.entry.key));
     const next = t.capacity * 2;
     t.line(L.rehashLive)
@@ -220,7 +227,7 @@ export function runOpen(input: TableInput, scheme: ProbeScheme) {
       t.line(L.rehashInsert).say(`Re-insert ${key}.`).note('reinsert');
       insert(key);
     }
-    rehashing = false;
+    rehashDepth--;
     t.line(L.rehashInsert)
       .say(`Rehash done: load factor ${(t.size / t.capacity).toFixed(2)}.`)
       .auxiliary('load', 'map', load());
