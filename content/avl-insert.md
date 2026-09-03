@@ -2,11 +2,11 @@
 
 ## Intuition
 
-A plain binary search tree can degenerate into a chain, which turns every operation into a linear scan. An AVL tree prevents that by insisting that at every node the heights of the two subtrees differ by at most one.
+A plain binary search tree can degenerate into a chain. An AVL tree prevents that by insisting that at every node the heights of the two subtrees differ by at most one.
 
-Insertion proceeds like ordinary BST insertion, descending recursively to a leaf. On the way back up each node recomputes its height and checks its balance factor. If it has tipped to 2 or -2, one of four local rotations restores the invariant: a single rotation when the new key went into the outer grandchild subtree, and a double rotation when it went into the inner one. Because the rotated subtree returns to its previous height, at most one rotation site is needed per insertion.
+Insertion descends recursively as usual. As the recursion unwinds, each node recomputes its height and balance factor. If it has tipped to 2 or -2, one of four local rotations restores the invariant: a single rotation when the new key went into the outer grandchild, a double rotation when it went into the inner one. The rotated subtree regains its old height, so at most one site is fixed per insertion.
 
-On the canvas watch the recursion unwind: heights update from the leaf upwards, and the first node that becomes unbalanced pivots its children into a new shape.
+On the canvas watch heights update from the leaf upwards, then the first unbalanced node pivot its children into a new shape.
 
 ## Pseudocode
 
@@ -30,20 +30,20 @@ procedure ROTATE_RIGHT(y)
 
 ## Complexity
 
-- The balance invariant bounds the height by roughly 1.44 log n, so the descent and the return trip both take O(log n) in every case; best, average and worst all match.
-- Each level on the way up does constant work: a height update, a balance check and at most two rotations.
-- Space is O(log n) because the recursion holds one frame per level of the path.
+- The invariant bounds the height by about 1.44 log n, so descent and return are both O(log n) in every case; best, average and worst coincide.
+- Each level on the way up does constant work: a height update, a balance check, at most two rotations.
+- Space is O(log n) for the recursion, one frame per level.
 
 ## When to use
 
-- Ordered maps and sets where lookups dominate and a guaranteed shallow tree pays for the extra bookkeeping.
+- Ordered maps and sets where lookups dominate and guaranteed shallowness repays the bookkeeping.
 - Inputs that may arrive sorted, which would ruin an unbalanced BST.
-- Reach for a red-black tree when insertions and deletions are frequent and slightly looser balance is acceptable.
-- Reach for a hash table when ordering is not required.
+- Use a red-black tree when updates are frequent and looser balance is acceptable.
+- Use a hash table when ordering is not required.
 
 ## Pitfalls
 
-- Updating heights in the wrong order after a rotation; the lower node must be recomputed before the upper.
-- Choosing a single rotation for the inner case leaves the subtree unbalanced, which the canvas shows as a persistent lean.
-- Comparing `value` against the child to pick the case fails silently if duplicates are routed inconsistently.
-- Forgetting to return the new subtree root from each call, leaving the parent pointing at the old node.
+- Updating heights in the wrong order after a rotation; the lower node must be recomputed first.
+- Using a single rotation for the inner case leaves a persistent lean visible on the canvas.
+- Routing duplicates inconsistently breaks the case selection.
+- Forgetting to return the new subtree root leaves the parent pointing at the old node.

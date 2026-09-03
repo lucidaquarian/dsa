@@ -2,11 +2,11 @@
 
 ## Intuition
 
-Removing a key from a binary search tree must keep the ordering of every remaining node. Removing a leaf or a node with one child is easy: unlink it and splice its only child, if any, into its place.
+Removing a key from a binary search tree must preserve the ordering of the remaining nodes. A leaf or a node with one child is easy: unlink it and splice its only child, if any, into its place.
 
-The awkward case is a node with two children. The idea is to replace its value with its in-order successor, the smallest key in its right subtree, found by stepping right once and then left as far as possible. That successor has no left child, so deleting it falls back into the easy case.
+A node with two children is awkward. The fix is to overwrite its value with its in-order successor, the smallest key in its right subtree, reached by stepping right once and then left as far as possible. That successor has no left child, so removing it is the easy case.
 
-On the canvas the search path lights first, then, for a two-child node, a second path dives down the right subtree to the leftmost node. Watch the value copy upward and the successor's right child slide into the gap.
+On the canvas the search path lights first. For a two-child node a second path dives to the leftmost node of the right subtree; watch the value copy upward and the successor's right child slide into the gap.
 
 ## Pseudocode
 
@@ -24,28 +24,28 @@ procedure REMOVE(root, value)
     parent = succParent; cur = succ
   child = cur.left if present else cur.right
   if parent is null then return child
-  replace the link from parent to cur with child
+  replace parent's link to cur with child
   return root
 ```
 
 ## Complexity
 
-- The search phase and the successor walk are both single downward paths, so together they cost at most the height of the tree.
-- Best is O(1): the key is at the root with fewer than two children, and it is unlinked immediately.
-- Average is O(log n) on a tree grown from random insertions, whose height is logarithmic.
-- Worst is O(n) when the tree has degenerated into a chain and the search must walk the whole length.
-- Space is O(1): the loops keep a handful of pointers and no recursion stack.
+- The search and the successor walk are single downward paths, so together they cost at most the height.
+- Best is O(1): the key is at the root with fewer than two children and is unlinked immediately.
+- Average is O(log n) on a tree grown from random insertions.
+- Worst is O(n) when the tree has degenerated into a chain.
+- Space is O(1): a few pointers and no recursion stack.
 
 ## When to use
 
-- Maintaining a dynamic ordered set where keys are removed as well as added.
-- Priority-style workloads that need arbitrary removal, not just the minimum, where a heap would struggle.
-- Use a balanced tree when many deletions may unbalance the shape and degrade later operations.
-- Lazy deletion, marking nodes as removed, can be simpler when removals are rare.
+- A dynamic ordered set where keys are removed as well as added.
+- Workloads needing arbitrary removal, where a heap offers only the minimum.
+- Use a balanced tree when many deletions may skew the shape.
+- Lazy deletion is simpler when removals are rare.
 
 ## Pitfalls
 
-- Missing the root case: when `parent` is null the returned tree must be the spliced child, not the old root.
-- Forgetting to update `parent` after switching to the successor, which detaches the wrong node.
-- Deleting an absent key must leave the tree unchanged; the visualiser shows the search finishing on a null link.
-- Repeated successor-based deletion tends to shrink right subtrees and skew the tree leftwards over time.
+- When `parent` is null the spliced child must be returned as the new root.
+- Forgetting to update `parent` after switching to the successor detaches the wrong node.
+- Deleting an absent key must leave the tree unchanged.
+- Always taking the successor skews the tree leftwards over time.
