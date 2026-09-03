@@ -62,7 +62,11 @@ export const fibRecursive = defineAlgorithm({
     const repeated = calls.filter((c) => c > 1).length;
     t.line(3)
       .say(
-        `fib(${n}) = ${result} after ${total} calls. ${repeated} of the ${n + 1} subproblems were solved more than once; memoization removes those repeats.`,
+        `fib(${n}) = ${result} after ${total} call${total === 1 ? '' : 's'}. ${
+          repeated === 0
+            ? 'No subproblem was solved twice at this size; try a larger n to see the repeats.'
+            : `${repeated} of the ${n + 1} subproblems ${repeated === 1 ? 'was' : 'were'} solved more than once; memoization removes those repeats.`
+        }`,
       )
       .panels(
         tree({ type: 'pointer', name: 'call', id: null }),

@@ -25,7 +25,11 @@ export const climbingStairs = defineAlgorithm({
     const t = rowTracer('ways', n + 1);
     const ways: number[] = [1, 1];
     t.line(2)
-      .say('One way to stand at the bottom (step 0) and one way to reach step 1.')
+      .say(
+        n >= 1
+          ? 'One way to stand at the bottom (step 0) and one way to reach step 1.'
+          : 'One way to stand at the bottom (step 0).',
+      )
       .setCell(0, 0, 1);
     if (n >= 1) t.setCell(0, 1, 1);
     t.highlightCell(

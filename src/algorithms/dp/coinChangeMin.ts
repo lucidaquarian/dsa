@@ -1,6 +1,6 @@
 import { defineAlgorithm } from '@/engine/registry';
 import type { CellRef } from '@/engine/trace';
-import { coinSchema, generateCoins, tableTracer, type CoinInput } from './input';
+import { cleanCoins, coinSchema, generateCoins, tableTracer, type CoinInput } from './input';
 
 const source = `function minCoins(coins: number[], amount: number): number {
   const best = new Array(amount + 1).fill(Infinity);
@@ -28,7 +28,7 @@ export const coinChangeMin = defineAlgorithm({
   inputSchema: coinSchema,
   generateInput: generateCoins,
   run(input: CoinInput) {
-    const coins = [...new Set(input.coins)].sort((a, b) => a - b);
+    const coins = cleanCoins(input.coins);
     const amount = input.amount;
     const t = tableTracer(
       ['best', 'coin'],

@@ -10,6 +10,7 @@ import { fibSpaceOptimized } from '@/algorithms/dp/fibSpaceOptimized';
 import { fibTabulation } from '@/algorithms/dp/fibTabulation';
 import { houseRobber } from '@/algorithms/dp/houseRobber';
 import { dpAlgorithms } from '@/algorithms/dp';
+import { cleanCoins } from '@/algorithms/dp/input';
 import { lisPatience } from '@/algorithms/dp/lisPatience';
 import { lisQuadratic } from '@/algorithms/dp/lisQuadratic';
 import type { AlgorithmMeta } from '@/engine/registry';
@@ -216,5 +217,114 @@ describe('registry, lines, and determinism', () => {
     expectValidLineReferences(climbingStairs, climbingStairs.run({ n: 0 }));
     expectValidLineReferences(houseRobber, houseRobber.run({ values: [5] }));
     expectValidLineReferences(lisQuadratic, lisQuadratic.run({ values: [3] }));
+  });
+});
+
+/** No pointer or transient highlight may survive the final step. */
+function expectClean(s: {
+  pointers: Record<string, unknown>;
+  highlights: { style: string; cells?: unknown[]; ids?: unknown[] }[];
+}) {
+  expect(s.pointers).toEqual({});
+  for (const style of ['compare', 'active', 'swap']) {
+    const h = s.highlights.find((x) => x.style === style);
+    expect(h?.cells ?? h?.ids ?? []).toEqual([]);
+  }
+}
+
+describe('Review follow-ups', () => {
+  it('every trace ends clean, at generated sizes and at the schema maxima', () => {
+    const maxima: Record<string, unknown> = {
+      'fibonacci-recursive': { n: 7 },
+      'fibonacci-memoization': { n: 12 },
+      'fibonacci-tabulation': { n: 20 },
+      'fibonacci-space-optimized': { n: 20 },
+      'climbing-stairs': { n: 20 },
+      'house-robber': { values: Array.from({ length: 14 }, (_, i) => 30 - i) },
+      'coin-change-ways': { coins: [1, 2, 3, 4], amount: 20 },
+      'coin-change-min': { coins: [1, 2, 3, 4], amount: 20 },
+      'lis-quadratic': { values: Array.from({ length: 12 }, (_, i) => (i * 7) % 13) },
+      'lis-patience': { values: Array.from({ length: 14 }, (_, i) => (i * 5) % 11) },
+    };
+    for (const meta of dpAlgorithms as AlgorithmMeta[]) {
+      for (const input of [meta.generateInput(1), meta.generateInput(2), maxima[meta.id]]) {
+        const trace = meta.run(input);
+        const final = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+        if (trace.structure === 'composite') {
+          for (const panel of (final as CompositeSnapshot).panels) expectClean(panel.state);
+        } else expectClean(final as GridSnapshot);
+        expect(trace.snapshots.length).toBeLessThan(1500);
+      }
+    }
+  });
+
+  it('naive Fibonacci marks exactly the subproblems solved more than once', () => {
+    const s = lastComposite(fibRecursive.run({ n: 7 }));
+    const grid = s.panels.find((p) => p.kind === 'grid');
+    if (grid?.kind !== 'grid') throw new Error('grid');
+    const marked =
+      grid.state.highlights.find((h) => h.style === 'error')?.cells.map(([, c]) => c) ?? [];
+    const repeated = (grid.state.cells[0] ?? []).flatMap((v, k) => (Number(v) > 1 ? [k] : []));
+    expect(marked).toEqual(repeated);
+    expect(repeated).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('coin change traces the chain of amounts and fills every row like the reference', () => {
+    const s = lastGrid(coinChangeMin.run({ coins: [1, 3, 4], amount: 6 }));
+    expect(s.path).toEqual([
+      [1, 6],
+      [1, 3],
+    ]);
+    expect(result(s).picked).toEqual([3, 3]);
+    const coins = [2, 5, 3];
+    const w = lastGrid(coinChangeWays.run({ coins, amount: 9 }));
+    const ordered = cleanCoins(coins);
+    const ways: number[] = Array.from({ length: 10 }, (_, a) => (a === 0 ? 1 : 0));
+    expect(w.cells[0]).toEqual(ways);
+    ordered.forEach((c, k) => {
+      for (let a = c; a <= 9; a++) ways[a] = (ways[a] ?? 0) + (ways[a - c] ?? 0);
+      expect(w.cells[k + 1]).toEqual([...ways]);
+      expect(w.rowLabels?.[k + 1]).toBe(`+${c}`);
+    });
+    const sorted = w.highlights.find((h) => h.style === 'sorted')?.cells ?? [];
+    expect(sorted).toHaveLength(4 * 10);
+  });
+
+  it('patience LIS ends with the reference tails row and consistent pointers', () => {
+    fc.assert(
+      fc.property(values, (a) => {
+        const trace = lisPatience.run({ values: a });
+        const tails: number[] = [];
+        for (const x of a) {
+          let lo = 0;
+          let hi = tails.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if ((tails[mid] ?? 0) < x) lo = mid + 1;
+            else hi = mid;
+          }
+          tails[lo] = x;
+        }
+        const s = lastGrid(trace);
+        expect((s.cells[1] ?? []).slice(0, tails.length)).toEqual(tails);
+        for (const snap of trace.snapshots) {
+          const lo = snap.pointers.lo;
+          const hi = snap.pointers.hi;
+          if (lo && hi) expect(lo[1]).toBeLessThanOrEqual(hi[1]);
+        }
+      }),
+      { numRuns: 50 },
+    );
+  });
+
+  it('narrates the trivial sizes without dangling references', () => {
+    const say = (trace: { events: { message?: string }[] }) =>
+      trace.events.map((e) => e.message ?? '').join('\n');
+    expect(say(houseRobber.run({ values: [5] }))).not.toContain('best[-');
+    expect(say(fibRecursive.run({ n: 1 }))).toContain('1 call.');
+    expect(say(fibMemo.run({ n: 0 }))).toContain('one call');
+    expect(say(fibTabulation.run({ n: 0 }))).not.toContain('dp[1]');
+    expect(say(climbingStairs.run({ n: 0 }))).not.toContain('step 1');
+    expect(say(lisPatience.run({ values: [4] }))).toContain('1 pile,');
   });
 });
