@@ -4,7 +4,7 @@ import { registry } from '@/algorithms';
 import { countIslands } from '@/algorithms/grids/countIslands';
 import { FILL_COLOR, floodFill } from '@/algorithms/grids/floodFill';
 import { landGrid, regionGrid, type GridInput } from '@/algorithms/grids/input';
-import type { CellValue, GridSnapshot, Trace } from '@/engine/trace';
+import type { CellRef, CellValue, GridSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
 const last = (trace: Trace<'grid'>): GridSnapshot =>
@@ -112,6 +112,28 @@ describe('Flood fill', () => {
       { numRuns: 100 },
     );
     expectValidLineReferences(floodFill, floodFill.run(floodFill.generateInput(3)));
+  });
+});
+
+describe('Flood fill highlights', () => {
+  it('never greys out a filled cell and ends on the loop condition', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 300 }), (seed) => {
+        const trace = floodFill.run(floodFill.generateInput(seed));
+        for (const s of trace.snapshots) {
+          const key = (c: CellRef) => `${c[0]},${c[1]}`;
+          const path = new Set(
+            s.highlights.filter((h) => h.style === 'path').flatMap((h) => h.cells.map(key)),
+          );
+          const muted = s.highlights
+            .filter((h) => h.style === 'muted')
+            .flatMap((h) => h.cells.map(key));
+          expect(muted.filter((c) => path.has(c))).toEqual([]);
+        }
+        expect(trace.events[trace.events.length - 1]?.line).toBe(5);
+      }),
+      { numRuns: 100 },
+    );
   });
 });
 

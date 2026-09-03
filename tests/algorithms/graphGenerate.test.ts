@@ -78,6 +78,23 @@ function noDuplicatesOrLoops(spec: GraphSpec): boolean {
 
 const seedAndSize = fc.tuple(fc.integer({ min: 1, max: 10000 }), fc.integer({ min: 2, max: 14 }));
 
+function isConnected(spec: GraphSpec): boolean {
+  const snap = createGraphSnapshot({ ...spec, directed: false });
+  const ids = nodeIds(snap);
+  const seen = new Set<string>(ids.slice(0, 1));
+  const stack = [...seen];
+  while (stack.length > 0) {
+    const u = stack.pop() ?? '';
+    for (const { to } of neighbors(snap, u)) {
+      if (!seen.has(to)) {
+        seen.add(to);
+        stack.push(to);
+      }
+    }
+  }
+  return seen.size === ids.length;
+}
+
 describe('graph generators', () => {
   it('connectedGraph is connected, simple, deterministic, and weighted on request', () => {
     fc.assert(
@@ -129,6 +146,30 @@ describe('graph generators', () => {
     expect(maze.nodes.some((n) => n.id === 'r0c0')).toBe(true);
     expect(maze.nodes.some((n) => n.id === 'r4c4')).toBe(true);
     expect(maze.nodes.length).toBeLessThan(25);
+  });
+
+  it('the grid kind yields exactly n connected nodes and walls never split a grid', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 500 }), fc.integer({ min: 3, max: 30 }), (seed, n) => {
+        const g = generateGraph('grid', seed, n, { weighted: true });
+        expect(g.nodes).toHaveLength(n);
+        expect(isConnected(g)).toBe(true);
+        expect(g.nodes.some((node) => node.id === 'r0c0')).toBe(true);
+      }),
+      { numRuns: 150 },
+    );
+    const maze = gridGraph(6, 6, { seed: 3, wallRate: 0.5 });
+    expect(maze.nodes.length).toBeLessThan(36);
+    expect(isConnected(maze)).toBe(true);
+    expect(gridGraph(6, 6, { seed: 3, wallRate: 0.5 })).toEqual(maze);
+  });
+
+  it('tiny sizes do not throw', () => {
+    expect(bipartite(1, 1).nodes).toHaveLength(1);
+    expect(bipartite(1, 1).edges).toHaveLength(0);
+    expect(bipartite(1, 2).edges.length).toBeGreaterThan(0);
+    for (const kind of ['connected', 'dag', 'complete', 'cycle', 'tree'] as const)
+      expect(() => generateGraph(kind, 1, 1)).not.toThrow();
   });
 
   it('generateGraph dispatches every kind and presets build valid snapshots', () => {

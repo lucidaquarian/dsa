@@ -91,6 +91,7 @@ export const aStar = defineAlgorithm({
         t.line(8)
           .say('That is the target: the path found is optimal because h never overestimates.')
           .note('goal');
+        t.pointer('u', null);
         finishWithPath(t, 8, parentEdge, parentNode, s, target, g);
         return t.finish();
       }

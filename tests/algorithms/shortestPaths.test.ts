@@ -130,7 +130,6 @@ describe("Dijkstra's", () => {
 
 describe('Bellman-Ford', () => {
   it('matches reference distances or detects the negative cycle on 100 seeded graphs', () => {
-    let cycles = 0;
     fc.assert(
       fc.property(
         graphOf(['dag', 'connected'], { directed: true, weighted: true, weightRange: [-3, 9] }),
@@ -142,12 +141,27 @@ describe('Bellman-Ford', () => {
           if (ref) {
             expect(metaDistances(s)).toEqual(ref);
             expectPathConsistent(graph, s, ref);
-          } else cycles++;
+          }
         },
       ),
       { numRuns: 100 },
     );
-    expect(cycles).toBeGreaterThan(0);
+    const negative: GraphSpec = {
+      directed: true,
+      weighted: true,
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+      edges: [
+        { from: 'a', to: 'b', weight: 1 },
+        { from: 'b', to: 'c', weight: -3 },
+        { from: 'c', to: 'b', weight: 1 },
+        { from: 'a', to: 'd', weight: 1 },
+      ],
+    };
+    const flagged = last(bellmanFord.run({ graph: negative }));
+    expect((flagged.auxiliary.result?.state as { negativeCycle: boolean }).negativeCycle).toBe(
+      true,
+    );
+    expect(flagged.edgeHighlights.find((h) => h.style === 'error')?.ids.length).toBe(1);
     for (let sd = 1; sd <= 10; sd++)
       expectValidLineReferences(bellmanFord, bellmanFord.run(bellmanFord.generateInput(sd)));
   });
@@ -227,5 +241,28 @@ describe('A*', () => {
       aStar,
       aStar.run({ graph: gridGraph(3, 3, { seed: 5, wallRate: 0.9 }) }),
     );
+  });
+});
+
+describe('seeded inputs honour each algorithm weight range', () => {
+  const weights = (spec: GraphSpec) => spec.edges.map((e) => e.weight ?? 1);
+  it('0-1 BFS only sees weights 0 and 1', () => {
+    for (let sd = 1; sd <= 40; sd++)
+      for (const w of weights(zeroOneBfs.generateInput(sd).graph)) expect([0, 1]).toContain(w);
+  });
+  it('Bellman-Ford and DAG shortest path see negative weights on some seeds', () => {
+    const bf = Array.from({ length: 40 }, (_, i) =>
+      weights(bellmanFord.generateInput(i + 1).graph),
+    );
+    expect(bf.flat().some((w) => w < 0)).toBe(true);
+    expect(bf.flat().every((w) => w >= -3 && w <= 9)).toBe(true);
+    const dag = Array.from({ length: 40 }, (_, i) =>
+      weights(dagShortestPath.generateInput(i + 1).graph),
+    );
+    expect(dag.flat().some((w) => w < 0)).toBe(true);
+  });
+  it('Dijkstra never sees a negative weight', () => {
+    for (let sd = 1; sd <= 40; sd++)
+      for (const w of weights(dijkstra.generateInput(sd).graph)) expect(w).toBeGreaterThan(0);
   });
 });
