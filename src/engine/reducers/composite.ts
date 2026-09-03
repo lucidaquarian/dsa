@@ -15,6 +15,9 @@ export function createCompositeSnapshot(
   }
   const weights = options.weights ?? panels.map(() => 1);
   if (weights.length !== panels.length) throw new RangeError('One weight per panel is required');
+  if (weights.some((w) => !Number.isFinite(w) || w <= 0)) {
+    throw new RangeError('Panel weights must be finite and positive');
+  }
   return {
     direction: options.direction ?? 'row',
     weights: weights.slice(),
