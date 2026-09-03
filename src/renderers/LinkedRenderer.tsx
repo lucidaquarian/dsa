@@ -36,7 +36,7 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
   // Scale boxes to fit the longest row.
   const count = Math.max(chain.length, detached.length, 1);
   const available = vertical ? height - LABEL_ROW * 2 : width - LABEL_ROW;
-  const scale = Math.min(1, available / (count * (BOX_W + GAP)));
+  const scale = Math.min(1, available / (count * ((vertical ? BOX_H : BOX_W) + GAP)));
   const boxW = vertical ? BOX_W : Math.max(MIN_BOX_W, BOX_W * scale);
   const boxH = vertical ? Math.max(22, BOX_H * scale) : BOX_H;
   const gap = Math.max(MIN_GAP, GAP * scale);
@@ -237,7 +237,7 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
             {String(node?.value ?? '')}
             {names && (
               <span
-                className="absolute text-[11px] font-semibold whitespace-nowrap"
+                className="absolute text-[11px] leading-tight font-semibold whitespace-nowrap"
                 style={
                   vertical
                     ? { right: boxW + 6, top: boxH / 2 - 8, color: stateColor('pointer') }
@@ -250,7 +250,14 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
                       }
                 }
               >
-                {vertical ? `${names.join(',')} ▶` : `${names.join(',')}\n▼`}
+                {vertical ? (
+                  `${names.join(',')} ▶`
+                ) : (
+                  <>
+                    {names.join(',')}
+                    <br />▼
+                  </>
+                )}
               </span>
             )}
           </motion.div>
