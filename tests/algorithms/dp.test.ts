@@ -247,7 +247,8 @@ describe('Review follow-ups', () => {
       'lis-patience': { values: Array.from({ length: 14 }, (_, i) => (i * 5) % 11) },
     };
     for (const meta of dpAlgorithms as AlgorithmMeta[]) {
-      for (const input of [meta.generateInput(1), meta.generateInput(2), maxima[meta.id]]) {
+      const max = maxima[meta.id];
+      for (const input of [meta.generateInput(1), meta.generateInput(2), ...(max ? [max] : [])]) {
         const trace = meta.run(input);
         const final = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
         if (trace.structure === 'composite') {
