@@ -18,6 +18,8 @@ export interface SessionState {
   regenerate: () => void;
   /** Replace the input (from the input panel) and re-run. */
   setInput: (input: unknown) => void;
+  /** Load an algorithm at a given seed, with an optional hand-edited input, even if it is already selected. */
+  restore: (id: string, seed: number, input?: unknown) => void;
 }
 
 function runSafely(
@@ -69,5 +71,17 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const { trace, error } = runSafely(algorithm, input);
     if (trace) controller.load(trace);
     set({ input, trace, error });
+  },
+
+  restore(id, seed, override) {
+    const algorithm = registry.byId(id);
+    if (!algorithm) {
+      set({ algorithm: null, trace: null, input: null, error: `Unknown algorithm: ${id}` });
+      return;
+    }
+    const input = override ?? algorithm.generateInput(seed);
+    const { trace, error } = runSafely(algorithm, input);
+    if (trace) get().controller.load(trace);
+    set({ algorithm, seed, input, trace, error });
   },
 }));

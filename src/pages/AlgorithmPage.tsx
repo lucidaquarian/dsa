@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useParams } from 'react-router';
 import { Canvas } from '@/components/Canvas';
 import { CodePanel } from '@/components/CodePanel';
@@ -6,10 +5,12 @@ import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { Scrubber } from '@/components/Scrubber';
+import { ShareButton } from '@/components/ShareButton';
 import { SpeedSlider } from '@/components/SpeedSlider';
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
+import { useShareUrl } from '@/hooks/useShareUrl';
 import { useSessionStore } from '@/store/sessionStore';
 
 const KEYS: [string, string][] = [
@@ -21,16 +22,12 @@ const KEYS: [string, string][] = [
 
 export function AlgorithmPage() {
   const { algorithmId = '' } = useParams();
-  const select = useSessionStore((s) => s.select);
   const algorithm = useSessionStore((s) => s.algorithm);
   const error = useSessionStore((s) => s.error);
   const controller = usePlaybackController();
   const { cursor, total } = usePlaybackState();
   useKeyboardShortcuts();
-
-  useEffect(() => {
-    select(algorithmId);
-  }, [algorithmId, select]);
+  useShareUrl(algorithmId);
 
   if (algorithm?.id !== algorithmId) {
     return <div className="p-6 text-sm">{error ?? 'Loading…'}</div>;
@@ -47,18 +44,21 @@ export function AlgorithmPage() {
               {CATEGORY_LABELS[algorithm.category]}
             </span>
           </div>
-          <div
-            className="text-ink-muted hidden items-center gap-3 text-[11px] sm:flex"
-            aria-hidden="true"
-          >
-            {KEYS.map(([key, what]) => (
-              <span key={key} className="flex items-center gap-1">
-                <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[10px]">
-                  {key}
-                </kbd>
-                {what}
-              </span>
-            ))}
+          <div className="flex items-center gap-3">
+            <div
+              className="text-ink-muted hidden items-center gap-3 text-[11px] xl:flex"
+              aria-hidden="true"
+            >
+              {KEYS.map(([key, what]) => (
+                <span key={key} className="flex items-center gap-1">
+                  <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[10px]">
+                    {key}
+                  </kbd>
+                  {what}
+                </span>
+              ))}
+            </div>
+            <ShareButton />
           </div>
         </header>
         <div className="min-h-0 flex-1">

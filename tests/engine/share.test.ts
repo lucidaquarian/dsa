@@ -1,0 +1,53 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { generateGraph } from '@/algorithms/graphs/generate';
+import {
+  decodeInput,
+  decodeShare,
+  encodeInput,
+  encodeShare,
+  MAX_INPUT_CHARS,
+  sameJson,
+} from '@/engine/share';
+
+describe('share encoding', () => {
+  it('round-trips seed, step, and JSON inputs including graph specs and unicode strings', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 999999 }),
+        fc.integer({ min: 0, max: 5000 }),
+        fc.oneof(
+          fc.record({ values: fc.array(fc.integer({ min: -99, max: 99 }), { maxLength: 60 }) }),
+          fc.record({ a: fc.string(), b: fc.string() }),
+          fc.constant({ graph: generateGraph('connected', 3, 8, { weighted: true }) }),
+        ),
+        (seed, step, input) => {
+          const query = encodeShare({ seed, step, input });
+          const back = decodeShare(query);
+          expect(back.seed).toBe(seed);
+          expect(back.step).toBe(step > 0 ? step : undefined);
+          expect(back.input).toEqual(input);
+          expect(new URLSearchParams(query).get('input') ?? '').not.toMatch(/[+/=]/);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('omits the input when it is too large and ignores malformed parameters', () => {
+    const huge = { values: Array.from({ length: 5000 }, (_, i) => i) };
+    expect(encodeInput(huge)).toBeNull();
+    expect(encodeShare({ seed: 3, input: huge })).toBe('seed=3');
+    expect(encodeShare({})).toBe('');
+    expect(decodeShare('seed=0&step=-1&input=%%%')).toEqual({});
+    expect(decodeShare('seed=abc&step=3.5')).toEqual({});
+    expect(decodeShare('seed=12345678901')).toEqual({});
+    expect(decodeInput('bm90IGpzb24')).toBeUndefined();
+    expect(decodeInput(encodeInput(42) ?? '')).toBeUndefined();
+    expect(decodeInput(encodeInput('str') ?? '')).toBeUndefined();
+    expect(encodeInput(undefined)).toBeNull();
+    expect(MAX_INPUT_CHARS).toBeGreaterThan(1000);
+    expect(sameJson({ a: [1, 2] }, { a: [1, 2] })).toBe(true);
+    expect(sameJson({ a: [1, 2] }, { a: [2, 1] })).toBe(false);
+  });
+});
