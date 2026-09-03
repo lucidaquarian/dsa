@@ -22,6 +22,7 @@ describe('LinkedRenderer', () => {
     expect(nodes).toHaveLength(4);
     const byId: Record<string, string | undefined> = {};
     for (const n of nodes) byId[n.dataset.nodeId ?? ''] = n.dataset.state;
+    expect(byId).toEqual({ n0: 'visited', n1: 'default', n2: 'found', x: 'default' });
     expect(screen.getByText(/head/)).toBeInTheDocument();
     expect(screen.getByText(/cur/)).toBeInTheDocument();
     expect(screen.getByText('detached')).toBeInTheDocument();

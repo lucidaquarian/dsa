@@ -76,6 +76,8 @@ describe('applyCompositeEvent', () => {
     if (!p) throw new Error('panel');
     expect(() => createCompositeSnapshot([p, p])).toThrow(RangeError);
     expect(() => createCompositeSnapshot([p], { weights: [1, 2] })).toThrow(RangeError);
+    expect(() => createCompositeSnapshot([p], { weights: [0] })).toThrow(RangeError);
+    expect(() => createCompositeSnapshot([p], { weights: [Number.NaN] })).toThrow(RangeError);
   });
 
   it('panelEventFor picks the sub-event by name', () => {

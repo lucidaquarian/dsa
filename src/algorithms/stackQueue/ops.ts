@@ -24,9 +24,9 @@ export function parseOps(
       throw new Error(`Unknown operation "${token}". Use: ${allowed.join(', ')}.`);
     }
     if (withValue.includes(name)) {
-      const value = Number(rest.join(''));
-      if (rest.length === 0 || !Number.isInteger(value)) {
-        throw new Error(`"${token}" needs an integer, for example "${name} 7".`);
+      const value = Number(rest[0]);
+      if (rest.length !== 1 || !Number.isInteger(value)) {
+        throw new Error(`"${token}" needs exactly one integer, for example "${name} 7".`);
       }
       ops.push({ name, value });
     } else {

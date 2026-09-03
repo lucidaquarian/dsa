@@ -59,8 +59,8 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
     const maxX = Math.max(...xs);
     const maxY = Math.max(...ys);
     const spanX = Math.max(1, maxX - minX);
-    const availW = width - R_MAX * 2;
-    const availH = height - detachedRow - LABEL_ROW - R_MAX * 2;
+    const availW = Math.max(1, width - R_MAX * 2);
+    const availH = Math.max(1, height - detachedRow - LABEL_ROW - R_MAX * 2);
     const dx = Math.min(availW / spanX, 72);
     const dy = maxY === 0 ? 0 : Math.min(availH / maxY, 72);
     r = Math.max(R_MIN, Math.min(R_MAX, dx * 0.42));
