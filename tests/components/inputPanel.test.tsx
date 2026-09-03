@@ -69,6 +69,30 @@ describe('InputPanel int field', () => {
   });
 });
 
+describe('InputPanel string and select fields', () => {
+  it('applies a string field on blur', () => {
+    useSessionStore.getState().select('balanced-brackets', 1);
+    const schema = useSessionStore.getState().algorithm?.inputSchema;
+    if (!schema) throw new Error('missing schema');
+    render(<InputPanel schema={schema} />);
+    const box = screen.getByRole('textbox', { name: 'Expression' });
+    fireEvent.change(box, { target: { value: '([)]' } });
+    fireEvent.blur(box);
+    expect(asRecord(useSessionStore.getState().input).expression).toBe('([)]');
+  });
+
+  it('applies a select field immediately', () => {
+    useSessionStore.getState().select('linked-list-insert', 1);
+    const schema = useSessionStore.getState().algorithm?.inputSchema;
+    if (!schema) throw new Error('missing schema');
+    render(<InputPanel schema={schema} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Position' }), {
+      target: { value: 'tail' },
+    });
+    expect(asRecord(useSessionStore.getState().input).position).toBe('tail');
+  });
+});
+
 describe('InputPanel', () => {
   beforeEach(() => {
     useSessionStore.getState().select('bubble-sort', 1);

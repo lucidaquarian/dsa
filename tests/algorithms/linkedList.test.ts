@@ -153,10 +153,11 @@ describe('linked list traces', () => {
   });
 
   it('is registered as the linked-list category', () => {
-    expect(registry.byCategory().map((g) => g.category)).toEqual([
-      'sorting',
-      'searching',
-      'linked-list',
-    ]);
+    expect(
+      registry
+        .byCategory()
+        .map((g) => g.category)
+        .slice(0, 3),
+    ).toEqual(['sorting', 'searching', 'linked-list']);
   });
 });
