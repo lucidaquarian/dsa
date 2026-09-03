@@ -14,6 +14,7 @@ export interface GraphInputOptions {
   size?: { min: number; max: number; default: number };
   directed?: boolean;
   weighted?: boolean;
+  weightRange?: [number, number];
 }
 
 export function graphSchema(o: GraphInputOptions): InputSchema {
@@ -26,6 +27,7 @@ export function graphSchema(o: GraphInputOptions): InputSchema {
     size: o.size ?? { min: 3, max: 12, default: 7 },
     directed: o.directed,
     weighted: o.weighted,
+    weightRange: o.weightRange,
   };
   return { fields: [field] };
 }
@@ -44,9 +46,15 @@ export function generateGraphInput(
     : generateGraph(kind as GraphKind, seed, size.default, {
         directed: o.directed,
         weighted: o.weighted,
+        weightRange: o.weightRange,
         ...extra,
       });
   return { graph, graphKind: kind, graphSize: size.default };
+}
+
+/** Last node id in the spec, used as the default target. */
+export function targetNode(spec: GraphSpec): string | null {
+  return spec.nodes[spec.nodes.length - 1]?.id ?? null;
 }
 
 /** First node id in the spec, used as the default start. */
