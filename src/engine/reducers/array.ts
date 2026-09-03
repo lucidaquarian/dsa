@@ -1,7 +1,17 @@
-import type { ArrayEvent, ArraySnapshot } from '../trace';
+import type { ArrayEvent, ArrayMode, ArraySnapshot } from '../trace';
 
-export function createArraySnapshot(values: readonly number[]): ArraySnapshot {
+export interface ArrayOptions {
+  mode?: ArrayMode;
+}
+
+export function createArraySnapshot(
+  values: readonly number[],
+  options: ArrayOptions = {},
+): ArraySnapshot {
   return {
+    mode: options.mode ?? 'bars',
+    window: null,
+    windowHighlights: [],
     elements: values.map((value, i) => ({ id: `e${i}`, value })),
     nextId: values.length,
     aux: null,
@@ -11,6 +21,12 @@ export function createArraySnapshot(values: readonly number[]): ArraySnapshot {
     highlights: [],
     auxiliary: {},
   };
+}
+
+function assertCodePoint(value: number): void {
+  if (!Number.isInteger(value) || value < 0 || value > 0x10ffff) {
+    throw new RangeError(`${value} is not a code point`);
+  }
 }
 
 function assertIndex(state: ArraySnapshot, index: number): void {
@@ -43,6 +59,7 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     }
     case 'set': {
       assertIndex(state, event.index);
+      if (state.mode === 'chars') assertCodePoint(event.value);
       const elements = state.elements.slice();
       const existing = elements[event.index];
       if (!existing) return state;
@@ -81,6 +98,30 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     }
     case 'aux':
       return { ...state, aux: event.values ? event.values.slice() : null };
+    case 'window': {
+      if (event.values === null) return { ...state, window: null, windowHighlights: [] };
+      const lo = Math.min(0, 1 - event.values.length);
+      const hi = state.elements.length;
+      if (!Number.isInteger(event.offset) || event.offset < lo || event.offset > hi) {
+        throw new RangeError(`Window offset ${event.offset} must be an integer in [${lo}, ${hi}]`);
+      }
+      for (const v of event.values) assertCodePoint(v);
+      return { ...state, window: { values: event.values.slice(), offset: event.offset } };
+    }
+    case 'highlightWindow': {
+      const len = state.window?.values.length ?? 0;
+      for (const i of event.indices) {
+        if (!Number.isInteger(i) || i < 0 || i >= len) {
+          throw new RangeError(`Window index ${i} out of bounds (length ${len})`);
+        }
+      }
+      return {
+        ...state,
+        windowHighlights: state.windowHighlights
+          .filter((h) => h.style !== event.style)
+          .concat({ indices: event.indices.slice(), style: event.style }),
+      };
+    }
     case 'append':
       return {
         ...state,
@@ -115,6 +156,6 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     case 'note':
       return state;
     case 'clear':
-      return { ...state, highlights: [], ranges: {}, pointers: {} };
+      return { ...state, highlights: [], ranges: {}, pointers: {}, windowHighlights: [] };
   }
 }

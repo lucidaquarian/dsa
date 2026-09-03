@@ -30,12 +30,169 @@ function persistentStyles(
   return map;
 }
 
+const CHAR_ROW = 40;
+const MIN_CHAR_ROW = 16;
+const INDEX_ROW = 10;
+const WINDOW_GAP = 14;
+
+const glyph = (code: number): string => (code === 32 ? '␣' : String.fromCodePoint(code));
+
+/** String mode: a row of character cells, an optional pattern window under it, pointers, and the aux row. */
+function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'>) {
+  const n = snapshot.elements.length;
+  const transient = transientStyles(event);
+  const persistent = persistentStyles(snapshot);
+  const windowStyles = new Map<number, HighlightStyle>();
+  for (const h of snapshot.windowHighlights)
+    for (const i of h.indices) windowStyles.set(i, h.style);
+  const slot = Math.min(44, width / n);
+  const gap = Math.max(2, slot * 0.12);
+  const cellW = slot - gap;
+  // Rows: text cells, index labels, an optional window row, pointers, and an optional aux row.
+  const fixed =
+    RANGE_ROW +
+    INDEX_ROW +
+    POINTER_ROW +
+    6 +
+    (snapshot.window ? WINDOW_GAP : 0) +
+    (snapshot.aux ? AUX_ROW : 0);
+  const rows = snapshot.window ? 2 : 1;
+  const cellH = Math.max(MIN_CHAR_ROW, Math.min(CHAR_ROW, cellW * 1.2, (height - fixed) / rows));
+  const fontSize = cellW >= 30 && cellH >= 30 ? 16 : cellW >= 20 && cellH >= 20 ? 13 : 10;
+  const textTop = RANGE_ROW;
+  const windowTop = textTop + cellH + WINDOW_GAP;
+  const pointerTop = (snapshot.window ? windowTop + cellH : textTop + cellH + INDEX_ROW) + 6;
+  const pointersByIndex = new Map<number, string[]>();
+  for (const [name, index] of Object.entries(snapshot.pointers)) {
+    const list = pointersByIndex.get(index) ?? [];
+    list.push(name);
+    pointersByIndex.set(index, list);
+  }
+  const cell = (
+    key: string,
+    i: number,
+    code: number,
+    token: StateToken,
+    top: number,
+    testId: string,
+  ) => {
+    const filled = token !== 'default';
+    return (
+      <motion.div
+        key={key}
+        layout
+        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+        data-testid={testId}
+        data-state={token}
+        className="absolute flex items-center justify-center rounded border font-mono"
+        style={{
+          left: i * slot + gap / 2,
+          width: cellW,
+          top,
+          height: cellH,
+          fontSize,
+          background: filled ? stateColor(token) : 'var(--color-surface)',
+          borderColor: filled ? stateColor(token) : 'var(--color-border)',
+          color: filled ? '#fff' : 'var(--color-ink)',
+          transition: 'background-color 150ms',
+        }}
+      >
+        {glyph(code)}
+      </motion.div>
+    );
+  };
+  return (
+    <div
+      className="relative select-none overflow-hidden"
+      style={{ width, height }}
+      data-testid="array-renderer"
+      data-mode="chars"
+    >
+      {Object.entries(snapshot.ranges).map(([name, [from, to]]) => (
+        <div
+          key={name}
+          className="absolute border-t-2 border-l-2 border-r-2 text-[11px] leading-none"
+          style={{
+            left: from * slot + gap / 2,
+            width: (to - from + 1) * slot - gap,
+            top: 4,
+            height: RANGE_ROW - 8,
+            borderColor: stateColor('active'),
+            color: stateColor('active'),
+          }}
+        >
+          <span className="absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
+        </div>
+      ))}
+      {snapshot.elements.map((el, i) =>
+        cell(
+          el.id,
+          i,
+          el.value,
+          transient.get(i) ?? persistent.get(i) ?? 'default',
+          textTop,
+          'char',
+        ),
+      )}
+      {snapshot.elements.map((el, i) => (
+        <div
+          key={`${el.id}-idx`}
+          className="text-ink-muted absolute text-center text-[9px] tabular-nums"
+          style={{ left: i * slot, width: slot, top: textTop + cellH + 1 }}
+        >
+          {i}
+        </div>
+      ))}
+      {snapshot.window?.values.map((code, j) =>
+        cell(
+          `w${j}`,
+          snapshot.window ? snapshot.window.offset + j : j,
+          code,
+          windowStyles.get(j) ?? 'default',
+          windowTop,
+          'window-char',
+        ),
+      )}
+      {[...pointersByIndex.entries()].map(([index, names]) => (
+        <div
+          key={index}
+          data-testid="pointer"
+          className="absolute text-center text-[11px] font-semibold leading-tight"
+          style={{ left: index * slot, width: slot, top: pointerTop, color: stateColor('pointer') }}
+        >
+          <div>▲</div>
+          <div>{names.join(',')}</div>
+        </div>
+      ))}
+      {snapshot.aux && (
+        <div
+          className="absolute left-0 flex items-center gap-1 text-[11px]"
+          style={{ top: pointerTop + POINTER_ROW + 4 }}
+        >
+          <span className="text-ink-muted mr-1">aux</span>
+          {snapshot.aux.map((v, i) => (
+            <span
+              key={i}
+              className="border-border rounded border text-center tabular-nums"
+              style={{ minWidth: cellW, marginRight: gap - 4 }}
+            >
+              {v}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Bars keyed by element id so swaps animate as movement. */
-export function ArrayRenderer({ snapshot, event, width, height }: RendererProps<'array'>) {
+export function ArrayRenderer(props: RendererProps<'array'>) {
+  const { snapshot, event, width, height } = props;
   const n = snapshot.elements.length;
   if (n === 0 || width <= 0 || height <= 0) {
     return <div className="text-ink-muted text-sm">Empty array</div>;
   }
+  if (snapshot.mode === 'chars') return <CharsRenderer {...props} />;
   const hasAux = snapshot.aux !== null;
   const barsTop = RANGE_ROW;
   const barsHeight = Math.max(

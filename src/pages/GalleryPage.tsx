@@ -166,6 +166,18 @@ function openSample(): { snapshot: SnapshotMap['hash']; event: TraceEvent<'hash'
   return { snapshot: s, event: { type: 'probe', slots: [3, 4, 5, 6] } };
 }
 
+function charsSample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
+  const codes = Array.from('abracadabra', (c) => c.codePointAt(0) ?? 0);
+  let s = createArraySnapshot(codes, { mode: 'chars' });
+  s = applyArrayEvent(s, { type: 'window', values: codes.slice(0, 4), offset: 7 });
+  s = applyArrayEvent(s, { type: 'highlight', indices: [0, 1, 2, 3], style: 'found' });
+  s = applyArrayEvent(s, { type: 'highlightWindow', indices: [0, 1], style: 'compare' });
+  s = applyArrayEvent(s, { type: 'highlightWindow', indices: [2], style: 'error' });
+  s = applyArrayEvent(s, { type: 'pointer', name: 's', index: 7 });
+  s = applyArrayEvent(s, { type: 'aux', values: [0, 0, 0, 1] });
+  return { snapshot: s, event: { type: 'compare', indices: [9, 9] } };
+}
+
 /** Renders one sample snapshot per renderer so their visual state can be checked without a trace. */
 export function GalleryPage() {
   const array = arraySample();
@@ -175,6 +187,7 @@ export function GalleryPage() {
   const treeS = treeSample();
   const graphS = graphSample();
   const chaining = chainingSample();
+  const chars = charsSample();
   const open = openSample();
   return (
     <div className="flex flex-col gap-8 p-6">
@@ -197,6 +210,13 @@ export function GalleryPage() {
           ArrayRenderer: swap event, range, pointers, sorted, found, aux
         </h2>
         <ArrayRenderer snapshot={array.snapshot} event={array.event} width={640} height={260} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          ArrayRenderer: string mode with a pattern window, found text, compare and error in the
+          window, pointer, aux
+        </h2>
+        <ArrayRenderer snapshot={chars.snapshot} event={chars.event} width={640} height={170} />
       </section>
       <section>
         <h2 className="mb-2 text-sm font-semibold">

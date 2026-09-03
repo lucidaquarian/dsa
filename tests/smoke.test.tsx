@@ -11,7 +11,7 @@ describe('App', () => {
 
   it('renders the gallery with both renderers', () => {
     render(<App initialPath="/gallery" />);
-    expect(screen.getByTestId('array-renderer')).toBeInTheDocument();
+    expect(screen.getAllByTestId('array-renderer')[0]).toBeInTheDocument();
     expect(screen.getByTestId('grid-renderer')).toBeInTheDocument();
     expect(screen.getByTestId('tree-renderer')).toBeInTheDocument();
     expect(screen.getByTestId('graph-renderer')).toBeInTheDocument();

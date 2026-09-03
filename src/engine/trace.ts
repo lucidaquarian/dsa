@@ -39,6 +39,10 @@ export type ArrayEvent =
   | { type: 'pointer'; name: string; index: number | null }
   | { type: 'range'; name: string; from: number; to: number }
   | { type: 'aux'; values: number[] | null }
+  /** String mode: a pattern window drawn under the text, starting at `offset`. Null hides it. */
+  | { type: 'window'; values: number[] | null; offset: number }
+  /** String mode: persistent highlight on window positions, replaced per style. */
+  | { type: 'highlightWindow'; indices: number[]; style: HighlightStyle }
   /** Adds an element at the end with a fresh id. */
   | { type: 'append'; value: number }
   /** Removes the last element. */
@@ -56,8 +60,15 @@ export interface AuxiliaryState {
   state: unknown;
 }
 
+export type ArrayMode = 'bars' | 'chars';
+
 export interface ArraySnapshot {
+  /** `bars` draws values as bar heights; `chars` draws each value as the character with that code point. */
+  mode: ArrayMode;
   elements: ArrayElement[];
+  /** String mode pattern window: values are code points, `offset` is the text index under which it starts. */
+  window: { values: number[]; offset: number } | null;
+  windowHighlights: { indices: number[]; style: HighlightStyle }[];
   /** Counter for ids of appended elements. */
   nextId: number;
   /** Named auxiliary array (for example merge sort's scratch buffer). */
