@@ -7,6 +7,7 @@ import { treeAlgorithms } from './trees';
 import { graphAlgorithms } from './graphs';
 import { gridAlgorithms } from './grids';
 import { dpAlgorithms } from './dp';
+import { hashingAlgorithms } from './hashing';
 import { heapAlgorithms } from './heaps';
 import { heapSort } from './heaps/heapSort';
 
@@ -21,4 +22,5 @@ export const registry = createRegistry([
   ...graphAlgorithms,
   ...gridAlgorithms,
   ...dpAlgorithms,
+  ...hashingAlgorithms,
 ]);

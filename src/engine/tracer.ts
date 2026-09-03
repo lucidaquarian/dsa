@@ -32,6 +32,7 @@ import {
   type GraphSpec,
   type Neighbor,
 } from './reducers/graph';
+import { applyHashEvent, createHashSnapshot, locate } from './reducers/hash';
 import { clone, deepFreeze } from './snapshot';
 import type {
   AuxiliaryKind,
@@ -48,6 +49,9 @@ import type {
   Trace,
   TraceEvent,
   TracedKind,
+  HashEntry,
+  HashMode,
+  HashValue,
 } from './trace';
 
 /**
@@ -613,6 +617,94 @@ export class GraphTracer extends Tracer<'graph'> {
 
   pointer(name: string, id: string | null): void {
     this.emit({ type: 'pointer', name, id });
+  }
+
+  auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {
+    this.emit({ type: 'auxiliary', name, kind, state });
+  }
+
+  note(text: string): void {
+    this.emit({ type: 'note', text });
+  }
+
+  clear(): void {
+    this.emit({ type: 'clear' });
+  }
+}
+
+export class HashTracer extends Tracer<'hash'> {
+  constructor(initial: SnapshotMap['hash']) {
+    super('hash', initial, applyHashEvent);
+  }
+
+  static empty(capacity: number, mode: HashMode = 'chaining'): HashTracer {
+    return new HashTracer(createHashSnapshot(capacity, mode));
+  }
+
+  get capacity(): number {
+    return this.state.capacity;
+  }
+
+  get size(): number {
+    return this.state.size;
+  }
+
+  get mode(): HashMode {
+    return this.state.mode;
+  }
+
+  /** Entries in a bucket, in insertion order. */
+  bucket(slot: number): readonly HashEntry[] {
+    const chain = this.state.buckets[slot];
+    if (!chain) throw new RangeError(`Slot ${slot} out of bounds`);
+    return chain;
+  }
+
+  /** Open addressing: true when the slot holds a tombstone. */
+  isTombstone(slot: number): boolean {
+    return this.state.tombstones[slot] ?? false;
+  }
+
+  /** Where a key lives, or null. */
+  find(key: string): { slot: number; index: number } | null {
+    return locate(this.state, key);
+  }
+
+  /** Every entry with its slot, bucket by bucket. */
+  entries(): { slot: number; entry: HashEntry }[] {
+    return this.state.buckets.flatMap((chain, slot) => chain.map((entry) => ({ slot, entry })));
+  }
+
+  insert(slot: number, key: string, value?: HashValue): void {
+    this.emit({ type: 'insert', slot, key, value });
+  }
+
+  remove(slot: number, key: string): void {
+    this.emit({ type: 'remove', slot, key });
+  }
+
+  setValue(slot: number, key: string, value: HashValue): void {
+    this.emit({ type: 'setValue', slot, key, value });
+  }
+
+  probe(slots: number[]): void {
+    this.emit({ type: 'probe', slots });
+  }
+
+  highlightSlot(slots: number[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightSlot', slots, style });
+  }
+
+  highlightEntry(keys: string[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightEntry', keys, style });
+  }
+
+  pointer(name: string, slot: number | null): void {
+    this.emit({ type: 'pointer', name, slot });
+  }
+
+  resize(capacity: number): void {
+    this.emit({ type: 'resize', capacity });
   }
 
   auxiliary(name: string, kind: AuxiliaryKind, state: unknown): void {

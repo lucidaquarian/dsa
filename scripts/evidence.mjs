@@ -44,6 +44,9 @@ const ffmpegDir = existsSync(browsersDir)
 const ffmpeg = ffmpegDir ? path.join(browsersDir, ffmpegDir, 'ffmpeg-linux') : 'ffmpeg';
 
 const KEY_TYPES = new Set([
+  'insert',
+  'remove',
+  'probe',
   'swap',
   'set',
   'found',

@@ -109,6 +109,25 @@ drift from what the algorithm computed.
 `setCell`, `highlightCell`, `dependency(target, sources)` (transient arrows),
 `pathCell(cells)`, `pointer(name, cell | null)`, `auxiliary`, `note`, `clear`.
 
+### Hash table events (`HashTracer`)
+
+`HashTracer.empty(capacity, mode)` with mode `chaining` (a chain per bucket)
+or `open` (one entry per slot, tombstones on removal). The tracer computes
+nothing itself: the algorithm hashes and probes, and tells the tracer where
+each key lands. Read helpers: `capacity`, `size`, `mode`, `bucket(slot)`,
+`isTombstone(slot)`, `find(key)`, `entries()`.
+
+| Event | Effect | Persists |
+| --- | --- | --- |
+| `insert(slot, key, value?)` | appends to the chain, or fills an empty or tombstoned slot | yes |
+| `remove(slot, key)` | removes the entry; in open mode leaves a tombstone | yes |
+| `setValue(slot, key, value)` | updates a stored value | yes |
+| `probe(slots)` | transient arrows along a probe sequence, last slot marked active | no |
+| `highlightSlot(slots, style)` / `highlightEntry(keys, style)` | replaces the highlight group of that style | yes |
+| `pointer(name, slot \| null)` | label on a slot | yes |
+| `resize(capacity)` | replaces the table with an empty one; re-insert to rehash | yes |
+| `auxiliary`, `note`, `clear` | as for arrays | see above |
+
 ### Graph events (`GraphTracer`)
 
 Build one with `GraphTracer.fromSpec(spec)` where `spec` is a `GraphSpec`
