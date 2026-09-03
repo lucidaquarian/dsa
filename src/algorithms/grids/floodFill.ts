@@ -76,7 +76,7 @@ export const floodFill = defineAlgorithm({
       show();
     }
     t.pointer('cur', null);
-    t.line(12)
+    t.line(1)
       .say(`Stack empty. ${filled.length} cell${filled.length === 1 ? '' : 's'} filled.`)
       .auxiliary('filled', 'map', { cells: filled.length });
     return t.finish();

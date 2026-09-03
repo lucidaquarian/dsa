@@ -56,10 +56,14 @@ export const countIslands = defineAlgorithm({
     const key = (r: number, c: number) => `${r},${c}`;
     let count = 0;
     const islands: CellRef[][] = [];
+    // One highlight per style: islands that share a style are merged so none is overwritten.
     const paint = () => {
+      const byStyle = new Map<HighlightStyle, CellRef[]>();
       islands.forEach((cells, k) => {
-        t.highlightCell(cells, STYLES[k % STYLES.length] ?? 'visited');
+        const style = STYLES[k % STYLES.length] ?? 'visited';
+        byStyle.set(style, [...(byStyle.get(style) ?? []), ...cells]);
       });
+      for (const [style, cells] of byStyle) t.highlightCell(cells, style);
     };
     t.line(2)
       .say('1 is land, 0 is water. Scan every cell; each unseen land cell starts a new island.')
