@@ -33,6 +33,30 @@ describe('GraphRenderer', () => {
     expect(screen.getByTestId('meta')).toHaveTextContent('d=4');
   });
 
+  it('draws antiparallel directed edges on separate lines with separate weight badges', () => {
+    const s = createGraphSnapshot({
+      directed: true,
+      weighted: true,
+      nodes: [
+        { id: 'a', pos: { x: 0, y: 0.5 } },
+        { id: 'b', pos: { x: 1, y: 0.5 } },
+        { id: 'c', pos: { x: 0.5, y: 0 } },
+      ],
+      edges: [
+        { from: 'a', to: 'b', weight: 1 },
+        { from: 'b', to: 'a', weight: 2 },
+        { from: 'a', to: 'c', weight: 3 },
+      ],
+    });
+    render(<GraphRenderer snapshot={s} event={null} width={600} height={400} />);
+    const badges = screen
+      .getAllByTestId('weight')
+      .map((w) => w.parentElement?.getAttribute('transform'));
+    expect(new Set(badges).size).toBe(3);
+    const edges = screen.getAllByTestId('edge');
+    expect(edges.every((e) => e.querySelector('line')?.getAttribute('marker-end'))).toBe(true);
+  });
+
   it('lays out graphs without positions deterministically and handles empty graphs', () => {
     const spec = {
       directed: true,

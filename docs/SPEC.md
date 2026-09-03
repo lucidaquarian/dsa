@@ -210,7 +210,7 @@ class PlaybackController {
 }
 ```
 
-Timing: base delay per event = 600 ms / speed. Events may declare `weight` (e.g. `swap` = 1.5, `compare` = 1, `pointer` = 0.4) so visually significant steps last longer. Use `requestAnimationFrame` + timestamps, not `setInterval`, so pausing is exact.
+Timing: base delay per event = 600 ms / speed. Events may declare `duration` (e.g. `swap` = 1.5, `compare` = 1, `pointer` = 0.4) so visually significant steps last longer. Use `requestAnimationFrame` + timestamps, not `setInterval`, so pausing is exact.
 
 ### 5.5 Algorithm registry (`src/engine/registry.ts`)
 

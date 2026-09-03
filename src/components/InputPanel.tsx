@@ -224,9 +224,10 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
   const options = [...field.kinds, ...(field.presets ?? []).map((p) => `preset:${p}`)];
   const build = (nextKind: string, nextSize: number) => {
     const preset = nextKind.startsWith('preset:') ? PRESETS[nextKind.slice(7)] : undefined;
+    const known = field.kinds.find((k) => k === nextKind) ?? field.kinds[0] ?? 'connected';
     const graph =
       preset ??
-      generateGraph(nextKind as GraphField['kinds'][number], randomSeed(), nextSize, {
+      generateGraph(known, randomSeed(), nextSize, {
         directed: field.directed,
         weighted: field.weighted,
       });

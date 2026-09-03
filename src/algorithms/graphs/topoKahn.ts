@@ -41,8 +41,8 @@ export const topoKahn = defineAlgorithm({
       if (!v) continue;
       indeg.set(v, (indeg.get(v) ?? 0) + 1);
     }
+    t.line(3).say('Count incoming edges for each node.');
     for (const [u, d] of indeg) t.setNodeMeta(u, 'in', d);
-    t.line(3).say('Count incoming edges for each node.').note('count');
     const queue = t.ids().filter((u) => indeg.get(u) === 0);
     const order: string[] = [];
     const done: string[] = [];

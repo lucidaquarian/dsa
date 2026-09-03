@@ -109,6 +109,29 @@ drift from what the algorithm computed.
 `setCell`, `highlightCell`, `dependency(target, sources)` (transient arrows),
 `pathCell(cells)`, `pointer(name, cell | null)`, `auxiliary`, `note`, `clear`.
 
+### Graph events (`GraphTracer`)
+
+Build one with `GraphTracer.fromSpec(spec)` where `spec` is a `GraphSpec`
+(`{ directed, weighted, nodes: [{ id, label?, pos? }], edges: [{ from, to, weight? }] }`,
+edges get ids `e0`, `e1`, ...). Read helpers: `ids()`, `edgeIds()`, `label(id)`,
+`neighbors(id)` (respects direction), `edgeBetween(a, b)`, `weight(edgeId)`,
+`at(pointer)`, and the `directed` getter.
+
+| Event | Effect | Persists |
+| --- | --- | --- |
+| `addNode(id, label?, pos?)` / `removeNode(id)` | structure change; removing a node drops its edges and highlights | yes |
+| `addEdge(id, from, to, weight?)` / `removeEdge(id)` / `setEdgeWeight(id, w)` | structure change | yes |
+| `visit(id)` | marks the node visited | yes |
+| `highlightNode(ids, style)` / `highlightEdge(edgeIds, style)` | replaces the highlight group of that style | yes |
+| `setNodeMeta(id, key, value \| null)` | small label next to the node (distance, rank, colour) | yes |
+| `pointer(name, id \| null)` | label beneath a node | yes |
+| `auxiliary`, `note`, `clear` | as for arrays | see above |
+
+Generators live in `graphs/generate.ts` (`generateGraph(kind, seed, n, options)`
+for `connected`, `dag`, `bipartite`, `grid`, `complete`, `cycle`, `tree`,
+`disconnected`, plus `PRESETS`). Use `graphSchema` and `generateGraphInput`
+from `graphs/input.ts` rather than building the field by hand.
+
 ## 3. Provide the displayed source
 
 `source.ts` is the code shown in the code panel. It may be a cleaned version
@@ -118,7 +141,10 @@ Keep it in the same file so the two are edited together.
 ## 4. Input schema and generator
 
 `inputSchema.fields` drives the input panel. Field kinds: `intArray` (with
-`size`, `range`, optional `sorted` and `distinct`), `int`, `string`, `select`.
+`size`, `range`, optional `sorted` and `distinct`), `int`, `string`, `select`,
+and `graph` (`kinds`, optional `presets`, `size`, `directed`, `weighted`,
+`weightRange`; the panel offers a kind selector, a node-count slider, and a
+"New graph" button).
 `generateInput(seed)` must return an input that satisfies the schema.
 
 Shared helpers live next to the category (`sorting/input.ts`,

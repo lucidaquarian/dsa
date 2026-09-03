@@ -14,6 +14,8 @@ import type { RendererProps } from './types';
 
 const R = 16;
 const PAD = 28;
+/** Sideways offset for each edge of an antiparallel pair. */
+const SPLIT = 6;
 
 interface SimNode extends SimulationNodeDatum {
   id: string;
@@ -98,6 +100,7 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
   }
   const innerW = Math.max(1, width - PAD * 2);
   const innerH = Math.max(1, height - PAD * 2);
+  const reverse = new Set(Object.values(snapshot.edges).map((e) => `${e.from}>${e.to}`));
   const pos = (id: string) => {
     const u = unit.get(id) ?? { x: 0.5, y: 0.5 };
     return { x: PAD + u.x * innerW, y: PAD + u.y * innerH };
@@ -161,12 +164,16 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
           const len = Math.hypot(dx, dy) || 1;
           const ux = dx / len;
           const uy = dy / len;
-          const x1 = a.x + ux * R;
-          const y1 = a.y + uy * R;
-          const x2 = b.x - ux * (snapshot.directed ? R + 2 : R);
-          const y2 = b.y - uy * (snapshot.directed ? R + 2 : R);
-          const mx = (a.x + b.x) / 2;
-          const my = (a.y + b.y) / 2;
+          // Antiparallel pairs in a directed graph are shifted sideways so both stay readable.
+          const shift = snapshot.directed && reverse.has(`${e.to}>${e.from}`) ? SPLIT : 0;
+          const sx = -uy * shift;
+          const sy = ux * shift;
+          const x1 = a.x + ux * R + sx;
+          const y1 = a.y + uy * R + sy;
+          const x2 = b.x - ux * (snapshot.directed ? R + 2 : R) + sx;
+          const y2 = b.y - uy * (snapshot.directed ? R + 2 : R) + sy;
+          const mx = (a.x + b.x) / 2 + sx;
+          const my = (a.y + b.y) / 2 + sy;
           return (
             <g key={e.id} data-testid="edge" data-edge-id={e.id} data-state={token}>
               <motion.line
@@ -178,7 +185,7 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
                 markerEnd={snapshot.directed ? `url(#garrow-${token})` : undefined}
               />
               {snapshot.weighted && e.weight !== null && (
-                <g transform={`translate(${mx - 9 * ux * 0}, ${my})`}>
+                <g transform={`translate(${mx}, ${my})`}>
                   <rect
                     x={-11}
                     y={-8}
