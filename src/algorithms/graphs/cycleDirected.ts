@@ -57,6 +57,8 @@ export const cycleDirected = defineAlgorithm({
             )
             .highlightEdge([edgeId], 'error');
           t.highlightNode(cycle, 'error');
+          t.highlightEdge([], 'compare');
+          t.pointer('u', null);
           t.auxiliary('result', 'map', { cycle: true });
           return true;
         }

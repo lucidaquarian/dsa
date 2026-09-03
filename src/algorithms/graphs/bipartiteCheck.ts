@@ -94,6 +94,8 @@ export const bipartiteCheck = defineAlgorithm({
               .say(`${t.label(u)} and ${t.label(v)} share side ${side.get(u)}: not bipartite.`)
               .highlightEdge([edgeId], 'error');
             t.highlightNode([u, v], 'error');
+            t.highlightEdge([], 'compare');
+            t.pointer('u', null);
             t.auxiliary('result', 'map', { bipartite: false });
             return t.finish();
           }

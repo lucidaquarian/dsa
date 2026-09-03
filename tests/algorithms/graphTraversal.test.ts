@@ -171,6 +171,79 @@ describe('DFS iterative', () => {
   });
 });
 
+describe('DFS iterative matches recursive discovery order', () => {
+  it('visits nodes in the same order as the recursive version from the same start', () => {
+    fc.assert(
+      fc.property(graphOf(['connected', 'tree', 'grid']), (graph) => {
+        const rec = last(dfsRecursive.run({ graph }));
+        const it = last(dfsIterative.run({ graph }));
+        const recOrder = nodeIds(rec)
+          .filter((id) => it.visited.includes(id))
+          .sort((a, b) => Number(rec.nodes[a]?.meta.d) - Number(rec.nodes[b]?.meta.d));
+        expect(it.visited).toEqual(recOrder);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe('Hand-built self-loops and parallel edges', () => {
+  const loop: GraphSpec = {
+    directed: false,
+    weighted: false,
+    nodes: [{ id: 'a' }, { id: 'b' }],
+    edges: [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'b' },
+    ],
+  };
+  const parallel: GraphSpec = {
+    directed: false,
+    weighted: false,
+    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    edges: [
+      { from: 'a', to: 'b' },
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'c' },
+    ],
+  };
+  const cycled = (s: GraphSnapshot) =>
+    (s.auxiliary.result?.state as { cycle: boolean } | undefined)?.cycle;
+
+  it('a self-loop is a cycle for both detectors and breaks bipartiteness', () => {
+    expect(cycled(last(cycleUndirected.run({ graph: loop })))).toBe(true);
+    expect(cycled(last(cycleDirected.run({ graph: { ...loop, directed: true } })))).toBe(true);
+    const b = last(bipartiteCheck.run({ graph: loop }));
+    expect((b.auxiliary.result?.state as { bipartite: boolean }).bipartite).toBe(false);
+  });
+
+  it('parallel undirected edges form a cycle, parallel directed edges do not', () => {
+    const und = last(cycleUndirected.run({ graph: parallel }));
+    expect(cycled(und)).toBe(true);
+    expect(und.edgeHighlights.find((h) => h.style === 'compare')?.ids ?? []).toEqual([]);
+    expect(und.pointers).toEqual({});
+    const dir = last(cycleDirected.run({ graph: { ...parallel, directed: true } }));
+    expect(cycled(dir)).toBe(false);
+  });
+
+  it('cycle and not-bipartite endings leave no transient compare highlight or pointer', () => {
+    for (const s of [
+      last(cycleDirected.run({ graph: generateGraph('cycle', 1, 4, { directed: true }) })),
+      last(bipartiteCheck.run({ graph: generateGraph('complete', 1, 3) })),
+    ]) {
+      expect(s.edgeHighlights.find((h) => h.style === 'compare')?.ids ?? []).toEqual([]);
+      expect(s.pointers).toEqual({});
+    }
+  });
+
+  it('DFS topological sort only offers DAG inputs', () => {
+    const field = topoDfs.inputSchema.fields[0];
+    if (field?.kind !== 'graph') throw new Error('expected a graph field');
+    expect(field.kinds).toEqual(['dag']);
+    expect(field.directed).toBe(true);
+  });
+});
+
 describe('Connected components', () => {
   it('counts components like the reference and labels every node', () => {
     fc.assert(
