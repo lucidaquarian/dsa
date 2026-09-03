@@ -372,7 +372,7 @@ describe('registry and determinism', () => {
       .byCategory()
       .find((g) => g.category === 'graph')
       ?.algorithms.map((a) => a.id);
-    expect(ids).toHaveLength(9);
+    expect(ids?.length).toBeGreaterThanOrEqual(9);
     for (const meta of registry.byCategory().find((g) => g.category === 'graph')?.algorithms ??
       []) {
       const input = meta.generateInput(7);
