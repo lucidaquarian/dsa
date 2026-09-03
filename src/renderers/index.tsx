@@ -4,6 +4,7 @@ import { ArrayRenderer } from './ArrayRenderer';
 import { GridRenderer } from './GridRenderer';
 import { LinkedRenderer } from './LinkedRenderer';
 import { TreeRenderer } from './TreeRenderer';
+import { CompositeRenderer } from './CompositeRenderer';
 
 export type { RendererProps } from './types';
 
@@ -52,7 +53,16 @@ export function renderStructure(
           height={height}
         />
       );
+    case 'composite':
+      return (
+        <CompositeRenderer
+          snapshot={snapshot as SnapshotMap['composite']}
+          event={event as TraceEvent<'composite'> | null}
+          width={width}
+          height={height}
+        />
+      );
   }
 }
 
-export { ArrayRenderer, GridRenderer, LinkedRenderer, TreeRenderer };
+export { ArrayRenderer, CompositeRenderer, GridRenderer, LinkedRenderer, TreeRenderer };

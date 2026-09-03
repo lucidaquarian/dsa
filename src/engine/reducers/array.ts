@@ -3,6 +3,7 @@ import type { ArrayEvent, ArraySnapshot } from '../trace';
 export function createArraySnapshot(values: readonly number[]): ArraySnapshot {
   return {
     elements: values.map((value, i) => ({ id: `e${i}`, value })),
+    nextId: values.length,
     aux: null,
     pointers: {},
     ranges: {},
@@ -80,6 +81,32 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     }
     case 'aux':
       return { ...state, aux: event.values ? event.values.slice() : null };
+    case 'append':
+      return {
+        ...state,
+        elements: [...state.elements, { id: `e${state.nextId}`, value: event.value }],
+        nextId: state.nextId + 1,
+      };
+    case 'removeLast': {
+      if (state.elements.length === 0) throw new RangeError('removeLast on an empty array');
+      const lastIndex = state.elements.length - 1;
+      return {
+        ...state,
+        elements: state.elements.slice(0, -1),
+        sorted: state.sorted.filter((i) => i !== lastIndex),
+        pointers: Object.fromEntries(
+          Object.entries(state.pointers).filter(([, i]) => i !== lastIndex),
+        ),
+        highlights: state.highlights
+          .map((h) => ({ ...h, indices: h.indices.filter((i) => i !== lastIndex) }))
+          .filter((h) => h.indices.length > 0),
+        ranges: Object.fromEntries(
+          Object.entries(state.ranges).filter(
+            ([, [from, to]]) => from < lastIndex && to < lastIndex,
+          ),
+        ),
+      };
+    }
     case 'auxiliary':
       return {
         ...state,

@@ -1,0 +1,83 @@
+import { panelEventFor } from '@/engine/reducers/composite';
+import type { Panel, PanelEvent } from '@/engine/trace';
+import { ArrayRenderer } from './ArrayRenderer';
+import { GridRenderer } from './GridRenderer';
+import { LinkedRenderer } from './LinkedRenderer';
+import { TreeRenderer } from './TreeRenderer';
+import type { RendererProps } from './types';
+
+const GAP = 16;
+const TITLE = 20;
+
+function renderPanel(panel: Panel, sub: PanelEvent | null, width: number, height: number) {
+  const event = sub?.kind === panel.kind ? sub.event : null;
+  switch (panel.kind) {
+    case 'array':
+      return (
+        <ArrayRenderer
+          snapshot={panel.state}
+          event={event as never}
+          width={width}
+          height={height}
+        />
+      );
+    case 'grid':
+      return (
+        <GridRenderer snapshot={panel.state} event={event as never} width={width} height={height} />
+      );
+    case 'linked':
+      return (
+        <LinkedRenderer
+          snapshot={panel.state}
+          event={event as never}
+          width={width}
+          height={height}
+        />
+      );
+    case 'tree':
+      return (
+        <TreeRenderer snapshot={panel.state} event={event as never} width={width} height={height} />
+      );
+  }
+}
+
+/** Lays out one renderer per panel, side by side or stacked, and routes each panel its own sub-event. */
+export function CompositeRenderer({ snapshot, event, width, height }: RendererProps<'composite'>) {
+  const { panels, weights, direction } = snapshot;
+  if (panels.length === 0 || width <= 0 || height <= 0) return null;
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  const row = direction === 'row';
+  const free = (row ? width : height) - GAP * (panels.length - 1);
+  return (
+    <div
+      className={`flex ${row ? 'flex-row' : 'flex-col'}`}
+      style={{ width, height, gap: GAP }}
+      data-testid="composite-renderer"
+    >
+      {panels.map((panel, i) => {
+        const share = (free * (weights[i] ?? 1)) / total;
+        const w = row ? share : width;
+        const h = row ? height : share;
+        return (
+          <div
+            key={panel.name}
+            className="flex flex-col"
+            style={{ width: w, height: h }}
+            data-testid="panel"
+            data-panel={panel.name}
+          >
+            <div
+              className="text-ink-muted text-[11px] font-semibold uppercase tracking-wide"
+              style={{ height: TITLE }}
+            >
+              {panel.title}
+            </div>
+            <div style={{ width: w, height: h - TITLE }}>
+              {renderPanel(panel, panelEventFor(event, panel.name), w, h - TITLE)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

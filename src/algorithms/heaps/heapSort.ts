@@ -1,0 +1,104 @@
+import { defineAlgorithm } from '@/engine/registry';
+import { HeapView } from './heapView';
+import { generateHeapInput, heapSchema, type HeapInput } from './input';
+
+const source = `function heapSort(a: number[]): number[] {
+  for (let i = Math.floor(a.length / 2) - 1; i >= 0; i--) siftDown(a, i, a.length);
+  for (let end = a.length - 1; end > 0; end--) {
+    [a[0], a[end]] = [a[end], a[0]];
+    siftDown(a, 0, end);
+  }
+  return a;
+}
+function siftDown(a: number[], i: number, size: number): void {
+  for (;;) {
+    const l = 2 * i + 1, r = l + 1;
+    let largest = i;
+    if (l < size && a[l] > a[largest]) largest = l;
+    if (r < size && a[r] > a[largest]) largest = r;
+    if (largest === i) return;
+    [a[i], a[largest]] = [a[largest], a[i]];
+    i = largest;
+  }
+}
+`;
+
+export const heapSort = defineAlgorithm({
+  id: 'heap-sort',
+  name: 'Heap sort',
+  category: 'sorting',
+  structure: 'composite',
+  complexity: {
+    time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)' },
+    space: 'O(1)',
+  },
+  tags: ['comparison', 'in-place', 'unstable', 'max-heap'],
+  source: { ts: source },
+  inputSchema: heapSchema,
+  generateInput: (seed) => generateHeapInput(seed),
+  run(input: HeapInput) {
+    const h = new HeapView(input.values);
+    const n = h.size();
+    const siftDown = (start: number, size: number) => {
+      let i = start;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let largest = i;
+        if (l < size) {
+          h.line(13)
+            .say(`Is the left child ${h.get(l)} larger than ${h.get(largest)}?`)
+            .compare(l, largest);
+          if (h.get(l) > h.get(largest)) largest = l;
+        }
+        if (r < size) {
+          h.line(14)
+            .say(`Is the right child ${h.get(r)} larger than ${h.get(largest)}?`)
+            .compare(r, largest);
+          if (h.get(r) > h.get(largest)) largest = r;
+        }
+        if (largest === i) {
+          h.line(15)
+            .say(`${h.get(i)} is the largest of the three. Stop.`)
+            .note('stop');
+          return;
+        }
+        h.line(16)
+          .say(`Swap ${h.get(i)} down with ${h.get(largest)}.`)
+          .swap(i, largest);
+        i = largest;
+        h.line(17).pointer('i', i);
+      }
+    };
+    h.line(2).say('Phase 1: build a max-heap so the largest value sits at the root.').note('build');
+    for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+      h.line(2)
+        .say(`Sift down index ${i} (value ${h.get(i)}).`)
+        .pointer('i', i);
+      siftDown(i, n);
+    }
+    h.pointer('i', null);
+    h.line(3)
+      .say('Phase 2: repeatedly move the root (the maximum) to the end of the unsorted part.')
+      .note('extract');
+    for (let end = n - 1; end > 0; end--) {
+      h.line(4)
+        .say(
+          `Swap the root ${h.get(0)} with index ${end}; ${h.get(0)} is now in its final position.`,
+        )
+        .swap(0, end);
+      h.line(4).markSorted([end]);
+      h.shrinkTree();
+      h.line(5)
+        .say(`Restore the heap on indices 0 to ${end - 1}.`)
+        .pointer('i', 0);
+      siftDown(0, end);
+      h.pointer('i', null);
+    }
+    h.clear();
+    h.line(7)
+      .say('Done. The array is sorted.')
+      .markSorted(n > 0 ? [0] : []);
+    return h.finish();
+  },
+});

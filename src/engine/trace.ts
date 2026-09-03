@@ -39,6 +39,10 @@ export type ArrayEvent =
   | { type: 'pointer'; name: string; index: number | null }
   | { type: 'range'; name: string; from: number; to: number }
   | { type: 'aux'; values: number[] | null }
+  /** Adds an element at the end with a fresh id. */
+  | { type: 'append'; value: number }
+  /** Removes the last element. */
+  | { type: 'removeLast' }
   | CommonEvent;
 
 export interface ArrayElement {
@@ -54,6 +58,8 @@ export interface AuxiliaryState {
 
 export interface ArraySnapshot {
   elements: ArrayElement[];
+  /** Counter for ids of appended elements. */
+  nextId: number;
   /** Named auxiliary array (for example merge sort's scratch buffer). */
   aux: number[] | null;
   pointers: Record<string, number>;
@@ -145,6 +151,28 @@ export interface TreeSnapshot {
   auxiliary: Record<string, AuxiliaryState>;
 }
 
+export type PanelKind = 'array' | 'grid' | 'linked' | 'tree';
+
+/** One event addressed to a named panel of a composite structure. */
+export type PanelEvent = {
+  [K in PanelKind]: { name: string; kind: K; event: EventMap[K] };
+}[PanelKind];
+
+/** Composite events apply a batch of panel events as one step. */
+export type CompositeEvent = { type: 'panels'; events: PanelEvent[] } | CommonEvent;
+
+export type Panel = {
+  [K in PanelKind]: { name: string; kind: K; title: string; state: SnapshotMap[K] };
+}[PanelKind];
+
+export interface CompositeSnapshot {
+  direction: 'row' | 'column';
+  /** Relative widths (row) or heights (column), one per panel. */
+  weights: number[];
+  panels: Panel[];
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
 export type CellValue = number | string | null;
 export type CellRef = [row: number, col: number];
 
@@ -171,14 +199,15 @@ export interface GridSnapshot {
 }
 
 /**
- * Per-kind event and snapshot maps. Later phases add `graph`, `hash`, and
- * `composite` entries here.
+ * Per-kind event and snapshot maps. Later phases add `graph` and `hash`
+ * entries here.
  */
 export interface EventMap {
   array: ArrayEvent;
   grid: GridEvent;
   linked: LinkedEvent;
   tree: TreeEvent;
+  composite: CompositeEvent;
 }
 
 export interface SnapshotMap {
@@ -186,6 +215,7 @@ export interface SnapshotMap {
   grid: GridSnapshot;
   linked: LinkedSnapshot;
   tree: TreeSnapshot;
+  composite: CompositeSnapshot;
 }
 
 /** Structure kinds that have an event and snapshot type defined. */
