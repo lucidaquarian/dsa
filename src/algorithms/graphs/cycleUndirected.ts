@@ -96,6 +96,7 @@ export const cycleUndirected = defineAlgorithm({
         .visit(s);
       if (dfs(s)) return t.finish();
     }
+    t.highlightEdge([], 'compare');
     t.pointer('u', null);
     t.line(19).say('Every edge was a tree edge: no cycle.').highlightNode(t.ids(), 'sorted');
     t.auxiliary('result', 'map', { cycle: false });

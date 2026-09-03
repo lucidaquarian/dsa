@@ -96,6 +96,7 @@ export const dfsRecursive = defineAlgorithm({
         .note('start');
       visit(s, null);
     }
+    t.highlightEdge([], 'compare');
     t.pointer('u', null);
     t.line(13)
       .say(

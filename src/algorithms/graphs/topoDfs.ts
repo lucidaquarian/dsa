@@ -79,6 +79,7 @@ export const topoDfs = defineAlgorithm({
         .note('start');
       dfs(s);
     }
+    t.highlightEdge([], 'compare');
     t.pointer('u', null);
     const topo = [...order].reverse();
     t.line(12)

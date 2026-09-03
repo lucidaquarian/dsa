@@ -88,6 +88,7 @@ export const cycleDirected = defineAlgorithm({
         .note('start');
       if (dfs(s)) return t.finish();
     }
+    t.highlightEdge([], 'compare');
     t.pointer('u', null);
     t.line(12)
       .say('No gray node was ever re-entered: the graph is acyclic.')
