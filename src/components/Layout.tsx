@@ -20,7 +20,10 @@ export function Layout() {
       >
         Skip to content
       </a>
-      <aside className="border-border bg-surface-raised flex shrink-0 flex-col border-b lg:h-full lg:w-60 lg:border-r lg:border-b-0">
+      <aside
+        aria-label="Browse"
+        className="border-border bg-surface-raised flex shrink-0 flex-col border-b lg:h-full lg:w-60 lg:border-r lg:border-b-0"
+      >
         <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
           <Link to="/" className="flex items-center gap-2 rounded-md">
             <span

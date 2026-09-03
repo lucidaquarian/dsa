@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { chainFrom, ROOT_POINTER } from '@/engine/reducers/linked';
 import type { HighlightStyle } from '@/engine/trace';
-import { stateColor, type StateToken } from '@/theme/tokens';
+import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
 import type { RendererProps } from './types';
 
 const BOX_W = 56;
@@ -230,7 +230,7 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
               fontSize,
               borderColor: colored ? stateColor(token) : 'var(--color-state-default)',
               background: colored ? stateColor(token) : 'var(--color-surface-alt)',
-              color: colored ? '#fff' : 'var(--color-ink)',
+              color: colored ? stateInk(token) : 'var(--color-ink)',
               transition: 'background-color 150ms, border-color 150ms',
             }}
           >

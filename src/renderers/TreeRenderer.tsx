@@ -2,7 +2,7 @@ import { hierarchy, tree as d3tree, type HierarchyPointNode } from 'd3-hierarchy
 import { motion } from 'motion/react';
 import { reachable } from '@/engine/reducers/tree';
 import type { TreeSnapshot } from '@/engine/trace';
-import { stateColor, type StateToken } from '@/theme/tokens';
+import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
 import type { RendererProps } from './types';
 
 interface Datum {
@@ -177,7 +177,7 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
                 dominantBaseline="central"
                 fontSize={fontSize}
                 fontFamily="ui-monospace, monospace"
-                fill={colored ? '#fff' : 'var(--color-ink)'}
+                fill={colored ? stateInk(token) : 'var(--color-ink)'}
               >
                 {String(node?.value ?? '')}
               </text>

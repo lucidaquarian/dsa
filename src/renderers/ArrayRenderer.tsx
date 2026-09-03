@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import type { CSSProperties } from 'react';
 import type { HighlightStyle } from '@/engine/trace';
-import { stateColor, type StateToken } from '@/theme/tokens';
+import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
 import type { RendererProps } from './types';
 
 const RANGE_ROW = 22;
@@ -93,7 +93,7 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
           fontSize,
           background: filled ? stateColor(token) : 'var(--color-surface)',
           borderColor: filled ? stateColor(token) : 'var(--color-border)',
-          color: filled ? '#fff' : 'var(--color-ink)',
+          color: filled ? stateInk(token) : 'var(--color-ink)',
           transition: 'background-color 150ms',
         }}
       >
@@ -118,10 +118,9 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
             top: 4,
             height: RANGE_ROW - 8,
             borderColor: stateColor('active'),
-            color: stateColor('active'),
           }}
         >
-          <span className="absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
+          <span className="text-ink absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
         </div>
       ))}
       {snapshot.elements.map((el, i) =>
@@ -225,10 +224,9 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
             top: 4,
             height: RANGE_ROW - 8,
             borderColor: stateColor('active'),
-            color: stateColor('active'),
           }}
         >
-          <span className="absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
+          <span className="text-ink absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
         </div>
       ))}
 

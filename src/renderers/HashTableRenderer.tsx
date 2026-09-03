@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import type { HighlightStyle } from '@/engine/trace';
-import { stateColor, type StateToken } from '@/theme/tokens';
+import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
 import type { RendererProps } from './types';
 
 const LABEL_W = 40;
@@ -60,7 +60,7 @@ function Entry({
       style={{
         fontSize,
         background: filled ? stateColor(token) : 'var(--color-surface)',
-        color: filled ? '#fff' : 'var(--color-ink)',
+        color: filled ? stateInk(token) : 'var(--color-ink)',
         borderColor: filled ? stateColor(token) : undefined,
       }}
     >
@@ -160,7 +160,11 @@ export function HashTableRenderer({ snapshot, event, width, height }: RendererPr
                       : tomb
                         ? 'var(--color-surface-alt)'
                         : 'var(--color-surface)',
-                    color: filled ? '#fff' : tomb ? 'var(--color-ink-muted)' : 'var(--color-ink)',
+                    color: filled
+                      ? stateInk(shown)
+                      : tomb
+                        ? 'var(--color-ink-muted)'
+                        : 'var(--color-ink)',
                   }}
                 >
                   {entry ? (
@@ -233,7 +237,7 @@ export function HashTableRenderer({ snapshot, event, width, height }: RendererPr
                 height: rowH - 6,
                 fontSize,
                 background: filled ? stateColor(token) : 'var(--color-surface-alt)',
-                color: filled ? '#fff' : 'var(--color-ink)',
+                color: filled ? stateInk(token) : 'var(--color-ink)',
               }}
             >
               <span>{i}</span>
@@ -241,7 +245,7 @@ export function HashTableRenderer({ snapshot, event, width, height }: RendererPr
                 <span
                   data-testid="pointer"
                   className="text-[9px] leading-none font-semibold"
-                  style={{ color: filled ? '#fff' : stateColor('pointer') }}
+                  style={{ color: filled ? stateInk(token) : stateColor('pointer') }}
                 >
                   {names.join(',')}
                 </span>

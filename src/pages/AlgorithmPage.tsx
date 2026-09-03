@@ -101,7 +101,7 @@ export function AlgorithmPage() {
           <SpeedSlider />
         </footer>
       </section>
-      <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
+      <div className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
         <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
           <div className="border-border flex items-center justify-between border-b px-2 py-1.5">
             <div
@@ -172,7 +172,7 @@ export function AlgorithmPage() {
         <div className="card shrink-0">
           <InputPanel schema={algorithm.inputSchema} />
         </div>
-      </aside>
+      </div>
     </div>
   );
 }
