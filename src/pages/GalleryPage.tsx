@@ -1,8 +1,9 @@
 import { applyArrayEvent, createArraySnapshot } from '@/engine/reducers/array';
 import { applyGridEvent, createGridSnapshot } from '@/engine/reducers/grid';
 import { applyLinkedEvent, createLinkedSnapshot } from '@/engine/reducers/linked';
+import { applyTreeEvent, buildBst } from '@/engine/reducers/tree';
 import type { SnapshotMap, TraceEvent } from '@/engine/trace';
-import { ArrayRenderer, GridRenderer, LinkedRenderer } from '@/renderers';
+import { ArrayRenderer, GridRenderer, LinkedRenderer, TreeRenderer } from '@/renderers';
 import { STATE_TOKENS, stateColor } from '@/theme/tokens';
 
 function arraySample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
@@ -86,12 +87,32 @@ function stackSample(): SnapshotMap['linked'] {
   return s;
 }
 
+function treeSample(): { snapshot: SnapshotMap['tree']; event: TraceEvent<'tree'> } {
+  let s = buildBst([50, 30, 70, 20, 40, 60, 80, 35], { showNullSlots: true });
+  s = applyTreeEvent(s, { type: 'createNode', id: 'x', value: 65 });
+  s = applyTreeEvent(s, { type: 'pointer', name: 'cur', id: 't5' });
+  s = applyTreeEvent(s, { type: 'visit', id: 't0' });
+  s = applyTreeEvent(s, { type: 'visit', id: 't2' });
+  s = applyTreeEvent(s, { type: 'highlightNode', ids: ['t7'], style: 'found' });
+  s = applyTreeEvent(s, { type: 'setNodeMeta', id: 't0', key: 'h', value: 4 });
+  s = applyTreeEvent(s, {
+    type: 'highlightEdge',
+    edges: [
+      ['t0', 't2'],
+      ['t2', 't5'],
+    ],
+    style: 'path',
+  });
+  return { snapshot: s, event: { type: 'setChild', parent: 't5', side: 'right', child: 'x' } };
+}
+
 /** Renders one sample snapshot per renderer so their visual state can be checked without a trace. */
 export function GalleryPage() {
   const array = arraySample();
   const grid = gridSample();
   const linked = linkedSample();
   const stack = stackSample();
+  const treeS = treeSample();
   return (
     <div className="flex flex-col gap-8 p-6">
       <section>
@@ -123,6 +144,13 @@ export function GalleryPage() {
       <section>
         <h2 className="mb-2 text-sm font-semibold">LinkedRenderer: stack mode</h2>
         <LinkedRenderer snapshot={stack} event={null} width={300} height={220} />
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">
+          TreeRenderer: BST with null slots, path edges, visited, found, pointer, meta, detached
+          node
+        </h2>
+        <TreeRenderer snapshot={treeS.snapshot} event={treeS.event} width={640} height={300} />
       </section>
       <section>
         <h2 className="mb-2 text-sm font-semibold">

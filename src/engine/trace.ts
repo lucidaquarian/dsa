@@ -105,6 +105,46 @@ export interface LinkedSnapshot {
   auxiliary: Record<string, AuxiliaryState>;
 }
 
+export type TreeSide = 'left' | 'right';
+
+/** Events for binary trees. Structure is explicit parent → child slots, so rotations are a few `setChild` calls. */
+export type TreeEvent =
+  | { type: 'createNode'; id: string; value: NodeValue }
+  /** Removes the node and every reference to it (parent slot, root, pointers, highlights). */
+  | { type: 'deleteNode'; id: string }
+  | { type: 'setChild'; parent: string; side: TreeSide; child: string | null }
+  | { type: 'setRoot'; id: string | null }
+  | { type: 'visit'; id: string }
+  | { type: 'highlightNode'; ids: string[]; style: HighlightStyle }
+  | { type: 'highlightEdge'; edges: [string, string][]; style: HighlightStyle }
+  | { type: 'setNodeValue'; id: string; value: NodeValue }
+  /** Small label next to a node, for example a balance factor or height. Null removes it. */
+  | { type: 'setNodeMeta'; id: string; key: string; value: number | string | null }
+  | { type: 'pointer'; name: string; id: string | null }
+  /** Marker for narration and highlighting; the structural change is expressed with `setChild`. */
+  | { type: 'rotate'; pivot: string; direction: 'left' | 'right' }
+  | CommonEvent;
+
+export interface TreeNode {
+  id: string;
+  value: NodeValue;
+  left: string | null;
+  right: string | null;
+  meta: Record<string, number | string>;
+}
+
+export interface TreeSnapshot {
+  root: string | null;
+  nodes: Record<string, TreeNode>;
+  pointers: Record<string, string>;
+  visited: string[];
+  highlights: { ids: string[]; style: HighlightStyle }[];
+  edgeHighlights: { edges: [string, string][]; style: HighlightStyle }[];
+  /** Draw faint placeholders for empty child slots (useful for insert demos). */
+  showNullSlots: boolean;
+  auxiliary: Record<string, AuxiliaryState>;
+}
+
 export type CellValue = number | string | null;
 export type CellRef = [row: number, col: number];
 
@@ -131,19 +171,21 @@ export interface GridSnapshot {
 }
 
 /**
- * Per-kind event and snapshot maps. Later phases add `tree`, `graph`,
- * `hash`, and `composite` entries here.
+ * Per-kind event and snapshot maps. Later phases add `graph`, `hash`, and
+ * `composite` entries here.
  */
 export interface EventMap {
   array: ArrayEvent;
   grid: GridEvent;
   linked: LinkedEvent;
+  tree: TreeEvent;
 }
 
 export interface SnapshotMap {
   array: ArraySnapshot;
   grid: GridSnapshot;
   linked: LinkedSnapshot;
+  tree: TreeSnapshot;
 }
 
 /** Structure kinds that have an event and snapshot type defined. */

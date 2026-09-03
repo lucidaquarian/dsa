@@ -13,6 +13,7 @@ describe('App', () => {
     render(<App initialPath="/gallery" />);
     expect(screen.getByTestId('array-renderer')).toBeInTheDocument();
     expect(screen.getByTestId('grid-renderer')).toBeInTheDocument();
+    expect(screen.getByTestId('tree-renderer')).toBeInTheDocument();
   });
 
   it('renders an algorithm page with code, controls, and narration', async () => {
