@@ -6,7 +6,7 @@ Insertion sort builds a sorted prefix one element at a time, like arranging a ha
 
 The key idea is that inserting into sorted data only needs a backwards walk until a smaller or equal value appears. The displayed code uses adjacent swaps, so the new element travels left one slot per step.
 
-On the canvas, follow the boundary between sorted prefix and unsorted remainder. Each outer iteration picks up the bar at the boundary and the inner loop drags it left until its neighbour is no longer larger.
+On the canvas, follow the boundary between sorted prefix and unsorted remainder: each outer iteration picks up the bar at the boundary and drags it left until its neighbour is no longer larger.
 
 ## Pseudocode
 
@@ -35,5 +35,5 @@ The inner loop runs once per inversion involving element `i`, so total work is t
 
 - Using `>=` in the inner comparison swaps equal elements and loses stability.
 - Omitting the `j > 0` guard reads `a[−1]` when the new element is the smallest so far.
-- Swapping costs about three writes per step where shifting needs one; the canvas shows each element moving one slot at a time.
+- Swapping costs about three writes per step where shifting needs one.
 - One small value at the far end still forces a full-length walk.

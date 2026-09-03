@@ -4,9 +4,9 @@
 
 A grid of non-negative costs must be crossed from the top-left corner to the bottom-right, moving only down or right. A route's cost is the sum of the cells it passes through, and the task is the cheapest route.
 
-A cell can only be entered from above or from the left. If the cheapest way to reach both neighbours is known, the cheapest way to reach this cell is its own cost plus the smaller of the two. Filling row by row ensures both neighbours are finished first. The first row and column have one neighbour each, which the `Infinity` sentinel handles.
+A cell can only be entered from above or from the left. If the cheapest way to reach both neighbours is known, the cheapest way to reach this cell is its own cost plus the smaller of the two. Filling row by row ensures both neighbours are finished first; the first row and column have one neighbour each, which the `Infinity` sentinel handles.
 
-On the canvas, watch the table fill in reading order. Each cell highlights its up and left neighbours, keeps the smaller and adds its own cost. Recording the winning neighbour lets a reconstruction pass walk from the bottom-right back to the start.
+On the canvas, watch the table fill in reading order. Each cell highlights its up and left neighbours, keeps the smaller and adds its own cost. Recording the winner lets a reconstruction pass walk from the bottom-right back to the start.
 
 ## Pseudocode
 
@@ -33,7 +33,6 @@ procedure MIN-COST-PATH(cost)
 - Grid routing with monotone moves: seam carving, alignment scores, lattice paths.
 - The same shape counts unique paths when `min` becomes `+` and costs become counts.
 - Reach for Dijkstra when moves in all four directions are allowed, since the down-right dependency order then breaks.
-- Reach for a rolling row when the grid is large and only the cost matters.
 
 ## Pitfalls
 

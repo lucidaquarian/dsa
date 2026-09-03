@@ -46,4 +46,3 @@ procedure ROTATE_RIGHT(y)
 - Updating heights in the wrong order after a rotation; the lower node must be recomputed first.
 - Using a single rotation for the inner case leaves a persistent lean visible on the canvas.
 - Routing duplicates inconsistently breaks the case selection.
-- Forgetting to return the new subtree root leaves the parent pointing at the old node.

@@ -44,4 +44,3 @@ procedure SIFT_DOWN(heap, i)
 - Starting at the last index instead of `n/2 - 1` wastes half the work on leaves that cannot move.
 - Sifting up at each node instead of down still yields a heap but loses the linear bound.
 - Checking only one child can leave a parent above a smaller child.
-- An off-by-one in the child range check reads past the array.

@@ -47,4 +47,3 @@ procedure KMP_SEARCH(text, p)
 - Resetting `len` to 0 on a mismatch instead of `lps[len - 1]` gives a wrong table.
 - Omitting `j = lps[j - 1]` after a full match misses overlapping occurrences.
 - Without the `i < n` guard the final comparison reads past the text.
-- An empty pattern makes `lps[j - 1]` index -1; reject it.

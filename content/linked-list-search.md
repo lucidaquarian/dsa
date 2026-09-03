@@ -6,7 +6,7 @@ Searching a singly linked list means walking from `head` node by node until a va
 
 The idea extends traversal with a counter. The cursor `cur` moves forward while `index` counts nodes passed, so a match can report a position rather than a bare yes. Reaching `null` means the value is absent and `−1` is returned.
 
-On the canvas, watch the cursor step right while the counter increments in step. The first node whose value equals the target lights up and the search stops, so duplicates further along are never examined.
+On the canvas, watch the cursor step right while the counter increments in step. The first node whose value equals the target lights up and the search stops, so later duplicates are never examined.
 
 ## Pseudocode
 
@@ -37,4 +37,4 @@ Each iteration compares one value and follows one pointer, so cost equals the nu
 - Sorted order does not help: binary search needs random access, so the walk is still linear.
 - Incrementing `index` before the comparison reports positions off by one.
 - An empty list must return `−1` immediately; reading `head.value` without the null check crashes.
-- Only the first occurrence is reported; counting duplicates needs a full walk.
+- Only the first occurrence is reported.

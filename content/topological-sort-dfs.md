@@ -2,11 +2,11 @@
 
 ## Intuition
 
-A topological order arranges the nodes of a directed acyclic graph so every edge points from earlier to later. The depth-first method obtains one almost as a by-product of a traversal.
+A topological order arranges the nodes of a directed acyclic graph so every edge points from earlier to later.
 
-The key fact concerns finish times. When depth-first search finishes a node, all its descendants have already finished, so a node finishes after everything it points to. Listing nodes by finish time puts successors before predecessors, and reversing that list yields a valid order. The code collects nodes in postorder and reverses at the end.
+The key fact concerns finish times. When depth-first search finishes a node, all its descendants have already finished, so a node finishes after everything it points to. Listing nodes by finish time puts successors before predecessors, and reversing that list yields a valid order.
 
-On the canvas, watch nodes being appended only when the search backs out of them. Sinks are appended first and sources last, so the reversed list begins with a node nothing depends on.
+On the canvas, watch nodes being appended only when the search backs out of them. Sinks are appended first and sources last.
 
 ## Pseudocode
 
@@ -30,7 +30,7 @@ Every node is visited once and every outgoing edge examined once, so the travers
 
 ## When to use
 
-- Dependency ordering when a DFS is already being run for other reasons.
+- Dependency ordering when a DFS is already being run.
 - Graphs where recursion depth is known to be small.
 - Use Kahn's algorithm for cycle detection, level structure or deep graphs.
 - Not applicable to undirected graphs, which have no topological order.

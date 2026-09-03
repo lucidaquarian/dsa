@@ -4,7 +4,7 @@
 
 Deleting from a singly linked list removes the first node holding a given value by unlinking it: the node before it is made to point past it. Nodes cannot see backwards, so the walk must remember the previous node.
 
-The idea is two cursors moving together. `cur` searches for the value while `prev` trails one step behind. On a match, `prev.next` is redirected to `cur.next` and the node drops out of the chain. Two special cases follow naturally: if `prev` is still `null` the match was the head, so `head` moves forward; if the removed node was `tail`, `tail` steps back to `prev`.
+The idea is two cursors moving together. `cur` searches for the value while `prev` trails one step behind. On a match, `prev.next` is redirected to `cur.next` and the node drops out of the chain. If `prev` is still `null` the match was the head, so `head` moves forward; if the removed node was `tail`, `tail` steps back to `prev`.
 
 On the canvas, watch the two highlights advance in lockstep, then the predecessor's arrow jump over the matched node. Without a match the walk reaches `null` and returns `false`.
 
@@ -31,7 +31,7 @@ Cost is the length of the search walk plus a constant number of pointer updates.
 
 - Removing an element whose predecessor is known or cheap to find, where an array would shift O(n) elements.
 - Lists consumed from the front, as in a queue.
-- Deleting by value in small lists, or after a search that already located the node.
+- Deleting by value in small lists.
 - Reach for a doubly linked list when deletion by node reference must be O(1) without a walk.
 
 ## Pitfalls
@@ -39,4 +39,4 @@ Cost is the length of the search walk plus a constant number of pointer updates.
 - Forgetting to update `tail` when the last node goes leaves it dangling, so the next tail insertion is lost.
 - Writing `prev.next` without the `prev = null` case crashes when deleting the head.
 - Only the first occurrence is removed; the canvas shows later duplicates untouched.
-- Removing the only node must clear both `head` and `tail`; here that works because `prev` is `null`.
+- Removing the only node must clear both `head` and `tail`.

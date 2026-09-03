@@ -4,9 +4,9 @@
 
 Given an array and a target, two-sum asks for two indices whose values add to the target. Brute force tests every pair. The hash map turns the problem around: for each element the partner it needs is fixed, `target − nums[i]`, so the question becomes whether that partner has already been seen.
 
-Storing each value with its index as it is visited makes a single pass sufficient. At `nums[i]` the loop looks up the complement before inserting the current value. A hit completes the pair, with the earlier index reported first, and inserting after the lookup means an element never pairs with itself.
+Storing each value with its index as it is visited makes a single pass sufficient. At `nums[i]` the loop looks up the complement before inserting the current value. A hit completes the pair with the earlier index first, and inserting after the lookup means an element never pairs with itself.
 
-On the canvas, watch the map grow one entry per step and each new element's complement probe against it. When a probe hits, the two highlighted positions are the answer. Reaching the end without a hit returns null.
+On the canvas, watch the map grow one entry per step and each new element's complement probe against it. When a probe hits, the two highlighted positions are the answer.
 
 ## Pseudocode
 
@@ -32,11 +32,9 @@ function TWO-SUM(nums, target)
 - Finding a pair with a given sum in an unsorted array in one pass.
 - When original indices must be reported, so sorting is not an option.
 - Prefer the two-pointer method on an already-sorted array; it needs `O(1)` extra space.
-- Store counts instead of one index to count all pairs.
 
 ## Pitfalls
 
 - Inserting before the lookup lets an element pair with itself when `2 × nums[i] = target`.
 - Duplicate values overwrite the stored index; only the latest survives.
 - A `null` result must be handled; the function does not throw.
-- Expected `O(1)` map operations rely on a good hash; adversarial inputs can degrade them.

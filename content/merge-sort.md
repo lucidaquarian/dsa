@@ -4,9 +4,9 @@
 
 Merge sort splits the problem in half. A single element is already sorted; two sorted halves combine into one sorted run by repeatedly taking the smaller front element from either side. Applying this recursively sorts any array.
 
-The idea that makes it work is that merging is linear: one pass over both halves with two cursors produces the combined run. Because the split always divides evenly at `mid`, the recursion has about `log₂ n` levels and each level does `n` work in total.
+The idea that makes it work is that merging is linear: one pass with two cursors produces the combined run. Because the split always divides evenly at `mid`, the recursion has about `log₂ n` levels, each doing `n` work in total.
 
-On the canvas, watch the range collapse to single elements, then pairs, quartets, and longer runs merge back. During a merge the cursors `i` and `j` advance while the buffer fills, and the final loop copies it over `a[lo..hi]`.
+On the canvas, watch the range collapse to single elements, then pairs, quartets, and longer runs merge back. During a merge the cursors `i` and `j` advance while the buffer fills, then it is copied over `a[lo..hi]`.
 
 ## Pseudocode
 
@@ -40,4 +40,4 @@ Each recursion level merges every element once, O(n) per level, over O(log n) le
 - Using `<` instead of `≤` in the merge takes from the right half on ties and breaks stability.
 - Recursing on `mid` rather than `mid + 1` for the right half loops forever on two elements.
 - Dropping the tail loops loses the leftover run of whichever half finishes later.
-- Allocating a fresh buffer per call shows as churn on the canvas; one reusable buffer avoids it.
+- Allocating a fresh buffer per call shows as churn on the canvas.

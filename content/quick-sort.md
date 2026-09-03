@@ -6,7 +6,7 @@ Quick sort picks a pivot, rearranges the range so smaller elements sit to its le
 
 The Lomuto partition here takes the last element `a[hi]` as pivot and keeps one boundary `i`. As `j` scans left to right, any element smaller than the pivot is swapped to position `i` and the boundary advances. A final swap drops the pivot at `i`, exactly between the two groups.
 
-On the canvas, the pivot bar stays at the right edge while `j` sweeps and `i` marks the growing region of smaller values. After the last swap the pivot lands in its sorted slot and each side is partitioned in turn.
+On the canvas, the pivot bar stays at the right edge while `j` sweeps and `i` marks the growing region of smaller values; after the last swap the pivot lands in its sorted slot.
 
 ## Pseudocode
 
@@ -37,7 +37,7 @@ Partitioning a range of length `m` costs `m − 1` comparisons, so total time is
 
 ## Pitfalls
 
-- Sorted or reversed input with a last-element pivot hits the O(n²) case; the canvas shows one side of each partition staying empty.
+- Sorted or reversed input with a last-element pivot hits the O(n²) case; one side of each partition stays empty.
 - Many duplicates also degrade, because `a[j] < pivot` sends all equal values to one side.
 - Skipping the final `swap a[i], a[hi]` leaves the pivot at the end.
-- Recursing on `i` instead of `i − 1` and `i + 1` re-sorts the pivot and can loop forever.
+- Recursing on `i` instead of `i − 1` and `i + 1` can loop forever.

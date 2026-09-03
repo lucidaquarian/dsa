@@ -6,7 +6,7 @@ Selection sort fills the array from the left by repeatedly finding the smallest 
 
 The idea is to separate scanning from moving: a full scan locates the minimum, then one swap puts it in place. That gives the fewest writes of any comparison sort, at most `n − 1` swaps, however scrambled the input.
 
-On the canvas, watch the `min` marker hop along the unsorted region as smaller bars appear, then one swap lands the winner at the boundary. The scan shortens by one each round.
+On the canvas, watch the `min` marker hop along the unsorted region as smaller bars appear, then one swap lands the winner at the boundary.
 
 ## Pseudocode
 
@@ -35,6 +35,6 @@ Round `i` compares `n − i − 1` candidates, totalling `n(n − 1)/2` comparis
 ## Pitfalls
 
 - The swap can carry an element past equal values, so the sort is unstable.
-- Using `<=` instead of `<` picks the last minimum and makes instability worse.
+- Using `<=` instead of `<` makes instability worse for no gain.
 - Sorted input is not fast: the canvas shows the full scan every round even when nothing moves.
-- Dropping the `min ≠ i` check performs a harmless but wasteful self-swap.
+- Dropping the `min ≠ i` check performs a wasteful self-swap.

@@ -6,7 +6,7 @@ Reversing a singly linked list makes every `next` pointer point the other way, s
 
 The idea is the three-pointer walk. `cur` is the node being flipped, `prev` is the already reversed portion behind it, and `next` saves the onward node before its link is overwritten. Each step points `cur.next` at `prev`, then shifts both cursors forward. Saving `next` first is essential, because flipping the pointer destroys the only path forward.
 
-On the canvas, watch the reversed prefix grow from the left as each arrow flips, while `cur` and `next` move right through the remainder. The original head is recorded as the new `tail` before the loop, and the final `prev` becomes the new `head`.
+On the canvas, watch the reversed prefix grow from the left as each arrow flips, while `cur` and `next` move right. The original head is recorded as the new `tail` before the loop, and the final `prev` becomes the new `head`.
 
 ## Pseudocode
 
@@ -36,7 +36,7 @@ The loop visits every node once and performs four constant-time assignments per 
 
 ## Pitfalls
 
-- Writing `cur.next ← prev` before saving `next` loses the rest of the list; the cursor would appear stuck.
+- Writing `cur.next ← prev` before saving `next` loses the rest of the list.
 - Forgetting to update `tail` leaves it pointing at the new head.
 - Forgetting `list.head ← prev` leaves the head at what is now the last node.
-- An empty list needs no special code: `prev` stays `null` and both ends become `null`.
+- An empty list needs no special code: both ends end up `null`.

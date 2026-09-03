@@ -6,7 +6,7 @@ Given coin denominations and an amount, find the smallest number of coins that s
 
 The table `best[a]` holds the fewest coins for amount `a`. The last coin added was some `coin`, and the rest was an optimal solution for `a - coin`. Trying every coin and keeping the minimum gives `best[a] = 1 + min(best[a - coin])`. Amounts that cannot be formed stay at infinity.
 
-On the canvas, watch each table cell consider every coin that fits and adopt the best. Recording the winning coin per cell lets a reconstruction pass walk backwards from `amount` to `0`, listing the coins used.
+On the canvas, watch each cell consider every coin that fits and adopt the best. Recording the winning coin per cell lets a reconstruction pass walk backwards from `amount` to `0`, listing the coins used.
 
 ## Pseudocode
 

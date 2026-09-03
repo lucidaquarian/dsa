@@ -6,7 +6,7 @@ A* finds a shortest path from a start cell to a goal cell while exploring far fe
 
 A heuristic that never overestimates keeps the result optimal while steering the search towards the goal. Promising cells are expanded first; cells leading away sink in the heap and are often never examined. The `closed` set prevents re-expansion and the `parent` map records the path.
 
-On the canvas, watch the expansion form a lopsided blob leaning towards the goal rather than a symmetric ring. A dead end briefly widens the frontier before it recovers. The search ends when the goal is popped, not when first seen.
+On the canvas, watch the expansion form a lopsided blob leaning towards the goal rather than a symmetric ring. The search ends when the goal is popped, not when first seen.
 
 ## Pseudocode
 
@@ -37,7 +37,7 @@ procedure A-STAR(graph, s, t)
 ## When to use
 
 - Point-to-point pathfinding on grids and maps where a cheap admissible estimate exists.
-- Game AI, robotics and route planning with many start-goal queries on one map.
+- Games, robotics and route planning with many start-goal queries on one map.
 - Without a sensible heuristic use Dijkstra; for all-pairs queries use Floyd-Warshall.
 
 ## Pitfalls

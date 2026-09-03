@@ -4,9 +4,9 @@
 
 Breadth-first search finds how many edges it takes to reach each node from a start in an unweighted graph. Because every edge costs the same, the first time a node is reached is also the cheapest.
 
-A queue drives it. The start enters at distance 0; each node leaves in arrival order, and every unseen neighbour is recorded at one more than the current distance and pushed to the back. The graph is swept level by level.
+A queue drives it. The start enters at distance 0; each node leaves in arrival order, and every unseen neighbour is recorded at one more than the current distance and pushed to the back, so the graph is swept level by level.
 
-On the canvas, watch the frontier grow as rings around the start. Every node at distance 1 settles before any at distance 2 is coloured, and each node is claimed once.
+On the canvas, watch the frontier grow as rings around the start. Every node at distance 1 settles before any at distance 2, and each node is claimed once.
 
 ## Pseudocode
 

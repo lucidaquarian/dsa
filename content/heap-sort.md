@@ -4,9 +4,9 @@
 
 Heap sort treats the array as a binary tree stored level by level: the children of index `i` are at `2i + 1` and `2i + 2`. A max-heap keeps every parent at least as large as its children, so the largest value is always at index 0 and can be moved straight to the end.
 
-Two ideas make it work. `siftDown` repairs a heap whose root may be too small by swapping it with its larger child until the property holds. Building the heap bottom-up from the last internal node is cheap; then repeatedly swapping the root with the last unsorted slot and sifting down extracts elements into a sorted tail.
+`siftDown` repairs a heap whose root may be too small by swapping it with its larger child until the property holds. The heap is built bottom-up from the last internal node; then repeatedly swapping the root with the last unsorted slot and sifting down extracts elements into a sorted tail.
 
-On the canvas, watch the build phase bring the tallest bar to the front, then each round swap it to `end` and a single sift-down path travel from root towards leaves.
+On the canvas, watch the build phase bring the tallest bar to the front, then each round swap it to `end` while one sift-down path travels from root towards leaves.
 
 ## Pseudocode
 
@@ -38,11 +38,9 @@ Each `siftDown` walks at most one root-to-leaf path: O(log n). Building the heap
 - When a guaranteed O(n log n) bound and O(1) extra space are both required.
 - As the fallback in introsort when quick sort recursion grows too deep.
 - When only the `k` largest elements are needed, since extraction can stop early.
-- Prefer quick sort for average speed, or merge sort when stability matters.
 
 ## Pitfalls
 
 - Passing the full length rather than `end` to the sift pulls sorted values back into the heap.
-- Each child needs its own `< size` bound check; the right child may not exist.
-- Sifting up from the leaves instead of down from the internal nodes is wrong.
+- Each child needs its own `< size` check; the right child may not exist.
 - Heap sort is unstable: the canvas shows equal bars leapfrogging during sift-downs.

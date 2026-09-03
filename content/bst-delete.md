@@ -48,4 +48,3 @@ procedure REMOVE(root, value)
 - When `parent` is null the spliced child must be returned as the new root.
 - Forgetting to update `parent` after switching to the successor detaches the wrong node.
 - Deleting an absent key must leave the tree unchanged.
-- Always taking the successor skews the tree leftwards over time.

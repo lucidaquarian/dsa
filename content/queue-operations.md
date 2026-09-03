@@ -6,7 +6,7 @@ A queue is a first-in, first-out collection: items leave in the order they arriv
 
 The displayed implementation is a singly linked chain with two references. `rear` points at the last node so `enqueue` can attach a new node in one step; `front` points at the first node so `dequeue` can detach it in one step. Holding both ends is what makes each operation constant time; with only a head pointer, adding at the back would need a full walk.
 
-On the canvas, watch nodes join at the rear and leave from the front, so each node drifts from one end to the other. The transitions around emptiness matter: the first enqueue sets both references to the same node, and dequeuing the last node resets `rear` to `null`.
+On the canvas, watch nodes join at the rear and leave from the front. The first enqueue sets both references to the same node, and dequeuing the last node resets `rear` to `null`.
 
 ## Pseudocode
 
@@ -46,4 +46,4 @@ Every operation touches at most two nodes and a couple of pointers, so enqueue, 
 - Forgetting to reset `rear` when the last node is dequeued leaves it dangling, so the next enqueue is lost.
 - An array queue using `shift` costs O(n) per dequeue; the linked version avoids this.
 - Dequeuing an empty queue returns `undefined`; callers must not treat that as a value.
-- Enqueuing when `rear` is `null` must also set `front`, otherwise the queue looks empty while holding an element.
+- Enqueuing when `rear` is `null` must also set `front`.

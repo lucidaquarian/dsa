@@ -16,8 +16,7 @@ procedure FIB(n)
   b := 1
   for i := 2 to n do
     (a, b) := (b, a + b)
-  if n = 0 then
-    return a
+  if n = 0 then return a
   return b
 ```
 

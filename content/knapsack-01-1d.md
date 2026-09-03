@@ -6,7 +6,7 @@ The two-dimensional knapsack table only ever reads the previous row, which sugge
 
 Run left to right instead and `dp[c - w[i]]` would already include the current item, so the same item could be taken again. The reverse loop is exactly what turns an unbounded knapsack into a 0/1 knapsack.
 
-On the canvas, watch the single row update from the right end down to `w[i]` for each item. Cells below `w[i]` are untouched because the item cannot fit. The choices are not stored, so the items themselves cannot be recovered afterwards.
+On the canvas, watch the single row update from the right end down to `w[i]` for each item. Cells below `w[i]` are untouched because the item cannot fit. The choices are not stored, so the items cannot be recovered afterwards.
 
 ## Pseudocode
 

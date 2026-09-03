@@ -6,7 +6,7 @@ A stack is a last-in, first-out collection: the most recently added item is the 
 
 The displayed implementation stores the stack as a singly linked chain whose `top` is the head. `push` creates a node pointing at the current top and makes it the new top. `pop` reads the top's value, moves `top` to the node below, and returns the value. `peek` reports the top value. Every operation touches only the head of the chain, so none needs a walk.
 
-On the canvas, watch nodes stack upwards on push and vanish from the same end on pop. `peek` highlights the top without changing anything, and popping an empty stack returns `undefined`.
+On the canvas, watch nodes stack upwards on push and vanish from the same end on pop. `peek` highlights the top without changing anything.
 
 ## Pseudocode
 
@@ -34,9 +34,9 @@ Each operation performs a fixed number of pointer reads and writes at the head o
 
 ## When to use
 
-- Matching nested structures, reversing order, or tracking "where to return to", as in balanced-bracket checking and depth-first search.
+- Matching nested structures, reversing order, or tracking "where to return to", as in bracket checking and depth-first search.
 - Undo and redo, expression evaluation, and converting recursion into iteration.
-- When only the most recent item matters and older items wait beneath it.
+- When only the most recent item matters.
 - Reach for a queue when items must be handled in arrival order, or a deque when both ends are needed.
 
 ## Pitfalls

@@ -36,7 +36,7 @@ Pass `i` makes `n − i − 1` comparisons, so a full run costs about `n²/2` co
 
 ## Pitfalls
 
-- Dropping the `swapped` flag makes the best case O(n²); the canvas shows wasted passes.
+- Dropping the `swapped` flag makes the best case O(n²).
 - Running the inner loop to `n − 1` re-examines the sorted tail every pass.
 - Comparing with `>=` swaps equal values and breaks stability.
 - A small value at the far right still needs `n − 1` passes to reach the front.

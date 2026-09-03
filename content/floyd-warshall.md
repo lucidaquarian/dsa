@@ -26,7 +26,6 @@ procedure FLOYD-WARSHALL(n, w)
 - Three nested loops over `n` vertices perform `n³` constant-time comparisons, so time is `O(V³)` regardless of edge density or weights.
 - There is no early exit or data-dependent branch, so best, average and worst are identical.
 - The matrix holds `V²` entries, giving `O(V²)` space; in-place updates are safe because row and column `k` do not change during pass `k`.
-- The bound ignores `E`, so it suits dense graphs and loses to repeated Dijkstra on sparse ones.
 
 ## When to use
 

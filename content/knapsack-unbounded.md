@@ -6,7 +6,7 @@ The unbounded knapsack has the same items and capacity as the 0/1 version, but e
 
 The table `dp[c]` holds the best value for capacity at most `c`. For each capacity, every item that fits is tried as the last one added, reading `dp[c - w[i]]` from the same array. That cell may already include copies of the same item, so unlimited reuse falls out naturally. This is the fewest-coins table with `min` replaced by `max` and counts replaced by values.
 
-On the canvas, watch each capacity cell consider every item and keep the best. Recording the winning item per cell allows a reconstruction pass that walks from `cap` down to zero, subtracting one weight at a time and listing the copies used.
+On the canvas, watch each capacity cell consider every item and keep the best. Recording the winning item per cell allows a reconstruction pass that walks from `cap` down to zero, listing the copies used.
 
 ## Pseudocode
 
@@ -29,7 +29,6 @@ procedure UNBOUNDED(w, v, cap)
 ## When to use
 
 - Rod cutting, cutting stock and resource allocation where each option can be repeated.
-- Maximising value with unlimited supply, the mirror image of fewest-coins change-making.
 - Reach for 0/1 knapsack when each item is available once; its inner loop must run backwards.
 - Reach for bounded knapsack with binary splitting when each item has a specific limited count.
 

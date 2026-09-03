@@ -6,7 +6,7 @@ Two words are anagrams when they contain the same letters in a different order. 
 
 Sorting a word's letters produces the same string for all of its anagrams: `listen`, `silent` and `enlist` all become `eilnst`. That sorted string is the map key, and the value is the list of original words that produced it. One pass builds every group, and the map's values are the answer.
 
-On the canvas, watch each word's letters sort into its key, then watch the word join an existing bucket or open a new one. Unrelated-looking words snap together when their keys match. Output order follows the order in which each key was first seen.
+On the canvas, watch each word's letters sort into its key, then watch the word join an existing bucket or open a new one. Output order follows the order in which each key was first seen.
 
 ## Pseudocode
 
@@ -32,11 +32,9 @@ function GROUP-ANAGRAMS(words)
 - Clustering strings by any property reducible to a canonical form.
 - Deduplicating records that differ only by ordering.
 - Prefer a letter-count key when words are long or the alphabet is small.
-- Prefer a trie when prefix queries are also needed.
 
 ## Pitfalls
 
 - Strings have no `sort`; they must be spread into an array first, as the code does.
 - Case and whitespace are not normalised, so `Listen` and `silent` land in different groups.
 - Default sort compares UTF-16 code units, so surrogate pairs may not sort as expected.
-- Sorting is wasteful for long words; the count array is cheaper.

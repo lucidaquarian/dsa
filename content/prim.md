@@ -6,7 +6,7 @@ Prim's algorithm grows a minimum spanning tree outward from one start vertex. At
 
 The cut property makes this safe: the lightest edge crossing the boundary between tree and non-tree vertices always belongs to a minimum spanning tree. A min-heap keyed on edge weight keeps that boundary sorted. When a vertex joins, its edges to outside vertices are pushed; edges popped later whose far end is already inside are discarded.
 
-On the canvas, watch the tree expand as one contiguous region. The highlighted pop is always the cheapest crossing edge, and stale entries are visibly skipped when both endpoints are already tree-coloured.
+On the canvas, watch the tree expand as one contiguous region. The highlighted pop is always the cheapest crossing edge, and stale entries are skipped when both endpoints are already tree-coloured.
 
 ## Pseudocode
 
@@ -32,14 +32,12 @@ procedure PRIM(graph, start)
 - Each edge is pushed at most twice, once per endpoint, and each push or pop costs `O(log E)`, which is `O(log V)` since `E ≤ V²`, giving `O(E log V)`.
 - The heap work has no input-dependent shortcut, so best, average and worst coincide.
 - The heap can hold up to `E` entries at once, so space is `O(V + E)`, more than Kruskal's `O(V)`.
-- A Fibonacci heap with decrease-key reaches `O(E + V log V)` in theory.
 
 ## When to use
 
 - Dense graphs stored as adjacency lists, where sorting all edges is wasteful.
 - Building a tree incrementally from a chosen root, such as growing a network from a hub.
 - Kruskal's is simpler on sparse edge lists; Borůvka's parallelises better.
-- On complete graphs an array-based `O(V²)` Prim's without a heap is faster still.
 
 ## Pitfalls
 

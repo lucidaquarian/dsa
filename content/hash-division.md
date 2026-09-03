@@ -2,17 +2,16 @@
 
 ## Intuition
 
-A hash function turns a key into a slot index in a table of `m` buckets. The division method is the simplest way: take the key modulo `m`. Every integer lands in `0 .. m-1` after a single remainder operation.
+A hash function turns a key into a slot index in a table of `m` buckets. The division method is the simplest: take the key modulo `m`. Every integer lands in `0 .. m-1` after a single remainder operation.
 
 It works because the remainder depends on all of the key's bits when `m` is a prime not close to a power of two, so nearby keys scatter. A power-of-two `m` simply masks off the high bits and ignores them.
 
-On the canvas, watch each key travel to bucket `key % m` and join the chain there. Keys sharing a remainder pile up together; an input whose stride shares a factor with `m` makes the chains visibly lopsided.
+On the canvas, watch each key travel to bucket `key % m` and join the chain there. An input whose stride shares a factor with `m` makes the chains visibly lopsided.
 
 ## Pseudocode
 
 ```text
-function HASH-DIVISION(key, m)
-  return key mod m
+HASH-DIVISION(key, m) = key mod m
 
 function BUILD(keys, m)
   table ← m empty lists
@@ -26,7 +25,7 @@ function BUILD(keys, m)
 - One modulo per key, so best, average and worst are all `O(1)` regardless of input.
 - Building the table is `n` hashes plus `n` appends, linear in the number of keys.
 - Space is `O(m)` for the bucket array; the chains add `O(n)` for the stored keys.
-- The bound says nothing about chain length; distribution quality is where the choice of `m` matters.
+- The bound says nothing about chain length; the choice of `m` governs distribution, not speed.
 
 ## When to use
 
@@ -40,4 +39,3 @@ function BUILD(keys, m)
 - A power-of-two `m` keeps only the low bits, so keys differing in high bits collide.
 - Negative keys give a negative remainder in JavaScript; the demo assumes non-negative keys.
 - Keys in arithmetic progression with a stride dividing `m` fill only a few buckets.
-- A constant function is also `O(1)`; speed says nothing about quality.

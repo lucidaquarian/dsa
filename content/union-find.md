@@ -6,7 +6,7 @@ A disjoint-set structure tracks which elements share a group when groups are onl
 
 Two ideas keep the trees shallow. Union by rank attaches the shorter tree under the taller one, so height grows only when equal-rank trees meet. Path compression rewires every node visited during a `find` straight to the root, so later queries on that branch are almost instant.
 
-On the canvas, watch `find` walk up a chain of parents and then snap each node directly beneath the root, and watch `union` compare ranks before choosing which root becomes the child. A `union` returning `false` means the elements were already connected, which is exactly the cycle test Kruskal relies on.
+On the canvas, watch `find` walk up a chain of parents and then snap each node directly beneath the root, and watch `union` compare ranks before choosing which root becomes the child. A `union` returning `false` means the elements were already connected, which is the cycle test Kruskal relies on.
 
 ## Pseudocode
 
@@ -30,9 +30,9 @@ procedure UNION(a, b)
 
 ## Complexity
 
-- Best case is `O(1)`: a `find` on a root or on a node already compressed to the root stops immediately.
+- Best case is `O(1)`: a `find` on a root, or on a node already compressed to the root, stops immediately.
 - Union by rank bounds tree height by `log n`, so a single operation is at worst `O(log n)`.
-- With path compression, any long sequence averages `O(α(n))` per operation, where the inverse Ackermann function stays below 5 for any practical `n`.
+- With path compression, a long sequence averages `O(α(n))` per operation, where the inverse Ackermann function stays below 5 for any practical `n`.
 - Space is `O(n)` for the `parent` and `rank` arrays.
 
 ## When to use
@@ -44,6 +44,5 @@ procedure UNION(a, b)
 ## Pitfalls
 
 - Skipping rank or size heuristics allows a chain of length `n` and linear-time `find`.
-- Recursive compression can overflow the stack on very deep trees; an iterative two-pass version avoids this.
-- Rank is an upper bound on height, not the exact height, because compression shortens trees without updating it.
+- Recursive compression can overflow the stack on deep trees; an iterative two-pass version avoids this.
 - Ignoring the return value of `union` discards the cycle signal.

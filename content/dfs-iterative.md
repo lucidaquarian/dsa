@@ -6,7 +6,7 @@ Iterative depth-first search replaces recursion with an explicit stack. It visit
 
 The trick is when marking happens. A node is marked when popped, not pushed, so the stack may hold duplicates; the first copy to pop wins and the rest are skipped. Neighbours are pushed in reverse so the first neighbour sits on top and pops next, matching recursion.
 
-On the canvas, watch the stack grow when a node with many unvisited neighbours is popped and shrink at dead ends. Nodes on the stack are not yet visited; they change only when they surface.
+On the canvas, watch the stack grow when a node with many unvisited neighbours is popped and shrink at dead ends. Nodes on the stack change only when they surface.
 
 ## Pseudocode
 
@@ -27,7 +27,7 @@ procedure DFS-ITERATIVE(graph, start)
 
 ## Complexity
 
-Each node joins `visited` once and has its adjacency list scanned once, so useful work is O(V + E). Duplicate stack entries add at most one push per edge, which stays inside the bound, so best, average and worst are all O(V + E). Space is O(V) for the visited set and output; the stack may briefly exceed V through duplicates, each tied to an edge.
+Each node joins `visited` once and has its adjacency list scanned once, so useful work is O(V + E). Duplicate stack entries add at most one push per edge, inside the same bound, so best, average and worst are all O(V + E). Space is O(V) for the visited set and output; the stack may briefly exceed V through duplicates, each tied to an edge.
 
 ## When to use
 

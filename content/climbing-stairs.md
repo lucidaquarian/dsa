@@ -2,11 +2,11 @@
 
 ## Intuition
 
-A staircase has `n` steps and each move climbs one or two. The question is how many distinct move sequences reach the top. The last move onto step `i` came from step `i - 1` or step `i - 2`, so the number of ways to reach `i` is the sum of the ways to reach those two.
+A staircase has `n` steps and each move climbs one or two. How many distinct move sequences reach the top? The last move onto step `i` came from step `i - 1` or step `i - 2`, so the ways to reach `i` are the sum of the ways to reach those two.
 
 That is the Fibonacci recurrence with different base cases: one way to stand on step 0 (do nothing) and one way to reach step 1. This is a counting problem rather than an optimisation, so the table stores counts, not best values.
 
-On the canvas, watch the `ways` table fill left to right. Each new cell is the sum of the two highlighted cells before it, and the values grow quickly: `1, 1, 2, 3, 5, 8, ...`.
+On the canvas, watch the `ways` table fill left to right. Each new cell is the sum of the two highlighted cells before it: `1, 1, 2, 3, 5, 8, ...`.
 
 ## Pseudocode
 

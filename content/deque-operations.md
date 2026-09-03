@@ -6,7 +6,7 @@ A deque (double-ended queue) allows insertion and removal at either end. It gene
 
 The displayed implementation uses a doubly linked chain: each node carries `next` and `prev`, and the deque holds `front` and `rear`. Symmetry is the idea: `pushFront` mirrors `pushBack` and `popFront` mirrors `popBack`, each rewiring one neighbour's link and one end reference. The `prev` pointers make `popBack` constant time; a singly linked chain would need a walk to find the new rear.
 
-On the canvas, watch nodes attach and detach at both edges while arrows in both directions stay consistent. Pushing into an empty deque sets both ends to the same node, and popping the last node clears the opposite end too.
+On the canvas, watch nodes attach and detach at both edges while arrows in both directions stay consistent. Popping the last node clears the opposite end too.
 
 ## Pseudocode
 
@@ -31,7 +31,7 @@ PUSH-BACK and POP-BACK mirror these using rear and prev
 
 ## Complexity
 
-Each operation updates a constant number of pointers at one end and never walks the chain, so all four are O(1) in the best, average, and worst cases. Space is O(n), one node per element held; each node stores two links rather than one, doubling the pointer overhead compared with a singly linked queue.
+Each operation updates a constant number of pointers at one end and never walks the chain, so all four are O(1) in the best, average, and worst cases. Space is O(n), one node per element held; each node stores two links rather than one, doubling the pointer overhead of a singly linked queue.
 
 ## When to use
 
@@ -42,7 +42,7 @@ Each operation updates a constant number of pointers at one end and never walks 
 
 ## Pitfalls
 
-- Popping the last element must reset the other end; the canvas shows a dangling `rear` if `front` becomes `null` without it.
+- Popping the last element must reset the other end; the canvas shows a dangling `rear` otherwise.
 - Forgetting `front.prev ← null` after a pop leaves a link to the removed node.
 - Updating `front` before linking `front.prev ← node` connects the new node to itself.
 - Empty pops return `undefined`, which callers must distinguish from a stored value.

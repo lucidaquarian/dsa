@@ -44,4 +44,3 @@ procedure BELLMAN-FORD(graph, s)
 - Running all `V - 1` rounds without the `changed` check wastes time on graphs that converge early.
 - Relaxing from an unreached vertex would treat its distance as `0`; the `undefined` guard prevents that.
 - `null` only reports that a negative cycle is reachable from `s`, not which vertices it affects.
-- Distances downstream of a negative cycle are meaningless even if they look finite.

@@ -44,4 +44,3 @@ procedure DIJKSTRA(graph, s)
 - One negative edge breaks the greedy guarantee: a settled vertex may later deserve a cheaper path that is never applied.
 - Omitting the `done` check re-processes stale heap entries.
 - Comparing against a missing `dist` entry needs an explicit `Infinity` default.
-- Lazy deletion lets the heap grow to `E` entries; a decrease-key heap keeps it at `V`.

@@ -2,7 +2,7 @@
 
 ## Intuition
 
-The quadratic LIS scans every earlier element for each new one. The patience method keeps a compact summary instead: `tails[k]` is the smallest possible last element of an increasing subsequence of length `k + 1`. Smaller tails are better because they leave more room for later elements to extend the chain.
+The quadratic LIS scans every earlier element for each new one. The patience method keeps a compact summary instead: `tails[k]` is the smallest possible last element of an increasing subsequence of length `k + 1`. Smaller tails leave more room for later elements to extend the chain.
 
 The `tails` array is always sorted, so the right place for a new value `x` is found by binary search: the first tail not less than `x`. If `x` exceeds every tail it extends the longest chain and the array grows; otherwise it replaces the tail found, tightening that length. The final length of `tails` is the LIS length.
 
@@ -17,8 +17,7 @@ procedure LIS(a)
     lo := 0, hi := length(tails)
     while lo < hi do
       mid := (lo + hi) / 2
-      if tails[mid] < x then lo := mid + 1
-      else hi := mid
+      if tails[mid] < x then lo := mid + 1 else hi := mid
     tails[lo] := x
   return length(tails)
 ```
@@ -32,9 +31,8 @@ procedure LIS(a)
 ## When to use
 
 - Large inputs where only the LIS length is needed; this version does not reconstruct the subsequence.
-- To recover the sequence, record for each element the position it filled plus a predecessor pointer, then walk back from the last append.
+- To recover the sequence, record each element's position and a predecessor pointer, then walk back from the last append.
 - Reach for the `O(n²)` version when `n` is small or the comparison is not a total order.
-- Longest non-decreasing subsequence uses the same code with `<=` in the search.
 
 ## Pitfalls
 

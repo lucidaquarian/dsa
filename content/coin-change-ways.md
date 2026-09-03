@@ -31,11 +31,10 @@ procedure COUNT-WAYS(coins, amount)
 - Counting unordered combinations with unlimited reuse: coins, partitions into given part sizes.
 - Swap the loop nesting (amounts outside, coins inside) to count ordered sequences instead.
 - Reach for the fewest-coins variant when the question is a minimum count rather than a number of ways.
-- For huge amounts and few coins, generating functions may be faster.
 
 ## Pitfalls
 
 - Reversing the loop nesting counts permutations, and the visualisation shows very different final numbers.
 - `ways[0] = 1` is essential; without it every cell stays zero.
-- Counts grow fast and overflow safe integers for large amounts or many small coins.
+- Counts overflow safe integers for large amounts or many small coins.
 - A coin of value `0` starts the inner loop at `0` and the counts diverge; denominations must be positive.

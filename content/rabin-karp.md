@@ -41,4 +41,3 @@ procedure RABIN_KARP(text, p, B, M)
 - Skipping verification on a hash hit reports false matches.
 - Letting the hash go negative after subtracting the leading term; the `ht += M` correction is essential.
 - Overflow when B times M exceeds the integer range; larger moduli than 101 need care.
-- M = 101 makes collisions frequent on longer texts, pulling towards the worst case.

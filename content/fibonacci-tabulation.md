@@ -4,7 +4,7 @@
 
 Instead of starting at `fib(n)` and recursing downward, tabulation starts at the base cases and works upward. A one-dimensional table holds `dp[0] = 0` and `dp[1] = 1`; each later entry is the sum of the two before it.
 
-The idea is that a subproblem depends only on smaller subproblems, so filling the table in increasing order guarantees the inputs are ready when needed. There is no recursion, no cache lookup and no repeated work.
+A subproblem depends only on smaller subproblems, so filling the table in increasing order guarantees the inputs are ready when needed. There is no recursion, no cache lookup and no repeated work.
 
 On the canvas, watch the table fill left to right. Each step reads two cells and writes one; the two highlighted source cells slide along the array one position at a time.
 
@@ -36,5 +36,5 @@ procedure FIB(n)
 
 - Starting the loop at `i = 1` or summing `dp[i - 1]` twice gives values that look plausible for small `n`.
 - For `n = 0` the loop never runs, so the seeded `dp[0]` must already be correct.
-- The table keeps values that are never read again; the animation shows only the last two cells being consulted.
+- The table keeps values never read again; the animation shows only the last two cells being consulted.
 - Results overflow safe integers near `n = 79`.
