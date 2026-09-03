@@ -53,7 +53,6 @@ const KEY_TYPES = new Set([
   'highlightNode',
   'setCell',
   'pathCell',
-  ,
   'rotate',
 ]);
 
