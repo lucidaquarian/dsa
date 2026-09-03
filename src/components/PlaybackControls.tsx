@@ -38,63 +38,74 @@ const ICONS = {
   finish: <path d="M12 2h2v12h-2zM2 2v12l9-6z" />,
 };
 
-export function PlaybackControls() {
-  const controller = usePlaybackController();
-  const { cursor, total, playing } = usePlaybackState();
-  const atStart = cursor === 0;
-  const atEnd = cursor >= total;
+export interface TransportProps {
+  atStart: boolean;
+  atEnd: boolean;
+  playing: boolean;
+  onRestart: () => void;
+  onStepBack: () => void;
+  onToggle: () => void;
+  onStepForward: () => void;
+  onFinish: () => void;
+}
+
+/** The restart / step / play / finish button row, bound to whatever drives it. */
+export function TransportControls(props: TransportProps) {
+  const { atStart, atEnd, playing } = props;
   return (
     <div
       className="border-border bg-surface-raised flex items-center gap-1 rounded-full border px-1.5 py-1 shadow-sm"
       role="group"
       aria-label="Playback controls"
     >
-      <IconButton
-        label="Restart"
-        onClick={() => {
-          controller.restart();
-        }}
-        disabled={atStart}
-      >
+      <IconButton label="Restart" onClick={props.onRestart} disabled={atStart}>
         {ICONS.restart}
       </IconButton>
-      <IconButton
-        label="Step back"
-        onClick={() => {
-          controller.stepBack();
-        }}
-        disabled={atStart}
-      >
+      <IconButton label="Step back" onClick={props.onStepBack} disabled={atStart}>
         {ICONS.back}
       </IconButton>
       <IconButton
         label={playing ? 'Pause' : 'Play'}
-        onClick={() => {
-          controller.toggle();
-        }}
+        onClick={props.onToggle}
         disabled={atEnd && !playing}
         primary
       >
         {playing ? ICONS.pause : ICONS.play}
       </IconButton>
-      <IconButton
-        label="Step forward"
-        onClick={() => {
-          controller.stepForward();
-        }}
-        disabled={atEnd}
-      >
+      <IconButton label="Step forward" onClick={props.onStepForward} disabled={atEnd}>
         {ICONS.forward}
       </IconButton>
-      <IconButton
-        label="Finish"
-        onClick={() => {
-          controller.finish();
-        }}
-        disabled={atEnd}
-      >
+      <IconButton label="Finish" onClick={props.onFinish} disabled={atEnd}>
         {ICONS.finish}
       </IconButton>
     </div>
+  );
+}
+
+/** Transport controls bound to the session's playback controller. */
+export function PlaybackControls() {
+  const controller = usePlaybackController();
+  const { cursor, total, playing } = usePlaybackState();
+  return (
+    <TransportControls
+      atStart={cursor === 0}
+      atEnd={cursor >= total}
+      playing={playing}
+      onRestart={() => {
+        controller.restart();
+      }}
+      onStepBack={() => {
+        controller.stepBack();
+      }}
+      onToggle={() => {
+        controller.toggle();
+      }}
+      onStepForward={() => {
+        controller.stepForward();
+      }}
+      onFinish={() => {
+        controller.finish();
+      }}
+    />
   );
 }

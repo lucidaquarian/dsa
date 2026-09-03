@@ -4,6 +4,7 @@ import { Layout } from '@/components/Layout';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { HomePage } from '@/pages/HomePage';
+import { RacePage } from '@/pages/RacePage';
 
 export const routes = [
   {
@@ -12,6 +13,7 @@ export const routes = [
     children: [
       { index: true, Component: HomePage },
       { path: 'gallery', Component: GalleryPage },
+      { path: 'race', Component: RacePage },
       { path: ':category/:algorithmId', Component: AlgorithmPage },
     ],
   },

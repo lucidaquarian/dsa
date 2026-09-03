@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { usePlaybackController } from './usePlayback';
 import { useSessionStore } from '@/store/sessionStore';
 
-function isTypingTarget(target: EventTarget | null): boolean {
+/** True when the key press belongs to a text field rather than the page. */
+export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;

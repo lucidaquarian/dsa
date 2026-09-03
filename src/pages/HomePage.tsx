@@ -26,14 +26,19 @@ export function HomePage() {
           Watch data structures and algorithms run step by step, with the code line and a plain
           explanation for every move. Play, pause, scrub, and change the input to see what changes.
         </p>
-        {first && (
-          <Link
-            to={`/${first.category}/${first.id}`}
-            className="btn btn-primary mt-4 px-3 py-2 text-[13px]"
-          >
-            Start with {first.name}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {first && (
+            <Link
+              to={`/${first.category}/${first.id}`}
+              className="btn btn-primary px-3 py-2 text-[13px]"
+            >
+              Start with {first.name}
+            </Link>
+          )}
+          <Link to="/race" className="btn px-3 py-2 text-[13px]">
+            Race the sorting algorithms
           </Link>
-        )}
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {groups.map(({ category, algorithms }) => {
