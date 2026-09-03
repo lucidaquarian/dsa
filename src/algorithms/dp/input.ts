@@ -51,6 +51,11 @@ export const coinSchema: InputSchema = {
   ],
 };
 
+/** Distinct coins in ascending order; the schema asks for distinct values, this guards hand edits. */
+export function cleanCoins(coins: readonly number[]): number[] {
+  return [...new Set(coins)].sort((a, b) => a - b);
+}
+
 export function generateCoins(seed: number): CoinInput {
   const rng = createRng(seed);
   const pool = rng.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);

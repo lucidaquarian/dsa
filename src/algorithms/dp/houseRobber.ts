@@ -37,11 +37,15 @@ export const houseRobber = defineAlgorithm({
       const skip = i > 0 ? (best[i - 1] ?? 0) : 0;
       const take = (houses[i] ?? 0) + (i > 1 ? (best[i - 2] ?? 0) : 0);
       t.line(4)
-        .say(`House ${i} holds ${houses[i] ?? 0}. Skip it: keep best[${i - 1}] = ${skip}.`)
+        .say(
+          `House ${i} holds ${houses[i] ?? 0}. Skip it: ${i > 0 ? `keep best[${i - 1}] = ${skip}` : 'nothing before it, so 0'}.`,
+        )
         .pointer('i', [1, i]);
       if (i > 0) t.dependency([1, i], [[1, i - 1]]);
       t.line(5).say(
-        `Take it: ${houses[i] ?? 0} + best[${i - 2}] = ${houses[i] ?? 0} + ${i > 1 ? (best[i - 2] ?? 0) : 0} = ${take}.`,
+        i > 1
+          ? `Take it: ${houses[i] ?? 0} + best[${i - 2}] = ${houses[i] ?? 0} + ${best[i - 2] ?? 0} = ${take}.`
+          : `Take it: ${houses[i] ?? 0}, with no house two back to add.`,
       );
       t.dependency(
         [1, i],
