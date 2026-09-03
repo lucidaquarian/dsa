@@ -45,3 +45,37 @@ describe('ArrayRenderer', () => {
     expect(screen.getByText('Empty array')).toBeInTheDocument();
   });
 });
+
+describe('ArrayRenderer string mode', () => {
+  it('draws character cells, the pattern window at its offset, window highlights, and pointers', () => {
+    const codes = Array.from('abcab', (c) => c.codePointAt(0) ?? 0);
+    let s = createArraySnapshot(codes, { mode: 'chars' });
+    s = applyArrayEvent(s, { type: 'window', values: codes.slice(0, 2), offset: 3 });
+    s = applyArrayEvent(s, { type: 'highlightWindow', indices: [0], style: 'compare' });
+    s = applyArrayEvent(s, { type: 'highlight', indices: [3, 4], style: 'found' });
+    s = applyArrayEvent(s, { type: 'pointer', name: 's', index: 3 });
+    s = applyArrayEvent(s, { type: 'aux', values: [0, 0] });
+    render(
+      <ArrayRenderer
+        snapshot={s}
+        event={{ type: 'compare', indices: [1, 1] }}
+        width={400}
+        height={200}
+      />,
+    );
+    expect(screen.getByTestId('array-renderer').dataset.mode).toBe('chars');
+    const chars = screen.getAllByTestId('char');
+    expect(chars.map((c) => c.textContent)).toEqual(['a', 'b', 'c', 'a', 'b']);
+    expect(chars[1]?.dataset.state).toBe('compare');
+    expect(chars[3]?.dataset.state).toBe('found');
+    const win = screen.getAllByTestId('window-char');
+    expect(win.map((c) => c.textContent)).toEqual(['a', 'b']);
+    expect(win[0]?.dataset.state).toBe('compare');
+    expect(win[1]?.dataset.state).toBe('default');
+    expect(parseFloat(win[0]?.style.left ?? '0')).toBeCloseTo(
+      parseFloat(chars[3]?.style.left ?? '0'),
+    );
+    expect(screen.getByTestId('window-offset')).toHaveTextContent('s = 3');
+    expect(screen.getByTestId('pointer')).toHaveTextContent('s');
+  });
+});

@@ -114,3 +114,36 @@ describe('applyArrayEvent', () => {
     expect(s).toEqual(createArraySnapshot([5, 3, 8]));
   });
 });
+
+describe('string mode', () => {
+  it('creates chars mode, manages the pattern window, and validates window highlights', () => {
+    const base = deepFreeze(createArraySnapshot([97, 98, 99], { mode: 'chars' }));
+    expect(base.mode).toBe('chars');
+    expect(base.window).toBeNull();
+    let s = applyArrayEvent(base, { type: 'window', values: [97, 98], offset: 1 });
+    expect(s.window).toEqual({ values: [97, 98], offset: 1 });
+    s = applyArrayEvent(s, { type: 'highlightWindow', indices: [0], style: 'compare' });
+    s = applyArrayEvent(s, { type: 'highlightWindow', indices: [1], style: 'compare' });
+    s = applyArrayEvent(s, { type: 'highlightWindow', indices: [1], style: 'error' });
+    expect(s.windowHighlights).toEqual([
+      { indices: [1], style: 'compare' },
+      { indices: [1], style: 'error' },
+    ]);
+    expect(() =>
+      applyArrayEvent(s, { type: 'highlightWindow', indices: [2], style: 'found' }),
+    ).toThrow(RangeError);
+    expect(() => applyArrayEvent(s, { type: 'window', values: [1], offset: 0.5 })).toThrow(
+      RangeError,
+    );
+    const cleared = applyArrayEvent(s, { type: 'clear' });
+    expect(cleared.windowHighlights).toEqual([]);
+    expect(cleared.window).toEqual({ values: [97, 98], offset: 1 });
+    const hidden = applyArrayEvent(s, { type: 'window', values: null, offset: 0 });
+    expect(hidden.window).toBeNull();
+    expect(hidden.windowHighlights).toEqual([]);
+    expect(() =>
+      applyArrayEvent(hidden, { type: 'highlightWindow', indices: [0], style: 'found' }),
+    ).toThrow(RangeError);
+    expect(createArraySnapshot([1]).mode).toBe('bars');
+  });
+});

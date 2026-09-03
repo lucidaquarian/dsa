@@ -100,9 +100,15 @@ drift from what the algorithm computed.
 | `pointer(name, i \| null)` | label beneath an index | yes |
 | `range(name, from, to)` | bracket above a span | yes |
 | `aux(values \| null)` | auxiliary array row | yes |
+| `window(values \| null, offset)` | string mode: pattern window under the text starting at `offset` | yes |
+| `highlightWindow(indices, style)` | string mode: persistent colour on window positions | yes |
 | `auxiliary(name, kind, state)` | named side structure (queue, stack, map) | yes |
 | `note(text)` | narration-only step | no |
 | `clear()` | drops highlights, ranges, pointers; keeps sorted and aux | yes |
+
+String mode: `ArrayTracer.fromString(text)` stores one code point per element
+and the renderer draws characters instead of bars, with the pattern window
+below. `codePoints(s)` and `t.text()` convert both ways.
 
 ### Grid events (`GridTracer`)
 

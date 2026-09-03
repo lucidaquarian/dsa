@@ -60,6 +60,11 @@ import type {
  * Algorithms read state through the tracer so the trace cannot drift from
  * what the algorithm computed.
  */
+/** Code points of a string, one per character. */
+export function codePoints(text: string): number[] {
+  return Array.from(text, (ch) => ch.codePointAt(0) ?? 0);
+}
+
 export class Tracer<K extends TracedKind> {
   readonly structure: K;
   readonly initial: SnapshotMap[K];
@@ -139,6 +144,24 @@ export class ArrayTracer extends Tracer<'array'> {
 
   static fromValues(values: readonly number[]): ArrayTracer {
     return new ArrayTracer(createArraySnapshot(values));
+  }
+
+  /** String mode: one element per character, holding its code point. */
+  static fromString(text: string): ArrayTracer {
+    return new ArrayTracer(createArraySnapshot(codePoints(text), { mode: 'chars' }));
+  }
+
+  /** The element values read back as a string (string mode). */
+  text(): string {
+    return String.fromCodePoint(...this.state.elements.map((e) => e.value));
+  }
+
+  window(values: readonly number[] | null, offset = 0): void {
+    this.emit({ type: 'window', values: values ? [...values] : null, offset });
+  }
+
+  highlightWindow(indices: number[], style: HighlightStyle): void {
+    this.emit({ type: 'highlightWindow', indices, style });
   }
 
   get(i: number): number {

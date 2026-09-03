@@ -1,7 +1,17 @@
-import type { ArrayEvent, ArraySnapshot } from '../trace';
+import type { ArrayEvent, ArrayMode, ArraySnapshot } from '../trace';
 
-export function createArraySnapshot(values: readonly number[]): ArraySnapshot {
+export interface ArrayOptions {
+  mode?: ArrayMode;
+}
+
+export function createArraySnapshot(
+  values: readonly number[],
+  options: ArrayOptions = {},
+): ArraySnapshot {
   return {
+    mode: options.mode ?? 'bars',
+    window: null,
+    windowHighlights: [],
     elements: values.map((value, i) => ({ id: `e${i}`, value })),
     nextId: values.length,
     aux: null,
@@ -81,6 +91,25 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     }
     case 'aux':
       return { ...state, aux: event.values ? event.values.slice() : null };
+    case 'window': {
+      if (event.values === null) return { ...state, window: null, windowHighlights: [] };
+      if (!Number.isInteger(event.offset)) throw new RangeError('Window offset must be an integer');
+      return { ...state, window: { values: event.values.slice(), offset: event.offset } };
+    }
+    case 'highlightWindow': {
+      const len = state.window?.values.length ?? 0;
+      for (const i of event.indices) {
+        if (!Number.isInteger(i) || i < 0 || i >= len) {
+          throw new RangeError(`Window index ${i} out of bounds (length ${len})`);
+        }
+      }
+      return {
+        ...state,
+        windowHighlights: state.windowHighlights
+          .filter((h) => h.style !== event.style)
+          .concat({ indices: event.indices.slice(), style: event.style }),
+      };
+    }
     case 'append':
       return {
         ...state,
@@ -115,6 +144,6 @@ export function applyArrayEvent(state: ArraySnapshot, event: ArrayEvent): ArrayS
     case 'note':
       return state;
     case 'clear':
-      return { ...state, highlights: [], ranges: {}, pointers: {} };
+      return { ...state, highlights: [], ranges: {}, pointers: {}, windowHighlights: [] };
   }
 }
