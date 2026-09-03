@@ -29,6 +29,17 @@ describe('playback UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
     expect(controller.getState().cursor).toBe(0);
     expect(screen.getByRole('button', { name: 'Restart' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Step back' }));
+    expect(controller.getState().cursor).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(controller.getState().playing).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(controller.getState().playing).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(controller.getState().cursor).toBe(controller.getState().total);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
   });
 
   it('regenerate produces a new trace and resets the cursor', () => {

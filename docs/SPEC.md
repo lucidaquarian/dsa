@@ -37,7 +37,7 @@ User input ──▶ Algorithm (instrumented) ──▶ Trace (array of events +
 | Layout libs | `d3-hierarchy` (trees), `dagre` or `elkjs` (DAGs), `d3-force` (undirected graphs) | Do not hand-roll layout. |
 | Code display | `shiki` or `prism-react-renderer` | Line-level highlighting must be supported. |
 | State | Zustand | One store for playback, one for the active algorithm session. |
-| Routing | React Router | `/`, `/:category/:algorithmId`. |
+| Routing | React Router | `/`, `/gallery`, `/race`, `/:category/:algorithmId`. |
 | Testing | Vitest + React Testing Library | Test traces, not pixels. |
 | Lint/format | ESLint + Prettier | Pre-commit via `lint-staged`. |
 | Hosting | Static (Cloudflare Pages / Vercel / GitHub Pages) | No backend in v1. |

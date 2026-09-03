@@ -2,10 +2,20 @@ import { useEffect } from 'react';
 import { usePlaybackController } from './usePlayback';
 import { useSessionStore } from '@/store/sessionStore';
 
-function isTypingTarget(target: EventTarget | null): boolean {
+/** True when the key press belongs to a text field rather than the page. */
+export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+/**
+ * True when a page-level shortcut must leave the key alone: text fields own every key,
+ * modifiers mean a browser shortcut, and a focused button activates on Space.
+ */
+export function ignoresShortcut(e: KeyboardEvent): boolean {
+  if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return true;
+  return e.key === ' ' && e.target instanceof HTMLElement && e.target.tagName === 'BUTTON';
 }
 
 /** Space play/pause, arrows step, Home/End restart/finish, R new random input. */
@@ -14,7 +24,7 @@ export function useKeyboardShortcuts(): void {
   const regenerate = useSessionStore((s) => s.regenerate);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (ignoresShortcut(e)) return;
       switch (e.key) {
         case ' ':
           e.preventDefault();
