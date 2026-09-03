@@ -87,7 +87,9 @@ export const fibMemo = defineAlgorithm({
     const result = call(n, null, 'left');
     t.line(6)
       .say(
-        `fib(${n}) = ${result} after ${total} calls instead of exponentially many: each subproblem above the base cases is computed once and reused.`,
+        total === 1
+          ? `fib(${n}) = ${result} is a base case: one call.`
+          : `fib(${n}) = ${result} after ${total} calls instead of exponentially many: each subproblem above the base cases is computed once and reused.`,
       )
       .panels(
         tree({ type: 'pointer', name: 'call', id: null }),

@@ -1,7 +1,7 @@
 import { defineAlgorithm } from '@/engine/registry';
 import type { CellRef } from '@/engine/trace';
 import { tableTracer } from './input';
-import { generateKnapsack, items, knapsackSchema, type KnapsackInput } from './input2d';
+import { generateKnapsack, items, knapsackSchema, trimNote, type KnapsackInput } from './input2d';
 
 const source = `function unbounded(w: number[], v: number[], cap: number): number {
   const dp = new Array(cap + 1).fill(0);
@@ -36,7 +36,9 @@ export const unboundedKnapsack = defineAlgorithm({
     );
     const dp: number[] = Array.from({ length: cap + 1 }, () => 0);
     const used: number[] = Array.from({ length: cap + 1 }, () => 0);
-    t.line(2).say('Capacity 0 holds nothing; every capacity starts at 0.').setCell(0, 0, 0);
+    t.line(2)
+      .say(`Capacity 0 holds nothing; every capacity starts at 0.${trimNote(input)}`)
+      .setCell(0, 0, 0);
     t.auxiliary(
       'items',
       'map',

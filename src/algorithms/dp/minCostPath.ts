@@ -1,4 +1,4 @@
-import { createGridSnapshot } from '@/engine/reducers/grid';
+import { gridFromCells } from '@/engine/reducers/grid';
 import { createRng } from '@/engine/random';
 import { defineAlgorithm, type InputSchema } from '@/engine/registry';
 import { CompositeTracer } from '@/engine/tracer';
@@ -68,16 +68,14 @@ export const minCostPath = defineAlgorithm({
     const R = grid.length;
     const C = grid[0]?.length ?? 0;
     const labels = { rowLabels: indexLabels(R), colLabels: indexLabels(C) };
-    const costState = createGridSnapshot(R, C, labels);
-    costState.cells = grid.map((row) => row.slice());
     const t = CompositeTracer.of(
       [
-        { name: COST, kind: 'grid', title: 'cost', state: costState },
+        { name: COST, kind: 'grid', title: 'cost', state: gridFromCells(grid, labels) },
         {
           name: DP,
           kind: 'grid',
           title: 'dp (cheapest way to reach)',
-          state: createGridSnapshot(R, C, labels),
+          state: gridFromCells(grid, labels),
         },
       ],
       { weights: [1, 1], direction: 'row' },
@@ -85,7 +83,7 @@ export const minCostPath = defineAlgorithm({
     const table: number[][] = grid.map((row) => row.slice());
     t.line(3)
       .say('dp starts as a copy of the costs; each cell will add the cheaper of its two ways in.')
-      .panels(dp({ type: 'setCell', row: 0, col: 0, value: grid[0]?.[0] ?? 0 }));
+      .panels(dp({ type: 'note', text: 'copy' }));
     for (let r = 0; r < R; r++) {
       for (let c = 0; c < C; c++) {
         if (r === 0 && c === 0) {
@@ -144,7 +142,6 @@ export const minCostPath = defineAlgorithm({
       .panels(
         cost({ type: 'pointer', name: 'cur', cell: null }),
         dp({ type: 'pointer', name: 'cur', cell: null }),
-        dp({ type: 'highlightCell', cells: [[R - 1, C - 1]], style: 'found' }),
         dp({ type: 'pathCell', cells: path }),
         cost({ type: 'pathCell', cells: path }),
       );

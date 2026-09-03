@@ -3,6 +3,7 @@ import { GridTracer } from '@/engine/tracer';
 import type { CellRef } from '@/engine/trace';
 import {
   charLabels,
+  cleanNote,
   cleanString,
   generateTwoStrings,
   twoStringSchema,
@@ -44,7 +45,9 @@ export const editDistance = defineAlgorithm({
     const dp: number[][] = Array.from({ length: m + 1 }, (_, i) =>
       Array.from({ length: n + 1 }, (__, j) => (i === 0 ? j : j === 0 ? i : 0)),
     );
-    t.line(2).say('Turning a prefix into the empty string takes one deletion per character.');
+    t.line(2).say(
+      `Turning a prefix into the empty string takes one deletion per character.${cleanNote('String a', input.a, a.join(''))}${cleanNote('String b', input.b, b.join(''))}`,
+    );
     for (let i = 0; i <= m; i++) t.setCell(i, 0, i);
     t.line(3).say('Building a prefix from the empty string takes one insertion per character.');
     for (let j = 0; j <= n; j++) t.setCell(0, j, j);
@@ -96,7 +99,7 @@ export const editDistance = defineAlgorithm({
     const ops: string[] = [];
     t.line(10)
       .say(`Edit distance ${distance}. Walk back to read one shortest edit script.`)
-      .highlightCell([[m, n]], 'found');
+      .pathCell([[m, n]]);
     while (i > 0 || j > 0) {
       const ca = a[i - 1] ?? '';
       const cb = b[j - 1] ?? '';

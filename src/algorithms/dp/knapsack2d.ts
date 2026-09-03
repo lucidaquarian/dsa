@@ -2,7 +2,7 @@ import { defineAlgorithm } from '@/engine/registry';
 import { GridTracer } from '@/engine/tracer';
 import type { CellRef } from '@/engine/trace';
 import { indexLabels } from './input';
-import { generateKnapsack, items, knapsackSchema, type KnapsackInput } from './input2d';
+import { generateKnapsack, items, knapsackSchema, trimNote, type KnapsackInput } from './input2d';
 
 const source = `function knapsack(w: number[], v: number[], cap: number): number {
   const n = w.length;
@@ -44,7 +44,7 @@ export const knapsack2d = defineAlgorithm({
     const dp: number[][] = Array.from({ length: n + 1 }, () =>
       Array.from({ length: cap + 1 }, () => 0),
     );
-    t.line(3).say('With no items, every capacity is worth 0.');
+    t.line(3).say(`With no items, every capacity is worth 0.${trimNote(input)}`);
     for (let c = 0; c <= cap; c++) t.setCell(0, c, 0);
     t.highlightCell(
       Array.from({ length: cap + 1 }, (_, c) => [0, c]),
@@ -98,8 +98,7 @@ export const knapsack2d = defineAlgorithm({
       .say(
         `Best value ${total}. Walking back: a cell that differs from the one above means its item was taken. Items ${chosen.join(', ') || 'none'}.`,
       )
-      .highlightCell([[n, cap]], 'found');
-    t.pathCell(path);
+      .pathCell(path);
     t.auxiliary('result', 'map', {
       value: total,
       items: chosen,
