@@ -25,9 +25,11 @@ import { articulationPoints } from './articulationPoints';
 import { bridges } from './bridges';
 import { hopcroftKarp } from './hopcroftKarp';
 import { konigCover } from './konigCover';
+import { lcaBinaryLifting } from './lcaBinaryLifting';
 import { kosarajuScc } from './kosarajuScc';
 import { minCut } from './minCut';
 import { tarjanScc } from './tarjanScc';
+import { treeDiameter } from './treeDiameter';
 import { topoDfs } from './topoDfs';
 import { topoKahn } from './topoKahn';
 
@@ -64,4 +66,6 @@ export const graphAlgorithms = [
   bipartiteMatching,
   hopcroftKarp,
   konigCover,
+  treeDiameter,
+  lcaBinaryLifting,
 ];

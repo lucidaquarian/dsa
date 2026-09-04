@@ -168,6 +168,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'trees-as-graphs',
+    title: 'Trees as graphs',
+    level: 'advanced',
+    goal: 'Use the one property that makes a tree easy — exactly one path between any two nodes.',
+    prerequisites: ['graph-traversal', 'trees'],
+    algorithms: ['tree-diameter', 'lca-binary-lifting'],
+  },
+  {
     id: 'dynamic-programming',
     title: 'Dynamic programming',
     level: 'advanced',
