@@ -154,6 +154,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['counting-sort', 'bucket-sort', 'radix-sort', 'radix-msd'],
   },
   {
+    id: 'hybrid-sorts',
+    title: 'The sorts real libraries ship',
+    level: 'intermediate',
+    goal: 'Combine two or three sorts so the good case stays fast and the bad case cannot happen.',
+    prerequisites: ['distribution-sorts'],
+    algorithms: ['tim-sort', 'intro-sort'],
+  },
+  {
     id: 'trees',
     title: 'Binary search trees',
     level: 'intermediate',

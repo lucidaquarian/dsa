@@ -81,6 +81,8 @@ describe('registry', () => {
       'shell-sort',
       'merge-sort',
       'quick-sort',
+      'tim-sort',
+      'intro-sort',
       'counting-sort',
       'bucket-sort',
       'radix-sort',

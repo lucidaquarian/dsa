@@ -5,12 +5,14 @@ import { combSort } from './combSort';
 import { countingSort } from './countingSort';
 import { gnomeSort } from './gnomeSort';
 import { insertionSort } from './insertionSort';
+import { introSort } from './introSort';
 import { mergeSort } from './mergeSort';
 import { quickSort } from './quickSort';
 import { radixMsd } from './radixMsd';
 import { radixSort } from './radixSort';
 import { selectionSort } from './selectionSort';
 import { shellSort } from './shellSort';
+import { timSort } from './timSort';
 
 export const sortingAlgorithms = [
   bubbleSort,
@@ -22,6 +24,8 @@ export const sortingAlgorithms = [
   shellSort,
   mergeSort,
   quickSort,
+  timSort,
+  introSort,
   countingSort,
   bucketSort,
   radixSort,
