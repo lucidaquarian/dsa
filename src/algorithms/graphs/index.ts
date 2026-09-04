@@ -5,6 +5,8 @@ import { bfsShortestPath } from './bfsShortestPath';
 import { dagShortestPath } from './dagShortestPath';
 import { dijkstra } from './dijkstra';
 import { floydWarshall } from './floydWarshall';
+import { graphTranspose } from './transpose';
+import { transitiveClosure } from './transitiveClosure';
 import { kruskal } from './kruskal';
 import { prim } from './prim';
 import { unionFind } from './unionFind';
@@ -51,6 +53,8 @@ export const graphAlgorithms = [
   dagShortestPath,
   aStar,
   floydWarshall,
+  transitiveClosure,
+  graphTranspose,
   unionFind,
   kruskal,
   prim,
