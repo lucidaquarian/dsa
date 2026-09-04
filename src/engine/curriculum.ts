@@ -60,11 +60,19 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['jump-search', 'interpolation-search', 'exponential-search'],
   },
   {
+    id: 'search-shapes',
+    title: 'When the array is not the point',
+    level: 'beginner',
+    goal: 'Bisect a rotated array, a range of possible answers, and a shape with no order at all.',
+    prerequisites: ['search-variants'],
+    algorithms: ['rotated-search', 'binary-search-answer', 'ternary-search'],
+  },
+  {
     id: 'array-techniques',
     title: 'Array techniques',
     level: 'beginner',
     goal: 'Three ways to answer in one pass a question that looks like it needs every pair.',
-    prerequisites: ['search-variants'],
+    prerequisites: ['search-shapes'],
     algorithms: ['two-pointers', 'sliding-window', 'kadane'],
   },
   {

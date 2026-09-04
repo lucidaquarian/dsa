@@ -18,14 +18,14 @@
   ],
   "Linear search": ["linear-search"],
   "Binary search (iterative, recursive, lower/upper bound)": ["binary-search"],
-  "Binary search on answer (e.g. minimum capacity)": [],
-  "Ternary search (unimodal)": [],
+  "Binary search on answer (e.g. minimum capacity)": ["binary-search-answer"],
+  "Ternary search (unimodal)": ["ternary-search"],
   "Jump search, interpolation search, exponential search": [
     "jump-search",
     "interpolation-search",
     "exponential-search"
   ],
-  "Search in rotated sorted array": [],
+  "Search in rotated sorted array": ["rotated-search"],
   "Bubble, insertion, selection": ["bubble-sort", "insertion-sort", "selection-sort"],
   "Merge sort (top-down; show auxiliary array)": ["merge-sort"],
   "Quick sort (Lomuto, Hoare, randomized pivot, 3-way)": ["quick-sort"],
