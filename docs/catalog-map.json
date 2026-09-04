@@ -52,7 +52,7 @@
     "linked-list-insert",
     "linked-list-delete"
   ],
-  "Doubly linked list, circular linked list": [],
+  "Doubly linked list, circular linked list": ["linked-list-doubly", "linked-list-circular"],
   "Reverse (iterative + recursive), reverse in k-groups": ["linked-list-reverse"],
   "Floyd's cycle detection, find cycle start": ["floyd-cycle"],
   "Middle of list, nth from end, merge two sorted lists, merge sort on list": [
