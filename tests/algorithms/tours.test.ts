@@ -261,3 +261,24 @@ describe('degrees on graphs the editor cannot draw but a link could carry', () =
     expect(result(trace).kind).toBe('circuit');
   });
 });
+
+describe('an empty graph', () => {
+  const nothing: GraphSpec = { directed: false, weighted: false, nodes: [], edges: [] };
+
+  it('is not described as a search that tried every order and failed', () => {
+    const trace = hamiltonianPath.run({ graph: nothing });
+    const said = trace.events.flatMap((e) =>
+      'message' in e && e.message !== undefined ? [e.message] : [],
+    );
+    for (const message of said)
+      expect(message, 'an account of a search that never happened').not.toMatch(
+        /every start|every order/i,
+      );
+    expect(result(trace).found).toBe(false);
+  });
+
+  it('leaves the Euler page with an empty trail rather than a claim', () => {
+    const trace = eulerianPath.run({ graph: nothing });
+    expect(names(trace, 'trail')).toEqual([]);
+  });
+});

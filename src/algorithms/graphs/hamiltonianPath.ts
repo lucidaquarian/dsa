@@ -70,6 +70,13 @@ export const hamiltonianPath = defineAlgorithm({
       return ids;
     };
 
+    if (n === 0) {
+      // no starts and no orders, so the failure message below would be a false account
+      t.line(2).say('The graph has no nodes, so there is nothing to put in order.').note('empty');
+      t.line(2).auxiliary('result', 'map', { found: false, stopped: false, steps: 0 });
+      return t.finish();
+    }
+
     t.line(2)
       .say(
         `A Hamiltonian path visits all ${String(n)} nodes exactly once. There is no clever rule for ` +
