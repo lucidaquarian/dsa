@@ -158,7 +158,14 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'advanced',
     goal: 'Push as much through a network as it will take, find the bottleneck that stops you, and pair things off.',
     prerequisites: ['graph-traversal', 'tours'],
-    algorithms: ['ford-fulkerson', 'edmonds-karp', 'min-cut', 'bipartite-matching', 'konig-cover'],
+    algorithms: [
+      'ford-fulkerson',
+      'edmonds-karp',
+      'min-cut',
+      'bipartite-matching',
+      'hopcroft-karp',
+      'konig-cover',
+    ],
   },
   {
     id: 'dynamic-programming',

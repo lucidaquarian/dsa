@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bipartiteMatching } from '@/algorithms/graphs/bipartiteMatching';
+import { hopcroftKarp } from '@/algorithms/graphs/hopcroftKarp';
 import { bipartite } from '@/algorithms/graphs/generate';
 import { konigCover } from '@/algorithms/graphs/konigCover';
 import { nodeIds, type GraphSpec } from '@/engine/reducers/graph';
@@ -130,6 +131,7 @@ describe("Minimum vertex cover (König's theorem)", () => {
 
 describe.each([
   ['Bipartite matching', bipartiteMatching],
+  ['Hopcroft-Karp', hopcroftKarp],
   ['Minimum vertex cover', konigCover],
 ])('%s', (_name, meta: AlgorithmMeta) => {
   it('is deterministic and references only real source lines', () => {
@@ -165,5 +167,79 @@ describe('the final picture', () => {
     }
     const compare = snapshot.edgeHighlights.find((h) => h.style === 'compare');
     expect(compare?.ids ?? [], 'the walk left an edge coloured').toEqual([]);
+  });
+});
+
+describe('Hopcroft-Karp', () => {
+  it('finds as many pairs as an exhaustive search does, on seeded graphs', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const spec = seeded(seed);
+      const trace = hopcroftKarp.run({ graph: spec });
+      expect(result(trace).size, `seed ${seed}`).toBe(refMatching(spec));
+    }
+  });
+
+  it('agrees with Kuhn on the size of the matching, over many graphs', () => {
+    const disagreements: string[] = [];
+    for (let seed = 1; seed <= 30; seed++)
+      for (const n of [6, 8, 10, 12]) {
+        const spec = bipartite(seed, n, { density: 0 });
+        const fast = result(hopcroftKarp.run({ graph: spec })).size;
+        const slow = result(bipartiteMatching.run({ graph: spec })).size;
+        if (fast !== slow)
+          disagreements.push(`${String(seed)}/${String(n)}: ${String(fast)} vs ${String(slow)}`);
+      }
+    expect(disagreements).toEqual([]);
+  });
+
+  it('reports pairs that are real edges and share no node', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const spec = seeded(seed);
+      const trace = hopcroftKarp.run({ graph: spec });
+      const snapshot = last(trace);
+      const label = new Map(Object.values(snapshot.nodes).map((n) => [n.label, n.id]));
+      const seen = new Set<string>();
+      for (const pair of names(trace, 'pairs')) {
+        const [a = '', b = ''] = pair.split('–');
+        const from = label.get(a) ?? '';
+        const to = label.get(b) ?? '';
+        expect(
+          spec.edges.some(
+            (e) => (e.from === from && e.to === to) || (e.from === to && e.to === from),
+          ),
+          `seed ${seed}: ${pair} is not an edge`,
+        ).toBe(true);
+        expect(seen.has(from) || seen.has(to), `seed ${seed}: ${pair} reuses a node`).toBe(false);
+        seen.add(from);
+        seen.add(to);
+      }
+    }
+  });
+
+  /**
+   * The phase count is the whole reason this algorithm exists: it must not degenerate into
+   * one phase per pair, which is what Kuhn does.
+   */
+  it('uses far fewer phases than there are pairs', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const spec = bipartite(seed, 12, { density: 0 });
+      const trace = hopcroftKarp.run({ graph: spec });
+      const state = last(trace).auxiliary.progress?.state;
+      const phases =
+        typeof state === 'object' && state !== null
+          ? Number((state as Record<string, unknown>).phase)
+          : NaN;
+      const size = Number(result(trace).size);
+      expect(
+        phases,
+        `seed ${seed}: ${String(phases)} phases for ${String(size)} pairs`,
+      ).toBeLessThan(Math.max(2, size));
+    }
+  });
+
+  it('clears the layer numbers it wrote on the nodes', () => {
+    const snapshot = last(hopcroftKarp.run({ graph: seeded(3) }));
+    for (const node of Object.values(snapshot.nodes))
+      expect(node.meta.layer ?? null, `${node.label} kept a layer`).toBeNull();
   });
 });
