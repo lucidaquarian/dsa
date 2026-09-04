@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sortingAlgorithms } from '@/algorithms/sorting';
+import { racingSorts } from '@/algorithms/sorting';
 import { generateSortInput } from '@/algorithms/sorting/input';
 import { BASE_DELAY_MS } from '@/engine/playback';
 import {
@@ -253,7 +253,7 @@ describe('RaceController', () => {
 
   it('races the real sorting algorithms on one input to a sorted finish', () => {
     const input = generateSortInput(7, 12);
-    const entries = sortingAlgorithms.map((a) => ({ id: a.id, name: a.name, trace: a.run(input) }));
+    const entries = racingSorts.map((a) => ({ id: a.id, name: a.name, trace: a.run(input) }));
     const { rc } = setup(entries);
     rc.finish();
     const state = rc.getState();
@@ -262,13 +262,15 @@ describe('RaceController', () => {
       expect(lane.place).not.toBeNull();
       expect(lane.cursor).toBe(lane.total);
       expect(rc.laneSnapshot(i)?.elements.map((e) => e.value)).toEqual(sorted);
-      expect(lane.stats.compares).toBeGreaterThan(0);
+      // counting sort compares nothing at all — that is the point of it — so the claim is
+      // that every lane did some work, not that every lane compared something
+      expect(lane.stats.compares + lane.stats.swaps + lane.stats.writes).toBeGreaterThan(0);
       expect(lane.stats.writes).toBeGreaterThan(0);
     });
     // every lane finishes in a place of its own, numbered from 1 — derived from the registry
     // rather than written out, so adding a sort does not need this line edited
     expect([...places(state)].map(Number).sort((a, b) => a - b)).toEqual(
-      sortingAlgorithms.map((_, i) => i + 1),
+      racingSorts.map((_, i) => i + 1),
     );
     // The same seed reproduces the same finishing order.
     const again = new RaceController(createFakeClock());

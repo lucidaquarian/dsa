@@ -81,6 +81,10 @@ describe('registry', () => {
       'shell-sort',
       'merge-sort',
       'quick-sort',
+      'counting-sort',
+      'bucket-sort',
+      'radix-sort',
+      'radix-msd',
       'heap-sort',
     ]);
   });

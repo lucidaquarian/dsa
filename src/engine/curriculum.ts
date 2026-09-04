@@ -146,6 +146,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['merge-sort', 'quick-sort'],
   },
   {
+    id: 'distribution-sorts',
+    title: 'Sorting without comparing',
+    level: 'intermediate',
+    goal: 'Beat the n log n barrier by using the values as addresses instead of comparing them.',
+    prerequisites: ['divide-and-conquer'],
+    algorithms: ['counting-sort', 'bucket-sort', 'radix-sort', 'radix-msd'],
+  },
+  {
     id: 'trees',
     title: 'Binary search trees',
     level: 'intermediate',

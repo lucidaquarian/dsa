@@ -36,7 +36,12 @@
     "comb-sort",
     "gnome-sort"
   ],
-  "Counting sort, radix sort (LSD/MSD), bucket sort ★ (buckets sub-view)": [],
+  "Counting sort, radix sort (LSD/MSD), bucket sort ★ (buckets sub-view)": [
+    "counting-sort",
+    "radix-sort",
+    "radix-msd",
+    "bucket-sort"
+  ],
   "Tim sort (runs + galloping, simplified), intro sort": [],
   "Bogo sort (as a joke/complexity lesson, capped)": [],
   "Stability demo (same input through stable vs unstable sort)": [],
