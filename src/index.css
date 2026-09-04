@@ -191,6 +191,15 @@ body {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+  /* An outline on an SVG shape is clipped by the canvas, so draw the ring with the stroke. */
+  svg [tabindex]:focus-visible {
+    outline: none;
+  }
+  svg [tabindex]:focus-visible circle,
+  svg circle[tabindex]:focus-visible {
+    stroke: var(--color-accent);
+    stroke-width: 3.5;
+  }
 
   /* Range inputs: the step scrubber and size sliders. */
   .range {

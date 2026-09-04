@@ -63,7 +63,8 @@ export function Layout() {
           <AlgorithmSidebar />
         </div>
       </aside>
-      <main id="main" tabIndex={-1} className="min-h-0 flex-1">
+      {/* `min-w-0` keeps a wide child (the editor canvas) from stretching the page. */}
+      <main id="main" tabIndex={-1} className="min-h-0 w-full min-w-0 flex-1">
         <Outlet />
       </main>
     </div>

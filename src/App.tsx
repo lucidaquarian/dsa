@@ -3,6 +3,7 @@ import { createBrowserRouter, createMemoryRouter, RouterProvider } from 'react-r
 import { Layout } from '@/components/Layout';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
 import { CurriculumPage } from '@/pages/CurriculumPage';
+import { GraphEditorPage } from '@/pages/GraphEditorPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { HomePage } from '@/pages/HomePage';
 import { RacePage } from '@/pages/RacePage';
@@ -16,6 +17,7 @@ export const routes = [
       { path: 'gallery', Component: GalleryPage },
       { path: 'race', Component: RacePage },
       { path: 'curriculum', Component: CurriculumPage },
+      { path: 'graph-editor', Component: GraphEditorPage },
       { path: ':category/:algorithmId', Component: AlgorithmPage },
     ],
   },
