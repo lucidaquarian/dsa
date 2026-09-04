@@ -135,13 +135,13 @@
   "Unweighted shortest path (BFS + parent reconstruction)": ["bfs-shortest-path"],
   "Dijkstra (lazy PQ and decrease-key variants; show PQ)": ["dijkstra"],
   "Bellman-Ford (edge relaxation rounds, negative cycle detection)": ["bellman-ford"],
-  "SPFA": [],
+  "SPFA": ["spfa"],
   "Floyd-Warshall (all pairs; grid renderer, animate k)": ["floyd-warshall"],
   "Johnson's algorithm (reweighting)": [],
   "0-1 BFS (deque)": ["zero-one-bfs"],
   "A* on grid mazes (Manhattan/Euclidean heuristics, open/closed sets)": ["a-star"],
   "Shortest path in DAG (topological relaxation)": ["dag-shortest-path"],
-  "Bidirectional BFS": [],
+  "Bidirectional BFS": ["bidirectional-bfs"],
   "k-shortest paths (Yen's, conceptual)": [],
   "Union-find: naive, union by rank/size, path compression (animated forest) ★ (forest sub-view)": [
     "union-find"
