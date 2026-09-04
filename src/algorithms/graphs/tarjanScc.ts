@@ -52,7 +52,12 @@ export const tarjanScc = defineAlgorithm({
     const components: string[][] = [];
     let time = 0;
     /** Seven colours before any repeat; a style carries every component that was given it. */
-    const STYLES = ['found', 'visited', 'path', 'compare', 'swap', 'active', 'sorted'] as const;
+    // 'active' is deliberately absent: these pages paint the search's own state with it, and a
+    // highlight replaces the ids for its style, so a component given it would lose its colour.
+    // Ordered by how far apart the colours are — blue, red, purple, teal, green, grey are six
+    // unmistakable hues, and only a seventh component reaches the dark green that is close to
+    // the green before it.
+    const STYLES = ['compare', 'swap', 'visited', 'path', 'sorted', 'muted', 'found'] as const;
     const coloured = new Map<(typeof STYLES)[number], string[]>();
     const colour = (component: string[], style: (typeof STYLES)[number]): string[] => {
       const all = [...(coloured.get(style) ?? []), ...component];
@@ -91,7 +96,13 @@ export const tarjanScc = defineAlgorithm({
       t.pointer('u', u);
       show();
 
+      /** The back edge drawn amber, so it can be cleared when attention moves off it. */
+      let amber: string | null = null;
       for (const { edgeId, to: v } of t.neighbors(u)) {
+        if (amber !== null) {
+          t.highlightEdge([], 'active');
+          amber = null;
+        }
         t.line(9)
           .say(`Edge ${t.label(u)} → ${t.label(v)}.`)
           .highlightEdge([edgeId], 'compare');
@@ -122,12 +133,15 @@ export const tarjanScc = defineAlgorithm({
             )
             .setNodeMeta(u, 'low', next);
           t.highlightEdge([edgeId], 'active');
+          amber = edgeId;
         } else {
           t.line(13)
             .say(`${t.label(v)} is finished and in another component: ignore this edge.`)
             .note('cross');
         }
       }
+      // the arrow belongs to the edge that was being examined, not to the pops that follow
+      if (amber !== null) t.highlightEdge([], 'active');
 
       if (low.get(u) === disc.get(u)) {
         const component: string[] = [];
@@ -139,7 +153,7 @@ export const tarjanScc = defineAlgorithm({
           component.push(popped);
         } while (popped !== u);
         components.push(component);
-        const style = STYLES[(components.length - 1) % STYLES.length] ?? 'found';
+        const style = STYLES[(components.length - 1) % STYLES.length] ?? 'compare';
         t.line(17)
           .say(
             `${t.label(u)}'s low-link equals its discovery number, so it is the root of a component: ` +
@@ -161,8 +175,10 @@ export const tarjanScc = defineAlgorithm({
     }
 
     t.pointer('u', null);
-    // The last back edge stays amber otherwise, as if the search were still there.
+    // The last back edge stays amber otherwise, as if the search were still there, and the
+    // nodes left on the stack keep the search's own colour on top of their component's.
     t.highlightEdge([], 'active');
+    t.highlightNode([], 'active');
     t.line(25)
       .say(
         `${components.length} strongly connected component${components.length === 1 ? '' : 's'}: ` +

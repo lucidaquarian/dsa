@@ -111,6 +111,9 @@ function highlighted(trace: Trace<'graph'>): string[] {
     .sort();
 }
 
+/** Distinct colours each SCC page cycles through before repeating one. */
+const PALETTE = 7;
+
 const KINDS: GraphKind[] = ['connected', 'dag', 'cycle', 'tree', 'disconnected', 'bipartite'];
 
 describe.each([
@@ -152,6 +155,56 @@ describe.each([
     expect(labels.length).toBe(input.graph.nodes.length);
     // Colours cycle, so a later component must not steal the colour of an earlier one.
     expect(highlighted(trace)).toEqual([...labels].sort());
+  });
+
+  /**
+   * Reading the colours per style rather than as one set. Unioning them can only find a
+   * node with no colour at all; it cannot see a node wearing another component's colour,
+   * or two components sharing one. Both were possible while the component palette held a
+   * style the search also used for its own state.
+   */
+  it('gives each component a colour of its own, across kinds, seeds and sizes', () => {
+    const problems: string[] = [];
+    for (const kind of KINDS) {
+      for (let seed = 1; seed <= 12; seed++) {
+        for (const size of [5, 7, 9]) {
+          const spec = generateGraph(kind, seed, size, { directed: true });
+          const trace = meta.run({ graph: spec }) as Trace<'graph'>;
+          const snapshot = last(trace);
+          const where = `${kind}/${String(seed)}/${String(size)}`;
+
+          const styleOf = new Map<string, string[]>();
+          for (const group of snapshot.highlights)
+            for (const id of group.ids) {
+              const label = snapshot.nodes[id]?.label ?? id;
+              styleOf.set(label, [...(styleOf.get(label) ?? []), group.style]);
+            }
+          const components = sccFromTrace(trace);
+          for (const label of components.flat()) {
+            const styles = styleOf.get(label) ?? [];
+            if (styles.length === 0) problems.push(`${where}: ${label} has no colour`);
+            else if (styles.length > 1) problems.push(`${where}: ${label} has ${styles.join('+')}`);
+          }
+          // every node of one component wears one style
+          const used = new Set<string>();
+          components.forEach((component, index) => {
+            const styles = new Set(component.map((label) => (styleOf.get(label) ?? []).join()));
+            if (styles.size > 1)
+              problems.push(`${where}: component ${String(index)} is two colours`);
+            for (const style of styles) used.add(style);
+          });
+          // the palette holds seven, so colours repeat only once there are more components
+          // than that — never before, which is what a style shared with the search would do
+          const expected = Math.min(components.length, PALETTE);
+          if (used.size !== expected)
+            problems.push(
+              `${where}: ${String(components.length)} components wear ${String(used.size)} ` +
+                `colours, expected ${String(expected)}`,
+            );
+        }
+      }
+    }
+    expect(problems.slice(0, 5)).toEqual([]);
   });
 
   it('references only real, executable source lines, and is deterministic', () => {
