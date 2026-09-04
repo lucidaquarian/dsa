@@ -239,3 +239,25 @@ describe('what the pages say matches what they do', () => {
     expect(labels.sort(), 'the panel and the canvas disagree').toEqual([...shown].sort());
   });
 });
+
+describe('degrees on graphs the editor cannot draw but a link could carry', () => {
+  it('counts a self-loop twice, as leaving and re-entering the node', () => {
+    // A has a loop plus two ordinary edges: degree 4, so every degree here is even
+    const looped: GraphSpec = {
+      directed: false,
+      weighted: false,
+      nodes: ['A', 'B', 'C'].map((id) => ({ id, label: id })),
+      edges: [
+        { from: 'A', to: 'A' },
+        { from: 'A', to: 'B' },
+        { from: 'B', to: 'C' },
+        { from: 'C', to: 'A' },
+      ],
+    };
+    const trace = eulerianPath.run({ graph: looped });
+    const snapshot = last(trace);
+    expect(snapshot.nodes.A?.meta.deg, 'a loop counted once').toBe(4);
+    expect(result(trace).euler, 'every degree is even and the edges are in one piece').toBe(true);
+    expect(result(trace).kind).toBe('circuit');
+  });
+});

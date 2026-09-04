@@ -39,7 +39,11 @@ export const eulerianPath = defineAlgorithm({
   generateInput: (seed) => generateGraphInput(seed, { kinds: [...OPTS.kinds], size: OPTS.size }),
   run(input: GraphInput) {
     const t = GraphTracer.fromSpec({ ...input.graph, directed: false });
-    const degree = new Map<string, number>(t.ids().map((id) => [id, t.neighbors(id).length]));
+    // A self-loop leaves and re-enters the same node, so it counts twice towards its
+    // degree; `neighbors` lists it once, which would make the parity test wrong.
+    const degree = new Map<string, number>(
+      t.ids().map((id) => [id, t.neighbors(id).reduce((n, e) => n + (e.to === id ? 2 : 1), 0)]),
+    );
 
     t.line(2)
       .say(
