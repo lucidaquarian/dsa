@@ -162,6 +162,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['tim-sort', 'intro-sort'],
   },
   {
+    id: 'sort-lessons',
+    title: 'What sorting costs, and what it keeps',
+    level: 'intermediate',
+    goal: 'Two things the sorts above only imply: how bad exponential is, and what stability means.',
+    prerequisites: ['hybrid-sorts'],
+    algorithms: ['bogo-sort', 'stability-demo'],
+  },
+  {
     id: 'trees',
     title: 'Binary search trees',
     level: 'intermediate',

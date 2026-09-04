@@ -87,6 +87,8 @@ describe('registry', () => {
       'bucket-sort',
       'radix-sort',
       'radix-msd',
+      'bogo-sort',
+      'stability-demo',
       'heap-sort',
     ]);
   });
