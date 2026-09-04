@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { themes } from 'prism-react-renderer';
 import { describe, expect, it } from 'vitest';
+import { CODE_COMMENT_DARK } from '@/components/CodePanel';
 import { STATE_TOKENS } from '@/theme/tokens';
 
 // Vitest runs from the repository root, and the Tailwind plugin empties `?raw` CSS imports.
@@ -37,6 +39,13 @@ function luminance(hex: string): number {
 export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+}
+
+/** `rgb(99, 119, 119)`, as the syntax themes write their colours, to `#637777`. */
+function rgbHex(value: string): string {
+  const match = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(value);
+  if (!match) return value;
+  return `#${[1, 2, 3].map((i) => Number(match[i]).toString(16).padStart(2, '0')).join('')}`;
 }
 
 const AA = 4.5;
@@ -87,5 +96,25 @@ describe('colour tokens', () => {
     const [accentLight, accentDark] = pair('color-accent');
     expect(contrast('#ffffff', accentLight)).toBeGreaterThanOrEqual(AA);
     expect(contrast('#ffffff', accentDark)).toBeGreaterThanOrEqual(AA);
+  });
+
+  /**
+   * The syntax theme is a dependency's, so it is not in the CSS the rest of this file
+   * reads. Night Owl's own comment colour is 3.69:1 on the panel, which is why CodePanel
+   * overrides it; this holds the override at AA and would fail if it were dropped.
+   */
+  it('reads code comments on the panel they are drawn on', () => {
+    const [, raisedDark] = pair('color-surface-raised');
+    expect(contrast(CODE_COMMENT_DARK, raisedDark), 'the override').toBeGreaterThanOrEqual(AA);
+
+    const shipped = themes.nightOwl.styles.find((entry) => entry.types.includes('comment'));
+    const colour = rgbHex(shipped?.style.color ?? '');
+    expect(contrast(colour, raisedDark), 'Night Owl unmodified').toBeLessThan(AA);
+  });
+
+  it('reads the light syntax theme, which needs no override', () => {
+    const [raisedLight] = pair('color-surface-raised');
+    const shipped = themes.vsLight.styles.find((entry) => entry.types.includes('comment'));
+    expect(contrast(rgbHex(shipped?.style.color ?? ''), raisedLight)).toBeGreaterThanOrEqual(AA);
   });
 });
