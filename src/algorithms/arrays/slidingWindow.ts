@@ -1,3 +1,4 @@
+import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
 import { ArrayTracer } from '@/engine/tracer';
 import { generateTargetInput, targetSchema, type ArrayInput } from './input';
@@ -69,7 +70,9 @@ export const slidingWindow = defineAlgorithm({
         best = width;
         bestAt = [lo, hi];
         t.line(9)
-          .say(`That is the longest run so far: ${String(width)} values adding to ${String(sum)}.`)
+          .say(
+            `That is the longest run so far: ${plural(width, 'value')} adding to ${String(sum)}.`,
+          )
           .highlight([...Array.from({ length: width }, (_, k) => lo + k)], 'found');
       }
     }

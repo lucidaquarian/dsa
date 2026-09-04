@@ -151,3 +151,75 @@ export function generateTwoListInput(seed: number): TwoListInput {
     Array.from({ length: count }, () => rng.int(RANGE[0], RANGE[1])).sort((x, y) => x - y);
   return { a: pick(rng.int(2, 5)), b: pick(rng.int(2, 5)) };
 }
+
+/** A sorted list with repeats, so there is something to remove. */
+export const dupSchema: InputSchema = {
+  fields: [
+    {
+      kind: 'intArray',
+      key: 'values',
+      label: 'Values (sorted)',
+      size: { min: 1, max: 14, default: 9 },
+      range: [1, 9],
+      sorted: true,
+    },
+  ],
+};
+
+export function generateDupInput(seed: number, size = 9): ListInput {
+  const rng = createRng(seed);
+  const values = Array.from({ length: size }, () => rng.int(1, 5)).sort((a, b) => a - b);
+  return { values };
+}
+
+/** Half the seeds read the same backwards, so both answers turn up. */
+export function generatePalindromeInput(seed: number, size = 7): ListInput {
+  const rng = createRng(seed);
+  const half = Array.from({ length: Math.ceil(size / 2) }, () => rng.int(1, 9));
+  if (rng.next() < 0.5) {
+    const mirrored = [...half, ...[...half].reverse().slice(size % 2 === 0 ? 0 : 1)];
+    return { values: mirrored.slice(0, size) };
+  }
+  return { values: Array.from({ length: size }, () => rng.int(1, 9)) };
+}
+
+export interface JoinInput {
+  a: number[];
+  b: number[];
+  shared: number[];
+}
+
+export const joinSchema: InputSchema = {
+  fields: [
+    {
+      kind: 'intArray',
+      key: 'a',
+      label: 'First list, before the join',
+      size: { min: 0, max: 6, default: 3 },
+      range: RANGE,
+    },
+    {
+      kind: 'intArray',
+      key: 'b',
+      label: 'Second list, before the join',
+      size: { min: 0, max: 6, default: 2 },
+      range: RANGE,
+    },
+    {
+      kind: 'intArray',
+      key: 'shared',
+      label: 'Shared tail (empty for no join)',
+      size: { min: 0, max: 6, default: 3 },
+      range: RANGE,
+    },
+  ],
+};
+
+export function generateJoinInput(seed: number): JoinInput {
+  const rng = createRng(seed);
+  const pick = (count: number): number[] =>
+    Array.from({ length: count }, () => rng.int(RANGE[0], RANGE[1]));
+  // a quarter of the seeds have no shared tail, so "they never meet" also appears
+  const shared = rng.next() < 0.75 ? pick(rng.int(1, 4)) : [];
+  return { a: pick(rng.int(1, 4)), b: pick(rng.int(1, 4)), shared };
+}
