@@ -133,7 +133,8 @@ export const bridges = defineAlgorithm({
               'Losing any one of them splits the graph.',
       )
       .highlightEdge(ids(), 'error');
-    t.auxiliary('bridges', 'set', names);
+    // Chained to the same line: an event with no line leaves the code panel pointing nowhere.
+    t.line(19).auxiliary('bridges', 'set', names);
     return t.finish();
   },
 });

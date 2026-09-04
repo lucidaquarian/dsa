@@ -148,6 +148,7 @@ export const articulationPoints = defineAlgorithm({
           : `Cut vertices: ${names.join(', ')}. Removing any one of them breaks the graph apart.`,
       )
       .auxiliary('cut vertices', 'set', names);
+    t.highlightEdge([], 'compare');
     return t.finish();
   },
 });

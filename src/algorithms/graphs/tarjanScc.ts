@@ -158,6 +158,8 @@ export const tarjanScc = defineAlgorithm({
     }
 
     t.pointer('u', null);
+    // The last back edge stays amber otherwise, as if the search were still there.
+    t.highlightEdge([], 'active');
     t.line(25)
       .say(
         `${components.length} strongly connected component${components.length === 1 ? '' : 's'}: ` +
