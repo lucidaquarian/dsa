@@ -134,6 +134,22 @@ describe('describeSnapshot', () => {
     expect(end).not.toBe(early);
   });
 
+  it('says something different at the end of a run that changed the structure', () => {
+    const drawn = (snapshot: object) => JSON.stringify({ ...snapshot, auxiliary: null });
+    const same: string[] = [];
+    for (const algorithm of registry.all) {
+      const trace = algorithm.run(algorithm.generateInput(3));
+      const last = trace.snapshots.at(-1) ?? trace.initial;
+      if (drawn(last) === drawn(trace.initial)) continue;
+      if (
+        describeSnapshot(trace.structure, last) === describeSnapshot(trace.structure, trace.initial)
+      ) {
+        same.push(algorithm.id);
+      }
+    }
+    expect(same).toEqual([]);
+  });
+
   it('changes whenever the drawn structure changes', () => {
     // The auxiliary panel is rendered as text next to the canvas, so the label only has to
     // track the structure itself; everything else about a run has to move the text.
@@ -164,9 +180,11 @@ describe('describeSnapshot', () => {
     expect(run('bst-insert')).toMatch(/^Binary tree of \d+ nodes, root \d+, height \d+: [\d, ]+\./);
     expect(run('bfs')).toMatch(/^Undirected graph with \d+ nodes and \d+ edges\. \d+ visited\./);
     expect(run('hash-double-hashing')).toMatch(/\d+ tombstones?\./);
-    expect(run('edit-distance')).toMatch(/^Table of \d+ rows and \d+ columns, \d+ of \d+ cells/);
+    expect(run('edit-distance')).toMatch(
+      /^Table of \d+ rows and \d+ columns, \d+ of \d+ cells filled: [-\d, ]+/,
+    );
     expect(run('hash-chaining')).toMatch(
-      /^Chained hash table with \d+ slots holding \d+ keys, load factor \d+%\. Longest chain: \d+\./,
+      /^Chained hash table with \d+ slots holding \d+ keys, load factor \d+%\. Contents: slot \d+: \d+.*Longest chain: \d+\./,
     );
     expect(run('hash-linear-probing')).toMatch(/Open addressing hash table .* \d+ tombstones\./);
     expect(run('heap-sort')).toMatch(/^Array\b.*Tree\b/s);

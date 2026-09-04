@@ -25,7 +25,8 @@ export function Canvas() {
       data-testid="canvas"
     >
       {trace && snapshot && (
-        // role="img" with a label is the whole alternative: the shapes inside carry no text.
+        // role="img" prunes the subtree, so the label has to carry everything the renderer
+        // draws: values, marks, and the numbers written next to nodes.
         <div
           style={{ height: Math.max(0, innerHeight) }}
           role="img"

@@ -39,6 +39,20 @@ function marked(count: number, noun: string): string {
   return count === 0 ? '' : ` ${plural(count, noun)} marked.`;
 }
 
+/** " 1 value marked as found." — a search result is a highlight, and has to be read out. */
+function describeHighlights(groups: { indices: number[]; style: string }[], noun: string): string {
+  const byStyle = new Map<string, Set<number>>();
+  for (const group of groups) {
+    const set = byStyle.get(group.style) ?? new Set<number>();
+    for (const index of group.indices) set.add(index);
+    byStyle.set(group.style, set);
+  }
+  const parts = [...byStyle.entries()]
+    .filter(([, set]) => set.size > 0)
+    .map(([style, set]) => `${plural(set.size, noun)} marked as ${style}`);
+  return parts.length === 0 ? '' : ` ${parts.join(', ')}.`;
+}
+
 /** The small numbers algorithms write next to nodes: distances, balance factors, discovery times. */
 function describeMeta(entries: [string, Record<string, number | string>][]): string {
   const parts = entries
@@ -68,6 +82,8 @@ function describeArray(s: ArraySnapshot): string {
     return (
       `Text of ${plural(n, 'character')}: "${text}".` +
       window +
+      describeHighlights(s.highlights, 'character') +
+      describeHighlights(s.windowHighlights, 'pattern character') +
       describePointers(s.pointers, (i) => `at index ${i}`) +
       (s.aux ? ` Auxiliary array: ${listValues(s.aux)}.` : '')
     );
@@ -81,6 +97,7 @@ function describeArray(s: ArraySnapshot): string {
     `Array of ${plural(n, 'value')}: ${listValues(s.elements.map((e) => e.value))}.` +
     sorted +
     (ranges === '' ? '' : ` ${ranges}.`) +
+    describeHighlights(s.highlights, 'value') +
     describePointers(s.pointers, (i) => `at index ${i}`) +
     aux
   );
@@ -197,9 +214,18 @@ function describeGrid(s: GridSnapshot): string {
   );
   const path = s.path.length > 0 ? ` A path of ${plural(s.path.length, 'cell')} is marked.` : '';
   const cells = new Set(s.highlights.flatMap((h) => h.cells.map(([r, c]) => `${r},${c}`)));
+  // The numbers in the table are the answer a table-filling algorithm is computing, so the
+  // label has to carry them: a count alone reads the same before and after the run.
+  const values = listValues(s.cells.flat().map((cell) => cell ?? '-'));
+  const named = (labels: string[] | null, noun: string): string =>
+    labels === null
+      ? ''
+      : ` ${noun}: ${listValues(labels.map((l) => (l === '' ? '(blank)' : l)))}.`;
   return (
     `Table of ${plural(s.rows, 'row')} and ${plural(s.cols, 'column')}, ` +
-    `${filled} of ${s.rows * s.cols} cells filled.` +
+    `${filled} of ${s.rows * s.cols} cells filled: ${values}.` +
+    named(s.rowLabels, 'Rows') +
+    named(s.colLabels, 'Columns') +
     marked(cells.size, 'cell') +
     path +
     describePointers(s.pointers, ([row, col]) => `at row ${row}, column ${col}`)
@@ -212,9 +238,16 @@ function describeHash(s: HashSnapshot): string {
     s.mode === 'chaining'
       ? ` Longest chain: ${Math.max(0, ...s.buckets.map((b) => b.length))}.`
       : ` ${plural(s.tombstones.filter(Boolean).length, 'tombstone')}.`;
+  // The keys are drawn as text, so the label has to carry them: the wrapper hides the markup.
+  const occupied = s.buckets
+    .map((bucket, slot) => [slot, bucket] as const)
+    .filter(([, bucket]) => bucket.length > 0)
+    .map(([slot, bucket]) => `slot ${slot}: ${bucket.map((e) => e.key).join(', ')}`);
+  const keys = occupied.length === 0 ? '' : ` Contents: ${listValues(occupied)}.`;
   return (
     `${s.mode === 'chaining' ? 'Chained' : 'Open addressing'} hash table with ` +
     `${plural(s.capacity, 'slot')} holding ${plural(s.size, 'key')}, load factor ${load}%.` +
+    keys +
     detail +
     describePointers(s.pointers, (slot) => `at slot ${slot}`)
   );
