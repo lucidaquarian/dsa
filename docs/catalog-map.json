@@ -68,8 +68,8 @@
   ],
   "Skip list ★ (multi-level linked renderer)": [],
   "XOR linked list (conceptual)": ["linked-list-xor"],
-  "Stack (array-based and linked-based), push/pop/peek": ["stack-operations"],
-  "Queue, circular queue (array with wrap-around)": ["queue-operations"],
+  "Stack (array-based and linked-based), push/pop/peek": ["stack-operations", "stack-array"],
+  "Queue, circular queue (array with wrap-around)": ["queue-operations", "queue-circular"],
   "Deque": ["deque-operations"],
   "Balanced brackets, infix→postfix (shunting-yard), postfix evaluation": [
     "balanced-brackets",
