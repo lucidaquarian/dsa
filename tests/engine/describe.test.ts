@@ -73,6 +73,60 @@ describe('describeSnapshot', () => {
     }
   });
 
+  /**
+   * "A pair did not match after 1 comparisons" is the shape of the bug: a count interpolated
+   * into a noun written plural because the common case is plural. It reads as a typo, and it
+   * lands on exactly the frames a reader stops at, since counts are smallest at the ends of a
+   * run. `plural` in describe.ts exists to avoid it; this checks nobody hand-rolled it wrongly.
+   *
+   * The nouns are listed rather than matched by shape because the values being traced are
+   * numbers too, so "1 is the new minimum" and "1 belongs at index 0" are everywhere and a
+   * general "1 <word>s" pattern is almost all false positives. Add a noun here when a page
+   * starts counting something new.
+   */
+  it('never narrates a count of one with a plural noun', () => {
+    const nouns = [
+      'buckets',
+      'cells',
+      'characters',
+      'comparisons',
+      'copies',
+      'digits',
+      'duplicates',
+      'edges',
+      'elements',
+      'items',
+      'levels',
+      'moves',
+      'nodes',
+      'passes',
+      'probes',
+      'reads',
+      'rounds',
+      'rows',
+      'shifts',
+      'steps',
+      'swaps',
+      'switches',
+      'values',
+      'ways',
+      'writes',
+    ];
+    const singularPlural = new RegExp(`\\b1 (${nouns.join('|')})\\b`);
+    for (const algorithm of registry.all) {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const trace: Trace = algorithm.run(algorithm.generateInput(seed));
+        for (const event of trace.events) {
+          const message: string | undefined = event.message;
+          if (message === undefined) continue;
+          expect(singularPlural.test(message), `${algorithm.id} seed ${seed}: ${message}`).toBe(
+            false,
+          );
+        }
+      }
+    }
+  });
+
   it('counts only the nodes that hang off the root, and never reports an empty list with nodes', () => {
     const nodes = {
       a: { id: 'a', value: 1, left: 'b', right: null, meta: {} },

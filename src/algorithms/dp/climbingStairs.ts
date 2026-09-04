@@ -1,3 +1,4 @@
+import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
 import { generateN, nSchema, rowTracer, type NInput } from './input';
 
@@ -46,7 +47,7 @@ export const climbingStairs = defineAlgorithm({
       const two = ways[i - 2] ?? 0;
       t.line(4)
         .say(
-          `Step ${i} is reached by a 1-step from ${i - 1} (${one} ways) or a 2-step from ${i - 2} (${two} ways): ${one + two}.`,
+          `Step ${i} is reached by a 1-step from ${i - 1} (${plural(one, 'way')}) or a 2-step from ${i - 2} (${plural(two, 'way')}): ${one + two}.`,
         )
         .pointer('i', [0, i]);
       t.dependency(

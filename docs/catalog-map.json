@@ -61,7 +61,11 @@
     "list-merge-two",
     "list-merge-sort"
   ],
-  "Remove duplicates, palindrome check, intersection of two lists": [],
+  "Remove duplicates, palindrome check, intersection of two lists": [
+    "list-remove-duplicates",
+    "list-palindrome",
+    "list-intersection"
+  ],
   "Skip list ★ (multi-level linked renderer)": [],
   "XOR linked list (conceptual)": [],
   "Stack (array-based and linked-based), push/pop/peek": ["stack-operations"],

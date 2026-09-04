@@ -136,6 +136,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'list-problems',
+    title: 'Classic list problems',
+    level: 'beginner',
+    goal: 'Three questions that each reuse a trick from the pages before them.',
+    prerequisites: ['list-pointers'],
+    algorithms: ['list-remove-duplicates', 'list-palindrome', 'list-intersection'],
+  },
+  {
     id: 'stacks-queues',
     title: 'Stacks and queues',
     level: 'beginner',

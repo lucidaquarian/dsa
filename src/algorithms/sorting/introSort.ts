@@ -1,3 +1,4 @@
+import { plural } from '@/engine/describe';
 import { createRng } from '@/engine/random';
 import { defineAlgorithm } from '@/engine/registry';
 import { ArrayTracer } from '@/engine/tracer';
@@ -82,7 +83,7 @@ export const introSort = defineAlgorithm({
     const insertion = (lo: number, hi: number): void => {
       smallRuns++;
       t.line(2)
-        .say(`${String(hi - lo + 1)} values left here, which is small enough to just insert.`)
+        .say(`${plural(hi - lo + 1, 'value')} left here, which is small enough to just insert.`)
         .range('here', lo, hi);
       for (let i = lo + 1; i <= hi; i++) {
         const v = t.get(i);

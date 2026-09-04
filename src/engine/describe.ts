@@ -24,7 +24,8 @@ function listValues(values: (number | string)[]): string {
   return `${values.slice(0, MAX_LISTED).join(', ')}, and ${values.length - MAX_LISTED} more`;
 }
 
-function plural(n: number, one: string, many = `${one}s`): string {
+/** "1 comparison", "3 comparisons" — narration reads badly without it. */
+export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
