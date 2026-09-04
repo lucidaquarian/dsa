@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import { bipartiteMatching } from '@/algorithms/graphs/bipartiteMatching';
+import { bipartite } from '@/algorithms/graphs/generate';
+import { konigCover } from '@/algorithms/graphs/konigCover';
+import { nodeIds, type GraphSpec } from '@/engine/reducers/graph';
+import type { AlgorithmMeta } from '@/engine/registry';
+import type { GraphSnapshot, Trace } from '@/engine/trace';
+import { expectValidLineReferences } from './harness';
+
+const last = (trace: Trace<'graph'>): GraphSnapshot => trace.snapshots.at(-1) ?? trace.initial;
+
+const result = (trace: Trace<'graph'>): Record<string, unknown> => {
+  const state = last(trace).auxiliary.result?.state;
+  return typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
+};
+
+const names = (trace: Trace<'graph'>, panel: string): string[] => {
+  const state = last(trace).auxiliary[panel]?.state;
+  return Array.isArray(state) ? state.map((v) => String(v)) : [];
+};
+
+/** Reference maximum matching: brute force over every subset of edges. */
+function refMatching(spec: GraphSpec): number {
+  const edges = spec.edges;
+  let best = 0;
+  const walk = (i: number, used: Set<string>, size: number): void => {
+    if (size + (edges.length - i) <= best) return;
+    if (i === edges.length) {
+      best = Math.max(best, size);
+      return;
+    }
+    const e = edges[i];
+    if (e !== undefined && !used.has(e.from) && !used.has(e.to)) {
+      used.add(e.from);
+      used.add(e.to);
+      walk(i + 1, used, size + 1);
+      used.delete(e.from);
+      used.delete(e.to);
+    }
+    walk(i + 1, used, size);
+  };
+  walk(0, new Set(), 0);
+  return best;
+}
+
+/** Reference minimum vertex cover: brute force over subsets of nodes, smallest first. */
+function refCover(spec: GraphSpec): number {
+  const ids = spec.nodes.map((n) => n.id);
+  const covers = (chosen: Set<string>) =>
+    spec.edges.every((e) => chosen.has(e.from) || chosen.has(e.to));
+  for (let size = 0; size <= ids.length; size++) {
+    const pick = (at: number, chosen: Set<string>): boolean => {
+      if (chosen.size === size) return covers(chosen);
+      if (at === ids.length) return false;
+      const id = ids[at];
+      if (id === undefined) return false;
+      chosen.add(id);
+      if (pick(at + 1, chosen)) return true;
+      chosen.delete(id);
+      return pick(at + 1, chosen);
+    };
+    if (pick(0, new Set())) return size;
+  }
+  return ids.length;
+}
+
+const seeded = (seed: number): GraphSpec => bipartite(seed, 8, { density: 0 });
+
+describe('Bipartite matching (Kuhn)', () => {
+  it('finds as many pairs as an exhaustive search does, on seeded graphs', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const spec = seeded(seed);
+      const trace = bipartiteMatching.run({ graph: spec });
+      expect(result(trace).size, `seed ${seed}`).toBe(refMatching(spec));
+    }
+  });
+
+  it('reports pairs that are real edges and share no node', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const spec = seeded(seed);
+      const trace = bipartiteMatching.run({ graph: spec });
+      const snapshot = last(trace);
+      const label = new Map(Object.values(snapshot.nodes).map((n) => [n.label, n.id]));
+      const seen = new Set<string>();
+      for (const pair of names(trace, 'pairs')) {
+        const [a = '', b = ''] = pair.split('–');
+        const from = label.get(a) ?? '';
+        const to = label.get(b) ?? '';
+        expect(
+          spec.edges.some(
+            (e) => (e.from === from && e.to === to) || (e.from === to && e.to === from),
+          ),
+          `seed ${seed}: ${pair} is not an edge`,
+        ).toBe(true);
+        expect(seen.has(from) || seen.has(to), `seed ${seed}: ${pair} reuses a node`).toBe(false);
+        seen.add(from);
+        seen.add(to);
+      }
+      expect(names(trace, 'pairs').length).toBe(refMatching(spec));
+    }
+  });
+});
+
+describe("Minimum vertex cover (König's theorem)", () => {
+  it('is as small as an exhaustive search can make it, and equals the matching', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const spec = seeded(seed);
+      const trace = konigCover.run({ graph: spec });
+      expect(result(trace).cover, `seed ${seed}`).toBe(refCover(spec));
+      expect(result(trace).matching, `seed ${seed}: the theorem`).toBe(refMatching(spec));
+    }
+  });
+
+  it('reports a set that really touches every edge', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const spec = seeded(seed);
+      const trace = konigCover.run({ graph: spec });
+      const snapshot = last(trace);
+      const label = new Map(Object.values(snapshot.nodes).map((n) => [n.label, n.id]));
+      const chosen = new Set(names(trace, 'cover').map((n) => label.get(n) ?? n));
+      for (const e of spec.edges)
+        expect(
+          chosen.has(e.from) || chosen.has(e.to),
+          `seed ${seed}: ${e.from}–${e.to} is uncovered`,
+        ).toBe(true);
+      expect(result(trace).uncovered, `seed ${seed}: the page's own count`).toBe(0);
+    }
+  });
+});
+
+describe.each([
+  ['Bipartite matching', bipartiteMatching],
+  ['Minimum vertex cover', konigCover],
+])('%s', (_name, meta: AlgorithmMeta) => {
+  it('is deterministic and references only real source lines', () => {
+    const input = { graph: seeded(6) };
+    expect(meta.run(input)).toEqual(meta.run(input));
+    expectValidLineReferences(meta, meta.run(input));
+  });
+
+  it('says so rather than guessing when the graph has an odd cycle', () => {
+    const triangle: GraphSpec = {
+      directed: false,
+      weighted: false,
+      nodes: ['A', 'B', 'C'].map((id) => ({ id, label: id })),
+      edges: [
+        { from: 'A', to: 'B' },
+        { from: 'B', to: 'C' },
+        { from: 'C', to: 'A' },
+      ],
+    };
+    const trace = meta.run({ graph: triangle }) as Trace<'graph'>;
+    expect(result(trace).bipartite).toBe(false);
+    expect(nodeIds(last(trace)).length).toBe(3);
+  });
+});
+
+describe('the final picture', () => {
+  it('keeps no colouring from the walk that found the answer', () => {
+    const trace = konigCover.run({ graph: seeded(10) });
+    const snapshot = last(trace);
+    for (const style of ['active', 'visited', 'error', 'muted'] as const) {
+      const group = snapshot.highlights.find((h) => h.style === style);
+      expect(group?.ids ?? [], `${style} outlived its step`).toEqual([]);
+    }
+    const compare = snapshot.edgeHighlights.find((h) => h.style === 'compare');
+    expect(compare?.ids ?? [], 'the walk left an edge coloured').toEqual([]);
+  });
+});

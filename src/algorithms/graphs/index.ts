@@ -10,6 +10,7 @@ import { prim } from './prim';
 import { unionFind } from './unionFind';
 import { zeroOneBfs } from './zeroOneBfs';
 import { bipartiteCheck } from './bipartiteCheck';
+import { bipartiteMatching } from './bipartiteMatching';
 import { boruvka } from './boruvka';
 import { connectedComponents } from './components';
 import { cycleDirected } from './cycleDirected';
@@ -22,6 +23,7 @@ import { fordFulkerson } from './fordFulkerson';
 import { hamiltonianPath } from './hamiltonianPath';
 import { articulationPoints } from './articulationPoints';
 import { bridges } from './bridges';
+import { konigCover } from './konigCover';
 import { kosarajuScc } from './kosarajuScc';
 import { minCut } from './minCut';
 import { tarjanScc } from './tarjanScc';
@@ -58,4 +60,6 @@ export const graphAlgorithms = [
   fordFulkerson,
   edmondsKarp,
   minCut,
+  bipartiteMatching,
+  konigCover,
 ];
