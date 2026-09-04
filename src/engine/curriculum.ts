@@ -154,11 +154,11 @@ export const CURRICULUM: readonly Stage[] = [
   },
   {
     id: 'flows',
-    title: 'Flows and cuts',
+    title: 'Flows, cuts and matchings',
     level: 'advanced',
-    goal: 'Push as much through a network as it will take, and find the bottleneck that stops you.',
+    goal: 'Push as much through a network as it will take, find the bottleneck that stops you, and pair things off.',
     prerequisites: ['graph-traversal', 'tours'],
-    algorithms: ['ford-fulkerson', 'edmonds-karp', 'min-cut'],
+    algorithms: ['ford-fulkerson', 'edmonds-karp', 'min-cut', 'bipartite-matching', 'konig-cover'],
   },
   {
     id: 'dynamic-programming',
