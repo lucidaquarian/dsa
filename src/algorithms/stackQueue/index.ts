@@ -1,4 +1,7 @@
 import { balancedBrackets } from './balancedBrackets';
+import { minStack } from './minStack';
+import { queueTwoStacks } from './queueTwoStacks';
+import { stackTwoQueues } from './stackTwoQueues';
 import { dequeOperations } from './deque';
 import { postfixEval } from './postfixEval';
 import { queueCircular } from './queueCircular';
@@ -16,4 +19,7 @@ export const stackQueueAlgorithms = [
   balancedBrackets,
   shuntingYard,
   postfixEval,
+  minStack,
+  queueTwoStacks,
+  stackTwoQueues,
 ];

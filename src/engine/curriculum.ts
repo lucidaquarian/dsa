@@ -169,6 +169,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'stack-simulations',
+    title: 'Building one from another',
+    level: 'beginner',
+    goal: 'Augment a stack to answer a new question, then build each structure out of the other.',
+    prerequisites: ['stacks-queues'],
+    algorithms: ['min-stack', 'queue-two-stacks', 'stack-two-queues'],
+  },
+  {
     id: 'better-quadratics',
     title: 'Making the slow sorts less slow',
     level: 'intermediate',
