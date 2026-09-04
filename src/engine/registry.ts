@@ -9,6 +9,7 @@ export type Category =
   | 'tree'
   | 'heap'
   | 'graph'
+  | 'backtracking'
   | 'dp'
   | 'hashing'
   | 'string';
@@ -23,6 +24,7 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   tree: 'Trees',
   heap: 'Heaps',
   graph: 'Graphs',
+  backtracking: 'Recursion and backtracking',
   dp: 'Dynamic programming',
   hashing: 'Hashing',
   string: 'Strings',

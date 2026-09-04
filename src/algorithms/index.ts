@@ -8,6 +8,7 @@ import { stackQueueAlgorithms } from './stackQueue';
 import { treeAlgorithms } from './trees';
 import { graphAlgorithms } from './graphs';
 import { gridAlgorithms } from './grids';
+import { backtrackingAlgorithms } from './backtracking';
 import { dpAlgorithms } from './dp';
 import { hashingAlgorithms } from './hashing';
 import { stringAlgorithms } from './strings';
@@ -26,6 +27,7 @@ export const registry = createRegistry([
   heapSort,
   ...graphAlgorithms,
   ...gridAlgorithms,
+  ...backtrackingAlgorithms,
   ...dpAlgorithms,
   ...hashingAlgorithms,
   ...stringAlgorithms,
