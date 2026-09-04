@@ -281,6 +281,43 @@ describe('Articulation points', () => {
   });
 });
 
+describe('Articulation points and bridges', () => {
+  /** Two edges between the same pair: the second is a genuine way round the first. */
+  const doubled: GraphSpec = {
+    directed: false,
+    weighted: false,
+    nodes: [
+      { id: 'n0', label: 'A' },
+      { id: 'n1', label: 'B' },
+      { id: 'n2', label: 'C' },
+    ],
+    edges: [
+      { from: 'n0', to: 'n1' },
+      { from: 'n0', to: 'n1' },
+      { from: 'n1', to: 'n2' },
+    ],
+  };
+
+  it('treats a doubled edge as a way round, in both algorithms', () => {
+    // Neither copy of A–B is a bridge, because the other one survives its removal.
+    expect(markedEdges(bridges.run({ graph: doubled }), 'error')).toEqual(['B–C']);
+    // B still holds C on, but A does not hold B on.
+    expect(marked(articulationPoints.run({ graph: doubled }), 'error')).toEqual(['B']);
+  });
+
+  it('agrees on the low-link of every node', () => {
+    const lows = (trace: Trace<'graph'>) => {
+      const snapshot = last(trace);
+      return Object.values(snapshot.nodes)
+        .map((n) => `${n.label}:${String(n.meta.low ?? '')}`)
+        .sort();
+    };
+    for (const graph of [doubled, generateGraph('connected', 9, 7), generateGraph('tree', 2, 6)]) {
+      expect(lows(articulationPoints.run({ graph }))).toEqual(lows(bridges.run({ graph })));
+    }
+  });
+});
+
 describe('Bridges', () => {
   it('matches removal by definition on seeded graphs', () => {
     for (let seed = 1; seed <= 20; seed++) {
