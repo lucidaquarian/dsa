@@ -43,6 +43,9 @@ export function HomePage() {
           <Link to="/race" className="btn px-3 py-2 text-[13px]">
             Race the sorting algorithms
           </Link>
+          <Link to="/graph-editor" className="btn px-3 py-2 text-[13px]">
+            Draw a graph
+          </Link>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

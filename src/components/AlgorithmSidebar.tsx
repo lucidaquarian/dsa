@@ -26,6 +26,11 @@ export function AlgorithmSidebar() {
               Sorting race
             </NavLink>
           </li>
+          <li>
+            <NavLink to="/graph-editor" className={linkClass}>
+              Graph editor
+            </NavLink>
+          </li>
         </ul>
       </div>
       {registry.byCategory().map(({ category, algorithms }) => (
