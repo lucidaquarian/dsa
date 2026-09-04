@@ -161,3 +161,81 @@ describe('Hamiltonian path (backtracking)', () => {
     expectValidLineReferences(hamiltonianPath, hamiltonianPath.run(input));
   });
 });
+
+/**
+ * Regressions from the review of the pull request that added these two pages. Each one
+ * is a claim the page made that was not true of what it drew or computed.
+ */
+describe('what the pages say matches what they do', () => {
+  const g = (nodes: string[], edges: [string, string][]): GraphSpec => ({
+    directed: false,
+    weighted: false,
+    nodes: nodes.map((id) => ({ id, label: id })),
+    edges: edges.map(([from, to]) => ({ from, to })),
+  });
+  const messages = (trace: Trace<'graph'>): string[] =>
+    trace.events.flatMap((e) => ('message' in e && e.message !== undefined ? [e.message] : []));
+
+  it('never claims a circuit exists on degrees alone, when the edges are in two pieces', () => {
+    // two disjoint triangles: every degree even, yet no single trail covers both
+    const two = g(
+      ['A', 'B', 'C', 'D', 'E', 'F'],
+      [
+        ['A', 'B'],
+        ['B', 'C'],
+        ['C', 'A'],
+        ['D', 'E'],
+        ['E', 'F'],
+        ['F', 'D'],
+      ],
+    );
+    const trace = eulerianPath.run({ graph: two });
+    expect(result(trace).euler).toBe(false);
+    expect(result(trace).kind, 'no trail exists, so none should be named').toBe('none');
+    for (const message of messages(trace))
+      expect(message, 'existence asserted before the edges were shown to be reachable').not.toMatch(
+        /circuit exists/i,
+      );
+  });
+
+  it('lists odd-degree nodes as a sentence rather than joining them all with "and"', () => {
+    // a path of five nodes has two odd ends; a star has four
+    const star = g(
+      ['A', 'B', 'C', 'D', 'E'],
+      [
+        ['A', 'B'],
+        ['A', 'C'],
+        ['A', 'D'],
+        ['A', 'E'],
+      ],
+    );
+    const said = messages(eulerianPath.run({ graph: star })).find((m) => m.includes('odd degree'));
+    expect(said).toBeDefined();
+    expect(said, 'four names strung together with "and"').not.toMatch(/and .* and /);
+  });
+
+  it('frees the odd-degree highlight once the walk starts, so visits are visible', () => {
+    const trace = eulerianPath.run({ graph: undirected(2, eulerianPath) });
+    const snapshot = last(trace);
+    const active = snapshot.highlights.find((h) => h.style === 'active');
+    expect(active?.ids ?? [], 'the degree colouring outlived its step').toEqual([]);
+  });
+
+  it('bounds the trace it emits, and leaves no stale path behind when it gives up', () => {
+    // a complete graph with an unreachable extra node: no path, and a huge search
+    const nodes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'Z'];
+    const edges: [string, string][] = [];
+    for (let i = 0; i < 9; i++)
+      for (let j = i + 1; j < 9; j++) edges.push([nodes[i] ?? '', nodes[j] ?? '']);
+    const trace = hamiltonianPath.run({ graph: g(nodes, edges) });
+    expect(result(trace).stopped, 'this shape is meant to exhaust the budget').toBe(true);
+    expect(trace.events.length, 'the budget did not bound the trace').toBeLessThan(1500);
+
+    // whatever the panel shows at the end, the canvas has to agree with it
+    const snapshot = last(trace);
+    const shown = names(trace, 'path');
+    const marked = new Set(snapshot.highlights.flatMap((h) => h.ids));
+    const labels = [...marked].map((id) => snapshot.nodes[id]?.label ?? id);
+    expect(labels.sort(), 'the panel and the canvas disagree').toEqual([...shown].sort());
+  });
+});
