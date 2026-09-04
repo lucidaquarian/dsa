@@ -84,11 +84,19 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['static-array', 'dynamic-array'],
   },
   {
+    id: 'matrices',
+    title: 'Two dimensions',
+    level: 'beginner',
+    goal: 'Move around a grid by index arithmetic and by boundaries that close in.',
+    prerequisites: ['array-storage'],
+    algorithms: ['matrix-transpose', 'matrix-rotate', 'matrix-spiral', 'matrix-search'],
+  },
+  {
     id: 'linked-lists',
     title: 'Linked lists',
     level: 'beginner',
     goal: 'Trade indexing for cheap insertion, and learn to rewire pointers without losing the tail.',
-    prerequisites: ['array-storage'],
+    prerequisites: ['matrices'],
     algorithms: [
       'linked-list-traverse',
       'linked-list-search',

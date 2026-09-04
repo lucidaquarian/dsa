@@ -10,7 +10,12 @@
   "Dutch national flag (3-way partition)": ["dutch-flag"],
   "Array rotation (reversal method), cyclic replacement": ["array-rotation", "cyclic-rotation"],
   "Boyer-Moore majority vote": ["majority-vote"],
-  "Matrix: transpose, rotate 90°, spiral traversal, search sorted matrix — R: grid": [],
+  "Matrix: transpose, rotate 90°, spiral traversal, search sorted matrix — R: grid": [
+    "matrix-transpose",
+    "matrix-rotate",
+    "matrix-spiral",
+    "matrix-search"
+  ],
   "Linear search": ["linear-search"],
   "Binary search (iterative, recursive, lower/upper bound)": ["binary-search"],
   "Binary search on answer (e.g. minimum capacity)": [],
