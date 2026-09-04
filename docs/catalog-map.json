@@ -1,11 +1,11 @@
 {
-  "Static array (read, write, insert, delete with shifting)": [],
-  "Dynamic array (growth/doubling, amortized resize)": [],
+  "Static array (read, write, insert, delete with shifting)": ["static-array"],
+  "Dynamic array (growth/doubling, amortized resize)": ["dynamic-array"],
   "Two pointers (pair sum, remove duplicates, container with most water)": ["two-pointers"],
   "Sliding window (fixed and variable: max sum, longest substring without repeats)": [
     "sliding-window"
   ],
-  "Prefix sums, difference array": [],
+  "Prefix sums, difference array": ["prefix-sums", "difference-array"],
   "Kadane's maximum subarray": ["kadane"],
   "Dutch national flag (3-way partition)": ["dutch-flag"],
   "Array rotation (reversal method), cyclic replacement": ["array-rotation", "cyclic-rotation"],

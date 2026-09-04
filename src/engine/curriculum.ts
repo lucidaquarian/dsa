@@ -60,6 +60,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['two-pointers', 'sliding-window', 'kadane'],
   },
   {
+    id: 'precomputation',
+    title: 'Paying once up front',
+    level: 'beginner',
+    goal: 'Spend one pass building a table so every later question is a single step.',
+    prerequisites: ['array-techniques'],
+    algorithms: ['prefix-sums', 'difference-array'],
+  },
+  {
     id: 'in-place',
     title: 'Working in place',
     level: 'beginner',
@@ -68,11 +76,19 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['dutch-flag', 'array-rotation', 'cyclic-rotation', 'majority-vote'],
   },
   {
+    id: 'array-storage',
+    title: 'What an array costs',
+    level: 'beginner',
+    goal: 'Instant access bought with expensive middles, and how a growable array hides the price.',
+    prerequisites: ['in-place'],
+    algorithms: ['static-array', 'dynamic-array'],
+  },
+  {
     id: 'linked-lists',
     title: 'Linked lists',
     level: 'beginner',
     goal: 'Trade indexing for cheap insertion, and learn to rewire pointers without losing the tail.',
-    prerequisites: [],
+    prerequisites: ['array-storage'],
     algorithms: [
       'linked-list-traverse',
       'linked-list-search',
