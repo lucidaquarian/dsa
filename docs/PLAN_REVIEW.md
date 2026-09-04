@@ -397,7 +397,11 @@ representation editing moved here from 3a.
 ### Phase 6 — breadth, starting with advanced graphs
 
 The old 3c (SCC, bridges, Euler, Hamiltonian, flows, matching, LCA, TSP) first,
-then Appendix A in order. `docs/CATALOG_STATUS.md` generated from Appendix A.
+then Appendix A in order. `docs/CATALOG_STATUS.md` is generated from Appendix A
+and `docs/catalog-map.json` by `node scripts/catalog-status.mjs`; a test keeps it
+current and refuses a page that covers no topic.
+
+The 3c list is complete. What is left is Appendix A, tracked in that file.
 
 ---
 

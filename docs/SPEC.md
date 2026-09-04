@@ -535,6 +535,7 @@ Legend: **R** = renderer used. ★ = needs a new renderer or a significant rende
 | Max flow: Ford-Fulkerson (DFS augmenting paths), Edmonds-Karp (BFS), residual graph view | 3c |
 | Dinic (level graph + blocking flow) | 3c |
 | Min cut (from max flow) | 3c |
+| Minimum vertex cover on bipartite graphs (König's theorem) | 3c |
 | Bipartite matching: Kuhn's augmenting paths, Hopcroft-Karp | 3c |
 | Min-cost max-flow (SPFA-based) | 6 |
 | Assignment problem / Hungarian algorithm (grid) | 6 |
