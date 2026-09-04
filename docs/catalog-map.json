@@ -67,7 +67,7 @@
     "list-intersection"
   ],
   "Skip list ★ (multi-level linked renderer)": [],
-  "XOR linked list (conceptual)": [],
+  "XOR linked list (conceptual)": ["linked-list-xor"],
   "Stack (array-based and linked-based), push/pop/peek": ["stack-operations"],
   "Queue, circular queue (array with wrap-around)": ["queue-operations"],
   "Deque": ["deque-operations"],

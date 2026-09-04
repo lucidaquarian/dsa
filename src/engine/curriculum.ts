@@ -127,7 +127,7 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'beginner',
     goal: 'Add a backward pointer, or join the ends, and see what each one changes.',
     prerequisites: ['linked-lists'],
-    algorithms: ['linked-list-doubly', 'linked-list-circular'],
+    algorithms: ['linked-list-doubly', 'linked-list-circular', 'linked-list-xor'],
   },
   {
     id: 'list-pointers',
