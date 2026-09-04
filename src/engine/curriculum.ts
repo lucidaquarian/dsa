@@ -177,6 +177,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['min-stack', 'queue-two-stacks', 'stack-two-queues'],
   },
   {
+    id: 'monotonic',
+    title: 'Keeping only what can still win',
+    level: 'beginner',
+    goal: 'Throw away values that can never be the answer, and a quadratic scan becomes one pass.',
+    prerequisites: ['stack-simulations', 'array-techniques'],
+    algorithms: ['next-greater-element', 'largest-rectangle', 'sliding-window-max'],
+  },
+  {
     id: 'better-quadratics',
     title: 'Making the slow sorts less slow',
     level: 'intermediate',
