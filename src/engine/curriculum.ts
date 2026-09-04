@@ -249,6 +249,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['top-k', 'k-way-merge', 'median-stream'],
   },
   {
+    id: 'heap-variants',
+    title: 'Reshaping the heap',
+    level: 'intermediate',
+    goal: 'Change how many children a node has, or add an index, and see what each one buys.',
+    prerequisites: ['heap-problems'],
+    algorithms: ['d-ary-heap', 'indexed-pq'],
+  },
+  {
     id: 'hashing',
     title: 'Hash tables',
     level: 'intermediate',
