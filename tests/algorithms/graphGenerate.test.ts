@@ -181,6 +181,8 @@ describe('graph generators', () => {
         const odd = nodeIds(snap).filter((id) => neighbors(snap, id).length % 2 === 1).length;
         expect(isConnected(g)).toBe(true);
         expect(odd === 0 || odd === 2).toBe(true);
+        // parallel edges would be drawn on top of each other, so the walk would look wrong
+        expect(noDuplicatesOrLoops(g)).toBe(true);
         expect(eulerianGraph(seed, n)).toEqual(g);
       }),
       { numRuns: 100 },

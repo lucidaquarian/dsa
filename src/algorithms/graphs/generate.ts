@@ -242,10 +242,40 @@ export function cycleGraph(n: number, options: GraphOptions & { seed?: number } 
   });
 }
 
+/** Whether every node is still reachable from the first one, over an undirected edge list. */
+function stillConnected(ids: string[], edges: GraphSpec['edges']): boolean {
+  const start = ids[0];
+  if (start === undefined) return true;
+  const near = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const e of edges) {
+    near.get(e.from)?.push(e.to);
+    near.get(e.to)?.push(e.from);
+  }
+  const seen = new Set([start]);
+  const stack = [start];
+  while (stack.length > 0) {
+    const u = stack.pop();
+    if (u === undefined) continue;
+    for (const v of near.get(u) ?? []) {
+      if (seen.has(v)) continue;
+      seen.add(v);
+      stack.push(v);
+    }
+  }
+  return seen.size === ids.length;
+}
+
 /**
  * A connected graph with an Euler trail: a random connected graph, then the odd-degree
- * nodes paired off with extra edges. All even means a closed circuit; the generator
- * leaves one odd pair on some seeds so the open-trail case shows up too.
+ * nodes paired off so that at most two are left. All even means a closed circuit; the
+ * generator leaves one odd pair on some seeds so the open-trail case shows up too.
+ *
+ * Parity is fixed without ever doubling an edge, because two edges drawn between the
+ * same pair land on top of each other and the walk then looks like it crosses one line
+ * twice. Three moves, in order of preference: join two odd nodes that are not already
+ * joined; route one odd pair through a node joined to neither; or, when the odd nodes
+ * are all joined to each other already, delete an edge between two of them, which flips
+ * both to even and is only allowed while it leaves the graph connected.
  */
 export function eulerianGraph(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
   const rng = createRng(seed);
@@ -259,34 +289,66 @@ export function eulerianGraph(seed: number, n: number, options: GraphOptions = {
   }
   const odd = () =>
     base.nodes.map((node) => node.id).filter((id) => (degree.get(id) ?? 0) % 2 === 1);
+  const ids = base.nodes.map((node) => node.id);
+  const key = (a: string, b: string) => [a, b].sort().join('-');
+  const link = (from: string, to: string) => {
+    edges.push({ from, to, weight: weightOf(rng, options) });
+    seen.add(key(from, to));
+    degree.set(from, (degree.get(from) ?? 0) + 1);
+    degree.set(to, (degree.get(to) ?? 0) + 1);
+  };
+  const unlink = (a: string, b: string) => {
+    const at = edges.findIndex((e) => key(e.from, e.to) === key(a, b));
+    if (at === -1) return;
+    edges.splice(at, 1);
+    seen.delete(key(a, b));
+    degree.set(a, (degree.get(a) ?? 0) - 1);
+    degree.set(b, (degree.get(b) ?? 0) - 1);
+  };
+
   let waiting = odd();
   // Two odd nodes are the ends of an open trail, so leaving a pair is a valid graph too.
   const floor = waiting.length >= 2 && rng.int(0, 2) === 0 ? 4 : 2;
-  // Pair the odd nodes up. A pair that is already joined goes through a third node instead.
   while (waiting.length >= floor && waiting.length >= 2) {
-    const a = waiting[0] ?? '';
-    const b = waiting[1] ?? '';
-    const key = [a, b].sort().join('-');
-    const link = (from: string, to: string) => {
-      edges.push({ from, to, weight: weightOf(rng, options) });
-      seen.add([from, to].sort().join('-'));
-      degree.set(from, (degree.get(from) ?? 0) + 1);
-      degree.set(to, (degree.get(to) ?? 0) + 1);
+    const before = waiting.length;
+    const pair = (): [string, string] | null => {
+      for (let i = 0; i < waiting.length; i++)
+        for (let j = i + 1; j < waiting.length; j++) {
+          const a = waiting[i];
+          const b = waiting[j];
+          if (a !== undefined && b !== undefined && a !== b && !seen.has(key(a, b))) return [a, b];
+        }
+      return null;
     };
-    if (!seen.has(key) && a !== b) {
-      link(a, b);
+    const direct = pair();
+    if (direct !== null) {
+      link(direct[0], direct[1]);
     } else {
-      const others = base.nodes.map((node) => node.id).filter((id) => id !== a && id !== b);
-      // prefer a third node that is joined to neither, so no parallel edge appears
-      const through =
-        others.find(
-          (id) => !seen.has([a, id].sort().join('-')) && !seen.has([id, b].sort().join('-')),
-        ) ?? others[0];
-      if (through === undefined) break;
-      link(a, through);
-      link(through, b);
+      const a = waiting[0] ?? '';
+      const b = waiting[1] ?? '';
+      const through = ids.find(
+        (id) => id !== a && id !== b && !seen.has(key(a, id)) && !seen.has(key(id, b)),
+      );
+      if (through !== undefined) {
+        link(a, through);
+        link(through, b);
+      } else {
+        // every odd pair is already joined: drop one of those edges instead
+        const cut = edges.find(
+          (e) =>
+            waiting.includes(e.from) &&
+            waiting.includes(e.to) &&
+            stillConnected(
+              ids,
+              edges.filter((other) => other !== e),
+            ),
+        );
+        if (cut === undefined) break;
+        unlink(cut.from, cut.to);
+      }
     }
     waiting = odd();
+    if (waiting.length >= before) break; // no progress: stop rather than loop forever
   }
   return finish({ ...base, edges });
 }

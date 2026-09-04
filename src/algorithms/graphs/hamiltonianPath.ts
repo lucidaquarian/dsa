@@ -39,10 +39,17 @@ export const hamiltonianPath = defineAlgorithm({
     const n = t.ids().length;
     const path: string[] = [];
     const onPath = new Set<string>();
-    /** Steps are capped so a hard graph cannot produce an unusable trace. */
-    const LIMIT = 4000;
-    let steps = 0;
+    /**
+     * The budget counts emitted events, not calls: a single call can emit one event per
+     * neighbour, so counting calls does not bound the length of the trace, which is the
+     * thing that has to stay watchable.
+     */
+    const LIMIT = 1200;
+    const spent = () => t.eventCount >= LIMIT;
     let done = false;
+    let stopped = false;
+    /** Where the search had got to when the budget ran out, so the panel is not left stale. */
+    let stoppedAt: string[] = [];
 
     const show = () => {
       t.auxiliary(
@@ -63,6 +70,13 @@ export const hamiltonianPath = defineAlgorithm({
       return ids;
     };
 
+    if (n === 0) {
+      // no starts and no orders, so the failure message below would be a false account
+      t.line(2).say('The graph has no nodes, so there is nothing to put in order.').note('empty');
+      t.line(2).auxiliary('result', 'map', { found: false, stopped: false, steps: 0 });
+      return t.finish();
+    }
+
     t.line(2)
       .say(
         `A Hamiltonian path visits all ${String(n)} nodes exactly once. There is no clever rule for ` +
@@ -71,7 +85,11 @@ export const hamiltonianPath = defineAlgorithm({
       .note('start');
 
     const extend = (u: string): boolean => {
-      if (steps++ > LIMIT) return false;
+      if (spent()) {
+        stopped = true;
+        stoppedAt = [...path, u];
+        return false;
+      }
       path.push(u);
       onPath.add(u);
       t.line(4)
@@ -99,7 +117,11 @@ export const hamiltonianPath = defineAlgorithm({
           .say(`Try ${t.label(v)} next.`)
           .note('try');
         if (extend(v)) return true;
-        if (steps > LIMIT) return false;
+        if (stopped) {
+          path.pop();
+          onPath.delete(u);
+          return false;
+        }
         t.line(8)
           .say(`Nothing worked through ${t.label(v)}: back to ${t.label(u)}.`)
           .pointer('at', u);
@@ -121,7 +143,7 @@ export const hamiltonianPath = defineAlgorithm({
         .say(`Start a fresh attempt from ${t.label(s)}.`)
         .note('root');
       if (extend(s)) done = true;
-      if (steps > LIMIT) break;
+      if (stopped) break;
     }
 
     t.pointer('at', null);
@@ -134,18 +156,25 @@ export const hamiltonianPath = defineAlgorithm({
         path: path.map((id) => t.label(id)).join(' '),
       });
     } else {
-      const stopped = steps > LIMIT;
       t.line(14)
         .say(
           stopped
-            ? `The search was still going after ${String(LIMIT)} steps, which is what O(V!) looks like. ` +
-                'Try a smaller or denser graph.'
+            ? `The search was still going after ${String(LIMIT)} steps, which is what O(V!) looks ` +
+                'like from the inside. It stops here rather than run on unwatchably; a smaller or ' +
+                'denser graph settles it.'
             : 'Every order from every start was tried and every one failed: this graph has no ' +
                 'Hamiltonian path.',
         )
-        .highlightNode([], 'path');
+        .highlightNode(stopped ? stoppedAt : [], 'muted');
+      t.highlightNode([], 'path');
       t.highlightEdge([], 'path');
-      t.line(14).auxiliary('result', 'map', { found: false, stopped, steps });
+      // the panel and the canvas have to agree: either both show where it stopped, or neither
+      t.auxiliary(
+        'path',
+        'stack',
+        stoppedAt.map((id) => t.label(id)),
+      );
+      t.line(14).auxiliary('result', 'map', { found: false, stopped, steps: t.eventCount });
     }
     return t.finish();
   },

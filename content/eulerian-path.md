@@ -2,11 +2,11 @@
 
 ## Intuition
 
-An Euler trail uses every edge exactly once; if it ends where it started it is a circuit. The degrees decide whether one exists. Passing through a node uses two of its edges, one in and one out, so every degree must be even — except the two endpoints of an open trail. A connected graph has a circuit when no degree is odd, a trail when exactly two are, and nothing otherwise.
+An Euler trail uses every edge exactly once; if it ends where it started it is a circuit. The degrees decide whether one exists. Passing through a node uses two of its edges, so every degree must be even — except the two ends of an open trail. A connected graph has a circuit when no degree is odd, a trail when exactly two are, and nothing otherwise.
 
-Hierholzer's method turns that promise into a route. Walk from the start, crossing off each edge as you use it, never looking ahead. Because the degrees are even, you can only get stuck where you began. Then retreat: pop that node onto the trail and carry on from the one below, which may still have edges into a side loop. Each retreat splices its loop into place, and the trail read backwards is the route.
+Hierholzer's method turns that promise into a route. Walk from the start, crossing edges off as you use them, never looking ahead. You can only get stuck at an odd-degree node — back where you began on a circuit, at the other odd node on a trail. Then retreat: pop that node onto the trail and carry on from the one below, which may still have edges into a side loop. Each retreat splices its loop into place.
 
-On the canvas, watch edges dim as they are used, and the stack drain into the trail when the walk stalls.
+On the canvas, used edges light up as the walk crosses them, and the stack drains into the trail when it stalls.
 
 ## Pseudocode
 
@@ -28,16 +28,16 @@ procedure HIERHOLZER(graph)
 
 ## Complexity
 
-Each edge is used once, and skipped a bounded number of times if each node keeps a cursor into its edge list, so time is O(V + E). Space is O(E): used set, stack and trail.
+Each edge is used once, and each node keeps a cursor into its edge list so no edge is rescanned, giving O(V + E). Space is O(E): used set, stack and trail.
 
 ## When to use
 
 - Route problems where the edges are the work: street sweeping, meter reading, drawing a figure without lifting the pen.
-- Sequencing overlapping fragments, as in genome assembly on a de Bruijn graph.
-- If the requirement is every *node* once, reach for the Hamiltonian search; it is far harder.
+- Genome assembly on a de Bruijn graph, whose arcs have directions, so the test there compares in-degree with out-degree instead.
+- If the requirement is every *node* once, reach for the Hamiltonian search instead.
 
 ## Pitfalls
 
-- The degree test is not enough: every edge must lie in one connected piece, so the trail is checked against the edge count.
-- Starting anywhere when two nodes are odd strands you: an open trail has to begin at one of them.
-- A naive scan for the next unused edge turns the linear bound quadratic.
+- The degree test is not enough: every edge must lie in one piece, so the trail is checked against the edge count.
+- Starting anywhere when two nodes are odd strands you: a trail has to begin at one of them.
+- A naive rescan for the next unused edge turns the linear bound quadratic.

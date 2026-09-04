@@ -39,7 +39,11 @@ export const eulerianPath = defineAlgorithm({
   generateInput: (seed) => generateGraphInput(seed, { kinds: [...OPTS.kinds], size: OPTS.size }),
   run(input: GraphInput) {
     const t = GraphTracer.fromSpec({ ...input.graph, directed: false });
-    const degree = new Map<string, number>(t.ids().map((id) => [id, t.neighbors(id).length]));
+    // A self-loop leaves and re-enters the same node, so it counts twice towards its
+    // degree; `neighbors` lists it once, which would make the parity test wrong.
+    const degree = new Map<string, number>(
+      t.ids().map((id) => [id, t.neighbors(id).reduce((n, e) => n + (e.to === id ? 2 : 1), 0)]),
+    );
 
     t.line(2)
       .say(
@@ -48,11 +52,17 @@ export const eulerianPath = defineAlgorithm({
       .note('start');
     for (const id of t.ids()) t.setNodeMeta(id, 'deg', degree.get(id) ?? 0);
     const odd = t.ids().filter((id) => (degree.get(id) ?? 0) % 2 === 1);
+    const list = (ids: string[]): string => {
+      const names = ids.map((id) => t.label(id));
+      const last = names.pop() ?? '';
+      return names.length === 0 ? last : `${names.join(', ')} and ${last}`;
+    };
     t.line(2)
       .say(
         odd.length === 0
-          ? 'Every degree is even, so a closed circuit exists: it ends where it starts.'
-          : `${odd.map((id) => t.label(id)).join(' and ')} have odd degree.`,
+          ? 'No node has odd degree, so nothing rules out a closed circuit. Whether one really ' +
+              'exists depends on the edges all being in one piece, which only the walk can show.'
+          : `${list(odd)} ${odd.length === 1 ? 'has' : 'have'} odd degree.`,
       )
       .highlightNode(odd, 'active');
 
@@ -68,6 +78,20 @@ export const eulerianPath = defineAlgorithm({
     }
 
     const used = new Set<string>();
+    /**
+     * Adjacency read once, with a cursor per node. Rescanning a node's edges on every
+     * visit would make the walk quadratic; the cursor never goes backwards because an
+     * edge, once used, stays used, so the whole walk really is O(V + E) as claimed.
+     */
+    const adjacent = new Map(t.ids().map((id) => [id, t.neighbors(id)]));
+    const cursor = new Map<string, number>(t.ids().map((id) => [id, 0]));
+    const nextUnused = (u: string) => {
+      const near = adjacent.get(u) ?? [];
+      let at = cursor.get(u) ?? 0;
+      while (at < near.length && used.has(near[at]?.edgeId ?? '')) at++;
+      cursor.set(u, at);
+      return near[at];
+    };
     const start = odd[0] ?? t.ids().find((id) => (degree.get(id) ?? 0) > 0) ?? t.ids()[0];
     if (start === undefined) {
       t.line(5).say('The graph has no edges, so the trail is empty.').note('empty');
@@ -94,12 +118,13 @@ export const eulerianPath = defineAlgorithm({
           : `Every degree is even, so any node will do. Start at ${t.label(start)}.`,
       )
       .pointer('at', start);
+    t.highlightNode([], 'active'); // the degree colouring has done its job; let visits show
     show();
 
     while (stack.length > 0) {
       const u = stack[stack.length - 1];
       if (u === undefined) break;
-      const next = t.neighbors(u).find((n) => !used.has(n.edgeId));
+      const next = nextUnused(u);
       t.line(8).pointer('at', u);
       if (next === undefined) {
         stack.pop();
@@ -134,7 +159,8 @@ export const eulerianPath = defineAlgorithm({
       .highlightNode(complete ? t.ids() : [], 'sorted');
     t.line(17).auxiliary('result', 'map', {
       euler: complete,
-      kind: odd.length === 0 ? 'circuit' : 'path',
+      // there is no circuit or path to name when the edges were not all reachable
+      kind: complete ? (odd.length === 0 ? 'circuit' : 'path') : 'none',
       edges: `${String(used.size)}/${String(all)}`,
     });
     return t.finish();
