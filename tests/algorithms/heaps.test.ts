@@ -157,13 +157,17 @@ describe('Heap sort', () => {
 });
 
 describe('registry', () => {
+  /**
+   * Stated as the relation it is about — where these pages live — rather than as the exact
+   * contents of the category, which a new heap page changes without anything being wrong.
+   */
   it('lists heap algorithms under heap and heap sort under sorting', () => {
     const groups = registry.byCategory();
-    expect(groups.find((g) => g.category === 'heap')?.algorithms.map((a) => a.id)).toEqual([
-      'heap-insert',
-      'heap-extract-min',
-      'build-heap',
-    ]);
+    const inHeap = groups.find((g) => g.category === 'heap')?.algorithms.map((a) => a.id) ?? [];
+    expect(inHeap).toContain('heap-insert');
+    expect(inHeap).toContain('heap-extract-min');
+    expect(inHeap).toContain('build-heap');
+    expect(inHeap).not.toContain('heap-sort');
     expect(groups.find((g) => g.category === 'sorting')?.algorithms.map((a) => a.id)).toContain(
       'heap-sort',
     );

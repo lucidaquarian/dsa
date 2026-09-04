@@ -241,6 +241,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['heap-insert', 'heap-extract-min', 'build-heap', 'heap-sort'],
   },
   {
+    id: 'heap-problems',
+    title: 'What a heap is really for',
+    level: 'intermediate',
+    goal: 'Three questions where keeping only the extreme is cheaper than keeping order.',
+    prerequisites: ['heaps'],
+    algorithms: ['top-k', 'k-way-merge', 'median-stream'],
+  },
+  {
     id: 'hashing',
     title: 'Hash tables',
     level: 'intermediate',
