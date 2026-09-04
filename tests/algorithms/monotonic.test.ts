@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest';
+import { largestRectangle } from '@/algorithms/arrays/largestRectangle';
+import { generateHeights, generateWindowInput } from '@/algorithms/arrays/monotonicInput';
+import { nextGreaterElement } from '@/algorithms/arrays/nextGreater';
+import { slidingWindowMax } from '@/algorithms/arrays/slidingWindowMax';
+import type { ArraySnapshot, Trace } from '@/engine/trace';
+
+const last = (trace: Trace<'array'>): ArraySnapshot => trace.snapshots.at(-1) ?? trace.initial;
+
+const panel = (trace: Trace<'array'>, name: string): Record<string, unknown> => {
+  const state = last(trace).auxiliary[name]?.state;
+  return typeof state === 'object' && state !== null && !Array.isArray(state)
+    ? (state as Record<string, unknown>)
+    : {};
+};
+
+const list = (trace: Trace<'array'>, name: string): unknown[] => {
+  const state = last(trace).auxiliary[name]?.state;
+  return Array.isArray(state) ? state : [];
+};
+
+/** The O(n²) definition: scan right for the first larger value. */
+const bruteNextGreater = (a: readonly number[]): (number | string)[] =>
+  a.map((v, i) => {
+    for (let j = i + 1; j < a.length; j++) if ((a[j] ?? 0) > v) return a[j] ?? 0;
+    return '—';
+  });
+
+/** The O(n²) definition: every span, limited by its shortest bar. */
+function bruteRectangle(h: readonly number[]): number {
+  let best = 0;
+  for (let i = 0; i < h.length; i++) {
+    let lowest = Infinity;
+    for (let j = i; j < h.length; j++) {
+      lowest = Math.min(lowest, h[j] ?? 0);
+      best = Math.max(best, lowest * (j - i + 1));
+    }
+  }
+  return best;
+}
+
+/** The O(nk) definition: rescan each window. */
+const bruteWindowMax = (a: readonly number[], k: number): number[] =>
+  a.slice(k - 1).map((_, i) => Math.max(...a.slice(i, i + k)));
+
+describe('Next greater element', () => {
+  it('agrees with a scan to the right, across seeds', () => {
+    for (let seed = 1; seed <= 16; seed++) {
+      const input = generateHeights(seed);
+      expect(list(nextGreaterElement.run(input), 'answers'), `seed ${seed}`).toEqual(
+        bruteNextGreater(input.values),
+      );
+    }
+  });
+
+  it('pushes each index once and pops each at most once', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const input = generateHeights(seed);
+      const work = panel(nextGreaterElement.run(input), 'work');
+      expect(work.pushes, `seed ${seed}`).toBe(input.values.length);
+      expect(Number(work.pops), `seed ${seed}`).toBeLessThanOrEqual(input.values.length);
+      expect(Number(work.pops) + Number(work['never beaten']), `seed ${seed}`).toBe(
+        input.values.length,
+      );
+    }
+  });
+
+  it('handles a run that only climbs and one that only falls', () => {
+    expect(list(nextGreaterElement.run({ values: [1, 2, 3, 4] }), 'answers')).toEqual([
+      2,
+      3,
+      4,
+      '—',
+    ]);
+    expect(list(nextGreaterElement.run({ values: [4, 3, 2, 1] }), 'answers')).toEqual([
+      '—',
+      '—',
+      '—',
+      '—',
+    ]);
+  });
+
+  it('treats an equal value as not greater', () => {
+    expect(list(nextGreaterElement.run({ values: [2, 2, 3] }), 'answers')).toEqual([3, 3, '—']);
+  });
+});
+
+describe('Largest rectangle in a histogram', () => {
+  it('agrees with checking every span, across seeds', () => {
+    for (let seed = 1; seed <= 16; seed++) {
+      const input = generateHeights(seed);
+      expect(panel(largestRectangle.run(input), 'result').area, `seed ${seed}`).toBe(
+        bruteRectangle(input.values),
+      );
+    }
+  });
+
+  /**
+   * The width is the classic error: it reaches from just past the left-hand barrier to just
+   * before the current bar, counting everything between, not merely the run that was stacked.
+   * These are cases where the two differ.
+   */
+  it('measures the width across bars that were already popped', () => {
+    // The 1 spreads over all five; the 5 and 6 make 10; the best is 2 × 5 = 10 either way.
+    expect(panel(largestRectangle.run({ values: [2, 1, 5, 6, 2, 3] }), 'result').area).toBe(10);
+    expect(panel(largestRectangle.run({ values: [6, 2, 5, 4, 5, 1, 6] }), 'result').area).toBe(12);
+  });
+
+  it('reports a width and height that multiply to the area it claims', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const result = panel(largestRectangle.run(generateHeights(seed)), 'result');
+      expect(Number(result.width) * Number(result.height), `seed ${seed}`).toBe(
+        Number(result.area),
+      );
+    }
+  });
+
+  it('copes with flat, rising and falling histograms', () => {
+    expect(panel(largestRectangle.run({ values: [3, 3, 3] }), 'result').area).toBe(9);
+    expect(panel(largestRectangle.run({ values: [1, 2, 3, 4] }), 'result').area).toBe(6);
+    expect(panel(largestRectangle.run({ values: [4, 3, 2, 1] }), 'result').area).toBe(6);
+    expect(panel(largestRectangle.run({ values: [7] }), 'result').area).toBe(7);
+  });
+});
+
+describe('Sliding window maximum', () => {
+  it('agrees with rescanning each window, across seeds', () => {
+    for (let seed = 1; seed <= 16; seed++) {
+      const input = generateWindowInput(seed);
+      expect(list(slidingWindowMax.run(input), 'maxima'), `seed ${seed}`).toEqual(
+        bruteWindowMax(input.values, input.k),
+      );
+    }
+  });
+
+  it('produces one answer per window', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const input = generateWindowInput(seed);
+      const work = panel(slidingWindowMax.run(input), 'work');
+      expect(work.windows, `seed ${seed}`).toBe(input.values.length - input.k + 1);
+    }
+  });
+
+  /** Every index leaves the deque exactly once, either as too small or by sliding out. */
+  it('accounts for every index that entered the deque', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const input = generateWindowInput(seed);
+      const work = panel(slidingWindowMax.run(input), 'work');
+      const left = Number(work['dropped as smaller']) + Number(work['slid out']);
+      expect(left + Number(work['deque at end']), `seed ${seed}`).toBe(input.values.length);
+    }
+  });
+
+  it('handles a window of one and a window covering everything', () => {
+    expect(list(slidingWindowMax.run({ values: [3, 1, 4, 1], k: 1 }), 'maxima')).toEqual([
+      3, 1, 4, 1,
+    ]);
+    expect(list(slidingWindowMax.run({ values: [3, 1, 4, 1], k: 4 }), 'maxima')).toEqual([4]);
+  });
+
+  /**
+   * Popping on `<=` rather than `<` does not change a single answer — with `<` the older equal
+   * value simply waits and expires later — so asserting the maxima proves nothing about it. What
+   * it does change is how much is kept: on values with a repeat, `<=` drops the older copy at
+   * once and `<` carries it until it slides out. That is the difference worth pinning.
+   */
+  it('drops an equal value at once rather than carrying it to its expiry', () => {
+    const work = panel(slidingWindowMax.run({ values: [1, 3, 3, 2], k: 2 }), 'work');
+    expect(list(slidingWindowMax.run({ values: [1, 3, 3, 2], k: 2 }), 'maxima')).toEqual([3, 3, 3]);
+    expect(work['dropped as smaller']).toBe(2);
+    expect(work['slid out']).toBe(0);
+  });
+});
+
+describe('all three pages', () => {
+  it.each([
+    ['Next greater', nextGreaterElement],
+    ['Largest rectangle', largestRectangle],
+    ['Sliding window max', slidingWindowMax],
+  ])('%s is deterministic', (_name, meta) => {
+    const input = meta.generateInput(4);
+    expect(meta.run(input)).toEqual(meta.run(input));
+  });
+});
+
+describe('what the closing frame marks', () => {
+  const marks = (trace: Trace<'array'>, style: string): number[] =>
+    (last(trace).highlights ?? [])
+      .filter((h) => h.style === style)
+      .flatMap((h) => h.indices)
+      .sort((a, b) => a - b);
+
+  /**
+   * The `found` style is set on each value as it is settled, so without clearing it the last one
+   * settled is left lit while others just as settled sit plain — a distinction the frame is not
+   * making. Every settled value is marked, and every unsettled one carries the error style.
+   */
+  it('marks every settled value, not just the last one settled', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const input = generateHeights(seed);
+      const trace = nextGreaterElement.run(input);
+      const answers = list(trace, 'answers');
+      const settled = answers.flatMap((v, i) => (v === '—' ? [] : [i]));
+      const never = answers.flatMap((v, i) => (v === '—' ? [i] : []));
+      expect(marks(trace, 'found'), `seed ${seed}`).toEqual(settled);
+      expect(marks(trace, 'error'), `seed ${seed}`).toEqual(never);
+    }
+  });
+});

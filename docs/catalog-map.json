@@ -81,8 +81,11 @@
     "queue-two-stacks",
     "stack-two-queues"
   ],
-  "Monotonic stack (next greater element, largest rectangle in histogram)": [],
-  "Monotonic deque (sliding window maximum)": [],
+  "Monotonic stack (next greater element, largest rectangle in histogram)": [
+    "next-greater-element",
+    "largest-rectangle"
+  ],
+  "Monotonic deque (sliding window maximum)": ["sliding-window-max"],
   "Priority queue (see Heaps)": [],
   "LRU cache ★ (hash map + doubly linked list composite renderer)": [],
   "LFU cache": [],
