@@ -75,7 +75,7 @@ describe('describeSnapshot', () => {
     const nodes = {
       a: { id: 'a', value: 1, left: 'b', right: null, meta: {} },
       b: { id: 'b', value: 2, left: null, right: null, meta: {} },
-      // Detached: the renderer draws from the root, so this one is not on screen.
+      // Detached: the renderer draws it in a row of its own, so the label counts it separately.
       z: { id: 'z', value: 9, left: null, right: null, meta: {} },
     };
     expect(
@@ -89,7 +89,20 @@ describe('describeSnapshot', () => {
         showNullSlots: false,
         auxiliary: {},
       }),
-    ).toBe('Binary tree of 2 nodes, root 1, height 2.');
+    ).toBe('Binary tree of 2 nodes, root 1, height 2: 2, 1. 1 node not linked in yet: 9.');
+    // A node created before it is linked to the tree is drawn on its own.
+    expect(
+      describeSnapshot('tree', {
+        root: null,
+        nodes: { t0: { id: 't0', value: 84, left: null, right: null, meta: {} } },
+        pointers: {},
+        visited: [],
+        highlights: [],
+        edgeHighlights: [],
+        showNullSlots: false,
+        auxiliary: {},
+      }),
+    ).toBe('No tree yet. 1 node not linked in yet: 84.');
     // A list whose root pointer has been cleared mid-operation still has nodes on screen.
     expect(
       describeSnapshot('linked', {
@@ -119,6 +132,23 @@ describe('describeSnapshot', () => {
     expect(end).not.toBe(early);
   });
 
+  it('changes whenever the drawn structure changes', () => {
+    // The auxiliary panel is rendered as text next to the canvas, so the label only has to
+    // track the structure itself; everything else about a run has to move the text.
+    const withoutAux = (snapshot: object) => JSON.stringify({ ...snapshot, auxiliary: null });
+    const stuck: string[] = [];
+    for (const algorithm of registry.all) {
+      const trace = algorithm.run(algorithm.generateInput(3));
+      const drawn = new Set([withoutAux(trace.initial), ...trace.snapshots.map(withoutAux)]);
+      const said = new Set([
+        describeSnapshot(trace.structure, trace.initial),
+        ...trace.snapshots.map((s) => describeSnapshot(trace.structure, s)),
+      ]);
+      if (drawn.size > 1 && said.size < 2) stuck.push(`${algorithm.id} (${said.size})`);
+    }
+    expect(stuck).toEqual([]);
+  });
+
   it('describes a linked list, a tree, a graph, a grid, and a hash table from real traces', () => {
     const run = (id: string) => {
       const algorithm = registry.byId(id);
@@ -128,7 +158,8 @@ describe('describeSnapshot', () => {
     };
     expect(run('linked-list-traverse')).toMatch(/^Linked list of \d+ nodes \(singly linked\): /);
     expect(run('stack-operations')).toMatch(/^Stack (of \d+ nodes|is empty)/);
-    expect(run('bst-insert')).toMatch(/^Binary tree of \d+ nodes, root \d+, height \d+\./);
+    // A search tree in order is its values sorted, which is the useful thing to hear.
+    expect(run('bst-insert')).toMatch(/^Binary tree of \d+ nodes, root \d+, height \d+: [\d, ]+\./);
     expect(run('bfs')).toMatch(/^Undirected graph with \d+ nodes and \d+ edges\. \d+ visited\./);
     expect(run('hash-double-hashing')).toMatch(/\d+ tombstones?\./);
     expect(run('edit-distance')).toMatch(/^Table of \d+ rows and \d+ columns, \d+ of \d+ cells/);

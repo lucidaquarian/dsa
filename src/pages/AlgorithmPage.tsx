@@ -13,6 +13,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 // The markdown stack is only needed once the Learn tab is opened.
 const LearnPanel = lazy(() => import('@/components/LearnPanel'));
 import { CATEGORY_LABELS } from '@/engine/registry';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
 import { useQuiz } from '@/hooks/useQuiz';
@@ -33,6 +34,7 @@ export function AlgorithmPage() {
   const controller = usePlaybackController();
   const { cursor, total, playing } = usePlaybackState();
   useKeyboardShortcuts();
+  useDocumentTitle(algorithm ? `${algorithm.name} · AlgoGarden` : 'AlgoGarden');
   useShareUrl(algorithmId);
   const quiz = useQuiz();
   const [tab, setTab] = useState<'code' | 'learn'>('code');
@@ -111,6 +113,8 @@ export function AlgorithmPage() {
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
+                // Without this the window handler would also step the playback cursor.
+                e.stopPropagation();
                 const next = tab === 'code' ? 'learn' : 'code';
                 setTab(next);
                 tabRefs.current[next]?.focus();

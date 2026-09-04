@@ -14,6 +14,7 @@ import {
   LinkedRenderer,
   TreeRenderer,
 } from '@/renderers';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { STATE_TOKENS, stateColor } from '@/theme/tokens';
 
 function arraySample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
@@ -182,6 +183,7 @@ function charsSample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'arr
 export function GalleryPage() {
   const array = arraySample();
   const grid = gridSample();
+  useDocumentTitle('Renderer gallery · AlgoGarden');
   const linked = linkedSample();
   const stack = stackSample();
   const treeS = treeSample();
@@ -196,6 +198,7 @@ export function GalleryPage() {
       tabIndex={0}
       role="region"
       aria-label="Renderer gallery"
+      data-shortcuts="off"
     >
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Renderer gallery</h1>

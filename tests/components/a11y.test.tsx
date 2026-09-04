@@ -63,9 +63,68 @@ describe('accessibility', () => {
   });
 
   it('describes the keyboard shortcuts for screen readers on both playback pages', async () => {
-    render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    const { unmount } = render(<App initialPath="/sorting/bubble-sort?seed=3" />);
     expect(
-      await screen.findByText(/^Keyboard shortcuts: space plays or pauses/),
+      await screen.findByText(/^Keyboard shortcuts: space plays or pauses.*new random input\.$/),
     ).toBeInTheDocument();
+    unmount();
+    render(<App initialPath="/race?seed=3&size=6" />);
+    expect(
+      screen.getByText(/^Keyboard shortcuts: space plays or pauses.*new random values\.$/),
+    ).toBeInTheDocument();
+  });
+
+  it('names each page in the document title', async () => {
+    const { unmount } = render(<App initialPath="/curriculum" />);
+    expect(document.title).toBe('Curriculum · AlgoGarden');
+    unmount();
+    render(<App initialPath="/sorting/merge-sort?seed=3" />);
+    await screen.findByRole('heading', { name: 'Merge sort' });
+    expect(document.title).toBe('Merge sort · AlgoGarden');
+  });
+
+  it('leaves the arrow keys to the theme switch, the tabs, and the code listing', async () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    await screen.findByRole('heading', { name: 'Bubble sort' });
+    const controller = useSessionStore.getState().controller;
+    act(() => {
+      controller.seek(5);
+    });
+
+    // The theme radios move between themselves, and the cursor stays where it was.
+    const system = screen.getByRole('radio', { name: 'System theme' });
+    expect(system).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('radio', { name: 'Dark theme' })).toHaveAttribute('tabindex', '-1');
+    system.focus();
+    fireEvent.keyDown(system, { key: 'ArrowRight' });
+    expect(screen.getByRole('radio', { name: 'Light theme' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(controller.getState().cursor).toBe(5);
+
+    // The code listing scrolls with the keyboard instead of stepping the animation.
+    const listing = screen.getByTestId('code-panel');
+    expect(listing).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(listing, { key: 'ArrowRight' });
+    fireEvent.keyDown(listing, { key: 'End' });
+    expect(controller.getState().cursor).toBe(5);
+
+    // The Code and Learn tabs own their arrows as well.
+    const code = screen.getByRole('tab', { name: 'Code' });
+    code.focus();
+    fireEvent.keyDown(code, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'true');
+    expect(controller.getState().cursor).toBe(5);
+  });
+
+  it('keeps focus on the size slider while it is being dragged with the keyboard', async () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    await screen.findByRole('heading', { name: 'Bubble sort' });
+    const slider = screen.getByRole('slider', { name: 'Values size' });
+    slider.focus();
+    fireEvent.change(slider, { target: { value: '10' } });
+    expect(screen.getByRole('slider', { name: 'Values size' })).toBe(document.activeElement);
+    expect(screen.getByRole('slider', { name: 'Values size' })).toHaveValue('10');
   });
 });

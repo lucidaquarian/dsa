@@ -50,6 +50,14 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
   const input = useSessionStore((s) => s.input);
   const [text, setText] = useState(value.join(', '));
   const [error, setError] = useState<string | null>(null);
+  // The editor follows the session input, but in place: remounting it would drop the
+  // keyboard focus of whoever is holding an arrow key on the size slider.
+  const [seen, setSeen] = useState(value.join(','));
+  if (seen !== value.join(',')) {
+    setSeen(value.join(','));
+    setText(value.join(', '));
+    setError(null);
+  }
   const size = value.length;
 
   const apply = () => {
@@ -133,6 +141,12 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
   const input = useSessionStore((s) => s.input);
   const [text, setText] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setText(String(value));
+    setError(null);
+  }
   const [lo, hi] = field.range;
 
   const apply = () => {
@@ -188,6 +202,11 @@ function StringInput({ field, value }: { field: StringField; value: string }) {
   const setInput = useSessionStore((s) => s.setInput);
   const input = useSessionStore((s) => s.input);
   const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setText(value);
+  }
   const apply = () => {
     const next = text.slice(0, field.maxLength);
     if (next !== value) setInput({ ...asRecord(input), [field.key]: next });
@@ -315,7 +334,6 @@ function SelectInput({ field, value }: { field: SelectField; value: string }) {
 
 export function InputPanel({ schema }: { schema: InputSchema }) {
   const input = useSessionStore((s) => s.input);
-  const seed = useSessionStore((s) => s.seed);
   const regenerate = useSessionStore((s) => s.regenerate);
   const record = asRecord(input);
   return (
@@ -332,45 +350,30 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
           const values = Array.isArray(raw)
             ? raw.filter((v): v is number => typeof v === 'number')
             : [];
-          // Keyed by seed and content so the editor resets on any select/regenerate, even when
-          // the new values happen to equal the old ones, and whenever the input changes elsewhere.
-          return (
-            <IntArrayInput
-              key={`${seed}:${field.key}:${values.join(',')}`}
-              field={field}
-              value={values}
-            />
-          );
+          return <IntArrayInput key={field.key} field={field} value={values} />;
         }
         if (field.kind === 'string') {
           const raw = record[field.key];
           const value = typeof raw === 'string' ? raw : field.default;
-          return <StringInput key={`${seed}:${field.key}:${value}`} field={field} value={value} />;
+          return <StringInput key={field.key} field={field} value={value} />;
         }
         if (field.kind === 'graph') {
           const kindRaw = record[`${field.key}Kind`];
           const kind = typeof kindRaw === 'string' ? kindRaw : (field.kinds[0] ?? 'connected');
           const sizeRaw = record[`${field.key}Size`];
           const size = typeof sizeRaw === 'number' ? sizeRaw : field.size.default;
-          return (
-            <GraphInput
-              key={`${seed}:${field.key}:${kind}:${size}`}
-              field={field}
-              kind={kind}
-              size={size}
-            />
-          );
+          return <GraphInput key={field.key} field={field} kind={kind} size={size} />;
         }
         if (field.kind === 'select') {
           const raw = record[field.key];
           const value =
             typeof raw === 'string' && field.options.includes(raw) ? raw : field.default;
-          return <SelectInput key={`${seed}:${field.key}`} field={field} value={value} />;
+          return <SelectInput key={field.key} field={field} value={value} />;
         }
         if (field.kind === 'int') {
           const raw = record[field.key];
           const value = typeof raw === 'number' ? raw : field.default;
-          return <IntInput key={`${seed}:${field.key}:${value}`} field={field} value={value} />;
+          return <IntInput key={field.key} field={field} value={value} />;
         }
         return null;
       })}

@@ -10,6 +10,7 @@ import {
   type Stage,
 } from '@/engine/curriculum';
 import { CATEGORY_LABELS } from '@/engine/registry';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 function StageCard({ stage, number }: { stage: Stage; number: number }) {
   const algorithms = stage.algorithms.map((id) => registry.byId(id)).filter((a) => a !== undefined);
@@ -17,12 +18,7 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
     .map((id) => CURRICULUM.find((s) => s.id === id)?.title)
     .filter((title) => title !== undefined);
   return (
-    <section
-      className="card flex flex-col gap-3 p-4"
-      id={stage.id}
-      tabIndex={-1}
-      aria-labelledby={`h-${stage.id}`}
-    >
+    <div className="card flex flex-col gap-3 p-4" id={stage.id} tabIndex={-1}>
       <div className="flex items-baseline gap-2.5">
         <span className="text-ink-muted font-mono text-[11px] tabular-nums">
           {String(number).padStart(2, '0')}
@@ -63,11 +59,12 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
           </li>
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 
 export function CurriculumPage() {
+  useDocumentTitle('Curriculum · AlgoGarden');
   const { hash } = useLocation();
   // The router leaves fragments alone, so the stage link from an algorithm page has to scroll itself.
   useEffect(() => {

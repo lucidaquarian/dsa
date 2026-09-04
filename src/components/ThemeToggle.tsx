@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTheme, type ThemeSetting } from '@/hooks/useTheme';
 
 const OPTIONS: { value: ThemeSetting; label: string; icon: React.ReactNode }[] = [
@@ -28,10 +29,25 @@ const OPTIONS: { value: ThemeSetting; label: string; icon: React.ReactNode }[] =
 /** Three-way theme switch: follow the system, or pin light or dark. */
 export function ThemeToggle() {
   const { setting, setSetting } = useTheme();
+  const refs = useRef<Partial<Record<ThemeSetting, HTMLButtonElement | null>>>({});
+  const move = (delta: number) => {
+    const index = OPTIONS.findIndex((o) => o.value === setting);
+    const next = OPTIONS[(index + delta + OPTIONS.length) % OPTIONS.length];
+    if (!next) return;
+    setSetting(next.value);
+    refs.current[next.value]?.focus();
+  };
   return (
     <div
       role="radiogroup"
       aria-label="Theme"
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        // The page listens for arrows on the window; this one belongs to the group.
+        e.stopPropagation();
+        move(e.key === 'ArrowRight' ? 1 : -1);
+      }}
       className="border-border bg-surface-alt inline-flex rounded-full border p-0.5"
     >
       {OPTIONS.map((o) => {
@@ -39,11 +55,16 @@ export function ThemeToggle() {
         return (
           <button
             key={o.value}
+            ref={(el) => {
+              refs.current[o.value] = el;
+            }}
             type="button"
             role="radio"
             aria-checked={active}
             aria-label={o.label}
             title={o.label}
+            // Roving tab stop: the group is one stop, arrows move inside it.
+            tabIndex={active ? 0 : -1}
             onClick={() => {
               setSetting(o.value);
             }}

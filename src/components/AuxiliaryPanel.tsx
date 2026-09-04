@@ -1,5 +1,5 @@
 import type { AuxiliaryState } from '@/engine/trace';
-import { stateColor } from '@/theme/tokens';
+import { stateColor, stateInk } from '@/theme/tokens';
 
 function isTextCursor(state: unknown): state is { text: string; index: number } {
   return (
@@ -44,7 +44,7 @@ function TextCursor({ text, index }: { text: string; index: number }) {
                 : done
                   ? 'var(--color-state-muted)'
                   : 'var(--color-surface-alt)',
-              color: active ? '#fff' : 'var(--color-ink)',
+              color: active ? stateInk('active') : 'var(--color-ink)',
             }}
           >
             {ch}

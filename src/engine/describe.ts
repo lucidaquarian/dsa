@@ -39,6 +39,19 @@ function marked(count: number, noun: string): string {
   return count === 0 ? '' : ` ${plural(count, noun)} marked.`;
 }
 
+/** The small numbers algorithms write next to nodes: distances, balance factors, discovery times. */
+function describeMeta(entries: [string, Record<string, number | string>][]): string {
+  const parts = entries
+    .filter(([, meta]) => Object.keys(meta).length > 0)
+    .map(
+      ([name, meta]) =>
+        `${name} ${Object.entries(meta)
+          .map(([k, v]) => `${k} ${v}`)
+          .join(' ')}`,
+    );
+  return parts.length === 0 ? '' : ` Labels: ${listValues(parts)}.`;
+}
+
 /** Distinct ids across a list of highlight groups. */
 function countIds(groups: { ids: string[] }[]): number {
   return new Set(groups.flatMap((g) => g.ids)).size;
@@ -55,7 +68,8 @@ function describeArray(s: ArraySnapshot): string {
     return (
       `Text of ${plural(n, 'character')}: "${text}".` +
       window +
-      describePointers(s.pointers, (i) => `at index ${i}`)
+      describePointers(s.pointers, (i) => `at index ${i}`) +
+      (s.aux ? ` Auxiliary array: ${listValues(s.aux)}.` : '')
     );
   }
   const sorted = s.sorted.length > 0 ? ` ${s.sorted.length} of them in final position.` : '';
@@ -76,8 +90,11 @@ function describeLinked(s: LinkedSnapshot): string {
   const values = ids.map((id) => s.nodes[id]?.value ?? '?');
   if (values.length === 0) return `${noun} is empty.`;
   const shape = `${s.doubly ? 'doubly linked' : 'singly linked'}${s.circular ? ', circular' : ''}`;
+  const highlighted = new Set(s.highlights.flatMap((h) => h.ids));
   return (
     `${noun} of ${plural(values.length, 'node')} (${shape}): ${listValues(values)}.` +
+    (s.visited.length > 0 ? ` ${s.visited.length} visited.` : '') +
+    marked(highlighted.size, 'node') +
     describePointers(s.pointers, (id) => `on ${String(s.nodes[id]?.value ?? id)}`)
   );
 }
@@ -97,7 +114,7 @@ function chainOrder(s: LinkedSnapshot): string[] {
 }
 
 /** Ids reachable from the root: the renderer draws these, and nothing else. */
-function treeNodes(s: TreeSnapshot): string[] {
+function treeNodes(s: TreeSnapshot, order: 'pre-order' | 'in-order' = 'pre-order'): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   const walk = (id: string | null): void => {
@@ -105,8 +122,9 @@ function treeNodes(s: TreeSnapshot): string[] {
     const node = s.nodes[id];
     if (!node) return;
     seen.add(id);
-    out.push(id);
+    if (order === 'pre-order') out.push(id);
     walk(node.left);
+    if (order === 'in-order') out.push(id);
     walk(node.right);
   };
   walk(s.root);
@@ -122,17 +140,32 @@ function treeHeight(s: TreeSnapshot, id: string | null, seen = new Set<string>()
 }
 
 function describeTree(s: TreeSnapshot): string {
-  const count = treeNodes(s).length;
-  if (count === 0 || s.root === null) return 'Empty tree.';
+  const all = Object.keys(s.nodes);
+  if (all.length === 0) return 'Empty tree.';
+  const drawnIds = treeNodes(s);
+  // A node created before it is linked is drawn on its own; the label must not deny it.
+  const loose = all.filter((id) => !drawnIds.includes(id)).map((id) => s.nodes[id]?.value ?? '?');
+  const waiting =
+    loose.length > 0
+      ? ` ${plural(loose.length, 'node')} not linked in yet: ${listValues(loose)}.`
+      : '';
+  const count = drawnIds.length;
+  if (count === 0 || s.root === null) return `No tree yet.${waiting}`;
   const root = s.nodes[s.root];
   const visited =
     s.visited.length > 0
       ? ` Visited so far: ${listValues(s.visited.map((id) => s.nodes[id]?.value ?? id))}.`
       : '';
+  const inOrder = treeNodes(s, 'in-order').map((id) => s.nodes[id]?.value ?? '?');
+  const meta = describeMeta(
+    drawnIds.map((id) => [String(s.nodes[id]?.value ?? id), s.nodes[id]?.meta ?? {}]),
+  );
   return (
     `Binary tree of ${plural(count, 'node')}, root ${String(root?.value ?? '?')}, ` +
-    `height ${treeHeight(s, s.root)}.` +
+    `height ${treeHeight(s, s.root)}: ${listValues(inOrder)}.` +
+    waiting +
     visited +
+    meta +
     describePointers(s.pointers, (id) => `on ${String(s.nodes[id]?.value ?? id)}`)
   );
 }
@@ -148,6 +181,7 @@ function describeGraph(s: GraphSnapshot): string {
     visited +
     marked(countIds(s.highlights), 'node') +
     marked(countIds(s.edgeHighlights), 'edge') +
+    describeMeta(Object.values(s.nodes).map((n) => [n.label, n.meta])) +
     describePointers(s.pointers, (id) => `on ${s.nodes[id]?.label ?? id}`)
   );
 }

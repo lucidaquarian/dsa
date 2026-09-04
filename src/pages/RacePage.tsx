@@ -8,6 +8,7 @@ import { decodeRaceConfig, encodeRaceConfig, RACE_SIZE } from '@/engine/race';
 import type { LaneState, RaceConfig, RaceController, RaceEntry } from '@/engine/race';
 import { randomSeed } from '@/engine/random';
 import { encodeShare, sameJson } from '@/engine/share';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useElementSize } from '@/hooks/useElementSize';
 import { ignoresShortcut } from '@/hooks/useKeyboardShortcuts';
 import { useRaceController, useRaceState } from '@/hooks/useRace';
@@ -124,6 +125,7 @@ const LaneCard = memo(function LaneCard({ lane, index, controller }: LaneCardPro
 });
 
 export function RacePage() {
+  useDocumentTitle('Sorting race · AlgoGarden');
   const [params, setParams] = useSearchParams();
   const [fallbackSeed] = useState(randomSeed);
   const config = useMemo(() => decodeRaceConfig(params.toString(), RACER_IDS), [params]);
