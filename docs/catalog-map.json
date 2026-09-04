@@ -130,8 +130,8 @@
     "topological-sort-dfs"
   ],
   "Flood fill / islands count on grid": ["flood-fill", "count-islands"],
-  "Transitive closure (Floyd-Warshall boolean)": [],
-  "Graph transpose, degree sequences": [],
+  "Transitive closure (Floyd-Warshall boolean)": ["transitive-closure"],
+  "Graph transpose, degree sequences": ["graph-transpose"],
   "Unweighted shortest path (BFS + parent reconstruction)": ["bfs-shortest-path"],
   "Dijkstra (lazy PQ and decrease-key variants; show PQ)": ["dijkstra"],
   "Bellman-Ford (edge relaxation rounds, negative cycle detection)": ["bellman-ford"],

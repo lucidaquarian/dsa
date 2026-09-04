@@ -296,6 +296,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'graph-shape',
+    title: 'Reading a graph\u2019s shape',
+    level: 'intermediate',
+    goal: 'Reverse every edge, count the degrees, and work out what reaches what.',
+    prerequisites: ['graph-traversal'],
+    algorithms: ['graph-transpose', 'transitive-closure'],
+  },
+  {
     id: 'connectivity',
     title: 'Connectivity',
     level: 'advanced',
