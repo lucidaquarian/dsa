@@ -14,8 +14,11 @@ import type { RendererProps } from './types';
 
 const R = 16;
 const PAD = 28;
-/** Sideways offset for each edge of an antiparallel pair. */
-const SPLIT = 6;
+/**
+ * Sideways offset for each edge of an antiparallel pair. Wide enough that the two
+ * weight labels, which are 16px tall, clear each other rather than overlapping.
+ */
+const SPLIT = 10;
 
 interface SimNode extends SimulationNodeDatum {
   id: string;

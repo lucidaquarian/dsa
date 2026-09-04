@@ -153,6 +153,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['eulerian-path', 'hamiltonian-path'],
   },
   {
+    id: 'flows',
+    title: 'Flows and cuts',
+    level: 'advanced',
+    goal: 'Push as much through a network as it will take, and find the bottleneck that stops you.',
+    prerequisites: ['graph-traversal', 'tours'],
+    algorithms: ['ford-fulkerson', 'edmonds-karp', 'min-cut'],
+  },
+  {
     id: 'dynamic-programming',
     title: 'Dynamic programming',
     level: 'advanced',

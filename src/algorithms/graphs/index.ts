@@ -16,11 +16,14 @@ import { cycleDirected } from './cycleDirected';
 import { cycleUndirected } from './cycleUndirected';
 import { dfsRecursive } from './dfs';
 import { dfsIterative } from './dfsIterative';
+import { edmondsKarp } from './edmondsKarp';
 import { eulerianPath } from './eulerianPath';
+import { fordFulkerson } from './fordFulkerson';
 import { hamiltonianPath } from './hamiltonianPath';
 import { articulationPoints } from './articulationPoints';
 import { bridges } from './bridges';
 import { kosarajuScc } from './kosarajuScc';
+import { minCut } from './minCut';
 import { tarjanScc } from './tarjanScc';
 import { topoDfs } from './topoDfs';
 import { topoKahn } from './topoKahn';
@@ -52,4 +55,7 @@ export const graphAlgorithms = [
   bridges,
   eulerianPath,
   hamiltonianPath,
+  fordFulkerson,
+  edmondsKarp,
+  minCut,
 ];

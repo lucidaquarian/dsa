@@ -47,6 +47,7 @@ The layers below were routine up to PR #32 and are skipped from PR #33 onwards.
 
 | PR | Algorithms | Basic tests | Deferred |
 |---|---|---|---|
+| #34 | `ford-fulkerson`, `edmonds-karp`, `min-cut` | Independent BFS-augmenting reference for the flow value, capacity and conservation checks on the final flow, the cut's capacity and that it really separates source from sink, determinism, line references | Property sweeps over random networks; networks from the graph editor (undirected input, antiparallel pairs, parallel edges, a sink unreachable from the source); the round cap asserted rather than assumed unreached; that Edmonds-Karp really takes fewest-arc routes; component tests |
 | #33 | `eulerian-path`, `hamiltonian-path` | Degree-and-connectivity reference for Euler, brute-force reference for Hamilton, route validation, determinism, line references | Property sweeps over random graphs; multigraph and self-loop inputs; a graph with no edges; the step-budget path asserted rather than skipped; behaviour on a disconnected graph with an Euler trail in one piece; component tests |
 
 ## Clearing the backlog
