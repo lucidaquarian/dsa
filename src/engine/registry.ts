@@ -3,6 +3,7 @@ import type { Trace, TracedKind } from './trace';
 export type Category =
   | 'sorting'
   | 'searching'
+  | 'array'
   | 'linked-list'
   | 'stack-queue'
   | 'tree'
@@ -12,9 +13,11 @@ export type Category =
   | 'hashing'
   | 'string';
 
+// The order here is the order the sidebar and the gallery show the categories in.
 export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   sorting: 'Sorting',
   searching: 'Searching',
+  array: 'Array techniques',
   'linked-list': 'Linked lists',
   'stack-queue': 'Stacks and queues',
   tree: 'Trees',

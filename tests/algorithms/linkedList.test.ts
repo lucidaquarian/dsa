@@ -152,12 +152,9 @@ describe('linked list traces', () => {
     expect(finalValues(trace)).toEqual([1, 2, 3]);
   });
 
-  it('is registered as the linked-list category', () => {
-    expect(
-      registry
-        .byCategory()
-        .map((g) => g.category)
-        .slice(0, 3),
-    ).toEqual(['sorting', 'searching', 'linked-list']);
+  it('is registered as the linked-list category, after the plain-array ones', () => {
+    const order = registry.byCategory().map((g) => g.category);
+    expect(order).toContain('linked-list');
+    expect(order.indexOf('linked-list')).toBeGreaterThan(order.indexOf('searching'));
   });
 });

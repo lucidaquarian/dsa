@@ -52,6 +52,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['linear-search', 'binary-search'],
   },
   {
+    id: 'array-techniques',
+    title: 'Array techniques',
+    level: 'beginner',
+    goal: 'Three ways to answer in one pass a question that looks like it needs every pair.',
+    prerequisites: ['searching'],
+    algorithms: ['two-pointers', 'sliding-window', 'kadane'],
+  },
+  {
     id: 'linked-lists',
     title: 'Linked lists',
     level: 'beginner',
