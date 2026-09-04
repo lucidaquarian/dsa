@@ -81,8 +81,9 @@ describe('describeSnapshot', () => {
    *
    * The nouns are listed rather than matched by shape because the values being traced are
    * numbers too, so "1 is the new minimum" and "1 belongs at index 0" are everywhere and a
-   * general "1 <word>s" pattern is almost all false positives. Add a noun here when a page
-   * starts counting something new.
+   * general "1 <word>s" pattern is almost all false positives. The same collision happens with
+   * identifiers: "list 1 moves on" is a verb, not a count, and the page was reworded rather than
+   * the noun dropped. Add a noun here when a page starts counting something new.
    */
   it('never narrates a count of one with a plural noun', () => {
     const nouns = [

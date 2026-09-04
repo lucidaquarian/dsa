@@ -86,7 +86,7 @@
     "largest-rectangle"
   ],
   "Monotonic deque (sliding window maximum)": ["sliding-window-max"],
-  "Priority queue (see Heaps)": [],
+  "Priority queue (see Heaps)": ["heap-insert", "heap-extract-min", "build-heap"],
   "LRU cache ★ (hash map + doubly linked list composite renderer)": [],
   "LFU cache": [],
   "Hash functions (division, multiplication, string polynomial hashing)": [
@@ -215,7 +215,7 @@
     "heap-sort"
   ],
   "Array ↔ tree correspondence shown live": ["feature:composite-renderer"],
-  "Top-k, k-way merge, median of stream (two heaps)": [],
+  "Top-k, k-way merge, median of stream (two heaps)": ["top-k", "k-way-merge", "median-stream"],
   "d-ary heap": [],
   "Binomial heap, Fibonacci heap (conceptual/simplified), pairing heap": [],
   "Indexed priority queue (decrease-key)": [],
