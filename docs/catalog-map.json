@@ -76,7 +76,11 @@
     "shunting-yard",
     "postfix-eval"
   ],
-  "Min-stack, stack using two queues, queue using two stacks": [],
+  "Min-stack, stack using two queues, queue using two stacks": [
+    "min-stack",
+    "queue-two-stacks",
+    "stack-two-queues"
+  ],
   "Monotonic stack (next greater element, largest rectangle in histogram)": [],
   "Monotonic deque (sliding window maximum)": [],
   "Priority queue (see Heaps)": [],
