@@ -4,7 +4,9 @@ import { bfs } from './bfs';
 import { bfsShortestPath } from './bfsShortestPath';
 import { dagShortestPath } from './dagShortestPath';
 import { dijkstra } from './dijkstra';
+import { bidirectionalBfs } from './bidirectionalBfs';
 import { floydWarshall } from './floydWarshall';
+import { spfa } from './spfa';
 import { graphTranspose } from './transpose';
 import { transitiveClosure } from './transitiveClosure';
 import { kruskal } from './kruskal';
@@ -54,6 +56,8 @@ export const graphAlgorithms = [
   aStar,
   floydWarshall,
   transitiveClosure,
+  spfa,
+  bidirectionalBfs,
   graphTranspose,
   unionFind,
   kruskal,

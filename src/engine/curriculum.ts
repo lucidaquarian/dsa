@@ -385,6 +385,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'path-variants',
+    title: 'Cheaper ways to the same path',
+    level: 'advanced',
+    goal: 'Try only the relaxations that can help, or search from both ends at once.',
+    prerequisites: ['shortest-paths'],
+    algorithms: ['spfa', 'bidirectional-bfs'],
+  },
+  {
     id: 'spanning-trees',
     title: 'Disjoint sets and spanning trees',
     level: 'advanced',
