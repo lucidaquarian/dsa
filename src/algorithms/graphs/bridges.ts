@@ -26,7 +26,7 @@ const source = `function bridges(graph: Graph): Edge[] {
 
 const OPTS = {
   kinds: ['connected', 'tree', 'cycle', 'disconnected'] as const,
-  presets: ['grid-3x3'],
+  presets: ['classic-7'],
 };
 
 export const bridges = defineAlgorithm({
@@ -106,7 +106,7 @@ export const bridges = defineAlgorithm({
         } else {
           t.line(15)
             .say(
-              `${t.label(v)}'s side reaches back past ${t.label(u)}, so this edge is not a bridge.`,
+              `${t.label(v)}'s side reaches ${t.label(u)} or above by another route, so this edge is not a bridge.`,
             )
             .note('safe');
           t.highlightEdge(ids(), 'error');

@@ -249,9 +249,11 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
                 {node?.label ?? id}
               </text>
               {meta && (
+                // Near the right edge the label would run off the canvas, so it flips to the left.
                 <text
-                  x={R + 3}
+                  x={p.x + R + 3 + meta.length * 5.5 > width ? -(R + 3) : R + 3}
                   y={-R + 4}
+                  textAnchor={p.x + R + 3 + meta.length * 5.5 > width ? 'end' : 'start'}
                   fontSize={10}
                   fill="var(--color-ink-muted)"
                   data-testid="meta"

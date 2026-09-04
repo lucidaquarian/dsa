@@ -51,8 +51,8 @@ export const tarjanScc = defineAlgorithm({
     const onStack = new Set<string>();
     const components: string[][] = [];
     let time = 0;
-    /** Colours cycle across components; a style carries every component that was given it. */
-    const STYLES = ['found', 'visited', 'path', 'sorted'] as const;
+    /** Seven colours before any repeat; a style carries every component that was given it. */
+    const STYLES = ['found', 'visited', 'path', 'compare', 'swap', 'active', 'sorted'] as const;
     const coloured = new Map<(typeof STYLES)[number], string[]>();
     const colour = (component: string[], style: (typeof STYLES)[number]): string[] => {
       const all = [...(coloured.get(style) ?? []), ...component];
@@ -68,7 +68,10 @@ export const tarjanScc = defineAlgorithm({
       );
     };
     t.line(2)
-      .say('Every node gets a discovery number and a low-link: the earliest node it can reach.')
+      .say(
+        'Every node gets a discovery number and a low-link: the earliest discovery number its ' +
+          'subtree can reach, using tree edges and at most one edge back into the current search.',
+      )
       .note('start');
     show();
 
@@ -120,7 +123,7 @@ export const tarjanScc = defineAlgorithm({
             .setNodeMeta(u, 'low', next);
           t.highlightEdge([edgeId], 'active');
         } else {
-          t.line(14)
+          t.line(13)
             .say(`${t.label(v)} is finished and in another component: ignore this edge.`)
             .note('cross');
         }
@@ -168,7 +171,7 @@ export const tarjanScc = defineAlgorithm({
       .auxiliary(
         'components',
         'array',
-        components.map((c) => c.map((id) => t.label(id)).join('')),
+        components.map((c) => c.map((id) => t.label(id)).join(' ')),
       );
     return t.finish();
   },

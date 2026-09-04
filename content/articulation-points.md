@@ -15,19 +15,19 @@ On the canvas, watch the two numbers on each node, and a node turn red once a br
 ```text
 procedure ARTICULATION(graph)
   time ← 0; cut ← {}
-  procedure DFS(u, parent)
+  procedure DFS(u, incoming)
     d[u] ← low[u] ← time; time ← time + 1
     children ← 0
-    for each v in neighbours(u)
-      if v = parent then continue
+    for each edge e = (u, v)
+      if e = incoming then continue          // the edge we came in on
       if v is discovered
         low[u] ← min(low[u], d[v])            // back edge
       else
         children ← children + 1
-        DFS(v, u)
+        DFS(v, e)
         low[u] ← min(low[u], low[v])
-        if parent ≠ none and low[v] ≥ d[u] then add u to cut
-    if parent = none and children > 1 then add u to cut
+        if incoming ≠ none and low[v] ≥ d[u] then add u to cut
+    if incoming = none and children > 1 then add u to cut
   for each s in nodes
     if s is undiscovered then DFS(s, none)
   return cut

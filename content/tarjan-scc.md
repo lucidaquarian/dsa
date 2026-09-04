@@ -23,7 +23,7 @@ procedure TARJAN(graph)
       else if onStack[v]
         low[u] ← min(low[u], d[v])            // back edge into this component
     if low[u] = d[u]                          // u is a root
-      pop nodes down to and including u into one component
+      pop nodes down to and including u, clearing onStack, into one component
   for each s in nodes
     if s is undiscovered then DFS(s)
   return components
@@ -41,6 +41,6 @@ Every node is entered once and every edge read once from its tail, so time is O(
 
 ## Pitfalls
 
-- Taking `low[v]` rather than `d[v]` for a back edge looks harmless and merges components that only touch.
+- Forgetting to clear `onStack` when a component is popped leaves finished nodes looking open, which does merge components.
 - An edge into a finished component must be ignored; the `onStack` test is what tells it from a back edge.
 - The recursion runs as deep as the longest path, so large graphs want the explicit-stack form.

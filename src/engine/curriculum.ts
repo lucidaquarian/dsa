@@ -18,7 +18,7 @@ export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
 export const LEVEL_BLURBS: Readonly<Record<Level, string>> = {
   beginner: 'Loops, pointers, and the two ways to store a sequence.',
   intermediate: 'Recursion, the classic containers, and traversal.',
-  advanced: 'Weighted graphs, overlapping subproblems, and linear-time string search.',
+  advanced: 'What holds a graph together, overlapping subproblems, and linear-time string search.',
 };
 
 export interface Stage {

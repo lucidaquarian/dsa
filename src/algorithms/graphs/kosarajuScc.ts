@@ -34,7 +34,10 @@ export const kosarajuScc = defineAlgorithm({
   name: 'Kosaraju: strongly connected components',
   category: 'graph',
   structure: 'graph',
-  complexity: { time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)' },
+  complexity: {
+    time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' },
+    space: 'O(V + E)',
+  },
   tags: ['scc', 'directed', 'two-passes', 'finish-order', 'transpose'],
   source: { ts: source },
   inputSchema: graphSchema({ kinds: [...OPTS.kinds], presets: OPTS.presets, directed: true }),
@@ -42,7 +45,7 @@ export const kosarajuScc = defineAlgorithm({
     generateGraphInput(seed, { kinds: [...OPTS.kinds], presets: OPTS.presets, directed: true }),
   run(input: GraphInput) {
     const t = GraphTracer.fromSpec({ ...input.graph, directed: true });
-    const STYLES = ['found', 'visited', 'path', 'sorted'] as const;
+    const STYLES = ['found', 'visited', 'path', 'compare', 'swap', 'active', 'sorted'] as const;
     /** Every component given a style stays in it, so colours are not stolen back. */
     const done = new Map<(typeof STYLES)[number], string[]>();
 
@@ -69,7 +72,10 @@ export const kosarajuScc = defineAlgorithm({
         t.line(5)
           .say(`Edge ${t.label(u)} → ${t.label(v)}.`)
           .highlightEdge([edgeId], 'compare');
-        if (!seen.has(v)) dfs1(v);
+        if (!seen.has(v)) {
+          dfs1(v);
+          t.pointer('u', u);
+        }
       }
       order.push(u);
       t.setNodeMeta(u, 'f', order.length);
@@ -115,7 +121,10 @@ export const kosarajuScc = defineAlgorithm({
         t.line(14)
           .say(`Backwards edge ${t.label(u)} ← ${t.label(v)}.`)
           .highlightEdge([edgeId], 'compare');
-        if (!assigned.has(v)) dfs2(v, component);
+        if (!assigned.has(v)) {
+          dfs2(v, component);
+          t.pointer('u', u);
+        }
       }
     };
 
@@ -136,7 +145,7 @@ export const kosarajuScc = defineAlgorithm({
         .auxiliary(
           'components',
           'array',
-          components.map((c) => c.map((id) => t.label(id)).join('')),
+          components.map((c) => c.map((id) => t.label(id)).join(' ')),
         );
     }
 

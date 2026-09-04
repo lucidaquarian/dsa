@@ -6,21 +6,21 @@ const source = `function articulationPoints(graph: Graph): Set<Node> {
   const disc = new Map<Node, number>(), low = new Map<Node, number>();
   const cut = new Set<Node>();
   let time = 0;
-  const dfs = (u: Node, parent: Node | null) => {
+  const dfs = (u: Node, incoming: Edge | null) => {
     disc.set(u, time); low.set(u, time); time++;
     let children = 0;
-    for (const v of graph.neighbors(u)) {
-      if (v === parent) continue;
+    for (const [e, v] of graph.edgesFrom(u)) {
+      if (e === incoming) continue;              // the edge we came in on, not every edge to it
       if (disc.has(v)) {
         low.set(u, Math.min(low.get(u), disc.get(v)));   // back edge
         continue;
       }
       children++;
-      dfs(v, u);
+      dfs(v, e);
       low.set(u, Math.min(low.get(u), low.get(v)));
-      if (parent !== null && low.get(v) >= disc.get(u)) cut.add(u);
+      if (incoming !== null && low.get(v) >= disc.get(u)) cut.add(u);
     }
-    if (parent === null && children > 1) cut.add(u);      // the root rule
+    if (incoming === null && children > 1) cut.add(u);    // the root rule
   };
   for (const s of graph.nodes) if (!disc.has(s)) dfs(s, null);
   return cut;
@@ -29,7 +29,7 @@ const source = `function articulationPoints(graph: Graph): Set<Node> {
 
 const OPTS = {
   kinds: ['connected', 'tree', 'cycle', 'disconnected'] as const,
-  presets: ['grid-3x3'],
+  presets: ['classic-7'],
 };
 
 export const articulationPoints = defineAlgorithm({
@@ -51,11 +51,13 @@ export const articulationPoints = defineAlgorithm({
     let time = 0;
 
     t.line(2)
-      .say('A node is a cut vertex when removing it would split the graph in two.')
+      .say(
+        'A node is a cut vertex when removing it would split the graph in two. Each node ' +
+          'records when it was discovered and how far back its branches can reach.',
+      )
       .note('start');
-    t.line(2).say('Each node records when it was discovered and how far back it can reach.');
 
-    const dfs = (u: string, parent: string | null): void => {
+    const dfs = (u: string, incoming: string | null): void => {
       disc.set(u, time);
       low.set(u, time);
       time += 1;
@@ -68,10 +70,9 @@ export const articulationPoints = defineAlgorithm({
       let children = 0;
 
       for (const { edgeId, to: v } of t.neighbors(u)) {
-        if (v === parent) {
-          t.line(9)
-            .say(`${t.label(v)} is the edge we came in on: skip it.`)
-            .note('parent');
+        if (edgeId === incoming) {
+          // The edge, not the node: a second edge to the same neighbour is a real back edge.
+          t.line(9).say('That is the edge we arrived on: skip it.').note('incoming');
           continue;
         }
         t.line(8)
@@ -95,7 +96,7 @@ export const articulationPoints = defineAlgorithm({
         t.line(15)
           .say(`${t.label(v)} is new: go deeper.`)
           .note('recurse');
-        dfs(v, u);
+        dfs(v, edgeId);
         const next = Math.min(low.get(u) ?? 0, low.get(v) ?? 0);
         low.set(u, next);
         t.pointer('u', u);
@@ -104,14 +105,14 @@ export const articulationPoints = defineAlgorithm({
             `Back at ${t.label(u)}: the branch through ${t.label(v)} reaches back to ${String(low.get(v) ?? 0)}.`,
           )
           .setNodeMeta(u, 'low', next);
-        if (parent !== null && (low.get(v) ?? 0) >= (disc.get(u) ?? 0)) {
+        if (incoming !== null && (low.get(v) ?? 0) >= (disc.get(u) ?? 0)) {
           cut.add(u);
           t.line(17)
             .say(
               `${t.label(v)}'s branch cannot reach above ${t.label(u)}, so removing ${t.label(u)} would cut it off.`,
             )
             .highlightNode([...cut], 'error');
-        } else if (parent !== null) {
+        } else if (incoming !== null) {
           t.line(17)
             .say(
               `${t.label(v)}'s branch reaches above ${t.label(u)}, so ${t.label(u)} is not needed to hold it on.`,
@@ -120,7 +121,7 @@ export const articulationPoints = defineAlgorithm({
         }
       }
 
-      if (parent === null && children > 1) {
+      if (incoming === null && children > 1) {
         cut.add(u);
         t.line(19)
           .say(
@@ -144,11 +145,11 @@ export const articulationPoints = defineAlgorithm({
     t.line(22)
       .say(
         cut.size === 0
-          ? 'No cut vertices: every node can be removed and the rest stays connected.'
+          ? 'No cut vertices: removing any one node leaves the rest as connected as it was.'
           : `Cut vertices: ${names.join(', ')}. Removing any one of them breaks the graph apart.`,
       )
       .auxiliary('cut vertices', 'set', names);
-    t.highlightEdge([], 'compare');
+    t.line(22).highlightEdge([], 'compare');
     return t.finish();
   },
 });

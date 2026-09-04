@@ -99,7 +99,7 @@ function sccFromTrace(trace: Trace<'graph'>): string[][] {
   const state = aux?.state;
   const groups = Array.isArray(state) ? state.map((g) => String(g)) : [];
   return groups
-    .map((g) => Array.from(g).sort())
+    .map((g) => g.split(' ').filter(Boolean).sort())
     .sort((a, b) => (a[0] ?? '').localeCompare(b[0] ?? ''));
 }
 

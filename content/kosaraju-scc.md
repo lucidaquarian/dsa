@@ -42,7 +42,7 @@ Both passes are plain depth-first searches and reversing the graph is another O(
 ## When to use
 
 - When the two-pass argument is the point: it is the version most people find easiest to justify.
-- When the reversed graph is at hand, or you want the components in reverse topological order, which the second pass produces.
+- When the reversed graph is at hand, or you want the components in topological order of the condensation, which is the order the second pass finds them in.
 - Use Tarjan when one pass and no reversed copy matter.
 
 ## Pitfalls
