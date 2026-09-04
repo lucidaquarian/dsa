@@ -16,6 +16,10 @@ import { cycleDirected } from './cycleDirected';
 import { cycleUndirected } from './cycleUndirected';
 import { dfsRecursive } from './dfs';
 import { dfsIterative } from './dfsIterative';
+import { articulationPoints } from './articulationPoints';
+import { bridges } from './bridges';
+import { kosarajuScc } from './kosarajuScc';
+import { tarjanScc } from './tarjanScc';
 import { topoDfs } from './topoDfs';
 import { topoKahn } from './topoKahn';
 
@@ -40,4 +44,8 @@ export const graphAlgorithms = [
   kruskal,
   prim,
   boruvka,
+  tarjanScc,
+  kosarajuScc,
+  articulationPoints,
+  bridges,
 ];

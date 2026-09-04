@@ -1,0 +1,153 @@
+import { defineAlgorithm } from '@/engine/registry';
+import { GraphTracer } from '@/engine/tracer';
+import { generateGraphInput, graphSchema, type GraphInput } from './input';
+
+const source = `function kosaraju(graph: Graph): Node[][] {
+  const seen = new Set<Node>(), order: Node[] = [];
+  const dfs1 = (u: Node) => {
+    seen.add(u);
+    for (const v of graph.neighbors(u)) if (!seen.has(v)) dfs1(v);
+    order.push(u);                       // finished: push onto the order
+  };
+  for (const s of graph.nodes) if (!seen.has(s)) dfs1(s);
+
+  const reversed = graph.reverse();
+  const assigned = new Set<Node>(), components: Node[][] = [];
+  const dfs2 = (u: Node, component: Node[]) => {
+    assigned.add(u); component.push(u);
+    for (const v of reversed.neighbors(u)) if (!assigned.has(v)) dfs2(v, component);
+  };
+  for (const u of [...order].reverse()) {
+    if (assigned.has(u)) continue;
+    const component: Node[] = [];
+    dfs2(u, component);
+    components.push(component);
+  }
+  return components;
+}
+`;
+
+const OPTS = { kinds: ['connected', 'dag', 'cycle'] as const, presets: ['dag-6'], directed: true };
+
+export const kosarajuScc = defineAlgorithm({
+  id: 'kosaraju-scc',
+  name: 'Kosaraju: strongly connected components',
+  category: 'graph',
+  structure: 'graph',
+  complexity: { time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)' },
+  tags: ['scc', 'directed', 'two-passes', 'finish-order', 'transpose'],
+  source: { ts: source },
+  inputSchema: graphSchema({ kinds: [...OPTS.kinds], presets: OPTS.presets, directed: true }),
+  generateInput: (seed) =>
+    generateGraphInput(seed, { kinds: [...OPTS.kinds], presets: OPTS.presets, directed: true }),
+  run(input: GraphInput) {
+    const t = GraphTracer.fromSpec({ ...input.graph, directed: true });
+    const STYLES = ['found', 'visited', 'path', 'sorted'] as const;
+    /** Every component given a style stays in it, so colours are not stolen back. */
+    const done = new Map<(typeof STYLES)[number], string[]>();
+
+    // Pass one: finishing order on the graph as it is.
+    const seen = new Set<string>();
+    const order: string[] = [];
+    const showOrder = () => {
+      t.auxiliary(
+        'finish order',
+        'array',
+        order.map((id) => t.label(id)),
+      );
+    };
+    t.line(2).say('First pass: walk the graph and note the order nodes finish in.').note('start');
+    showOrder();
+
+    const dfs1 = (u: string): void => {
+      seen.add(u);
+      t.line(4)
+        .say(`Enter ${t.label(u)}.`)
+        .highlightNode([...seen], 'active');
+      t.pointer('u', u);
+      for (const { edgeId, to: v } of t.neighbors(u)) {
+        t.line(5)
+          .say(`Edge ${t.label(u)} → ${t.label(v)}.`)
+          .highlightEdge([edgeId], 'compare');
+        if (!seen.has(v)) dfs1(v);
+      }
+      order.push(u);
+      t.setNodeMeta(u, 'f', order.length);
+      t.line(6)
+        .say(`${t.label(u)} has no unvisited neighbours left: it finishes ${String(order.length)}.`)
+        .note('finish');
+      showOrder();
+      t.pointer('u', u);
+    };
+
+    for (const s of t.ids()) {
+      if (seen.has(s)) continue;
+      t.line(8)
+        .say(`Start the first pass from ${t.label(s)}.`)
+        .note('root');
+      dfs1(s);
+    }
+
+    // Pass two: the same walk on the reversed graph, in reverse finishing order.
+    const reversed = new Map<string, { edgeId: string; to: string }[]>();
+    for (const id of t.ids()) reversed.set(id, []);
+    for (const u of t.ids()) {
+      for (const { edgeId, to: v } of t.neighbors(u)) reversed.get(v)?.push({ edgeId, to: u });
+    }
+    t.highlightEdge([], 'compare');
+    t.highlightNode([], 'active');
+    t.line(10)
+      .say('Second pass: follow every edge backwards, taking nodes in reverse finishing order.')
+      .note('reverse');
+
+    const assigned = new Set<string>();
+    const components: string[][] = [];
+    const dfs2 = (u: string, component: string[]): void => {
+      assigned.add(u);
+      component.push(u);
+      const style = STYLES[components.length % STYLES.length] ?? 'found';
+      t.line(13)
+        .say(`${t.label(u)} joins the component.`)
+        .highlightNode([...(done.get(style) ?? []), ...component], style);
+      t.visit(u);
+      t.pointer('u', u);
+      for (const { edgeId, to: v } of reversed.get(u) ?? []) {
+        t.line(14)
+          .say(`Backwards edge ${t.label(u)} ← ${t.label(v)}.`)
+          .highlightEdge([edgeId], 'compare');
+        if (!assigned.has(v)) dfs2(v, component);
+      }
+    };
+
+    for (const u of [...order].reverse()) {
+      if (assigned.has(u)) continue;
+      const component: string[] = [];
+      t.line(18)
+        .say(`${t.label(u)} finished latest of what is left: it starts the next component.`)
+        .note('component');
+      dfs2(u, component);
+      const style = STYLES[components.length % STYLES.length] ?? 'found';
+      done.set(style, [...(done.get(style) ?? []), ...component]);
+      components.push(component);
+      t.line(20)
+        .say(
+          `Component ${String(components.length)}: ${component.map((id) => t.label(id)).join(', ')}.`,
+        )
+        .auxiliary(
+          'components',
+          'array',
+          components.map((c) => c.map((id) => t.label(id)).join('')),
+        );
+    }
+
+    t.pointer('u', null);
+    t.highlightEdge([], 'compare');
+    t.line(22)
+      .say(
+        `${components.length} strongly connected component${components.length === 1 ? '' : 's'}. ` +
+          'Both passes agree on them, which is the point of the reversal.',
+      )
+      .note('done');
+    return t.finish();
+  },
+});

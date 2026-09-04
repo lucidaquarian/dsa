@@ -137,6 +137,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'connectivity',
+    title: 'Connectivity',
+    level: 'advanced',
+    goal: 'Number the nodes as you meet them, and the numbers tell you what holds a graph together.',
+    prerequisites: ['graph-traversal'],
+    algorithms: ['tarjan-scc', 'kosaraju-scc', 'articulation-points', 'bridges'],
+  },
+  {
     id: 'dynamic-programming',
     title: 'Dynamic programming',
     level: 'advanced',
