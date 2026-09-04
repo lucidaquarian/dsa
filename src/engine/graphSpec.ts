@@ -13,6 +13,22 @@ export type ParseResult = { spec: GraphSpec } | { error: string };
 /** Absent edge in the matrix view. */
 export const NO_EDGE = '.';
 
+/** Weights outside this range print in exponent form, which none of the views can read back. */
+const MAX_WEIGHT = 1e9;
+
+/** A name has to survive all three formats, which separate on spaces, commas, colons and brackets. */
+const BAD_LABEL = /[\s:,()]/;
+
+function checkLabels(labels: string[]): string | null {
+  for (const label of labels) {
+    if (label === '') return 'A node is missing its name.';
+    if (BAD_LABEL.test(label)) {
+      return `"${label}" cannot be a name: names have no spaces, colons, commas or brackets.`;
+    }
+  }
+  return null;
+}
+
 const MAX_NODES = 26;
 
 const labelOf = (spec: GraphSpec, id: string): string =>
@@ -42,11 +58,66 @@ export function emptyGraph(directed = false, weighted = false): GraphSpec {
   return { directed, weighted, nodes: [], edges: [] };
 }
 
-/** True when the two endpoints already have an edge, in either direction when undirected. */
-export function hasEdge(spec: GraphSpec, from: string, to: string): boolean {
-  return spec.edges.some(
+/** The edge between two endpoints, in either direction when undirected. */
+export function findEdge(
+  spec: GraphSpec,
+  from: string,
+  to: string,
+): GraphSpec['edges'][number] | undefined {
+  return spec.edges.find(
     (e) => (e.from === from && e.to === to) || (!spec.directed && e.from === to && e.to === from),
   );
+}
+
+/** True when the two endpoints already have an edge, in either direction when undirected. */
+export function hasEdge(spec: GraphSpec, from: string, to: string): boolean {
+  return findEdge(spec, from, to) !== undefined;
+}
+
+/**
+ * Makes a graph from anywhere else safe to edit: real nodes with usable names, no edge to a
+ * node that is not there, no self-loop, and one edge per pair. The views cannot write those,
+ * so without this a link could carry a graph the editor cannot draw or read back.
+ */
+export function sanitise(value: unknown): GraphSpec | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const raw = value as Partial<GraphSpec>;
+  if (!Array.isArray(raw.nodes) || !Array.isArray(raw.edges)) return null;
+  const directed = raw.directed === true;
+  const weighted = raw.weighted === true;
+  const nodes: GraphSpec['nodes'] = [];
+  const ids = new Set<string>();
+  for (const node of raw.nodes) {
+    if (typeof node !== 'object' || typeof node.id !== 'string' || node.id === '') continue;
+    if (ids.has(node.id)) continue;
+    const label =
+      typeof node.label === 'string' && !BAD_LABEL.test(node.label) ? node.label : undefined;
+    const pos =
+      node.pos && Number.isFinite(node.pos.x) && Number.isFinite(node.pos.y)
+        ? { x: Math.min(1, Math.max(0, node.pos.x)), y: Math.min(1, Math.max(0, node.pos.y)) }
+        : undefined;
+    ids.add(node.id);
+    nodes.push({
+      id: node.id,
+      label: label ?? nextLabel({ directed, weighted, nodes, edges: [] }),
+      pos,
+    });
+  }
+  let spec: GraphSpec = { directed, weighted, nodes, edges: [] };
+  for (const edge of raw.edges) {
+    if (typeof edge !== 'object' || typeof edge.from !== 'string' || typeof edge.to !== 'string') {
+      continue;
+    }
+    if (!ids.has(edge.from) || !ids.has(edge.to)) continue;
+    const weight =
+      typeof edge.weight === 'number' &&
+      Number.isFinite(edge.weight) &&
+      Math.abs(edge.weight) <= MAX_WEIGHT
+        ? edge.weight
+        : 1;
+    spec = addEdge(spec, edge.from, edge.to, weight);
+  }
+  return spec;
 }
 
 export function addNode(spec: GraphSpec, pos?: { x: number; y: number }): GraphSpec {
@@ -177,6 +248,8 @@ function specFromLabels(
   directed: boolean,
   weighted: boolean,
 ): { spec: GraphSpec; ids: Map<string, string> } | { error: string } {
+  const bad = checkLabels(labels);
+  if (bad !== null) return { error: bad };
   const ids = new Map<string, string>();
   labels.forEach((label, i) => ids.set(label, `n${i}`));
   if (ids.size !== labels.length) return { error: 'Every node needs a different name.' };
@@ -222,7 +295,8 @@ export function keepPositions(next: GraphSpec, previous: GraphSpec): GraphSpec {
 
 function parseWeight(raw: string): number | null {
   const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
+  if (!Number.isFinite(n) || Math.abs(n) > MAX_WEIGHT) return null;
+  return n;
 }
 
 /** `A: B(4), C` per line. The names on the left define the nodes, in order. */
@@ -290,7 +364,12 @@ export function parseEdgeList(text: string, directed: boolean, weighted: boolean
 export function parseMatrix(text: string, directed: boolean, weighted: boolean): ParseResult {
   const rows = lines(text).map((row) => row.split(/\s+/).filter(Boolean));
   const header = rows[0];
-  if (!header) return { error: 'The first line lists the node names.' };
+  if (!header) {
+    // An empty table is an empty graph, which is what `toMatrix` writes for one.
+    return text.trim() === ''
+      ? { spec: emptyGraph(directed, weighted) }
+      : { error: 'The first line lists the node names.' };
+  }
   const labels = header;
   const base = specFromLabels(labels, directed, weighted);
   if ('error' in base) return base;
@@ -308,12 +387,19 @@ export function parseMatrix(text: string, directed: boolean, weighted: boolean):
       return { error: `Row "${name}" needs ${labels.length} values, found ${cells.length}.` };
     }
     for (const [c, cell] of cells.entries()) {
-      if (cell === NO_EDGE || cell === '0') continue;
+      // Without weights a 0 is the usual way to write "no edge"; with them it is a real weight.
+      if (cell === NO_EDGE || (!weighted && cell === '0')) continue;
       if (r === c) return { error: `"${name}" cannot link to itself.` };
       const weight = parseWeight(cell);
       if (weight === null) return { error: `"${cell}" is not a number or "${NO_EDGE}".` };
       const from = base.ids.get(labels[r] ?? '') ?? '';
       const to = base.ids.get(labels[c] ?? '') ?? '';
+      const existing = weighted ? findEdge(spec, from, to) : undefined;
+      if (existing && (existing.weight ?? 1) !== weight) {
+        return {
+          error: `${labels[r] ?? ''} and ${labels[c] ?? ''} are given two weights, ${existing.weight ?? 1} and ${weight}.`,
+        };
+      }
       spec = addEdge(spec, from, to, weight);
     }
   }

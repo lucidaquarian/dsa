@@ -6,12 +6,14 @@ import {
   addEdge,
   addNode,
   emptyGraph,
+  findEdge,
   keepOrder,
   keepPositions,
   moveNode,
   parseText,
   removeEdge,
   removeNode,
+  sanitise,
   setDirected,
   setWeight,
   setWeighted,
@@ -28,18 +30,16 @@ import { stateColor } from '@/theme/tokens';
 
 const R = 17;
 const PAD = 30;
-/** Used until the container reports its size, and where there is no ResizeObserver at all. */
-const FALLBACK = { width: 640, height: 420 };
 const VIEWS: View[] = ['list', 'matrix', 'edges'];
 /** One arrow-key press moves a node this far across the canvas. */
 const NUDGE = 0.02;
+/** Pointer movement under this many pixels still counts as a click, not a drag. */
+const DRAG_SLOP = 4;
+/** Used until the container reports its size, and where there is no ResizeObserver at all. */
+const FALLBACK = { width: 640, height: 420 };
 
 /** Graph algorithms the editor can hand its graph to. */
 const RUNNABLE = registry.all.filter((a) => a.structure === 'graph' && a.category === 'graph');
-
-function starter(): GraphSpec {
-  return generateGraph('connected', 7, 6, {});
-}
 
 /** A ring, so a node added without a position still lands somewhere sensible. */
 function ringPosition(index: number, total: number): { x: number; y: number } {
@@ -47,22 +47,24 @@ function ringPosition(index: number, total: number): { x: number; y: number } {
   return { x: 0.5 + 0.36 * Math.cos(angle), y: 0.5 + 0.36 * Math.sin(angle) };
 }
 
-/** Gives every node without a position a place on a ring, evenly spaced. */
+/** Gives every node without a position a place on the ring, after the ones already placed. */
 function withPositions(spec: GraphSpec): GraphSpec {
   const missing = spec.nodes.filter((n) => !n.pos);
   if (missing.length === 0) return spec;
-  const slots = new Map(missing.map((n, i) => [n.id, ringPosition(i, missing.length)]));
-  return {
-    ...spec,
-    nodes: spec.nodes.map((n) => (n.pos ? n : { ...n, pos: slots.get(n.id) })),
-  };
+  const placed = spec.nodes.length - missing.length;
+  const slots = new Map(
+    missing.map((n, i) => [n.id, ringPosition(placed + i, spec.nodes.length)] as const),
+  );
+  return { ...spec, nodes: spec.nodes.map((n) => (n.pos ? n : { ...n, pos: slots.get(n.id) })) };
 }
 
-interface Selection {
-  kind: 'node' | 'edge';
-  id: string;
-  index: number;
+function startingGraph(encoded: string | null): GraphSpec {
+  const restored = encoded === null ? null : sanitise(decodeInput(encoded));
+  return withPositions(restored ?? generateGraph('connected', 7, 6, {}));
 }
+
+/** What is selected, by identity: an index would point at the wrong edge after any edit. */
+type Selection = { kind: 'node'; id: string } | { kind: 'edge'; from: string; to: string };
 
 export function GraphEditorPage() {
   useDocumentTitle('Graph editor · AlgoGarden');
@@ -71,45 +73,58 @@ export function GraphEditorPage() {
   const { ref, width: measuredWidth, height: measuredHeight } = useElementSize<HTMLDivElement>();
   const width = measuredWidth > 0 ? measuredWidth : FALLBACK.width;
   const height = measuredHeight > 0 ? measuredHeight : FALLBACK.height;
-  const [spec, setSpec] = useState<GraphSpec>(() => {
-    const encoded = params.get('g');
-    const decoded = encoded === null ? undefined : decodeInput(encoded);
-    const restored =
-      decoded !== null && typeof decoded === 'object' && decoded !== undefined
-        ? (decoded as GraphSpec)
-        : undefined;
-    return withPositions(restored?.nodes ? restored : starter());
-  });
+  const [spec, setSpec] = useState<GraphSpec>(() => startingGraph(params.get('g')));
   const [selected, setSelected] = useState<Selection | null>(null);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [view, setView] = useState<View>('list');
   const [draft, setDraft] = useState(() => toText('list', spec));
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dragging = useRef<string | null>(null);
+  const [start, setStart] = useState('');
+  const [runIn, setRunIn] = useState('');
+  const drag = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
+  // A state flag as well as the ref: the address bar is written once a drag ends, not per frame.
+  const [dragging, setDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const tabRefs = useRef<Partial<Record<View, HTMLButtonElement | null>>>({});
 
-  // The text follows the graph unless the reader is part way through editing it.
+  // The text follows the graph, except while the reader is part way through editing it.
   const shown = toText(view, spec);
   const [seen, setSeen] = useState(shown);
   if (!dirty && shown !== seen) {
     setSeen(shown);
     setDraft(shown);
-    setError(null);
   }
 
-  const update = useCallback((next: GraphSpec) => {
+  /** Replaces the graph. Anything selected or half-connected refers to the old one, so it goes. */
+  const replace = useCallback((next: GraphSpec) => {
     setSpec(withPositions(next));
-    setDirty(false);
+    setSelected(null);
+    setConnectFrom(null);
     setError(null);
   }, []);
 
-  // Keep the graph in the address bar so an edited graph can be shared or reloaded.
+  /** An edit that keeps the graph the reader is working on: the selection survives it. */
+  const edit = useCallback((next: GraphSpec) => {
+    setSpec(withPositions(next));
+    setError(null);
+  }, []);
+
+  /** The graph as it would travel in a link, or null when it is too large for one. */
+  const encoded = useMemo(() => encodeInput(spec), [spec]);
+  const tooBig = encoded === null;
+
+  // Keep the graph in the address bar, but not on every frame of a drag.
   useEffect(() => {
-    const encoded = encodeInput(spec);
-    if (encoded === null || params.get('g') === encoded) return;
-    setParams({ g: encoded }, { replace: true });
-  }, [spec, params, setParams]);
+    if (dragging) return;
+    const current = params.get('g');
+    if (encoded === null) {
+      // Too large for a link: better an empty bar than one that quietly reloads an older graph.
+      if (current !== null) setParams({}, { replace: true });
+      return;
+    }
+    if (current !== encoded) setParams({ g: encoded }, { replace: true });
+  }, [encoded, dragging, params, setParams]);
 
   const nodeAt = (id: string) => spec.nodes.find((n) => n.id === id);
   const label = (id: string) => nodeAt(id)?.label ?? id;
@@ -128,29 +143,43 @@ export function GraphEditorPage() {
     return Number.isFinite(at.x) && Number.isFinite(at.y) ? at : null;
   };
 
+  const focusCanvas = () => {
+    svgRef.current?.focus();
+  };
+
+  const edgeIndex = (from: string, to: string): number =>
+    spec.edges.findIndex(
+      (e) => (e.from === from && e.to === to) || (!spec.directed && e.from === to && e.to === from),
+    );
+
   /** Selecting a second node connects the two; selecting the same one lets it go. */
   const touchNode = (id: string) => {
-    if (connectFrom === null) {
+    if (connectFrom === null || !nodeAt(connectFrom)) {
       setConnectFrom(id);
-      setSelected({ kind: 'node', id, index: spec.nodes.findIndex((n) => n.id === id) });
+      setSelected({ kind: 'node', id });
       return;
     }
     if (connectFrom === id) {
       setConnectFrom(null);
+      setSelected({ kind: 'node', id });
       return;
     }
-    update(addEdge(spec, connectFrom, id));
+    edit(addEdge(spec, connectFrom, id));
+    setSelected({ kind: 'edge', from: connectFrom, to: id });
     setConnectFrom(null);
-    setSelected(null);
   };
 
   const deleteSelection = () => {
     if (!selected) return;
-    update(
-      selected.kind === 'node' ? removeNode(spec, selected.id) : removeEdge(spec, selected.index),
-    );
+    if (selected.kind === 'node') {
+      edit(removeNode(spec, selected.id));
+    } else {
+      const index = edgeIndex(selected.from, selected.to);
+      if (index !== -1) edit(removeEdge(spec, index));
+    }
     setSelected(null);
     setConnectFrom(null);
+    focusCanvas();
   };
 
   const apply = () => {
@@ -159,13 +188,31 @@ export function GraphEditorPage() {
       setError(parsed.error);
       return;
     }
-    update(keepPositions(keepOrder(parsed.spec, spec), spec));
-    setSelected(null);
-    setConnectFrom(null);
+    const next = withPositions(keepPositions(keepOrder(parsed.spec, spec), spec));
+    replace(next);
+    setSeen(toText(view, next));
+    setDraft(toText(view, next));
+    setDirty(false);
   };
 
-  const selectedEdge = selected?.kind === 'edge' ? spec.edges[selected.index] : undefined;
-  const runnableLink = useMemo(() => encodeInput({ graph: spec }), [spec]);
+  const revert = () => {
+    setDraft(shown);
+    setSeen(shown);
+    setDirty(false);
+    setError(null);
+  };
+
+  const selectedEdge =
+    selected?.kind === 'edge' ? findEdge(spec, selected.from, selected.to) : undefined;
+  const description = selected
+    ? selected.kind === 'node'
+      ? `${label(selected.id)} selected.`
+      : `Edge ${label(selected.from)}–${label(selected.to)} selected.`
+    : 'Nothing selected.';
+  const hint =
+    connectFrom !== null
+      ? `Connecting from ${label(connectFrom)}. Pick the other end.`
+      : description;
 
   return (
     <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden lg:p-4">
@@ -183,7 +230,7 @@ export function GraphEditorPage() {
               className={spec.directed ? 'btn btn-primary' : 'btn'}
               aria-pressed={spec.directed}
               onClick={() => {
-                update(setDirected(spec, !spec.directed));
+                replace(setDirected(spec, !spec.directed));
               }}
             >
               Directed
@@ -193,7 +240,7 @@ export function GraphEditorPage() {
               className={spec.weighted ? 'btn btn-primary' : 'btn'}
               aria-pressed={spec.weighted}
               onClick={() => {
-                update(setWeighted(spec, !spec.weighted));
+                replace(setWeighted(spec, !spec.weighted));
               }}
             >
               Weighted
@@ -202,7 +249,7 @@ export function GraphEditorPage() {
               type="button"
               className="btn"
               onClick={() => {
-                update(addNode(spec));
+                edit(addNode(spec));
               }}
             >
               Add node
@@ -213,239 +260,261 @@ export function GraphEditorPage() {
           </div>
         </header>
         <p className="text-ink-muted border-border border-b px-4 py-1.5 text-[11px]">
-          Click the canvas for a node, a node and then another to connect them, and anything
-          selected to delete it. With the keyboard: tab to a node, Enter to select and connect,
-          arrows to move it, Delete to remove it.
+          Click the canvas for a node, a node and then another to connect them, and Delete to remove
+          what is selected. With the keyboard: tab to a node, Enter to select and connect, arrows to
+          move it, Delete to remove it.
         </p>
         {/* The measured box must not grow with the SVG it sizes, or each frame measures wider. */}
-        <div ref={ref} className="min-h-0 w-full min-w-0 flex-1 overflow-hidden p-2">
-          {
-            <svg
-              ref={svgRef}
-              width={width}
-              height={height}
-              data-testid="editor-canvas"
-              className="touch-none select-none"
-              onPointerDown={(e) => {
-                if (e.target !== e.currentTarget) return;
-                const at = fraction(e.clientX, e.clientY);
-                update(
-                  addNode(
-                    spec,
-                    at === null
-                      ? undefined
-                      : { x: Math.min(1, Math.max(0, at.x)), y: Math.min(1, Math.max(0, at.y)) },
-                  ),
-                );
-                setSelected(null);
+        <div ref={ref} className="min-h-0 w-full min-w-0 flex-1 overflow-hidden">
+          <svg
+            ref={svgRef}
+            width={width}
+            height={height}
+            tabIndex={-1}
+            data-testid="editor-canvas"
+            className="touch-none select-none"
+            onPointerDown={(e) => {
+              if (e.target !== e.currentTarget) return;
+              const at = fraction(e.clientX, e.clientY);
+              edit(
+                addNode(
+                  spec,
+                  at === null
+                    ? undefined
+                    : { x: Math.min(1, Math.max(0, at.x)), y: Math.min(1, Math.max(0, at.y)) },
+                ),
+              );
+              setSelected(null);
+              setConnectFrom(null);
+            }}
+            onPointerMove={(e) => {
+              const held = drag.current;
+              if (held === null) return;
+              if (
+                !held.moved &&
+                Math.abs(e.clientX - held.x) < DRAG_SLOP &&
+                Math.abs(e.clientY - held.y) < DRAG_SLOP
+              ) {
+                return;
+              }
+              held.moved = true;
+              const at = fraction(e.clientX, e.clientY);
+              if (at === null) return;
+              setSpec((current) => moveNode(current, held.id, at));
+            }}
+            onPointerUp={() => {
+              drag.current = null;
+              setDragging(false);
+            }}
+            onPointerLeave={() => {
+              drag.current = null;
+              setDragging(false);
+            }}
+          >
+            {spec.edges.map((edge, i) => {
+              const from = nodeAt(edge.from)?.pos;
+              const to = nodeAt(edge.to)?.pos;
+              if (!from || !to) return null;
+              const a = point(from);
+              const b = point(to);
+              const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+              const active =
+                selected?.kind === 'edge' && edgeIndex(selected.from, selected.to) === i;
+              const select = () => {
+                setSelected({ kind: 'edge', from: edge.from, to: edge.to });
                 setConnectFrom(null);
-              }}
-              onPointerMove={(e) => {
-                const id = dragging.current;
-                if (id === null) return;
-                const at = fraction(e.clientX, e.clientY);
-                if (at === null) return;
-                setSpec((current) => moveNode(current, id, at));
-              }}
-              onPointerUp={() => {
-                dragging.current = null;
-              }}
-            >
-              {spec.edges.map((edge, i) => {
-                const from = nodeAt(edge.from)?.pos;
-                const to = nodeAt(edge.to)?.pos;
-                if (!from || !to) return null;
-                const a = point(from);
-                const b = point(to);
-                const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-                const active = selected?.kind === 'edge' && selected.index === i;
-                return (
-                  <g key={`${edge.from}-${edge.to}-${i}`} data-testid="editor-edge">
-                    <line
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x}
-                      y2={b.y}
-                      stroke={active ? stateColor('active') : 'var(--color-border-strong)'}
-                      strokeWidth={active ? 3 : 1.6}
-                      markerEnd={spec.directed ? 'url(#editor-arrow)' : undefined}
-                    />
-                    <circle
-                      cx={mid.x}
-                      cy={mid.y}
-                      r={10}
-                      fill="var(--color-surface-raised)"
-                      stroke={active ? stateColor('active') : 'var(--color-border)'}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Edge ${label(edge.from)} to ${label(edge.to)}${
-                        spec.weighted ? `, weight ${edge.weight ?? 1}` : ''
-                      }`}
-                      className="cursor-pointer"
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        setSelected({ kind: 'edge', id: `${edge.from}-${edge.to}`, index: i });
-                        setConnectFrom(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelected({ kind: 'edge', id: `${edge.from}-${edge.to}`, index: i });
-                        }
-                        if (e.key === 'Delete' || e.key === 'Backspace') {
-                          e.preventDefault();
-                          update(removeEdge(spec, i));
-                          setSelected(null);
-                        }
-                      }}
-                    />
-                    {spec.weighted && (
-                      <text
-                        x={mid.x}
-                        y={mid.y + 4}
-                        textAnchor="middle"
-                        className="pointer-events-none text-[11px]"
-                        fill="var(--color-ink)"
-                      >
-                        {edge.weight ?? 1}
-                      </text>
-                    )}
-                  </g>
-                );
-              })}
-              {spec.nodes.map((node) => {
-                const at = point(node.pos ?? { x: 0.5, y: 0.5 });
-                const active = selected?.kind === 'node' && selected.id === node.id;
-                const pending = connectFrom === node.id;
-                return (
-                  <g
-                    key={node.id}
-                    data-testid="editor-node"
-                    data-node-id={node.id}
+              };
+              return (
+                <g key={`${edge.from}-${edge.to}`} data-testid="editor-edge">
+                  <line
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke={active ? stateColor('active') : stateColor('default')}
+                    strokeWidth={active ? 3 : 1.8}
+                    markerEnd={spec.directed ? 'url(#editor-arrow)' : undefined}
+                  />
+                  <circle
+                    cx={mid.x}
+                    cy={mid.y}
+                    r={10}
+                    fill="var(--color-surface-raised)"
+                    stroke={active ? stateColor('active') : stateColor('default')}
+                    strokeWidth={active ? 2.5 : 1.5}
                     tabIndex={0}
                     role="button"
-                    aria-label={`Node ${node.label ?? node.id}`}
-                    aria-pressed={pending}
-                    className="cursor-pointer focus:outline-none"
+                    aria-label={`Edge ${label(edge.from)} to ${label(edge.to)}${
+                      spec.weighted ? `, weight ${edge.weight ?? 1}` : ''
+                    }${active ? ', selected' : ''}`}
+                    className="cursor-pointer"
                     onPointerDown={(e) => {
                       e.stopPropagation();
-                      dragging.current = node.id;
-                      (e.target as Element).setPointerCapture?.(e.pointerId);
-                      touchNode(node.id);
+                      select();
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        touchNode(node.id);
-                      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                        select();
+                      }
+                      if (e.key === 'Delete' || e.key === 'Backspace') {
                         e.preventDefault();
-                        update(removeNode(spec, node.id));
+                        edit(removeEdge(spec, i));
                         setSelected(null);
-                        setConnectFrom(null);
-                      } else if (e.key.startsWith('Arrow')) {
-                        e.preventDefault();
-                        const pos = node.pos ?? { x: 0.5, y: 0.5 };
-                        const dx =
-                          e.key === 'ArrowRight' ? NUDGE : e.key === 'ArrowLeft' ? -NUDGE : 0;
-                        const dy = e.key === 'ArrowDown' ? NUDGE : e.key === 'ArrowUp' ? -NUDGE : 0;
-                        update(moveNode(spec, node.id, { x: pos.x + dx, y: pos.y + dy }));
+                        focusCanvas();
                       }
                     }}
-                  >
-                    <circle
-                      cx={at.x}
-                      cy={at.y}
-                      r={R}
-                      fill={
-                        pending
-                          ? stateColor('active')
-                          : active
-                            ? stateColor('compare')
-                            : 'var(--color-surface-alt)'
-                      }
-                      stroke={pending || active ? 'transparent' : 'var(--color-state-default)'}
-                      strokeWidth={2}
-                    />
+                  />
+                  {spec.weighted && (
                     <text
-                      x={at.x}
-                      y={at.y + 4}
+                      x={mid.x}
+                      y={mid.y + 4}
                       textAnchor="middle"
-                      className="pointer-events-none text-[12px] font-medium"
-                      fill={
-                        pending
-                          ? 'var(--color-state-active-ink)'
-                          : active
-                            ? 'var(--color-state-compare-ink)'
-                            : 'var(--color-ink)'
-                      }
+                      className="pointer-events-none text-[11px]"
+                      fill="var(--color-ink)"
                     >
-                      {node.label ?? node.id}
+                      {edge.weight ?? 1}
                     </text>
-                  </g>
-                );
-              })}
-              <defs>
-                <marker
-                  id="editor-arrow"
-                  viewBox="0 0 10 10"
-                  refX={R + 9}
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
+                  )}
+                </g>
+              );
+            })}
+            {spec.nodes.map((node) => {
+              const at = point(node.pos ?? { x: 0.5, y: 0.5 });
+              const active = selected?.kind === 'node' && selected.id === node.id;
+              const pending = connectFrom === node.id;
+              return (
+                <g
+                  key={node.id}
+                  data-testid="editor-node"
+                  data-node-id={node.id}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Node ${node.label ?? node.id}${
+                    pending ? ', connecting from here' : active ? ', selected' : ''
+                  }`}
+                  className="cursor-pointer"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    drag.current = { id: node.id, x: e.clientX, y: e.clientY, moved: false };
+                    setDragging(true);
+                    setSelected({ kind: 'node', id: node.id });
+                  }}
+                  onPointerUp={(e) => {
+                    const held = drag.current;
+                    drag.current = null;
+                    setDragging(false);
+                    e.stopPropagation();
+                    // A press that did not move is a click, and a click is what connects.
+                    if (held === null || held.moved) return;
+                    touchNode(node.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      touchNode(node.id);
+                    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                      e.preventDefault();
+                      edit(removeNode(spec, node.id));
+                      setSelected(null);
+                      setConnectFrom(null);
+                      focusCanvas();
+                    } else if (e.key.startsWith('Arrow')) {
+                      e.preventDefault();
+                      const pos = node.pos ?? { x: 0.5, y: 0.5 };
+                      const dx =
+                        e.key === 'ArrowRight' ? NUDGE : e.key === 'ArrowLeft' ? -NUDGE : 0;
+                      const dy = e.key === 'ArrowDown' ? NUDGE : e.key === 'ArrowUp' ? -NUDGE : 0;
+                      edit(moveNode(spec, node.id, { x: pos.x + dx, y: pos.y + dy }));
+                    }
+                  }}
                 >
-                  <path d="M0,0 L10,5 L0,10 z" fill="var(--color-border-strong)" />
-                </marker>
-              </defs>
-            </svg>
-          }
+                  <circle
+                    cx={at.x}
+                    cy={at.y}
+                    r={R}
+                    fill={
+                      pending
+                        ? stateColor('active')
+                        : active
+                          ? stateColor('compare')
+                          : 'var(--color-surface-alt)'
+                    }
+                    stroke={pending || active ? 'transparent' : stateColor('default')}
+                    strokeWidth={2}
+                  />
+                  <text
+                    x={at.x}
+                    y={at.y + 4}
+                    textAnchor="middle"
+                    className="pointer-events-none text-[12px] font-medium"
+                    fill={
+                      pending
+                        ? 'var(--color-state-active-ink)'
+                        : active
+                          ? 'var(--color-state-compare-ink)'
+                          : 'var(--color-ink)'
+                    }
+                  >
+                    {node.label ?? node.id}
+                  </text>
+                </g>
+              );
+            })}
+            <defs>
+              <marker
+                id="editor-arrow"
+                viewBox="0 0 10 10"
+                refX={R + 9}
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L10,5 L0,10 z" fill={stateColor('default')} />
+              </marker>
+            </defs>
+          </svg>
         </div>
         <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2 text-xs">
-          {selectedEdge && spec.weighted && selected ? (
+          {selectedEdge && spec.weighted && selected?.kind === 'edge' ? (
             <label className="flex items-center gap-2">
               <span className="text-ink-muted">
-                Weight of {label(selectedEdge.from)}–{label(selectedEdge.to)}
+                Weight of {label(selected.from)}–{label(selected.to)}
               </span>
               <input
                 type="number"
                 aria-label="Edge weight"
                 value={selectedEdge.weight ?? 1}
                 onChange={(e) => {
-                  update(setWeight(spec, selected.index, Number(e.target.value)));
+                  const index = edgeIndex(selected.from, selected.to);
+                  if (index !== -1) edit(setWeight(spec, index, Number(e.target.value)));
                 }}
                 className="field w-20 px-2 py-1"
               />
             </label>
           ) : (
             <span className="text-ink-muted" data-testid="editor-hint">
-              {connectFrom === null
-                ? 'Nothing selected.'
-                : `Connecting from ${label(connectFrom)}. Pick the other end.`}
+              {hint}
             </span>
           )}
+          <span role="status" aria-live="polite" className="sr-only">
+            {hint}
+          </span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2">
               <span className="text-ink-muted">Start from</span>
               <select
                 aria-label="Start from"
-                value=""
+                value={start}
                 onChange={(e) => {
-                  const choice = e.target.value;
-                  if (choice === '') return;
-                  const preset = PRESETS[choice];
-                  update(
-                    preset ??
-                      generateGraph('connected', randomSeed(), 6, {
-                        directed: spec.directed,
-                        weighted: spec.weighted,
-                      }),
-                  );
-                  setSelected(null);
+                  setStart(e.target.value);
                 }}
                 className="field px-2 py-1"
               >
                 <option value="">Choose…</option>
                 <option value="random">Random connected graph</option>
+                <option value="empty">Nothing</option>
                 {Object.keys(PRESETS).map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -456,23 +525,30 @@ export function GraphEditorPage() {
             <button
               type="button"
               className="btn"
+              disabled={start === ''}
               onClick={() => {
-                update(emptyGraph(spec.directed, spec.weighted));
-                setSelected(null);
-                setConnectFrom(null);
+                const preset = PRESETS[start];
+                replace(
+                  start === 'empty'
+                    ? emptyGraph(spec.directed, spec.weighted)
+                    : (preset ??
+                        generateGraph('connected', randomSeed(), 6, {
+                          directed: spec.directed,
+                          weighted: spec.weighted,
+                        })),
+                );
+                setStart('');
               }}
             >
-              Clear
+              Load
             </button>
             <label className="flex items-center gap-2">
               <span className="text-ink-muted">Run it in</span>
               <select
                 aria-label="Run it in"
-                value=""
+                value={runIn}
                 onChange={(e) => {
-                  const algorithm = registry.byId(e.target.value);
-                  if (!algorithm || runnableLink === null) return;
-                  void navigate(`/${algorithm.category}/${algorithm.id}?input=${runnableLink}`);
+                  setRunIn(e.target.value);
                 }}
                 className="field px-2 py-1"
                 disabled={spec.nodes.length === 0}
@@ -485,6 +561,19 @@ export function GraphEditorPage() {
                 ))}
               </select>
             </label>
+            <button
+              type="button"
+              className="btn"
+              disabled={runIn === '' || spec.nodes.length === 0}
+              onClick={() => {
+                const algorithm = registry.byId(runIn);
+                const encoded = encodeInput({ graph: spec });
+                if (!algorithm || encoded === null) return;
+                void navigate(`/${algorithm.category}/${algorithm.id}?input=${encoded}`);
+              }}
+            >
+              Run
+            </button>
           </div>
         </footer>
       </section>
@@ -497,13 +586,34 @@ export function GraphEditorPage() {
             className="border-border flex items-center gap-1 border-b px-2 py-1.5"
             role="tablist"
             aria-label="Representation"
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              e.preventDefault();
+              e.stopPropagation();
+              const at = VIEWS.indexOf(view);
+              const step = e.key === 'ArrowRight' ? 1 : -1;
+              const next = VIEWS[(at + step + VIEWS.length) % VIEWS.length];
+              if (!next) return;
+              setView(next);
+              setDraft(toText(next, spec));
+              setSeen(toText(next, spec));
+              setDirty(false);
+              setError(null);
+              tabRefs.current[next]?.focus();
+            }}
           >
             {VIEWS.map((v) => (
               <button
                 key={v}
+                ref={(el) => {
+                  tabRefs.current[v] = el;
+                }}
                 type="button"
                 role="tab"
+                id={`tab-${v}`}
                 aria-selected={view === v}
+                aria-controls={view === v ? 'representation' : undefined}
+                tabIndex={view === v ? 0 : -1}
                 onClick={() => {
                   setView(v);
                   setDraft(toText(v, spec));
@@ -520,7 +630,12 @@ export function GraphEditorPage() {
               </button>
             ))}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
+          <div
+            id="representation"
+            role="tabpanel"
+            aria-labelledby={`tab-${view}`}
+            className="flex min-h-0 flex-1 flex-col gap-2 p-3"
+          >
             <textarea
               aria-label={VIEW_LABELS[view]}
               value={draft}
@@ -529,13 +644,12 @@ export function GraphEditorPage() {
                 setDraft(e.target.value);
                 setDirty(true);
               }}
-              onBlur={apply}
+              onBlur={() => {
+                // Only a real edit is applied: leaving the box untouched must not re-read the graph.
+                if (dirty) apply();
+              }}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setDraft(toText(view, spec));
-                  setDirty(false);
-                  setError(null);
-                }
+                if (e.key === 'Escape') revert();
               }}
               className="field scroll-thin min-h-[160px] flex-1 p-2 font-mono text-[12px] leading-5"
             />
@@ -552,6 +666,12 @@ export function GraphEditorPage() {
                 {dirty ? 'Edited. Apply, or press Escape to undo.' : 'In step with the drawing.'}
               </span>
             </div>
+            {tooBig && (
+              <p className="text-[11px]" style={{ color: 'var(--color-state-error)' }}>
+                This graph is too large to keep in the address bar, so a link no longer carries it.
+                Make it smaller, or copy the text above.
+              </p>
+            )}
           </div>
         </div>
         <div className="card shrink-0 p-3 text-[12px] leading-relaxed">

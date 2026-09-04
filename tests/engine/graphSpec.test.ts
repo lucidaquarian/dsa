@@ -16,6 +16,7 @@ import {
   parseText,
   removeEdge,
   removeNode,
+  sanitise,
   setDirected,
   setWeight,
   setWeighted,
@@ -138,9 +139,9 @@ describe('parsing', () => {
   it('reads a matrix, and checks its shape', () => {
     const ok = parseMatrix(['  A B C', 'A . 4 .', 'B 4 . 2', 'C . 2 .'].join('\n'), false, true);
     expect('spec' in ok && meaning(ok.spec).edges).toEqual(['A>B:4', 'B>C:2']);
-    expect(parseMatrix('', false, false)).toEqual({
-      error: 'The first line lists the node names.',
-    });
+    // An empty table is an empty graph: that is what `toMatrix` writes for one.
+    expect(parseMatrix('', false, false)).toEqual({ spec: emptyGraph() });
+    expect(parseMatrix('   \n \n', false, false)).toEqual({ spec: emptyGraph() });
     expect(parseMatrix('A B\nA . 1', false, false)).toEqual({
       error: 'Expected 2 rows after the header, found 1.',
     });
@@ -159,6 +160,74 @@ describe('parsing', () => {
     // Zero reads as "no edge", which is how most textbooks write an unweighted matrix.
     const zeros = parseMatrix('A B\nA 0 1\nB 1 0', false, false);
     expect('spec' in zeros && meaning(zeros.spec).edges).toEqual(['A>B']);
+  });
+
+  it('treats 0 as no edge only where there are no weights to confuse it with', () => {
+    // Unweighted: 0 is the textbook way to write "no edge".
+    const plain = parseMatrix('A B\nA 0 1\nB 1 0', false, false);
+    expect('spec' in plain && meaning(plain.spec).edges).toEqual(['A>B']);
+    // Weighted: 0 is a weight, and a weight of zero is a real edge.
+    const weighted = parseMatrix('A B\nA . 0\nB 0 .', false, true);
+    expect('spec' in weighted && meaning(weighted.spec).edges).toEqual(['A>B:0']);
+    expect('spec' in weighted && toEdgeList(weighted.spec)).toBe('A B 0');
+  });
+
+  it('refuses a pair given two different weights', () => {
+    expect(parseMatrix('A B\nA . 4\nB 7 .', false, true)).toEqual({
+      error: 'B and A are given two weights, 4 and 7.',
+    });
+    // The same weight twice is just the symmetry an undirected matrix has.
+    const fine = parseMatrix('A B\nA . 4\nB 4 .', false, true);
+    expect('spec' in fine && meaning(fine.spec).edges).toEqual(['A>B:4']);
+  });
+
+  it('refuses names and weights the views could not write back', () => {
+    for (const text of ['My Node: B\nB:', 'A(1): B\nB:', 'A: B\nB:\nC D:']) {
+      const parsed = parseAdjacencyList(text, false, false);
+      expect('error' in parsed, text).toBe(true);
+      if ('error' in parsed) expect(parsed.error).toMatch(/cannot be a name|Cannot read/);
+    }
+    expect(parseEdgeList('A B 1e999', false, true)).toEqual({ error: '"1e999" is not a number.' });
+    expect(parseEdgeList('A B 2000000000', false, true)).toEqual({
+      error: '"2000000000" is not a number.',
+    });
+    // A weight that prints plainly is fine, decimals and negatives included.
+    const ok = parseEdgeList('A B -2.5', false, true);
+    expect('spec' in ok && toEdgeList(ok.spec)).toBe('A B -2.5');
+  });
+
+  it('makes a graph from anywhere else safe to draw and to read back', () => {
+    expect(sanitise(null)).toBeNull();
+    expect(sanitise({ nodes: 5 })).toBeNull();
+    expect(sanitise('nope')).toBeNull();
+    const cleaned = sanitise({
+      directed: false,
+      weighted: true,
+      nodes: [
+        { id: 'n0', label: 'A' },
+        { id: 'n1', label: 'has space' },
+        { id: 'n1', label: 'B' },
+        { label: 'no id' },
+        { id: 'n2', label: 'C', pos: { x: 4, y: -1 } },
+      ],
+      edges: [
+        { from: 'n0', to: 'n0', weight: 1 },
+        { from: 'n0', to: 'n1', weight: 3 },
+        { from: 'n1', to: 'n0', weight: 9 },
+        { from: 'n0', to: 'nope' },
+        { from: 'n1', to: 'n2', weight: Number.POSITIVE_INFINITY },
+      ],
+    });
+    expect(cleaned).not.toBeNull();
+    if (!cleaned) return;
+    // The bad name is replaced, the duplicate id, the self-loop, the repeat and the dangling
+    // edge are dropped, the position is clamped, and the unusable weight falls back to 1.
+    expect(cleaned.nodes.map((n) => n.label)).toEqual(['A', 'B', 'C']);
+    expect(cleaned.nodes[2]?.pos).toEqual({ x: 1, y: 0 });
+    expect(toEdgeList(cleaned)).toBe('A B 3\nB C 1');
+    // Whatever comes out can be written and read back.
+    const back = parseAdjacencyList(toAdjacencyList(cleaned), false, true);
+    expect('spec' in back).toBe(true);
   });
 
   it('reads a directed matrix as the asymmetric thing it is', () => {

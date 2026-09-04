@@ -58,7 +58,10 @@ describe('graph editor', () => {
     expect(screen.getByTestId('editor-hint')).toHaveTextContent('Connecting from A');
     fireEvent.keyDown(d, { key: 'Enter' });
     expect(text()).toHaveValue('A: B, D\nB: A, C\nC: B\nD: A');
-    expect(screen.getByTestId('editor-hint')).toHaveTextContent('Nothing selected.');
+    // The new edge is what is selected now, so Delete undoes exactly what was just made.
+    expect(screen.getByTestId('editor-hint')).toHaveTextContent('Edge A–D selected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(text()).toHaveValue('A: B\nB: A, C\nC: B\nD:');
   });
 
   it('moves a node with the arrow keys and deletes it with Delete', () => {
@@ -94,6 +97,20 @@ describe('graph editor', () => {
     expect(screen.getByText('3 nodes, 2 edges')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Edge list' }));
     expect(screen.getByRole('textbox', { name: 'Edge list' })).toHaveValue('A B\nA C');
+  });
+
+  it('keeps an unapplied edit when the drawing changes, and applies nothing on a bare blur', () => {
+    open(path());
+    fireEvent.change(text(), { target: { value: 'A: B, C\nB: A\nC: A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add node' }));
+    // The typed text is still there, and the panel says so rather than claiming to be in step.
+    expect(text()).toHaveValue('A: B, C\nB: A\nC: A');
+    expect(screen.getByText('Edited. Apply, or press Escape to undo.')).toBeInTheDocument();
+    fireEvent.keyDown(text(), { key: 'Escape' });
+    expect(text()).toHaveValue('A: B\nB: A, C\nC: B\nD:');
+    // Focusing and leaving without typing must not re-read the graph.
+    fireEvent.blur(text());
+    expect(screen.getByText('4 nodes, 2 edges')).toBeInTheDocument();
   });
 
   it('explains what it cannot read, and Escape puts the text back', () => {
@@ -137,21 +154,71 @@ describe('graph editor', () => {
     expect(text()).toHaveValue('A: B(9)\nB: A(9), C(2)\nC: B(2)');
   });
 
-  it('clears the graph and starts from a preset', () => {
+  it('loads a starting graph only when Load is pressed', () => {
     open(path());
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    const start = screen.getByRole('combobox', { name: 'Start from' });
+    expect(screen.getByRole('button', { name: 'Load' })).toBeDisabled();
+    // Picking in the list must not act: a keyboard user arrows through the options.
+    fireEvent.change(start, { target: { value: 'empty' } });
+    expect(screen.getByText('3 nodes, 2 edges')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
     expect(screen.getByText('0 nodes, 0 edges')).toBeInTheDocument();
     expect(text()).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Run it in' })).toBeDisabled();
-    const start = screen.getByRole('combobox', { name: 'Start from' });
     const preset = within(start)
       .getAllByRole('option')
       .map((o) => o.getAttribute('value'))
-      .find((v) => v !== '' && v !== 'random');
+      .find((v) => v !== '' && v !== 'random' && v !== 'empty');
     if (preset === undefined || preset === null) throw new Error('no preset');
     fireEvent.change(start, { target: { value: preset } });
-    expect(screen.queryByText('0 nodes, 0 edges')).not.toBeInTheDocument();
-    expect(nodes().length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+    const loaded = nodes();
+    expect(loaded.length).toBeGreaterThan(1);
+    // Every node of the loaded graph is drawn in a place of its own.
+    const places = loaded.map((n) => {
+      const c = n.querySelector('circle');
+      return `${c?.getAttribute('cx') ?? ''},${c?.getAttribute('cy') ?? ''}`;
+    });
+    expect(new Set(places).size).toBe(places.length);
+  });
+
+  it('forgets a half-made connection when the graph is replaced', () => {
+    open(path());
+    const [a] = nodes();
+    if (!a) throw new Error('missing node');
+    fireEvent.keyDown(a, { key: 'Enter' });
+    expect(screen.getByTestId('editor-hint')).toHaveTextContent('Connecting from A');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Start from' }), {
+      target: { value: 'empty' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+    expect(screen.getByTestId('editor-hint')).toHaveTextContent('Nothing selected.');
+    // Connecting again starts from scratch rather than from the node that is gone.
+    fireEvent.click(screen.getByRole('button', { name: 'Add node' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add node' }));
+    const [first, second] = nodes();
+    if (!first || !second) throw new Error('missing nodes');
+    fireEvent.keyDown(first, { key: 'Enter' });
+    fireEvent.keyDown(second, { key: 'Enter' });
+    expect(text()).toHaveValue('A: B\nB: A');
+  });
+
+  it('deletes the edge that is selected, not the one that used to be at its index', () => {
+    open(path(true));
+    const edges = () => screen.getAllByRole('button', { name: /^Edge / });
+    const second = edges()[1];
+    if (!second) throw new Error('missing edge');
+    expect(second).toHaveAttribute('aria-label', 'Edge B to C, weight 2');
+    fireEvent.keyDown(second, { key: 'Enter' });
+    // Something that shifts the edge list: adding an edge in front of the selection.
+    const [a, , c] = nodes();
+    if (!a || !c) throw new Error('missing nodes');
+    fireEvent.keyDown(a, { key: 'Enter' });
+    fireEvent.keyDown(c, { key: 'Enter' });
+    fireEvent.change(text(), { target: { value: 'A: C(5)\nB: C(2)\nC: A(5), B(2)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    // B–C is still there and A–B is gone, so a stale index would now delete the wrong edge.
+    expect(text()).toHaveValue('A: C(5)\nB: C(2)\nC: A(5), B(2)');
   });
 
   it('adds a node where the canvas is clicked, and ignores a move with no position', () => {
@@ -182,16 +249,21 @@ describe('graph editor', () => {
     expect(nodes()[3]?.querySelector('circle')?.getAttribute('cx')).toBe(cx);
   });
 
-  it('hands the graph to an algorithm page', () => {
+  it('hands the drawn graph, weights and names included, to an algorithm page', () => {
     open(path(true));
     fireEvent.change(screen.getByRole('combobox', { name: 'Run it in' }), {
       target: { value: 'dijkstra' },
     });
+    // Choosing does not navigate; Run does.
+    expect(screen.queryByRole('heading', { name: "Dijkstra's shortest paths" })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
     expect(screen.getByRole('heading', { name: "Dijkstra's shortest paths" })).toBeInTheDocument();
-    // The page runs on the graph that was drawn, not on a generated one.
-    expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
-      'graph with 3 nodes and 2 edges',
-    );
+    // The page runs on the graph that was drawn: its size, its names and its weights.
+    const drawn = screen.getByRole('img').getAttribute('aria-label') ?? '';
+    expect(drawn).toContain('Undirected, weighted graph with 3 nodes and 2 edges');
+    // The weights came along: Dijkstra narrates them as it relaxes.
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/Labels: .*d \d/);
   });
 
   it('starts from a sample graph when the URL carries nothing', () => {
