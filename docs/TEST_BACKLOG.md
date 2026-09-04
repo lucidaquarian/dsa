@@ -1,0 +1,56 @@
+# Test backlog
+
+Since PR #33 an algorithm ships with **basic tests** so that catalogue work moves
+at a reasonable pace. This file records what that leaves out, per algorithm, so
+"later" is a list rather than an intention. Nothing here is a known defect: it is
+coverage that has not been written yet.
+
+## What "basic tests" means
+
+Every algorithm still gets, at minimum:
+
+1. **Correctness against an independent reference** on about five seeded inputs —
+   a second implementation straight from the definition, never the algorithm
+   checking itself.
+2. **Determinism**: the same input run twice produces an identical trace.
+3. **Valid line references**: every `line` in the trace points at a real,
+   executable line of the displayed source.
+
+On top of that, the self-running catalogue invariants cover each new algorithm
+with no extra work: unique ids, an explainer with the required sections in the
+right order and within the word budget, exactly one curriculum placement,
+prerequisites pointing backwards, a describable final snapshot, and a valid
+initial input from `generateInput`.
+
+## What is deferred
+
+The layers below were routine up to PR #32 and are skipped from PR #33 onwards.
+
+- **Property-based sweeps.** `fast-check` runs over hundreds of random inputs,
+  comparing against the reference and shrinking a failure to its smallest case.
+  Basic tests use a handful of fixed seeds instead, so a defect that needs an
+  unusual shape can survive.
+- **Edge-case batteries.** Empty input, one node, no edges, a disconnected
+  graph, self-loops, duplicate keys, already-sorted and reversed arrays.
+- **Cross-algorithm agreement.** Two algorithms that answer the same question
+  (for example the two SCC methods, or the shortest-path family) checked against
+  each other on shared inputs.
+- **Intermediate-state invariants.** Assertions at *every* snapshot rather than
+  the last one: the heap property after each sift, the BST ordering after each
+  rotation, a distance array that never increases.
+- **Component and interaction tests.** Rendering the page for the new algorithm,
+  driving the controls, and asserting what a user would see.
+- **Anti-staleness checks.** That the described state actually changes between
+  the first and last snapshot, and that groups stay distinguishable.
+
+## Per-PR record
+
+| PR | Algorithms | Basic tests | Deferred |
+|---|---|---|---|
+| #33 | `eulerian-path`, `hamiltonian-path` | Degree-and-connectivity reference for Euler, brute-force reference for Hamilton, route validation, determinism, line references | Property sweeps over random graphs; multigraph and self-loop inputs; a graph with no edges; the step-budget path asserted rather than skipped; behaviour on a disconnected graph with an Euler trail in one piece; component tests |
+
+## Clearing the backlog
+
+The intended order when this work is picked up: property sweeps first (they
+subsume most of the edge-case battery through shrinking), then intermediate-state
+invariants, then cross-algorithm agreement, and component tests last.

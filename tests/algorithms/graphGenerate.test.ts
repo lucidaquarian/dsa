@@ -4,6 +4,7 @@ import {
   bipartite,
   connectedGraph,
   dag,
+  eulerianGraph,
   generateGraph,
   gridGraph,
   PRESETS,
@@ -172,6 +173,20 @@ describe('graph generators', () => {
       expect(() => generateGraph(kind, 1, 1)).not.toThrow();
   });
 
+  it('eulerianGraph is connected with no more than two odd degrees, so a trail exists', () => {
+    fc.assert(
+      fc.property(seedAndSize, ([seed, n]) => {
+        const g = eulerianGraph(seed, n);
+        const snap = createGraphSnapshot({ ...g, directed: false });
+        const odd = nodeIds(snap).filter((id) => neighbors(snap, id).length % 2 === 1).length;
+        expect(isConnected(g)).toBe(true);
+        expect(odd === 0 || odd === 2).toBe(true);
+        expect(eulerianGraph(seed, n)).toEqual(g);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
   it('generateGraph dispatches every kind and presets build valid snapshots', () => {
     for (const kind of [
       'connected',
@@ -181,6 +196,7 @@ describe('graph generators', () => {
       'complete',
       'cycle',
       'tree',
+      'eulerian',
     ] as const) {
       const g = generateGraph(kind, 5, 7);
       expect(() => createGraphSnapshot(g)).not.toThrow();

@@ -145,6 +145,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['tarjan-scc', 'kosaraju-scc', 'articulation-points', 'bridges'],
   },
   {
+    id: 'tours',
+    title: 'Tours and walks',
+    level: 'advanced',
+    goal: 'Ask for a route that uses every edge, then every node, and watch one stay easy and one turn hard.',
+    prerequisites: ['connectivity'],
+    algorithms: ['eulerian-path', 'hamiltonian-path'],
+  },
+  {
     id: 'dynamic-programming',
     title: 'Dynamic programming',
     level: 'advanced',

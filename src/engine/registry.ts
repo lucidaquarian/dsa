@@ -61,7 +61,15 @@ export interface SelectField {
   default: string;
 }
 export type GraphKindName =
-  'connected' | 'dag' | 'bipartite' | 'grid' | 'complete' | 'cycle' | 'tree' | 'disconnected';
+  | 'connected'
+  | 'dag'
+  | 'bipartite'
+  | 'grid'
+  | 'complete'
+  | 'cycle'
+  | 'tree'
+  | 'disconnected'
+  | 'eulerian';
 export interface GraphField {
   kind: 'graph';
   key: string;

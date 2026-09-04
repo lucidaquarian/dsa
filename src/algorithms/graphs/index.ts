@@ -16,6 +16,8 @@ import { cycleDirected } from './cycleDirected';
 import { cycleUndirected } from './cycleUndirected';
 import { dfsRecursive } from './dfs';
 import { dfsIterative } from './dfsIterative';
+import { eulerianPath } from './eulerianPath';
+import { hamiltonianPath } from './hamiltonianPath';
 import { articulationPoints } from './articulationPoints';
 import { bridges } from './bridges';
 import { kosarajuScc } from './kosarajuScc';
@@ -48,4 +50,6 @@ export const graphAlgorithms = [
   kosarajuScc,
   articulationPoints,
   bridges,
+  eulerianPath,
+  hamiltonianPath,
 ];

@@ -20,5 +20,14 @@ spec, plus the phased build order) before writing code. Follow
 ## Code conventions
 
 See `docs/SPEC.md` §10. In short: strict TypeScript with no `any`, algorithms
-are deterministic given a seed, snapshots are never mutated after emit, every
-engine and algorithm change ships with tests, renderers get smoke tests only.
+are deterministic given a seed, snapshots are never mutated after emit,
+renderers get smoke tests only.
+
+## Testing
+
+Engine changes ship with full tests. An algorithm ships with **basic tests**:
+correctness against an independent reference on about five seeds, determinism,
+and valid line references — the catalogue-wide invariants cover the rest
+automatically. Deeper coverage (property sweeps, edge-case batteries,
+cross-algorithm agreement, component tests) is deferred and recorded per PR in
+`docs/TEST_BACKLOG.md`; add a row there for anything a new PR leaves out.

@@ -2,7 +2,15 @@ import { createRng, type Rng } from '@/engine/random';
 import type { GraphSpec } from '@/engine/reducers/graph';
 
 export type GraphKind =
-  'connected' | 'dag' | 'bipartite' | 'grid' | 'complete' | 'cycle' | 'tree' | 'disconnected';
+  | 'connected'
+  | 'dag'
+  | 'bipartite'
+  | 'grid'
+  | 'complete'
+  | 'cycle'
+  | 'tree'
+  | 'disconnected'
+  | 'eulerian';
 
 export interface GraphOptions {
   directed?: boolean;
@@ -233,6 +241,55 @@ export function cycleGraph(n: number, options: GraphOptions & { seed?: number } 
   });
 }
 
+/**
+ * A connected graph with an Euler trail: a random connected graph, then the odd-degree
+ * nodes paired off with extra edges. All even means a closed circuit; the generator
+ * leaves one odd pair on some seeds so the open-trail case shows up too.
+ */
+export function eulerianGraph(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  const rng = createRng(seed);
+  const base = connectedGraph(seed, n, { ...options, density: 0.4 });
+  const edges = base.edges.slice();
+  const degree = new Map<string, number>(base.nodes.map((node) => [node.id, 0]));
+  const seen = new Set(edges.map((e) => [e.from, e.to].sort().join('-')));
+  for (const e of edges) {
+    degree.set(e.from, (degree.get(e.from) ?? 0) + 1);
+    degree.set(e.to, (degree.get(e.to) ?? 0) + 1);
+  }
+  const odd = () =>
+    base.nodes.map((node) => node.id).filter((id) => (degree.get(id) ?? 0) % 2 === 1);
+  let waiting = odd();
+  // Two odd nodes are the ends of an open trail, so leaving a pair is a valid graph too.
+  const floor = waiting.length >= 2 && rng.int(0, 2) === 0 ? 4 : 2;
+  // Pair the odd nodes up. A pair that is already joined goes through a third node instead.
+  while (waiting.length >= floor && waiting.length >= 2) {
+    const a = waiting[0] ?? '';
+    const b = waiting[1] ?? '';
+    const key = [a, b].sort().join('-');
+    const link = (from: string, to: string) => {
+      edges.push({ from, to, weight: weightOf(rng, options) });
+      seen.add([from, to].sort().join('-'));
+      degree.set(from, (degree.get(from) ?? 0) + 1);
+      degree.set(to, (degree.get(to) ?? 0) + 1);
+    };
+    if (!seen.has(key) && a !== b) {
+      link(a, b);
+    } else {
+      const others = base.nodes.map((node) => node.id).filter((id) => id !== a && id !== b);
+      // prefer a third node that is joined to neither, so no parallel edge appears
+      const through =
+        others.find(
+          (id) => !seen.has([a, id].sort().join('-')) && !seen.has([id, b].sort().join('-')),
+        ) ?? others[0];
+      if (through === undefined) break;
+      link(a, through);
+      link(through, b);
+    }
+    waiting = odd();
+  }
+  return finish({ ...base, edges });
+}
+
 /** Random tree: each node after the first attaches to an earlier one. */
 export function randomTree(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
   return connectedGraph(seed, n, { ...options, density: 0 });
@@ -304,6 +361,8 @@ export function generateGraph(
       return randomTree(seed, n, options);
     case 'disconnected':
       return disconnected(seed, n, options);
+    case 'eulerian':
+      return eulerianGraph(seed, n, options);
   }
 }
 
