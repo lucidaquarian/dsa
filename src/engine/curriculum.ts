@@ -52,11 +52,19 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['linear-search', 'binary-search'],
   },
   {
+    id: 'search-variants',
+    title: 'Three ways to guess better',
+    level: 'beginner',
+    goal: 'Land somewhere smarter than the middle, by fixed steps, by estimate, or by doubling.',
+    prerequisites: ['searching'],
+    algorithms: ['jump-search', 'interpolation-search', 'exponential-search'],
+  },
+  {
     id: 'array-techniques',
     title: 'Array techniques',
     level: 'beginner',
     goal: 'Three ways to answer in one pass a question that looks like it needs every pair.',
-    prerequisites: ['searching'],
+    prerequisites: ['search-variants'],
     algorithms: ['two-pointers', 'sliding-window', 'kadane'],
   },
   {

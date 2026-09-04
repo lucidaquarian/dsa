@@ -20,7 +20,11 @@
   "Binary search (iterative, recursive, lower/upper bound)": ["binary-search"],
   "Binary search on answer (e.g. minimum capacity)": [],
   "Ternary search (unimodal)": [],
-  "Jump search, interpolation search, exponential search": [],
+  "Jump search, interpolation search, exponential search": [
+    "jump-search",
+    "interpolation-search",
+    "exponential-search"
+  ],
   "Search in rotated sorted array": [],
   "Bubble, insertion, selection": ["bubble-sort", "insertion-sort", "selection-sort"],
   "Merge sort (top-down; show auxiliary array)": ["merge-sort"],
