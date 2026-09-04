@@ -17,6 +17,11 @@ export function AlgorithmSidebar() {
         </div>
         <ul className="flex flex-col gap-px">
           <li>
+            <NavLink to="/curriculum" className={linkClass}>
+              Curriculum
+            </NavLink>
+          </li>
+          <li>
             <NavLink to="/race" className={linkClass}>
               Sorting race
             </NavLink>

@@ -45,7 +45,8 @@ export function QuizPanel({ quiz }: { quiz: QuizState }) {
                     marked
                       ? {
                           borderColor: color,
-                          color,
+                          // Ink, not the state colour: coloured text on its own tint is under 4.5:1.
+                          color: 'var(--color-ink)',
                           background: `color-mix(in oklab, ${color} 14%, transparent)`,
                           fontWeight: 600,
                         }

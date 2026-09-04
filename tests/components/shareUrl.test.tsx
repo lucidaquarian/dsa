@@ -25,7 +25,7 @@ describe('shareable URLs', () => {
     expect(state.seed).toBe(7);
     expect(state.input).toEqual(bubble().generateInput(7));
     expect(state.controller.getState().cursor).toBe(3);
-    expect(screen.getByText(/Step 3 of/)).toBeInTheDocument();
+    expect(screen.getByTestId('step-counter')).toHaveTextContent(/^Step 3 of \d+$/);
   });
 
   it('restores a hand-edited input, clamps the step, and ignores a bad seed', () => {

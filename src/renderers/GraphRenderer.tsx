@@ -9,7 +9,7 @@ import {
 import { motion } from 'motion/react';
 import { useMemo } from 'react';
 import type { GraphSnapshot } from '@/engine/trace';
-import { stateColor, type StateToken } from '@/theme/tokens';
+import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
 import type { RendererProps } from './types';
 
 const R = 16;
@@ -244,7 +244,7 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
                 dominantBaseline="central"
                 fontSize={12}
                 fontFamily="ui-monospace, monospace"
-                fill={colored ? '#fff' : 'var(--color-ink)'}
+                fill={colored ? stateInk(token) : 'var(--color-ink)'}
               >
                 {node?.label ?? id}
               </text>

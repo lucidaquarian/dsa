@@ -23,3 +23,8 @@ export type StateToken = (typeof STATE_TOKENS)[number];
 export function stateColor(token: StateToken): string {
   return `var(--color-state-${token})`;
 }
+
+/** Text colour to use on top of a state colour: black or white, whichever reads. */
+export function stateInk(token: StateToken): string {
+  return `var(--color-state-${token}-ink)`;
+}

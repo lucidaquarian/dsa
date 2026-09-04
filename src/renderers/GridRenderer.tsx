@@ -1,5 +1,5 @@
 import type { CellRef, HighlightStyle } from '@/engine/trace';
-import { stateColor, type StateToken } from '@/theme/tokens';
+import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
 import type { RendererProps } from './types';
 
 const LABEL = 28;
@@ -91,7 +91,7 @@ export function GridRenderer({ snapshot, event, width, height }: RendererProps<'
                 height: cell,
                 fontSize,
                 background: colored ? stateColor(token) : 'var(--color-surface-alt)',
-                color: colored ? '#fff' : 'var(--color-ink)',
+                color: colored ? stateInk(token) : 'var(--color-ink)',
                 transition: 'background-color 150ms',
               }}
             >
@@ -99,7 +99,7 @@ export function GridRenderer({ snapshot, event, width, height }: RendererProps<'
               {names && (
                 <span
                   className="absolute top-0.5 right-0.5 text-[9px] font-semibold leading-none"
-                  style={{ color: colored ? '#fff' : stateColor('pointer') }}
+                  style={{ color: colored ? stateInk(token) : stateColor('pointer') }}
                 >
                   {names.join(',')}
                 </span>

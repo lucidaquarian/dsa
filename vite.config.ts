@@ -18,5 +18,8 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
+    // The property-based algorithm tests take a couple of seconds each, and the default 5s
+    // budget is spent waiting for a core on a small runner rather than doing work.
+    testTimeout: 20_000,
   },
 });

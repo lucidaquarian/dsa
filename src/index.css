@@ -23,7 +23,23 @@
   --color-state-found: light-dark(#15803d, #22c55e);
   --color-state-error: light-dark(#b91c1c, #ef4444);
   --color-state-muted: light-dark(#cbd5e1, #334155);
-  --color-state-pointer: light-dark(#0284c7, #38bdf8);
+  --color-state-pointer: light-dark(#0369a1, #38bdf8);
+
+  /*
+   * Ink for text drawn on a state colour. Each pair clears 4.5:1 against its
+   * state colour in both schemes; `tests/theme/contrast.test.ts` checks them.
+   */
+  --color-state-default-ink: light-dark(#ffffff, #111827);
+  --color-state-active-ink: light-dark(#111827, #111827);
+  --color-state-compare-ink: light-dark(#ffffff, #111827);
+  --color-state-swap-ink: light-dark(#ffffff, #111827);
+  --color-state-sorted-ink: light-dark(#111827, #111827);
+  --color-state-visited-ink: light-dark(#ffffff, #111827);
+  --color-state-path-ink: light-dark(#111827, #111827);
+  --color-state-found-ink: light-dark(#ffffff, #111827);
+  --color-state-error-ink: light-dark(#ffffff, #111827);
+  --color-state-muted-ink: light-dark(#111827, #e6e9ef);
+  --color-state-pointer-ink: light-dark(#ffffff, #111827);
 
   /* Interactive accent: contrast ≥ 4.5:1 against white text in both schemes. */
   --color-accent: light-dark(#1d4ed8, #2563eb);
@@ -37,7 +53,7 @@
   --color-border: light-dark(#e2e6ee, #253040);
   --color-border-strong: light-dark(#c9d0dc, #34415a);
   --color-ink: light-dark(#111827, #e6e9ef);
-  --color-ink-muted: light-dark(#667085, #98a2b3);
+  --color-ink-muted: light-dark(#5c6472, #98a2b3);
   --color-code-line: light-dark(rgba(245, 158, 11, 0.22), rgba(251, 191, 36, 0.25));
 
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -77,6 +93,21 @@ body {
     'cv11' 1,
     'ss01' 1;
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Reduced motion: `MotionConfig reducedMotion="user"` covers the Motion springs, this covers
+ * the CSS transitions renderers use for colour and height.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /*

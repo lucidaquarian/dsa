@@ -22,6 +22,6 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Bubble sort' })).toBeInTheDocument();
     expect(screen.getByTestId('code-panel')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
-    expect(screen.getByText(/Step 0 of/)).toBeInTheDocument();
+    expect(screen.getByTestId('step-counter')).toHaveTextContent(/^Step 0 of \d+$/);
   });
 });

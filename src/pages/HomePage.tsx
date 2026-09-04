@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { registry } from '@/algorithms';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { CATEGORY_LABELS } from '@/engine/registry';
 
 const BLURBS: Record<string, string> = {
@@ -16,6 +17,7 @@ const BLURBS: Record<string, string> = {
 };
 
 export function HomePage() {
+  useDocumentTitle('AlgoGarden');
   const groups = registry.byCategory();
   const first = registry.all[0];
   return (
@@ -35,6 +37,9 @@ export function HomePage() {
               Start with {first.name}
             </Link>
           )}
+          <Link to="/curriculum" className="btn px-3 py-2 text-[13px]">
+            Follow the curriculum
+          </Link>
           <Link to="/race" className="btn px-3 py-2 text-[13px]">
             Race the sorting algorithms
           </Link>

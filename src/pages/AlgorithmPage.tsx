@@ -13,6 +13,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 // The markdown stack is only needed once the Learn tab is opened.
 const LearnPanel = lazy(() => import('@/components/LearnPanel'));
 import { CATEGORY_LABELS } from '@/engine/registry';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
 import { useQuiz } from '@/hooks/useQuiz';
@@ -31,8 +32,9 @@ export function AlgorithmPage() {
   const algorithm = useSessionStore((s) => s.algorithm);
   const error = useSessionStore((s) => s.error);
   const controller = usePlaybackController();
-  const { cursor, total } = usePlaybackState();
+  const { cursor, total, playing } = usePlaybackState();
   useKeyboardShortcuts();
+  useDocumentTitle(algorithm ? `${algorithm.name} · AlgoGarden` : 'AlgoGarden');
   useShareUrl(algorithmId);
   const quiz = useQuiz();
   const [tab, setTab] = useState<'code' | 'learn'>('code');
@@ -57,6 +59,10 @@ export function AlgorithmPage() {
             </span>
           </div>
           <div className="flex items-center gap-3">
+            <p className="sr-only">
+              Keyboard shortcuts: space plays or pauses, left and right arrows step, Home and End
+              jump to the start or the end, and R generates a new random input.
+            </p>
             <div
               className="text-ink-muted hidden items-center gap-3 text-[11px] xl:flex"
               aria-hidden="true"
@@ -97,7 +103,7 @@ export function AlgorithmPage() {
           <SpeedSlider />
         </footer>
       </section>
-      <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
+      <div className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
         <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
           <div className="border-border flex items-center justify-between border-b px-2 py-1.5">
             <div
@@ -107,6 +113,8 @@ export function AlgorithmPage() {
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
+                // Without this the window handler would also step the playback cursor.
+                e.stopPropagation();
                 const next = tab === 'code' ? 'learn' : 'code';
                 setTab(next);
                 tabRefs.current[next]?.focus();
@@ -162,12 +170,13 @@ export function AlgorithmPage() {
             message={controller.currentMessage()}
             cursor={cursor}
             total={total}
+            playing={playing}
           />
         </div>
         <div className="card shrink-0">
           <InputPanel schema={algorithm.inputSchema} />
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

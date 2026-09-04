@@ -14,7 +14,16 @@ export function Layout() {
   }, [setting]);
   return (
     <div className="flex h-full flex-col lg:flex-row">
-      <aside className="border-border bg-surface-raised flex shrink-0 flex-col border-b lg:h-full lg:w-60 lg:border-r lg:border-b-0">
+      <a
+        href="#main"
+        className="btn bg-surface-raised sr-only z-50 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
+      <aside
+        aria-label="Browse"
+        className="border-border bg-surface-raised flex shrink-0 flex-col border-b lg:h-full lg:w-60 lg:border-r lg:border-b-0"
+      >
         <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
           <Link to="/" className="flex items-center gap-2 rounded-md">
             <span
@@ -54,9 +63,9 @@ export function Layout() {
           <AlgorithmSidebar />
         </div>
       </aside>
-      <div className="min-h-0 flex-1">
+      <main id="main" tabIndex={-1} className="min-h-0 flex-1">
         <Outlet />
-      </div>
+      </main>
     </div>
   );
 }

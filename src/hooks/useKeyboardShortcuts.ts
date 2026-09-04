@@ -15,7 +15,10 @@ export function isTypingTarget(target: EventTarget | null): boolean {
  */
 export function ignoresShortcut(e: KeyboardEvent): boolean {
   if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return true;
-  return e.key === ' ' && e.target instanceof HTMLElement && e.target.tagName === 'BUTTON';
+  if (!(e.target instanceof HTMLElement)) return false;
+  // A focused button takes Space, and a focusable scroll region takes its own scroll keys.
+  if (e.key === ' ' && e.target.tagName === 'BUTTON') return true;
+  return e.target.closest('[data-shortcuts="off"]') !== null;
 }
 
 /** Space play/pause, arrows step, Home/End restart/finish, R new random input. */

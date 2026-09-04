@@ -14,6 +14,7 @@ import {
   LinkedRenderer,
   TreeRenderer,
 } from '@/renderers';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { STATE_TOKENS, stateColor } from '@/theme/tokens';
 
 function arraySample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'array'> } {
@@ -182,6 +183,7 @@ function charsSample(): { snapshot: SnapshotMap['array']; event: TraceEvent<'arr
 export function GalleryPage() {
   const array = arraySample();
   const grid = gridSample();
+  useDocumentTitle('Renderer gallery · AlgoGarden');
   const linked = linkedSample();
   const stack = stackSample();
   const treeS = treeSample();
@@ -190,7 +192,20 @@ export function GalleryPage() {
   const chars = charsSample();
   const open = openSample();
   return (
-    <div className="flex flex-col gap-8 p-6">
+    // The page itself is the scroll container, so it has to be reachable from the keyboard.
+    <div
+      className="scroll-thin flex h-full flex-col gap-8 overflow-y-auto p-6"
+      tabIndex={0}
+      role="region"
+      aria-label="Renderer gallery"
+      data-shortcuts="off"
+    >
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Renderer gallery</h1>
+        <p className="text-ink-muted mt-1 text-[13px]">
+          Every renderer with a hand-built snapshot, for checking states and colours in both themes.
+        </p>
+      </div>
       <section>
         <h2 className="mb-2 text-sm font-semibold">State tokens</h2>
         <div className="flex flex-wrap gap-2">

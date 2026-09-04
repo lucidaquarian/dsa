@@ -12,6 +12,7 @@ export function Scrubber() {
         max={total}
         step={1}
         value={cursor}
+        aria-valuetext={`Step ${cursor} of ${total}`}
         onChange={(e) => {
           controller.pause();
           controller.seek(Number(e.target.value));
