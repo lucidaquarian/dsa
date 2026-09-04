@@ -23,6 +23,7 @@ import { fordFulkerson } from './fordFulkerson';
 import { hamiltonianPath } from './hamiltonianPath';
 import { articulationPoints } from './articulationPoints';
 import { bridges } from './bridges';
+import { hopcroftKarp } from './hopcroftKarp';
 import { konigCover } from './konigCover';
 import { kosarajuScc } from './kosarajuScc';
 import { minCut } from './minCut';
@@ -61,5 +62,6 @@ export const graphAlgorithms = [
   edmondsKarp,
   minCut,
   bipartiteMatching,
+  hopcroftKarp,
   konigCover,
 ];
