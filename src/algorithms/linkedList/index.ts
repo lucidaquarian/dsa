@@ -13,6 +13,7 @@ import { listRemoveDuplicates } from './removeDuplicates';
 import { listReverse } from './reverse';
 import { listSearch } from './search';
 import { listTraverse } from './traverse';
+import { listXor } from './xorList';
 
 export const linkedListAlgorithms = [
   listTraverse,
@@ -21,6 +22,7 @@ export const linkedListAlgorithms = [
   listRemove,
   listDoubly,
   listCircular,
+  listXor,
   listReverse,
   listMiddle,
   listNthFromEnd,
