@@ -1,4 +1,5 @@
 import { createRegistry } from '@/engine/registry';
+import { arrayAlgorithms } from './arrays';
 import { linkedListAlgorithms } from './linkedList';
 import { searchingAlgorithms } from './searching';
 import { sortingAlgorithms } from './sorting';
@@ -15,6 +16,7 @@ import { heapSort } from './heaps/heapSort';
 export const registry = createRegistry([
   ...sortingAlgorithms,
   ...searchingAlgorithms,
+  ...arrayAlgorithms,
   ...linkedListAlgorithms,
   ...stackQueueAlgorithms,
   ...treeAlgorithms,
