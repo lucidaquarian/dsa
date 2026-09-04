@@ -60,6 +60,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['two-pointers', 'sliding-window', 'kadane'],
   },
   {
+    id: 'in-place',
+    title: 'Working in place',
+    level: 'beginner',
+    goal: 'Rearrange and summarise an array with no second one to write into.',
+    prerequisites: ['array-techniques'],
+    algorithms: ['dutch-flag', 'array-rotation', 'cyclic-rotation', 'majority-vote'],
+  },
+  {
     id: 'linked-lists',
     title: 'Linked lists',
     level: 'beginner',

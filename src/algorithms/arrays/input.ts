@@ -81,3 +81,94 @@ export function generateSignedInput(seed: number, size = 12): PlainArrayInput {
   );
   return { values };
 }
+
+/**
+ * Three values only, so the finished array reads as three bands rather than a gradient. They
+ * start at 1 rather than 0 because the bars are drawn in proportion to their value, and a
+ * zero draws as no bar at all.
+ */
+const FLAG: [number, number] = [1, 3];
+
+export function flagSchema(): InputSchema {
+  return {
+    fields: [
+      {
+        kind: 'intArray',
+        key: 'values',
+        label: 'Values (1, 2 or 3)',
+        size: { min: 3, max: 24, default: 14 },
+        range: FLAG,
+      },
+    ],
+  };
+}
+
+export function generateFlagInput(seed: number, size = 14): PlainArrayInput {
+  const rng = createRng(seed);
+  return { values: Array.from({ length: size }, () => rng.int(FLAG[0], FLAG[1])) };
+}
+
+export interface RotationInput {
+  values: number[];
+  by: number;
+}
+
+export function rotationSchema(): InputSchema {
+  return {
+    fields: [
+      {
+        kind: 'intArray',
+        key: 'values',
+        label: 'Values',
+        size: { min: 3, max: 24, default: 12 },
+        range: RANGE,
+      },
+      { kind: 'int', key: 'by', label: 'Rotate left by', range: [0, 24], default: 4 },
+    ],
+  };
+}
+
+/**
+ * Values plus a shift. The shift avoids 0 and multiples of the length, which rotate to the
+ * array you started with and show nothing, and it is coprime with the length only sometimes,
+ * so the cyclic version has more than one cycle to walk on some seeds.
+ */
+export function generateRotationInput(seed: number, size = 12): RotationInput {
+  const rng = createRng(seed);
+  const pool = Array.from({ length: RANGE[1] - RANGE[0] + 1 }, (_, i) => RANGE[0] + i);
+  const values = rng.shuffle(pool).slice(0, size);
+  return { values, by: rng.int(1, size - 1) };
+}
+
+/**
+ * Values drawn from a small pool so ties and near-ties are common. Two thirds of the time one
+ * value is planted often enough to be a strict majority; the rest have none, which is the case
+ * that shows why the vote needs a second pass to be trusted.
+ */
+export function generateMajorityInput(seed: number, size = 15): PlainArrayInput {
+  const rng = createRng(seed);
+  const pool = [3, 7, 12, 18, 24];
+  const values = Array.from({ length: size }, () => pool[rng.int(0, pool.length - 1)] ?? 3);
+  if (rng.next() < 0.67) {
+    const winner = pool[rng.int(0, pool.length - 1)] ?? 3;
+    const need = Math.floor(size / 2) + 1;
+    const slots = rng.shuffle(Array.from({ length: size }, (_, i) => i)).slice(0, need);
+    for (const at of slots) values[at] = winner;
+  }
+  return { values };
+}
+
+/** A small pool of positive values, so ties are common and a majority is readable at a glance. */
+export function majoritySchema(): InputSchema {
+  return {
+    fields: [
+      {
+        kind: 'intArray',
+        key: 'values',
+        label: 'Values',
+        size: { min: 3, max: 25, default: 15 },
+        range: [1, 30],
+      },
+    ],
+  };
+}
