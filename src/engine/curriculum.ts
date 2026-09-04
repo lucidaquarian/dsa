@@ -159,7 +159,9 @@ export const CURRICULUM: readonly Stage[] = [
     prerequisites: ['linked-lists'],
     algorithms: [
       'stack-operations',
+      'stack-array',
       'queue-operations',
+      'queue-circular',
       'deque-operations',
       'balanced-brackets',
       'shunting-yard',
