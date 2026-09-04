@@ -45,7 +45,12 @@ export const kosarajuScc = defineAlgorithm({
     generateGraphInput(seed, { kinds: [...OPTS.kinds], presets: OPTS.presets, directed: true }),
   run(input: GraphInput) {
     const t = GraphTracer.fromSpec({ ...input.graph, directed: true });
-    const STYLES = ['found', 'visited', 'path', 'compare', 'swap', 'active', 'sorted'] as const;
+    // 'active' is deliberately absent: these pages paint the search's own state with it, and a
+    // highlight replaces the ids for its style, so a component given it would lose its colour.
+    // Ordered by how far apart the colours are — blue, red, purple, teal, green, grey are six
+    // unmistakable hues, and only a seventh component reaches the dark green that is close to
+    // the green before it.
+    const STYLES = ['compare', 'swap', 'visited', 'path', 'sorted', 'muted', 'found'] as const;
     /** Every component given a style stays in it, so colours are not stolen back. */
     const done = new Map<(typeof STYLES)[number], string[]>();
 
@@ -111,7 +116,7 @@ export const kosarajuScc = defineAlgorithm({
     const dfs2 = (u: string, component: string[]): void => {
       assigned.add(u);
       component.push(u);
-      const style = STYLES[components.length % STYLES.length] ?? 'found';
+      const style = STYLES[components.length % STYLES.length] ?? 'compare';
       t.line(13)
         .say(`${t.label(u)} joins the component.`)
         .highlightNode([...(done.get(style) ?? []), ...component], style);
@@ -135,7 +140,7 @@ export const kosarajuScc = defineAlgorithm({
         .say(`${t.label(u)} finished latest of what is left: it starts the next component.`)
         .note('component');
       dfs2(u, component);
-      const style = STYLES[components.length % STYLES.length] ?? 'found';
+      const style = STYLES[components.length % STYLES.length] ?? 'compare';
       done.set(style, [...(done.get(style) ?? []), ...component]);
       components.push(component);
       t.line(20)
