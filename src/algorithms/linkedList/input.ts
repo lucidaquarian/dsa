@@ -1,6 +1,6 @@
 import { createRng } from '@/engine/random';
 import type { InputField, InputSchema } from '@/engine/registry';
-import type { ListInsertInput, ListInput, ListValueInput } from './types';
+import type { ListIndexInput, ListInsertInput, ListInput, ListValueInput } from './types';
 
 const RANGE: [number, number] = [1, 99];
 const SIZE = { min: 0, max: 12, default: 6 };
@@ -222,4 +222,27 @@ export function generateJoinInput(seed: number): JoinInput {
   // a quarter of the seeds have no shared tail, so "they never meet" also appears
   const shared = rng.next() < 0.75 ? pick(rng.int(1, 4)) : [];
   return { a: pick(rng.int(1, 4)), b: pick(rng.int(1, 4)), shared };
+}
+
+const AT_SIZE = { min: 3, max: 10, default: 6 };
+
+export const listIndexSchema: InputSchema = {
+  fields: [
+    { kind: 'intArray', key: 'values', label: 'Values', size: AT_SIZE, range: RANGE },
+    { kind: 'int', key: 'index', label: 'Node to act on', range: [0, AT_SIZE.max - 1], default: 3 },
+  ],
+};
+
+/**
+ * The index is kept off both ends. The head and the tail are the cases a doubly linked list
+ * makes least interesting — one of the two neighbours is missing, so the relink that the page
+ * is about degenerates to the singly-linked one.
+ */
+export function generateListIndexInput(seed: number): ListIndexInput {
+  const rng = createRng(seed);
+  const size = rng.int(5, 8);
+  return {
+    values: Array.from({ length: size }, () => rng.int(RANGE[0], RANGE[1])),
+    index: rng.int(1, size - 2),
+  };
 }

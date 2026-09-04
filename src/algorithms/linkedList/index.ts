@@ -1,3 +1,5 @@
+import { listCircular } from './circular';
+import { listDoubly } from './doubly';
 import { floydCycle } from './floydCycle';
 import { listInsert } from './insert';
 import { listIntersection } from './intersection';
@@ -17,6 +19,8 @@ export const linkedListAlgorithms = [
   listSearch,
   listInsert,
   listRemove,
+  listDoubly,
+  listCircular,
   listReverse,
   listMiddle,
   listNthFromEnd,

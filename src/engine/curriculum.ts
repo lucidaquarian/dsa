@@ -122,11 +122,19 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'list-variants',
+    title: 'Two variations on the shape',
+    level: 'beginner',
+    goal: 'Add a backward pointer, or join the ends, and see what each one changes.',
+    prerequisites: ['linked-lists'],
+    algorithms: ['linked-list-doubly', 'linked-list-circular'],
+  },
+  {
     id: 'list-pointers',
     title: 'Two pointers on a list',
     level: 'beginner',
     goal: 'Answer questions about a list you cannot index, in one pass and no extra memory.',
-    prerequisites: ['linked-lists'],
+    prerequisites: ['list-variants'],
     algorithms: [
       'list-middle',
       'list-nth-from-end',

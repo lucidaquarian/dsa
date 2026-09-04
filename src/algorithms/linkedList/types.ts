@@ -9,3 +9,8 @@ export interface ListInsertInput extends ListValueInput {
   position: InsertPosition;
   index: number;
 }
+
+/** A list plus the position of the node the page acts on. */
+export interface ListIndexInput extends ListInput {
+  index: number;
+}
