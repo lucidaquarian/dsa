@@ -11,14 +11,13 @@ describe('race page', () => {
     render(<App initialPath="/race?seed=5&size=8&algos=bubble-sort,quick-sort" />);
     expect(screen.getByRole('heading', { name: 'Sorting race' })).toBeInTheDocument();
     expect(laneNames()).toEqual(['Bubble sort', 'Quick sort (Lomuto)']);
+    // exactly the two named in the URL are pressed, whichever other sorts are on offer
     const chips = within(screen.getByRole('group', { name: 'Algorithms' })).getAllByRole('button');
-    expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual([
-      'true',
-      'false',
-      'false',
-      'false',
-      'true',
-    ]);
+    const pressed = chips
+      .filter((c) => c.getAttribute('aria-pressed') === 'true')
+      .map((c) => c.textContent);
+    expect(pressed).toEqual(['Bubble sort', 'Quick sort (Lomuto)']);
+    expect(chips.length).toBeGreaterThan(pressed.length);
     const lane = screen.getAllByTestId('race-lane')[0];
     if (!lane) throw new Error('no lane');
     expect(within(lane).getByTestId('lane-step')).toHaveTextContent(/^0 \/ \d+$/);
@@ -49,13 +48,17 @@ describe('race page', () => {
 
   it('steps, finishes with places for every lane, and restarts', () => {
     render(<App initialPath="/race?seed=5&size=6" />);
-    expect(laneNames()).toHaveLength(5);
+    const lanes = laneNames().length;
+    expect(lanes).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
     const steps = screen.getAllByTestId('lane-step').map((el) => el.textContent);
     expect(steps.some((s) => s?.startsWith('1 /'))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    // every lane gets an ordinal, and no two share one — the count follows the registry
     const placesShown = screen.getAllByTestId('lane-place').map((el) => el.textContent);
-    expect([...placesShown].sort()).toEqual(['1st', '2nd', '3rd', '4th', '5th']);
+    expect(placesShown).toHaveLength(lanes);
+    expect(new Set(placesShown).size).toBe(lanes);
+    expect(placesShown).toContain('1st');
     // The results strip lists the lanes in finishing order, and each lane's badge agrees with it.
     const order = within(screen.getByTestId('race-results'))
       .getAllByRole('link')
@@ -67,7 +70,7 @@ describe('race page', () => {
     }
     const strip = screen.getByTestId('race-results').textContent ?? '';
     const times = [...strip.matchAll(/(\d+\.\d)s/g)].map((m) => Number(m[1]));
-    expect(times).toHaveLength(5);
+    expect(times).toHaveLength(lanes);
     expect(times).toEqual([...times].sort((a, b) => a - b));
     expect(screen.getByRole('status')).toHaveTextContent(/^Race over\. 1st /);
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();

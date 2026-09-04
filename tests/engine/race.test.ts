@@ -265,7 +265,11 @@ describe('RaceController', () => {
       expect(lane.stats.compares).toBeGreaterThan(0);
       expect(lane.stats.writes).toBeGreaterThan(0);
     });
-    expect([...places(state)].sort()).toEqual([1, 2, 3, 4, 5]);
+    // every lane finishes in a place of its own, numbered from 1 — derived from the registry
+    // rather than written out, so adding a sort does not need this line edited
+    expect([...places(state)].map(Number).sort((a, b) => a - b)).toEqual(
+      sortingAlgorithms.map((_, i) => i + 1),
+    );
     // The same seed reproduces the same finishing order.
     const again = new RaceController(createFakeClock());
     again.load(entries);

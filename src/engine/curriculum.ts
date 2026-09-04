@@ -130,11 +130,19 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['stack-operations', 'queue-operations', 'deque-operations', 'balanced-brackets'],
   },
   {
+    id: 'better-quadratics',
+    title: 'Making the slow sorts less slow',
+    level: 'intermediate',
+    goal: 'Four small changes to bubble and insertion sort, and what each one actually buys.',
+    prerequisites: ['first-sorts'],
+    algorithms: ['cocktail-sort', 'gnome-sort', 'comb-sort', 'shell-sort'],
+  },
+  {
     id: 'divide-and-conquer',
     title: 'Divide and conquer',
     level: 'intermediate',
     goal: 'Split the array, solve the halves, and combine, in the two sorts built on that idea.',
-    prerequisites: ['first-sorts'],
+    prerequisites: ['better-quadratics'],
     algorithms: ['merge-sort', 'quick-sort'],
   },
   {

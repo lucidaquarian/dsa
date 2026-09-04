@@ -65,13 +65,23 @@ describe('quick sort trace', () => {
 });
 
 describe('registry', () => {
-  it('lists all five sorting algorithms in order', () => {
+  it('lists the sorting algorithms in reading order, simplest first', () => {
     expect(
       registry
         .byCategory()
         .find((g) => g.category === 'sorting')
-        ?.algorithms.map((a) => a.id)
-        .slice(0, 5),
-    ).toEqual(['bubble-sort', 'insertion-sort', 'selection-sort', 'merge-sort', 'quick-sort']);
+        ?.algorithms.map((a) => a.id),
+    ).toEqual([
+      'bubble-sort',
+      'insertion-sort',
+      'selection-sort',
+      'cocktail-sort',
+      'gnome-sort',
+      'comb-sort',
+      'shell-sort',
+      'merge-sort',
+      'quick-sort',
+      'heap-sort',
+    ]);
   });
 });

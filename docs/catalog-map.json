@@ -30,7 +30,12 @@
   "Merge sort (top-down; show auxiliary array)": ["merge-sort"],
   "Quick sort (Lomuto, Hoare, randomized pivot, 3-way)": ["quick-sort"],
   "Heap sort (link to heap renderer)": ["heap-sort"],
-  "Shell sort, cocktail shaker, comb, gnome": [],
+  "Shell sort, cocktail shaker, comb, gnome": [
+    "shell-sort",
+    "cocktail-sort",
+    "comb-sort",
+    "gnome-sort"
+  ],
   "Counting sort, radix sort (LSD/MSD), bucket sort ★ (buckets sub-view)": [],
   "Tim sort (runs + galloping, simplified), intro sort": [],
   "Bogo sort (as a joke/complexity lesson, capped)": [],
