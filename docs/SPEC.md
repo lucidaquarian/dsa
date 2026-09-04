@@ -369,7 +369,7 @@ Nothing else should need to change. If adding an algorithm requires touching a r
 - Algorithms must be deterministic given input (seeded RNG for randomized algorithms such as quick sort with random pivot).
 - Never mutate a snapshot after emitting it.
 - Keep each renderer under ~300 lines; extract sub-components.
-- Every engine and algorithm change ships with tests. Renderers get smoke tests only.
+- Every engine change ships with tests; an algorithm ships with the basic tests described in `docs/TEST_BACKLOG.md`. Renderers get smoke tests only.
 - Commit messages: conventional commits (`feat(sorting): add heap sort`).
 - Do not add a backend, auth, or database in v1–v5.
 
