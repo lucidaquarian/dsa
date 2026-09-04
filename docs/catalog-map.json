@@ -54,8 +54,13 @@
   ],
   "Doubly linked list, circular linked list": [],
   "Reverse (iterative + recursive), reverse in k-groups": ["linked-list-reverse"],
-  "Floyd's cycle detection, find cycle start": [],
-  "Middle of list, nth from end, merge two sorted lists, merge sort on list": [],
+  "Floyd's cycle detection, find cycle start": ["floyd-cycle"],
+  "Middle of list, nth from end, merge two sorted lists, merge sort on list": [
+    "list-middle",
+    "list-nth-from-end",
+    "list-merge-two",
+    "list-merge-sort"
+  ],
   "Remove duplicates, palindrome check, intersection of two lists": [],
   "Skip list ★ (multi-level linked renderer)": [],
   "XOR linked list (conceptual)": [],

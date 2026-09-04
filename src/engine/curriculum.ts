@@ -122,6 +122,20 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'list-pointers',
+    title: 'Two pointers on a list',
+    level: 'beginner',
+    goal: 'Answer questions about a list you cannot index, in one pass and no extra memory.',
+    prerequisites: ['linked-lists'],
+    algorithms: [
+      'list-middle',
+      'list-nth-from-end',
+      'floyd-cycle',
+      'list-merge-two',
+      'list-merge-sort',
+    ],
+  },
+  {
     id: 'stacks-queues',
     title: 'Stacks and queues',
     level: 'beginner',
