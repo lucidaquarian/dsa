@@ -43,8 +43,8 @@
     "bucket-sort"
   ],
   "Tim sort (runs + galloping, simplified), intro sort": ["tim-sort", "intro-sort"],
-  "Bogo sort (as a joke/complexity lesson, capped)": [],
-  "Stability demo (same input through stable vs unstable sort)": [],
+  "Bogo sort (as a joke/complexity lesson, capped)": ["bogo-sort"],
+  "Stability demo (same input through stable vs unstable sort)": ["stability-demo"],
   "Race mode (side-by-side)": ["feature:race-mode"],
   "Singly linked list: traverse, insert (head/tail/index), delete, search": [
     "linked-list-traverse",
