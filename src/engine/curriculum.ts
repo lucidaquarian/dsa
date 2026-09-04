@@ -179,8 +179,8 @@ export const CURRICULUM: readonly Stage[] = [
     id: 'dynamic-programming',
     title: 'Dynamic programming',
     level: 'advanced',
-    goal: 'Spot the subproblems you keep solving twice, cache them, and read the answer back out.',
-    prerequisites: ['divide-and-conquer'],
+    goal: 'Spot the subproblems you keep solving twice, cache them, and read the answer back out — even when a subproblem is a whole set.',
+    prerequisites: ['divide-and-conquer', 'graph-traversal'],
     algorithms: [
       'fibonacci-recursive',
       'fibonacci-memoization',
@@ -198,6 +198,7 @@ export const CURRICULUM: readonly Stage[] = [
       'knapsack-unbounded',
       'longest-common-subsequence',
       'edit-distance',
+      'held-karp',
     ],
   },
   {

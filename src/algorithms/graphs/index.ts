@@ -24,6 +24,7 @@ import { hamiltonianPath } from './hamiltonianPath';
 import { articulationPoints } from './articulationPoints';
 import { bridges } from './bridges';
 import { hopcroftKarp } from './hopcroftKarp';
+import { heldKarp } from './heldKarp';
 import { konigCover } from './konigCover';
 import { lcaBinaryLifting } from './lcaBinaryLifting';
 import { kosarajuScc } from './kosarajuScc';
@@ -68,4 +69,5 @@ export const graphAlgorithms = [
   konigCover,
   treeDiameter,
   lcaBinaryLifting,
+  heldKarp,
 ];
