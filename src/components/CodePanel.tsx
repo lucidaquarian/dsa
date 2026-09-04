@@ -1,6 +1,23 @@
-import { Highlight, themes } from 'prism-react-renderer';
+import { Highlight, themes, type PrismTheme } from 'prism-react-renderer';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '@/hooks/useTheme';
+
+/**
+ * Night Owl draws comments at rgb(99, 119, 119), which is 3.69:1 against the panel it is
+ * shown on — below the 4.5:1 that normal text has to meet. Everything else in the theme
+ * passes, so only that one token is lifted, to 5.4:1, keeping the muted blue-grey it was
+ * going for. `tests/theme/contrast.test.ts` holds it there.
+ */
+export const CODE_COMMENT_DARK = '#7d9494';
+
+const darkTheme: PrismTheme = {
+  ...themes.nightOwl,
+  styles: themes.nightOwl.styles.map((entry) =>
+    entry.types.includes('comment')
+      ? { ...entry, style: { ...entry.style, color: CODE_COMMENT_DARK } }
+      : entry,
+  ),
+};
 
 interface Props {
   source: string;
@@ -18,7 +35,7 @@ export function CodePanel({ source, activeLine }: Props) {
     <Highlight
       code={source.replace(/\n$/, '')}
       language="tsx"
-      theme={dark ? themes.nightOwl : themes.vsLight}
+      theme={dark ? darkTheme : themes.vsLight}
     >
       {({ className, style, tokens, getLineProps, getTokenProps }) => (
         <pre
