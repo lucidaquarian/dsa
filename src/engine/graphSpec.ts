@@ -266,8 +266,9 @@ function specFromLabels(
 
 /**
  * Keeps the previous node order for names that survive an edit, appending new ones.
- * The edge list has no node order of its own, so without this a round trip through it
- * would shuffle the rows of the matrix.
+ * Only the edge list needs this: it has no node order of its own, so without it a round
+ * trip through the edge list would shuffle the rows of the matrix. The list and the matrix
+ * spell the order out, and an edit that reorders them means it.
  */
 export function keepOrder(next: GraphSpec, previous: GraphSpec): GraphSpec {
   const order = previous.nodes.map((n) => n.label ?? n.id);
@@ -293,10 +294,27 @@ export function keepPositions(next: GraphSpec, previous: GraphSpec): GraphSpec {
   };
 }
 
+/** Plain decimals only, in every view: those are what the views write back. */
+const WEIGHT = /^-?\d+(?:\.\d+)?$/;
+
 function parseWeight(raw: string): number | null {
+  if (!WEIGHT.test(raw.trim())) return null;
   const n = Number(raw);
   if (!Number.isFinite(n) || Math.abs(n) > MAX_WEIGHT) return null;
   return n;
+}
+
+/** The same pair given two different weights is a mistake worth naming, not one to drop. */
+function weightClash(
+  spec: GraphSpec,
+  from: string,
+  to: string,
+  weight: number,
+  names: (id: string) => string,
+): string | null {
+  const existing = spec.weighted ? findEdge(spec, from, to) : undefined;
+  if (!existing || (existing.weight ?? 1) === weight) return null;
+  return `${names(from)} and ${names(to)} are given two weights, ${existing.weight ?? 1} and ${weight}.`;
 }
 
 /** `A: B(4), C` per line. The names on the left define the nodes, in order. */
@@ -322,7 +340,7 @@ export function parseAdjacencyList(
   let spec = base.spec;
   for (const { from, entries } of parsed) {
     for (const entry of entries) {
-      const match = /^([^()]+?)(?:\((-?\d+(?:\.\d+)?)\))?$/.exec(entry);
+      const match = /^([^()]+?)(?:\(([^()]*)\))?$/.exec(entry);
       if (!match?.[1]) return { error: `Cannot read "${entry}".` };
       const to = match[1].trim();
       const toId = base.ids.get(to);
@@ -330,7 +348,9 @@ export function parseAdjacencyList(
       const fromId = base.ids.get(from) ?? '';
       if (fromId === toId) return { error: `"${from}" cannot link to itself.` };
       const weight = match[2] === undefined ? 1 : parseWeight(match[2]);
-      if (weight === null) return { error: `"${entry}" has an unreadable weight.` };
+      if (weight === null) return { error: `Cannot read "${entry}".` };
+      const clash = weightClash(spec, fromId, toId, weight, (id) => labelOf(spec, id));
+      if (clash !== null) return { error: clash };
       spec = addEdge(spec, fromId, toId, weight);
     }
   }
@@ -355,7 +375,11 @@ export function parseEdgeList(text: string, directed: boolean, weighted: boolean
     if (from === to) return { error: `"${from}" cannot link to itself.` };
     const weight = rawWeight === undefined ? 1 : parseWeight(rawWeight);
     if (weight === null) return { error: `"${rawWeight ?? ''}" is not a number.` };
-    spec = addEdge(spec, base.ids.get(from) ?? '', base.ids.get(to) ?? '', weight);
+    const fromId = base.ids.get(from) ?? '';
+    const toId = base.ids.get(to) ?? '';
+    const clash = weightClash(spec, fromId, toId, weight, (id) => labelOf(spec, id));
+    if (clash !== null) return { error: clash };
+    spec = addEdge(spec, fromId, toId, weight);
   }
   return { spec };
 }
@@ -394,12 +418,8 @@ export function parseMatrix(text: string, directed: boolean, weighted: boolean):
       if (weight === null) return { error: `"${cell}" is not a number or "${NO_EDGE}".` };
       const from = base.ids.get(labels[r] ?? '') ?? '';
       const to = base.ids.get(labels[c] ?? '') ?? '';
-      const existing = weighted ? findEdge(spec, from, to) : undefined;
-      if (existing && (existing.weight ?? 1) !== weight) {
-        return {
-          error: `${labels[r] ?? ''} and ${labels[c] ?? ''} are given two weights, ${existing.weight ?? 1} and ${weight}.`,
-        };
-      }
+      const clash = weightClash(spec, from, to, weight, (id) => labelOf(spec, id));
+      if (clash !== null) return { error: clash };
       spec = addEdge(spec, from, to, weight);
     }
   }

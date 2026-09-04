@@ -172,13 +172,37 @@ describe('parsing', () => {
     expect('spec' in weighted && toEdgeList(weighted.spec)).toBe('A B 0');
   });
 
-  it('refuses a pair given two different weights', () => {
+  it('refuses a pair given two different weights, in every view', () => {
     expect(parseMatrix('A B\nA . 4\nB 7 .', false, true)).toEqual({
       error: 'B and A are given two weights, 4 and 7.',
     });
-    // The same weight twice is just the symmetry an undirected matrix has.
+    expect(parseAdjacencyList('A: B(5)\nB: A(7)', false, true)).toEqual({
+      error: 'B and A are given two weights, 5 and 7.',
+    });
+    expect(parseEdgeList('A B 5\nB A 7', false, true)).toEqual({
+      error: 'B and A are given two weights, 5 and 7.',
+    });
+    // The same weight twice is just the symmetry an undirected graph has.
     const fine = parseMatrix('A B\nA . 4\nB 4 .', false, true);
     expect('spec' in fine && meaning(fine.spec).edges).toEqual(['A>B:4']);
+    expect('spec' in parseAdjacencyList('A: B(4)\nB: A(4)', false, true)).toBe(true);
+    // Directed keeps the two directions apart, so they may differ.
+    const directed = parseAdjacencyList('A: B(5)\nB: A(7)', true, true);
+    expect('spec' in directed && meaning(directed.spec).edges).toEqual(['A>B:5', 'B>A:7']);
+  });
+
+  it('reads weights the same way in every view', () => {
+    // A missing weight means 1; these are attempts at a weight that no view could write.
+    for (const bad of ['1e3', '0x10', '--2', 'Infinity', '1/2']) {
+      expect('error' in parseEdgeList(`A B ${bad}`, false, true), bad).toBe(true);
+      expect('error' in parseAdjacencyList(`A: B(${bad})\nB:`, false, true), bad).toBe(true);
+      expect('error' in parseMatrix(`A B\nA . ${bad}\nB . .`, false, true), bad).toBe(true);
+    }
+    for (const good of ['0', '-3', '2.5']) {
+      expect('spec' in parseEdgeList(`A B ${good}`, false, true), good).toBe(true);
+      expect('spec' in parseAdjacencyList(`A: B(${good})\nB:`, false, true), good).toBe(true);
+      expect('spec' in parseMatrix(`A B\nA . ${good}\nB . .`, false, true), good).toBe(true);
+    }
   });
 
   it('refuses names and weights the views could not write back', () => {

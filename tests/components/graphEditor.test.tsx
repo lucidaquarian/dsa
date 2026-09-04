@@ -249,6 +249,22 @@ describe('graph editor', () => {
     expect(nodes()[3]?.querySelector('circle')?.getAttribute('cx')).toBe(cx);
   });
 
+  it('keeps a reordering typed into the matrix', () => {
+    open(path());
+    fireEvent.click(screen.getByRole('tab', { name: 'Matrix' }));
+    const matrix = screen.getByRole('textbox', { name: 'Matrix' });
+    fireEvent.change(matrix, {
+      target: { value: ['  C B A', 'C . 1 .', 'B 1 . 1', 'A . 1 .'].join('\n') },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    // The rows stay in the order that was typed rather than snapping back.
+    expect(screen.getByRole('textbox', { name: 'Matrix' })).toHaveValue(
+      ['  C B A', 'C . 1 .', 'B 1 . 1', 'A . 1 .'].join('\n'),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Adjacency list' }));
+    expect(text()).toHaveValue('C: B\nB: C, A\nA: B');
+  });
+
   it('hands the drawn graph, weights and names included, to an algorithm page', () => {
     open(path(true));
     fireEvent.change(screen.getByRole('combobox', { name: 'Run it in' }), {

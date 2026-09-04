@@ -188,7 +188,9 @@ export function GraphEditorPage() {
       setError(parsed.error);
       return;
     }
-    const next = withPositions(keepPositions(keepOrder(parsed.spec, spec), spec));
+    // Only the edge list has no order of its own; a reordered list or matrix means it.
+    const ordered = view === 'edges' ? keepOrder(parsed.spec, spec) : parsed.spec;
+    const next = withPositions(keepPositions(ordered, spec));
     replace(next);
     setSeen(toText(view, next));
     setDraft(toText(view, next));
