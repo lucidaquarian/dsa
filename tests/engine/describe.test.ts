@@ -11,9 +11,11 @@ describe('describeSnapshot', () => {
     expect(describeSnapshot('array', s)).toBe('Array of 3 values: 5, 3, 9.');
     s = applyArrayEvent(s, { type: 'pointer', name: 'i', index: 1 });
     s = applyArrayEvent(s, { type: 'markSorted', indices: [2] });
+    s = applyArrayEvent(s, { type: 'range', name: 'unsorted', from: 0, to: 1 });
     s = applyArrayEvent(s, { type: 'aux', values: [3, 5] });
     expect(describeSnapshot('array', s)).toBe(
-      'Array of 3 values: 5, 3, 9. 1 of them in final position. Pointers: i at index 1. Auxiliary array: 3, 5.',
+      'Array of 3 values: 5, 3, 9. 1 of them in final position. unsorted covers indices 0 to 1. ' +
+        'Pointers: i at index 1. Auxiliary array: 3, 5.',
     );
   });
 

@@ -73,10 +73,14 @@ function describeArray(s: ArraySnapshot): string {
     );
   }
   const sorted = s.sorted.length > 0 ? ` ${s.sorted.length} of them in final position.` : '';
+  const ranges = Object.entries(s.ranges)
+    .map(([name, [from, to]]) => `${name} covers indices ${from} to ${to}`)
+    .join(', ');
   const aux = s.aux ? ` Auxiliary array: ${listValues(s.aux)}.` : '';
   return (
     `Array of ${plural(n, 'value')}: ${listValues(s.elements.map((e) => e.value))}.` +
     sorted +
+    (ranges === '' ? '' : ` ${ranges}.`) +
     describePointers(s.pointers, (i) => `at index ${i}`) +
     aux
   );
