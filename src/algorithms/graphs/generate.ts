@@ -10,7 +10,8 @@ export type GraphKind =
   | 'cycle'
   | 'tree'
   | 'disconnected'
-  | 'eulerian';
+  | 'eulerian'
+  | 'flow';
 
 export interface GraphOptions {
   directed?: boolean;
@@ -290,6 +291,59 @@ export function eulerianGraph(seed: number, n: number, options: GraphOptions = {
   return finish({ ...base, edges });
 }
 
+/**
+ * A flow network: nodes laid out in layers from a source on the left to a sink on the
+ * right, every edge pointing forwards, capacities 1-9. Positions are fixed so the
+ * left-to-right reading survives the residual arcs the algorithms add alongside.
+ */
+export function flowNetwork(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
+  const rng = createRng(seed);
+  const [lo, hi] = options.weightRange ?? [1, 9];
+  const size = Math.max(4, n);
+  const layers = Math.min(4, Math.max(3, Math.ceil(size / 2)));
+  // source alone in the first layer, sink alone in the last, the rest spread between
+  const middle: number[][] = Array.from({ length: layers - 2 }, () => []);
+  for (let i = 1; i < size - 1; i++) (middle[(i - 1) % (layers - 2)] ?? []).push(i);
+  const columns = [[0], ...middle, [size - 1]];
+  const nodes: GraphSpec['nodes'] = [];
+  columns.forEach((column, x) => {
+    column.forEach((i, y) => {
+      nodes[i] = {
+        id: `n${String(i)}`,
+        label: label(i),
+        pos: {
+          x: 0.08 + (x / (layers - 1)) * 0.84,
+          y: column.length === 1 ? 0.5 : 0.12 + (y / (column.length - 1)) * 0.76,
+        },
+      };
+    });
+  });
+  const edges: GraphSpec['edges'] = [];
+  const seen = new Set<string>();
+  const link = (a: number, b: number) => {
+    const key = `${String(a)}>${String(b)}`;
+    if (a === b || seen.has(key)) return;
+    seen.add(key);
+    edges.push({ from: `n${String(a)}`, to: `n${String(b)}`, weight: rng.int(lo, hi) });
+  };
+  const pick = (from: number[]) => from[rng.int(0, from.length - 1)] ?? from[0] ?? 0;
+  for (let x = 0; x < columns.length - 1; x++) {
+    const here = columns[x] ?? [];
+    const next = columns[x + 1] ?? [];
+    const after = columns[x + 2];
+    for (const a of here) {
+      link(a, pick(next));
+      if (next.length > 1 && rng.int(0, 2) > 0) link(a, pick(next));
+      // an occasional edge that skips a layer, which is what makes the flow interesting
+      if (after !== undefined && rng.int(0, 3) === 0) link(a, pick(after));
+    }
+    // nothing in the next layer may be left without a way in
+    for (const b of next) if (!edges.some((e) => e.to === `n${String(b)}`)) link(pick(here), b);
+  }
+  // a flow network is directed and weighted by definition, whatever the caller asked for
+  return finish({ directed: true, weighted: true, nodes, edges });
+}
+
 /** Random tree: each node after the first attaches to an earlier one. */
 export function randomTree(seed: number, n: number, options: GraphOptions = {}): GraphSpec {
   return connectedGraph(seed, n, { ...options, density: 0 });
@@ -363,6 +417,8 @@ export function generateGraph(
       return disconnected(seed, n, options);
     case 'eulerian':
       return eulerianGraph(seed, n, options);
+    case 'flow':
+      return flowNetwork(seed, n, options);
   }
 }
 

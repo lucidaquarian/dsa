@@ -69,7 +69,8 @@ export type GraphKindName =
   | 'cycle'
   | 'tree'
   | 'disconnected'
-  | 'eulerian';
+  | 'eulerian'
+  | 'flow';
 export interface GraphField {
   kind: 'graph';
   key: string;
