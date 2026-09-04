@@ -71,7 +71,11 @@
   "Stack (array-based and linked-based), push/pop/peek": ["stack-operations"],
   "Queue, circular queue (array with wrap-around)": ["queue-operations"],
   "Deque": ["deque-operations"],
-  "Balanced brackets, infix→postfix (shunting-yard), postfix evaluation": ["balanced-brackets"],
+  "Balanced brackets, infix→postfix (shunting-yard), postfix evaluation": [
+    "balanced-brackets",
+    "shunting-yard",
+    "postfix-eval"
+  ],
   "Min-stack, stack using two queues, queue using two stacks": [],
   "Monotonic stack (next greater element, largest rectangle in histogram)": [],
   "Monotonic deque (sliding window maximum)": [],

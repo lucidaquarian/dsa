@@ -157,7 +157,14 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'beginner',
     goal: 'Restrict where you may add and remove, and useful behaviour falls out.',
     prerequisites: ['linked-lists'],
-    algorithms: ['stack-operations', 'queue-operations', 'deque-operations', 'balanced-brackets'],
+    algorithms: [
+      'stack-operations',
+      'queue-operations',
+      'deque-operations',
+      'balanced-brackets',
+      'shunting-yard',
+      'postfix-eval',
+    ],
   },
   {
     id: 'better-quadratics',
