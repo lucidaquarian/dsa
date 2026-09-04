@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { sortingAlgorithms } from '@/algorithms/sorting';
+import { racingSorts } from '@/algorithms/sorting';
 import { generateSortInput } from '@/algorithms/sorting/input';
 import { TransportControls } from '@/components/PlaybackControls';
 import { SpeedSelect } from '@/components/SpeedSlider';
@@ -14,7 +14,7 @@ import { ignoresShortcut } from '@/hooks/useKeyboardShortcuts';
 import { useRaceController, useRaceState } from '@/hooks/useRace';
 import { ArrayRenderer } from '@/renderers';
 
-const RACERS = sortingAlgorithms;
+const RACERS = racingSorts;
 const RACER_IDS = RACERS.map((a) => a.id);
 const LANE_HEIGHT = 200;
 /** Keyboard step of the race-time scrubber: a quarter of a base playback step. */
