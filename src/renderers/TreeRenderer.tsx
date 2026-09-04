@@ -12,9 +12,22 @@ interface Datum {
 const R_MAX = 20;
 const R_MIN = 10;
 const LABEL_ROW = 22;
+/** Fixed spacing for subtrees that are not yet part of the main tree. */
+const DX_LOOSE = R_MAX * 2 + 14;
+const DY_LOOSE = R_MAX * 2 + 6;
 
-function buildHierarchy(snapshot: TreeSnapshot) {
+/**
+ * `skip` holds nodes laid out somewhere else already — a child in the main tree, when a node
+ * above it has been created but not yet made the root. Such a child is left as an empty slot
+ * rather than placed twice.
+ */
+function buildHierarchy(
+  snapshot: TreeSnapshot,
+  rootId: string | null = snapshot.root,
+  skip?: ReadonlySet<string>,
+) {
   const seen = new Set<string>();
+  const keep = (id: string | null): string | null => (id !== null && skip?.has(id) ? null : id);
   const children = (d: Datum): Datum[] | undefined => {
     if (d.id === null) return undefined;
     const node = snapshot.nodes[d.id];
@@ -23,9 +36,9 @@ function buildHierarchy(snapshot: TreeSnapshot) {
     const hasChild = node.left !== null || node.right !== null;
     if (!hasChild && !snapshot.showNullSlots) return undefined;
     // Keep both slots so a single child stays on its own side.
-    return [{ id: node.left }, { id: node.right }];
+    return [{ id: keep(node.left) }, { id: keep(node.right) }];
   };
-  return hierarchy<Datum>({ id: snapshot.root }, children);
+  return hierarchy<Datum>({ id: rootId }, children);
 }
 
 const SPRING = { type: 'spring', stiffness: 320, damping: 30 } as const;
@@ -42,7 +55,24 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
   }
   const inTree = new Set(reachable(snapshot));
   const detached = allIds.filter((id) => !inTree.has(id));
-  const detachedRow = detached.length > 0 ? LABEL_ROW + R_MAX * 2 + 8 : 0;
+  /**
+   * Nodes off the main tree are drawn as the subtrees they are, not as loose circles. A page
+   * that builds a tree bottom-up — Huffman, an expression tree — holds several finished
+   * subtrees at once, and flattening them into a row hides the very structure it just built.
+   */
+  const hasParent = new Set<string>();
+  for (const node of Object.values(snapshot.nodes)) {
+    if (node.left !== null) hasParent.add(node.left);
+    if (node.right !== null) hasParent.add(node.right);
+  }
+  const detachedLaid = detached
+    .filter((id) => !hasParent.has(id))
+    .map((id) => d3tree<Datum>().nodeSize([1, 1])(buildHierarchy(snapshot, id, inTree)));
+  const detachedDepth = Math.max(
+    0,
+    ...detachedLaid.flatMap((laid) => laid.descendants().map((n) => n.y)),
+  );
+  const detachedRow = detached.length > 0 ? LABEL_ROW + (detachedDepth + 1) * DY_LOOSE + 8 : 0;
 
   const positions = new Map<string, { x: number; y: number }>();
   const phantoms: { x: number; y: number }[] = [];
@@ -83,9 +113,31 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
       }
     }
   }
-  detached.forEach((id, i) => {
-    positions.set(id, { x: R_MAX + 8 + i * (R_MAX * 2 + 14), y: LABEL_ROW + R_MAX });
-  });
+  let loose = R_MAX + 8;
+  for (const laid of detachedLaid) {
+    const nodes = laid.descendants();
+    const xs = nodes.map((n) => n.x);
+    const minX = Math.min(...xs);
+    const offsetX = loose - minX * DX_LOOSE;
+    for (const n of nodes) {
+      const p = { x: offsetX + n.x * DX_LOOSE, y: LABEL_ROW + R_MAX + n.y * DY_LOOSE };
+      if (n.data.id === null) phantoms.push(p);
+      else positions.set(n.data.id, p);
+      if (n.data.id !== null && n.parent && n.parent.data.id !== null)
+        edges.push({
+          key: `${n.parent.data.id}>${n.data.id}`,
+          parent: n.parent.data.id,
+          child: n.data.id,
+        });
+    }
+    loose += (Math.max(...xs) - minX) * DX_LOOSE + DX_LOOSE;
+  }
+  // A detached cycle has no root to lay out from, so anything still unplaced goes in a row.
+  for (const id of detached) {
+    if (positions.has(id)) continue;
+    positions.set(id, { x: loose, y: LABEL_ROW + R_MAX });
+    loose += DX_LOOSE;
+  }
 
   const nodeTokens = new Map<string, StateToken>();
   for (const id of snapshot.visited) nodeTokens.set(id, 'visited');

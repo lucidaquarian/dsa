@@ -233,6 +233,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['bst-insert', 'bst-search', 'bst-traversal', 'bst-delete', 'avl-insert'],
   },
   {
+    id: 'tree-builders',
+    title: 'Trees built for a purpose',
+    level: 'intermediate',
+    goal: 'Two trees whose shape is the answer rather than a place to look things up.',
+    prerequisites: ['trees', 'stacks-queues'],
+    algorithms: ['expression-tree', 'huffman-tree'],
+  },
+  {
     id: 'heaps',
     title: 'Heaps and priority queues',
     level: 'intermediate',
