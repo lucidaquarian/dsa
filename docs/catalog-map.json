@@ -139,7 +139,7 @@
   "Bellman-Ford (edge relaxation rounds, negative cycle detection)": ["bellman-ford"],
   "SPFA": ["spfa"],
   "Floyd-Warshall (all pairs; grid renderer, animate k)": ["floyd-warshall"],
-  "Johnson's algorithm (reweighting)": [],
+  "Johnson's algorithm (reweighting)": ["johnson"],
   "0-1 BFS (deque)": ["zero-one-bfs"],
   "A* on grid mazes (Manhattan/Euclidean heuristics, open/closed sets)": ["a-star"],
   "Shortest path in DAG (topological relaxation)": ["dag-shortest-path"],

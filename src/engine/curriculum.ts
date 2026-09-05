@@ -458,6 +458,7 @@ export const CURRICULUM: readonly Stage[] = [
       'bellman-ford',
       'a-star',
       'floyd-warshall',
+      'johnson',
     ],
   },
   {

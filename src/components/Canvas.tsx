@@ -13,7 +13,12 @@ const PADDING = 16;
  * covers one row; the cap stops a page with a great many results from taking over the panel.
  */
 const AUX_MIN = 44;
-const AUX_MAX = 140;
+/**
+ * The cap stops a page with a great deal to report from taking over the panel. It is set so
+ * that a page's answer at its *default* input fits — an all-pairs table is five rows for five
+ * nodes — and larger inputs scroll rather than every page paying for the largest one.
+ */
+const AUX_MAX = 176;
 /** The gap above the strip, outside its box. */
 const AUX_MARGIN = 8;
 /** The strip's own top border and padding, inside its box and above the measured content. */
