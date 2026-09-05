@@ -74,9 +74,16 @@ describe('curriculum page', () => {
   });
 
   it('offers no next link on the last page of the order', async () => {
-    render(<App initialPath="/string/kmp?seed=2" />);
-    await screen.findByRole('heading', { name: 'Knuth-Morris-Pratt' });
+    // Manacher took over as the last page when the linear-time string algorithms were added.
+    render(<App initialPath="/string/manacher?seed=2" />);
+    await screen.findByRole('heading', { name: "Manacher's algorithm" });
     expect(screen.getByRole('link', { name: /^Stage \d+: Pattern matching/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Next: / })).not.toBeInTheDocument();
+  });
+
+  it('offers a next link on a page that used to be last', async () => {
+    render(<App initialPath="/string/kmp?seed=2" />);
+    await screen.findByRole('heading', { name: 'Knuth-Morris-Pratt' });
+    expect(screen.getByRole('link', { name: /^Next: Z-algorithm/ })).toBeInTheDocument();
   });
 });

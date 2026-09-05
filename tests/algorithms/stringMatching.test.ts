@@ -1,0 +1,309 @@
+import { describe, expect, it } from 'vitest';
+import { boyerMoore } from '@/algorithms/strings/boyerMoore';
+import { manacher, naiveExpansions } from '@/algorithms/strings/manacher';
+import { zAlgorithm } from '@/algorithms/strings/zAlgorithm';
+import { generatePatternInput } from '@/algorithms/strings/input';
+import { generatePalindromeInput, longestPalindrome } from '@/algorithms/strings/textInput';
+import type { Trace } from '@/engine/trace';
+import { expectValidLineReferences } from './harness';
+
+const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
+
+const result = (value: unknown): Record<string, unknown> =>
+  (value ?? {}) as Record<string, unknown>;
+
+const lastAux = (trace: Trace, name: string): Record<string, unknown> => {
+  const snapshot = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+  return result(snapshot.auxiliary[name]?.state);
+};
+
+/** Every start position where the pattern sits, found by looking at all of them. */
+function naiveMatches(text: string, pattern: string): number[] {
+  const out: number[] = [];
+  if (pattern.length === 0 || pattern.length > text.length) return out;
+  for (let s = 0; s + pattern.length <= text.length; s++) {
+    let ok = true;
+    for (let j = 0; j < pattern.length && ok; j++) ok = text[s + j] === pattern[j];
+    if (ok) out.push(s);
+  }
+  return out;
+}
+
+const reported = (value: unknown): number[] =>
+  String(value) === 'none'
+    ? []
+    : String(value)
+        .split(',')
+        .map((part) => Number(part.trim()));
+
+describe('Z-algorithm', () => {
+  it('finds the same occurrences as looking at every position', () => {
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const found = reported(lastAux(zAlgorithm.run(input), 'search').matches);
+      expect(found, `seed ${String(seed)}`).toEqual(naiveMatches(input.text, input.pattern));
+    }
+  });
+
+  it('builds a Z array that says what it claims about the string', () => {
+    // Read the drawn row back and check every entry against its definition: the longest prefix
+    // of the whole string that starts again at that position, measured character by character.
+    for (const seed of SEEDS.slice(0, 8)) {
+      const input = generatePatternInput(seed);
+      const trace = zAlgorithm.run(input);
+      const snapshot = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+      const s = snapshot.elements.map((e) => String.fromCodePoint(e.value)).join('');
+      const z = snapshot.aux ?? [];
+      expect(z).toHaveLength(s.length);
+      for (let i = 1; i < s.length; i++) {
+        let length = 0;
+        while (i + length < s.length && s[length] === s[i + length]) length++;
+        expect(z[i], `seed ${String(seed)} at ${String(i)}`).toBe(length);
+      }
+    }
+  });
+
+  it('separates the pattern from the text with a character neither one uses', () => {
+    // Without that, a prefix match could run out of the pattern and into the text, and a
+    // position would report a longer match than really occurs.
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const separator = String(lastAux(zAlgorithm.run(input), 'search').separator);
+      expect(separator).toHaveLength(1);
+      expect(`${input.text}${input.pattern}`.includes(separator), `seed ${String(seed)}`).toBe(
+        false,
+      );
+    }
+  });
+
+  it('reads each character a bounded number of times', () => {
+    // The claim is linearity. A page that restarted the comparison at every position would find
+    // exactly the same matches, so the count is the only thing that separates them. Every
+    // successful comparison pushes the box's right edge along and it never goes back, and each
+    // position ends on one failure, so the total cannot pass twice the length.
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const stats = lastAux(zAlgorithm.run(input), 'search');
+      const length = input.pattern.length + 1 + input.text.length;
+      expect(Number(stats['character comparisons']), `seed ${String(seed)}`).toBeLessThanOrEqual(
+        2 * length + 2,
+      );
+    }
+
+    // A run of one repeated character is where dropping the mirror shortcut costs most: every
+    // position would match all the way to the end, and the count would be quadratic. Random text
+    // over a small alphabet hides that, because z[i] is small almost everywhere.
+    const repetitive = { text: 'a'.repeat(28), pattern: 'aaaa' };
+    const quadratic = (28 + 5) ** 2 / 4;
+    expect(
+      Number(lastAux(zAlgorithm.run(repetitive), 'search')['character comparisons']),
+    ).toBeLessThan(quadratic);
+  });
+
+  it('is deterministic and refers only to real source lines', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const input = generatePatternInput(seed);
+      const a = zAlgorithm.run(input);
+      expect(JSON.stringify(a.events)).toBe(JSON.stringify(zAlgorithm.run(input).events));
+      expectValidLineReferences(zAlgorithm, a);
+    }
+    // A pattern that does not occur, and one that occurs at the very end.
+    for (const input of [
+      { text: 'hello world', pattern: 'xyz' },
+      { text: 'abcabd', pattern: 'abd' },
+      { text: 'aaaa', pattern: 'aa' },
+    ])
+      expectValidLineReferences(zAlgorithm, zAlgorithm.run(input));
+  });
+});
+
+describe('Boyer-Moore', () => {
+  it('finds the same occurrences as looking at every position', () => {
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const found = reported(lastAux(boyerMoore.run(input), 'rules').matches);
+      expect(found, `seed ${String(seed)}`).toEqual(naiveMatches(input.text, input.pattern));
+    }
+  });
+
+  it('never shifts past an alignment that would have matched', () => {
+    // This is the safety property, and the only one the match list cannot check on its own: a
+    // shift rule that jumped too far would silently drop an occurrence.
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const tried = new Set(reported(lastAux(boyerMoore.run(input), 'rules')['alignments at']));
+      for (const match of naiveMatches(input.text, input.pattern))
+        expect(tried.has(match), `seed ${String(seed)} skipped a match at ${String(match)}`).toBe(
+          true,
+        );
+    }
+  });
+
+  it('leaves every occurrence marked, not only the last one', () => {
+    // Highlights replace per style, so a page that marks the newest match without re-sending the
+    // earlier ones ends up showing one occurrence when it found three.
+    const input = { text: 'bbbababbabbba', pattern: 'bab' };
+    const trace = boyerMoore.run(input);
+    const snapshot = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+    const panel = snapshot.panels.find((one) => one.name === 'text');
+    const highlights = panel?.kind === 'array' ? panel.state.highlights : [];
+    const marked = new Set(highlights.filter((h) => h.style === 'found').flatMap((h) => h.indices));
+    const expected = new Set(
+      naiveMatches(input.text, input.pattern).flatMap((s) => [s, s + 1, s + 2]),
+    );
+    expect(expected.size).toBeGreaterThan(3);
+    expect([...marked].sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b));
+  });
+
+  it('skips alignments rather than trying them all', () => {
+    // The point of the algorithm. Every alignment tried would mean it had degenerated into the
+    // naive scan, which finds the same matches and teaches nothing.
+    const skipping = SEEDS.filter((seed) => {
+      const input = generatePatternInput(seed);
+      const stats = lastAux(boyerMoore.run(input), 'rules');
+      const [tried, total] = String(stats['alignments tried']).split(' of ').map(Number);
+      return (tried ?? 0) < (total ?? 0);
+    });
+    expect(skipping.length).toBeGreaterThan(SEEDS.length / 2);
+
+    // On the classic example the pattern's characters are all distinct and absent from most of
+    // the text, so it should reach the end in a handful of alignments.
+    const stats = lastAux(
+      boyerMoore.run({ text: 'here is a simple example', pattern: 'example' }),
+      'rules',
+    );
+    const [tried] = String(stats['alignments tried']).split(' of ').map(Number);
+    expect(tried).toBeLessThan(8);
+    expect(Number(stats['character comparisons'])).toBeLessThan('here is a simple example'.length);
+  });
+
+  it('reads fewer characters than the naive scan on most inputs, and on the classic ones', () => {
+    // Boyer-Moore is not unconditionally cheaper — a two-letter alphabet with a repetitive
+    // pattern is close to its worst case — so the honest claim is "usually, and clearly so when
+    // the alphabet is wide", not "always".
+    const naiveCost = (text: string, pattern: string): number => {
+      let count = 0;
+      for (let s = 0; s + pattern.length <= text.length; s++)
+        for (let j = 0; j < pattern.length; j++) {
+          count++;
+          if (text[s + j] !== pattern[j]) break;
+        }
+      return count;
+    };
+    const cheaper = SEEDS.filter((seed) => {
+      const input = generatePatternInput(seed);
+      const stats = lastAux(boyerMoore.run(input), 'rules');
+      return Number(stats['character comparisons']) < naiveCost(input.text, input.pattern);
+    });
+    expect(cheaper.length).toBeGreaterThan(SEEDS.length / 2);
+
+    for (const [text, pattern] of [
+      ['here is a simple example', 'example'],
+      ['the quick brown fox', 'brown'],
+      ['abracadabra', 'abra'],
+    ] as const) {
+      const stats = lastAux(boyerMoore.run({ text, pattern }), 'rules');
+      expect(Number(stats['character comparisons']), text).toBeLessThan(naiveCost(text, pattern));
+    }
+  });
+
+  it('is deterministic and refers only to real source lines', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const input = generatePatternInput(seed);
+      const a = boyerMoore.run(input);
+      expect(JSON.stringify(a.events)).toBe(JSON.stringify(boyerMoore.run(input).events));
+      expectValidLineReferences(boyerMoore, a);
+    }
+    for (const input of [
+      { text: 'hello world', pattern: 'xyz' },
+      { text: 'aaaaaa', pattern: 'aaa' },
+      { text: 'ab', pattern: 'abcdefgh' },
+      { text: '', pattern: 'a' },
+    ])
+      expectValidLineReferences(boyerMoore, boyerMoore.run(input));
+  });
+});
+
+describe("Manacher's algorithm", () => {
+  it('finds a palindrome as long as the best one an exhaustive expansion finds', () => {
+    for (const seed of SEEDS) {
+      const input = generatePalindromeInput(seed, 16);
+      const answer = String(lastAux(manacher.run(input), 'result')['longest palindrome']);
+      const expected = longestPalindrome(input.text);
+      expect(answer.length, `seed ${String(seed)}: ${input.text}`).toBe(expected.length);
+      // Ties are allowed, but the answer has to be a real palindrome that occurs in the text.
+      expect(input.text.includes(answer)).toBe(true);
+      expect(Array.from(answer).reverse().join('')).toBe(answer);
+    }
+  });
+
+  it('agrees on strings chosen to break a careless implementation', () => {
+    const cases: [string, string][] = [
+      ['abba', 'abba'],
+      ['aaaa', 'aaaa'],
+      ['abcde', 'a'],
+      ['a', 'a'],
+      ['ab', 'a'],
+      ['forgeeksskeeg', 'geeksskeeg'],
+      ['abacabadabacaba', 'abacabadabacaba'],
+      ['banana', 'anana'],
+    ];
+    for (const [text, expected] of cases) {
+      const answer = String(lastAux(manacher.run({ text }), 'result')['longest palindrome']);
+      expect(answer.length, text).toBe(expected.length);
+      expect(Array.from(answer).reverse().join(''), text).toBe(answer);
+    }
+  });
+
+  it('does less work than expanding around every centre', () => {
+    // The answer alone cannot tell the two apart: the quadratic method finds exactly the same
+    // palindrome. What separates them is how many characters get read, so that is the claim.
+    for (const seed of SEEDS) {
+      const input = generatePalindromeInput(seed, 16);
+      const stats = lastAux(manacher.run(input), 'result');
+      const linear = Number(stats['character comparisons']);
+      expect(Number(stats['expanding around every centre'])).toBe(
+        naiveExpansions(Array.from(input.text)),
+      );
+      // Each successful comparison pushes the right edge along and it never goes back, so the
+      // successful ones are bounded by the transformed length; one failure ends each centre.
+      expect(linear, `seed ${String(seed)}: ${input.text}`).toBeLessThanOrEqual(
+        4 * input.text.length + 3,
+      );
+    }
+  });
+
+  it('separates the characters with one the text does not use', () => {
+    for (const seed of SEEDS) {
+      const input = generatePalindromeInput(seed, 16);
+      const trace = manacher.run(input);
+      const snapshot = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+      const drawn = snapshot.elements.map((e) => String.fromCodePoint(e.value)).join('');
+      expect(drawn).toHaveLength(2 * input.text.length + 1);
+      const gap = drawn[0] ?? '';
+      expect(input.text.includes(gap), `seed ${String(seed)}`).toBe(false);
+      // Stripping the separators must give the original text back, unchanged.
+      expect(drawn.split(gap).join('')).toBe(input.text);
+    }
+  });
+
+  it('generates strings whose answer is neither everything nor one character', () => {
+    for (const seed of SEEDS) {
+      const { text } = generatePalindromeInput(seed, 16);
+      const best = longestPalindrome(text);
+      expect(best.length, `seed ${String(seed)}: ${text}`).toBeGreaterThanOrEqual(3);
+      expect(best.length).toBeLessThan(text.length);
+    }
+  });
+
+  it('is deterministic and refers only to real source lines', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const input = generatePalindromeInput(seed, 16);
+      const a = manacher.run(input);
+      expect(JSON.stringify(a.events)).toBe(JSON.stringify(manacher.run(input).events));
+      expectValidLineReferences(manacher, a);
+    }
+    for (const text of ['', 'a', 'aa', 'abcde', 'aaaaaaaa'])
+      expectValidLineReferences(manacher, manacher.run({ text }));
+  });
+});

@@ -492,7 +492,14 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'advanced',
     goal: 'Slide a pattern along a text, then avoid re-reading what you have already matched.',
     prerequisites: ['hashing'],
-    algorithms: ['naive-pattern-matching', 'rabin-karp', 'kmp'],
+    algorithms: [
+      'naive-pattern-matching',
+      'rabin-karp',
+      'kmp',
+      'z-algorithm',
+      'boyer-moore',
+      'manacher',
+    ],
   },
 ];
 
