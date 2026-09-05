@@ -13,6 +13,7 @@ import { recursionAlgorithms } from './recursion';
 import { enumerationAlgorithms } from './enumeration';
 import { greedyAlgorithms } from './greedy';
 import { intervalAlgorithms } from './intervals';
+import { numberAlgorithms } from './numbers';
 import { dpAlgorithms } from './dp';
 import { hashingAlgorithms } from './hashing';
 import { stringAlgorithms } from './strings';
@@ -39,4 +40,5 @@ export const registry = createRegistry([
   ...dpAlgorithms,
   ...hashingAlgorithms,
   ...stringAlgorithms,
+  ...numberAlgorithms,
 ]);

@@ -452,6 +452,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['union-find', 'kruskal', 'prim', 'boruvka'],
   },
   {
+    id: 'number-theory',
+    title: 'Numbers',
+    level: 'advanced',
+    goal: 'Arithmetic that halves, divides out, and runs backwards through its own divisions.',
+    prerequisites: ['searching'],
+    algorithms: ['gcd-euclid', 'prime-factorisation', 'fast-exponentiation', 'modular-inverse'],
+  },
+  {
     id: 'strings',
     title: 'Pattern matching',
     level: 'advanced',
