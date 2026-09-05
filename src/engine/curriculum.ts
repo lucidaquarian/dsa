@@ -49,7 +49,14 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'beginner',
     goal: 'Put a machine behind the notation, and watch one algorithm cost three different amounts on three arrangements of the same values.',
     prerequisites: ['first-sorts'],
-    algorithms: ['growth-rates', 'case-analysis', 'amortized-doubling', 'amortized-union-find'],
+    algorithms: [
+      'growth-rates',
+      'case-analysis',
+      'amortized-doubling',
+      'amortized-union-find',
+      'master-theorem',
+      'np-completeness',
+    ],
   },
   {
     id: 'searching',
