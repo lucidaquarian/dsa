@@ -3,7 +3,10 @@ import { editDistance } from './editDistance';
 import { knapsack1d } from './knapsack1d';
 import { knapsack2d } from './knapsack2d';
 import { lcs } from './lcs';
+import { longestCommonSubstring } from './longestCommonSubstring';
+import { longestPalindromicSubsequence } from './longestPalindromicSubsequence';
 import { minCostPath } from './minCostPath';
+import { shortestCommonSupersequence } from './shortestCommonSupersequence';
 import { unboundedKnapsack } from './unboundedKnapsack';
 import { coinChangeMin } from './coinChangeMin';
 import { coinChangeWays } from './coinChangeWays';
@@ -31,5 +34,8 @@ export const dpAlgorithms = [
   knapsack1d,
   unboundedKnapsack,
   lcs,
+  longestCommonSubstring,
+  shortestCommonSupersequence,
+  longestPalindromicSubsequence,
   editDistance,
 ];

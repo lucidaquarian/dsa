@@ -279,13 +279,16 @@
     "lis-quadratic",
     "lis-patience"
   ],
-  "Longest palindromic subsequence / substring": [],
+  "Longest palindromic subsequence / substring": ["longest-palindromic-subsequence", "manacher"],
   "Matrix chain multiplication (interval DP)": [],
   "Rod cutting, partition equal subset sum, target sum": [],
   "Unique paths, minimum path sum, triangle": [],
   "Word break, palindrome partitioning": [],
   "Egg drop": [],
-  "Longest common substring, shortest common supersequence": [],
+  "Longest common substring, shortest common supersequence": [
+    "longest-common-substring",
+    "shortest-common-supersequence"
+  ],
   "Bitmask DP (TSP, assignment)": ["held-karp"],
   "Digit DP (conceptual)": [],
   "DP on trees (max independent set, tree diameter DP)": [],
