@@ -12,6 +12,8 @@ interface Datum {
 const R_MAX = 20;
 const R_MIN = 10;
 const LABEL_ROW = 22;
+/** Room under the bottom row for the meta label drawn beneath each node. */
+const META_ROW = 15;
 /** Fixed spacing for subtrees that are not yet part of the main tree. */
 const DX_LOOSE = R_MAX * 2 + 14;
 const DY_LOOSE = R_MAX * 2 + 6;
@@ -74,6 +76,8 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
   );
   const detachedRow = detached.length > 0 ? LABEL_ROW + (detachedDepth + 1) * DY_LOOSE + 8 : 0;
 
+  // Only pages that label their nodes pay for the label row under the deepest one.
+  const hasMeta = Object.values(snapshot.nodes).some((node) => Object.keys(node.meta).length > 0);
   const positions = new Map<string, { x: number; y: number }>();
   const phantoms: { x: number; y: number }[] = [];
   const edges: { key: string; parent: string; child: string }[] = [];
@@ -90,7 +94,10 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
     const maxY = Math.max(...ys);
     const spanX = Math.max(1, maxX - minX);
     const availW = Math.max(1, width - R_MAX * 2);
-    const availH = Math.max(1, height - detachedRow - LABEL_ROW - R_MAX * 2);
+    const availH = Math.max(
+      1,
+      height - detachedRow - LABEL_ROW - R_MAX * 2 - (hasMeta ? META_ROW : 0),
+    );
     const dx = Math.min(availW / spanX, 72);
     const dy = maxY === 0 ? 0 : Math.min(availH / maxY, 72);
     r = Math.max(R_MIN, Math.min(R_MAX, dx * 0.42));
@@ -233,10 +240,16 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
               >
                 {String(node?.value ?? '')}
               </text>
+              {/*
+                Centred under the node rather than off its right shoulder: a page that labels
+                every node put each label in its right-hand neighbour's lap, and the sibling's
+                numbers were the ones that became unreadable. Under the node the label is only
+                ever as wide as its own slot.
+              */}
               {metaText && (
                 <text
-                  x={r + 3}
-                  y={-r + 4}
+                  y={r + 11}
+                  textAnchor="middle"
                   fontSize={10}
                   fill="var(--color-ink-muted)"
                   data-testid="meta"

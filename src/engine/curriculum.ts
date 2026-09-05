@@ -233,6 +233,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['bst-insert', 'bst-search', 'bst-traversal', 'bst-delete', 'avl-insert'],
   },
   {
+    id: 'tree-questions',
+    title: 'Questions a tree answers about itself',
+    level: 'intermediate',
+    goal: 'One walk down and back up, four different answers — the shape of the recursion is the same every time.',
+    prerequisites: ['trees'],
+    algorithms: ['tree-measure', 'tree-mirror', 'tree-path-sum', 'tree-serialise'],
+  },
+  {
     id: 'tree-builders',
     title: 'Trees built for a purpose',
     level: 'intermediate',
