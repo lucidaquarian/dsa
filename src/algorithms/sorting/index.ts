@@ -9,6 +9,7 @@ import { countingSort } from './countingSort';
 import { gnomeSort } from './gnomeSort';
 import { insertionSort } from './insertionSort';
 import { introSort } from './introSort';
+import { countInversions } from './countInversions';
 import { mergeSort } from './mergeSort';
 import { quickSort } from './quickSort';
 import { radixMsd } from './radixMsd';
@@ -27,6 +28,7 @@ export const sortingAlgorithms = [
   combSort,
   shellSort,
   mergeSort,
+  countInversions,
   quickSort,
   timSort,
   introSort,

@@ -1,0 +1,503 @@
+import { describe, expect, it } from 'vitest';
+import { countInversions } from '@/algorithms/sorting/countInversions';
+import { karatsuba } from '@/algorithms/recursion/karatsuba';
+import { nQueens } from '@/algorithms/recursion/nQueens';
+import { strassen } from '@/algorithms/recursion/strassen';
+import { describeSnapshot } from '@/engine/describe';
+import type { Category, Complexity, InputSchema, Source } from '@/engine/registry';
+import type {
+  CompositeSnapshot,
+  GraphSnapshot,
+  GridSnapshot,
+  Trace,
+  TracedKind,
+} from '@/engine/trace';
+import { expectValidLineReferences } from './harness';
+
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+const lastOf = <K extends TracedKind>(trace: Trace<K>) =>
+  trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+
+const auxOf = (state: unknown): Record<string, unknown> => (state ?? {}) as Record<string, unknown>;
+
+const num = (value: unknown): number => Number(value);
+
+function panel(snapshot: CompositeSnapshot, name: string): unknown {
+  const found = snapshot.panels.find((p) => p.name === name);
+  if (!found) throw new Error(`no panel ${name}`);
+  return found.state;
+}
+
+/**
+ * The invariants the registry-wide tests apply to every page. They cannot reach these four until
+ * the pages are registered, so they are replicated here rather than left until then.
+ */
+const PLURALS = [
+  'additions',
+  'calls',
+  'cells',
+  'columns',
+  'digits',
+  'digit products',
+  'inversions',
+  'multiplications',
+  'nodes',
+  'pairs',
+  'products',
+  'queens',
+  'steps',
+  'values',
+];
+const singularPlural = new RegExp(`\\b1 (${PLURALS.join('|')})\\b`);
+
+interface Page<I> {
+  id: string;
+  name: string;
+  category: Category;
+  structure: TracedKind;
+  complexity: Complexity;
+  tags: string[];
+  source: Source;
+  inputSchema: InputSchema;
+  generateInput(seed: number): I;
+  run(input: I): Trace;
+}
+
+function describeSharedInvariants(meta: Page<never>): void {
+  describe(`${meta.name}: catalogue invariants`, () => {
+    it('describes its initial and final snapshot, and says something different at the end', () => {
+      for (const seed of SEEDS) {
+        const trace = meta.run(meta.generateInput(seed));
+        const last = lastOf(trace);
+        const first = describeSnapshot(trace.structure, trace.initial);
+        const end = describeSnapshot(trace.structure, last);
+        for (const text of [first, end]) {
+          expect(text.length, meta.id).toBeGreaterThan(0);
+          expect(text.endsWith('.'), `${meta.id}: ${text}`).toBe(true);
+          expect(text, meta.id).not.toContain('undefined');
+          expect(text, meta.id).not.toContain('NaN');
+        }
+        expect(end, `${meta.id} seed ${seed}`).not.toBe(first);
+      }
+    });
+
+    it('never narrates a count of one with a plural noun, and always ends its sentences', () => {
+      for (const seed of SEEDS) {
+        const trace = meta.run(meta.generateInput(seed));
+        for (const event of trace.events) {
+          const message: string | undefined = event.message;
+          if (message === undefined) continue;
+          expect(singularPlural.test(message), `${meta.id} seed ${seed}: ${message}`).toBe(false);
+          expect(message.endsWith('.'), `${meta.id}: ${message}`).toBe(true);
+          expect(message, meta.id).not.toContain('undefined');
+          expect(message, meta.id).not.toContain('NaN');
+        }
+      }
+    });
+
+    it('is deterministic and refers only to real, executable source lines', () => {
+      for (const seed of [1, 2, 3]) {
+        const input = meta.generateInput(seed);
+        const a = meta.run(input);
+        expect(JSON.stringify(a.events)).toBe(JSON.stringify(meta.run(input).events));
+        expectValidLineReferences(meta, a);
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------- count inversions
+
+/** Every pair, checked directly against the definition. Slow, and obviously right. */
+function inversionsByDefinition(values: readonly number[]): number {
+  let total = 0;
+  for (let i = 0; i < values.length; i++) {
+    for (let j = i + 1; j < values.length; j++) {
+      if ((values[i] ?? 0) > (values[j] ?? 0)) total++;
+    }
+  }
+  return total;
+}
+
+const inversionResult = (values: number[]): Record<string, unknown> =>
+  auxOf(lastOf(countInversions.run({ values })).auxiliary.result?.state);
+
+describe('Count inversions', () => {
+  it('agrees with the double loop on seeded inputs', () => {
+    for (const seed of SEEDS) {
+      const input = countInversions.generateInput(seed);
+      expect(
+        num(inversionResult(input.values).inversions),
+        `seed ${seed}: ${input.values.join(',')}`,
+      ).toBe(inversionsByDefinition(input.values));
+    }
+  });
+
+  it('agrees with the double loop on sorted, reversed, equal and short inputs', () => {
+    const cases: number[][] = [
+      [1, 2, 3, 4, 5, 6, 7, 8],
+      [8, 7, 6, 5, 4, 3, 2, 1],
+      [4, 4, 4, 4, 4, 4],
+      [2, 1],
+      [5],
+      [3, 1, 2, 3, 1, 2, 9, 9, 0],
+    ];
+    for (const values of cases) {
+      expect(num(inversionResult(values).inversions), values.join(',')).toBe(
+        inversionsByDefinition(values),
+      );
+    }
+  });
+
+  it('finds exactly n(n-1)/2 inversions in a reversed list', () => {
+    for (let n = 2; n <= 12; n++) {
+      const values = Array.from({ length: n }, (_, i) => n - i);
+      expect(num(inversionResult(values).inversions), `n = ${n}`).toBe((n * (n - 1)) / 2);
+    }
+  });
+
+  it('leaves the values sorted, as a permutation of the input', () => {
+    for (const seed of SEEDS) {
+      const input = countInversions.generateInput(seed);
+      const last = lastOf(countInversions.run(input));
+      const values = last.elements.map((e) => e.value);
+      expect(values, `seed ${seed}`).toEqual([...input.values].sort((a, b) => a - b));
+      expect(last.sorted.length).toBe(input.values.length);
+    }
+  });
+
+  /**
+   * The page's claim is that one merge step settles a whole block of pairs at once. Counting one
+   * pair per step instead of `mid - i + 1` still sorts, and still counts correctly whenever every
+   * block happens to be a single value — so this is the assertion that separates the two.
+   */
+  it('settles more pairs than it takes steps to settle them', () => {
+    let strictlyFewerSteps = 0;
+    for (const seed of SEEDS) {
+      const input = countInversions.generateInput(seed);
+      const result = inversionResult(input.values);
+      const inversions = num(result.inversions);
+      const steps = num(result['counting steps']);
+      expect(steps, `seed ${seed}`).toBeLessThanOrEqual(inversions);
+      if (steps < inversions) strictlyFewerSteps++;
+    }
+    expect(strictlyFewerSteps).toBe(SEEDS.length);
+    // And a reversed list of ten values holds 45 pairs; no merge can take 45 steps to find them.
+    const reversed = Array.from({ length: 10 }, (_, i) => 10 - i);
+    expect(num(inversionResult(reversed)['counting steps'])).toBeLessThan(45);
+  });
+
+  it('narrates a block being jumped, not a number appearing', () => {
+    const trace = countInversions.run({ values: [5, 6, 7, 8, 1, 2, 3, 4] });
+    const jumps = trace.events.filter((e) => /settles \d+ pairs at once/.test(e.message ?? ''));
+    expect(jumps.length).toBeGreaterThan(0);
+    // Every left value still waiting is shown, so the count is visibly a block on the canvas.
+    const highlighted = trace.snapshots.some((s) =>
+      s.highlights.some((h) => h.style === 'path' && h.indices.length > 1),
+    );
+    expect(highlighted).toBe(true);
+  });
+});
+
+describeSharedInvariants(countInversions as unknown as Page<never>);
+
+// ---------------------------------------------------------------- n-queens
+
+/** Every arrangement of one queen per row, filtered by the definition of an attack. */
+function allSolutions(n: number): number[][] {
+  const found: number[][] = [];
+  const cols: number[] = [];
+  const walk = (row: number): void => {
+    if (row === n) {
+      found.push([...cols]);
+      return;
+    }
+    for (let col = 0; col < n; col++) {
+      cols.push(col);
+      walk(row + 1);
+      cols.pop();
+    }
+  };
+  walk(0);
+  return found.filter((arrangement) =>
+    arrangement.every((c, r) =>
+      arrangement.every(
+        (other, s) => r === s || (other !== c && Math.abs(other - c) !== Math.abs(s - r)),
+      ),
+    ),
+  );
+}
+
+const queensResult = (n: number): Record<string, unknown> =>
+  auxOf(lastOf(nQueens.run({ n })).auxiliary.result?.state);
+
+describe('N-queens', () => {
+  it('has the solution counts the problem is known for', () => {
+    // Checks the reference itself before anything is checked against it.
+    expect(allSolutions(4).length).toBe(2);
+    expect(allSolutions(5).length).toBe(10);
+    expect(allSolutions(6).length).toBe(4);
+    expect(allSolutions(7).length).toBe(40);
+    expect(allSolutions(3).length).toBe(0);
+  });
+
+  it('finds the first solution in column order, for every board it offers', () => {
+    for (let n = 4; n <= 7; n++) {
+      const expected = allSolutions(n)[0];
+      if (!expected) throw new Error(`no solution for ${n}`);
+      const result = queensResult(n);
+      expect(result.solved, `n = ${n}`).toBe(true);
+      expect(String(result.columns), `n = ${n}`).toBe(expected.join(','));
+    }
+  });
+
+  it('proves that three queens cannot be placed at all', () => {
+    const result = queensResult(3);
+    expect(result.solved).toBe(false);
+    expect(num(result.placed)).toBe(num(result['taken back']));
+  });
+
+  it('leaves a board holding one queen per row, none attacking another', () => {
+    for (const seed of SEEDS) {
+      const input = nQueens.generateInput(seed);
+      const snapshot = lastOf(nQueens.run(input));
+      const board = panel(snapshot, 'board') as GridSnapshot;
+      const placed: number[] = [];
+      for (let r = 0; r < board.rows; r++) {
+        const row = board.cells[r] ?? [];
+        const queens = row.map((cell, c) => (cell === 'Q' ? c : -1)).filter((c) => c >= 0);
+        expect(queens.length, `seed ${seed} row ${r}`).toBe(1);
+        placed.push(queens[0] ?? -1);
+      }
+      expect(placed.length).toBe(input.n);
+      for (let r = 0; r < placed.length; r++) {
+        for (let s = r + 1; s < placed.length; s++) {
+          const a = placed[r] ?? -1;
+          const b = placed[s] ?? -1;
+          expect(a, `seed ${seed}: same column`).not.toBe(b);
+          expect(Math.abs(a - b), `seed ${seed}: same diagonal`).not.toBe(s - r);
+        }
+      }
+    }
+  });
+
+  it('draws the search tree beside the board: a node per queen placed, all of them positioned', () => {
+    for (const n of [4, 6, 7]) {
+      const snapshot = lastOf(nQueens.run({ n }));
+      const tree = panel(snapshot, 'tree') as GraphSnapshot;
+      const placed = num(queensResult(n).placed);
+      expect(Object.keys(tree.nodes).length, `n = ${n}`).toBe(placed + 1);
+      expect(Object.keys(tree.edges).length, `n = ${n}`).toBe(placed);
+      // Without a position on every node the renderer falls back to a force layout, and a
+      // search tree drawn as a ball of string is worse than no tree at all.
+      for (const node of Object.values(tree.nodes)) {
+        expect(node.pos, `n = ${n}, node ${node.id}`).not.toBeNull();
+        expect(node.pos?.x ?? -1).toBeGreaterThanOrEqual(0);
+        expect(node.pos?.x ?? -1).toBeLessThanOrEqual(1);
+        expect(node.pos?.y ?? -1).toBeGreaterThanOrEqual(0);
+        expect(node.pos?.y ?? -1).toBeLessThanOrEqual(1);
+      }
+      // Every node abandoned by the search stays drawn, marked as explored.
+      expect(tree.visited.length).toBe(num(queensResult(n)['taken back']));
+    }
+  });
+
+  it('backs out of a wrong queen on the boards it generates', () => {
+    for (const seed of SEEDS) {
+      const input = nQueens.generateInput(seed);
+      expect(num(queensResult(input.n)['taken back']), `seed ${seed}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('labels rows and columns short enough for the renderer to draw them', () => {
+    const snapshot = lastOf(nQueens.run({ n: 7 }));
+    const board = panel(snapshot, 'board') as GridSnapshot;
+    for (const label of [...(board.rowLabels ?? []), ...(board.colLabels ?? [])]) {
+      expect(label.length, label).toBeLessThanOrEqual(4);
+    }
+  });
+});
+
+describeSharedInvariants(nQueens as unknown as Page<never>);
+
+// ---------------------------------------------------------------- Karatsuba
+
+const karatsubaResult = (a: number, b: number): Record<string, unknown> =>
+  auxOf(lastOf(karatsuba.run({ a, b })).auxiliary.products?.state);
+
+describe('Karatsuba multiplication', () => {
+  it('multiplies correctly', () => {
+    for (const seed of SEEDS) {
+      const input = karatsuba.generateInput(seed);
+      expect(num(karatsubaResult(input.a, input.b).answer), `seed ${seed}`).toBe(input.a * input.b);
+    }
+    for (const [a, b] of [
+      [10, 10],
+      [99, 99],
+      [47, 83],
+      [1000, 9999],
+      [1234, 5678],
+      [100, 25],
+      [9999, 9999],
+    ] as [number, number][]) {
+      expect(num(karatsubaResult(a, b).answer), `${a} x ${b}`).toBe(a * b);
+    }
+  });
+
+  /**
+   * The whole content of the page. Four half-size products would also give the right answer, so
+   * a correctness test alone says nothing: the count is what has to be pinned.
+   */
+  it('uses three digit products where long multiplication uses four', () => {
+    for (const [a, b] of [
+      [47, 83],
+      [10, 10],
+      [99, 99],
+    ] as [number, number][]) {
+      const result = karatsubaResult(a, b);
+      expect(num(result['digit products']), `${a} x ${b}`).toBe(3);
+      expect(num(result['long multiplication']), `${a} x ${b}`).toBe(4);
+    }
+  });
+
+  it('uses nine digit products on four-digit factors, where long multiplication uses sixteen', () => {
+    for (const seed of SEEDS) {
+      const input = karatsuba.generateInput(seed);
+      const result = karatsubaResult(input.a, input.b);
+      expect(num(result['digit products']), `seed ${seed}`).toBe(9);
+      expect(num(result['long multiplication']), `seed ${seed}`).toBe(16);
+    }
+  });
+
+  it('splits every sub-problem three ways and never four', () => {
+    for (const [a, b] of [
+      [47, 83],
+      [1234, 5678],
+    ] as [number, number][]) {
+      const snapshot = lastOf(karatsuba.run({ a, b }));
+      const children = new Map<string, number>();
+      for (const edge of Object.values(snapshot.edges)) {
+        children.set(edge.from, (children.get(edge.from) ?? 0) + 1);
+      }
+      expect(children.size, `${a} x ${b}`).toBeGreaterThan(0);
+      for (const [id, count] of children) expect(count, `node ${id}`).toBe(3);
+      // A perfect ternary tree: leaves are the multiplications actually done.
+      const leaves = Object.keys(snapshot.nodes).filter((id) => !children.has(id));
+      expect(leaves.length).toBe(num(karatsubaResult(a, b)['digit products']));
+    }
+  });
+});
+
+describeSharedInvariants(karatsuba as unknown as Page<never>);
+
+// ---------------------------------------------------------------- Strassen
+
+/** The definition: each entry is a row of A against a column of B. */
+function multiply(v: readonly number[]): number[] {
+  const a = v[0] ?? 0;
+  const b = v[1] ?? 0;
+  const c = v[2] ?? 0;
+  const d = v[3] ?? 0;
+  const e = v[4] ?? 0;
+  const f = v[5] ?? 0;
+  const g = v[6] ?? 0;
+  const h = v[7] ?? 0;
+  return [a * e + b * g, a * f + b * h, c * e + d * g, c * f + d * h];
+}
+
+describe('Strassen matrix multiplication', () => {
+  it('computes the same product as the definition', () => {
+    const cases = SEEDS.map((seed) => strassen.generateInput(seed).values);
+    cases.push([1, 1, 1, 1, 1, 1, 1, 1], [9, 9, 9, 9, 1, 2, 3, 4], [1, 2, 3, 4, 5, 6, 7, 8]);
+    for (const values of cases) {
+      const snapshot = lastOf(strassen.run({ values }));
+      const c = panel(snapshot, 'c') as GridSnapshot;
+      const got = [c.cells[0]?.[0], c.cells[0]?.[1], c.cells[1]?.[0], c.cells[1]?.[1]];
+      expect(got, values.join(',')).toEqual(multiply(values));
+    }
+  });
+
+  it('does seven multiplications where the obvious method does eight', () => {
+    for (const seed of SEEDS) {
+      const trace = strassen.run(strassen.generateInput(seed));
+      const snapshot = lastOf(trace);
+      const result = auxOf(snapshot.auxiliary.result?.state);
+      expect(num(result.multiplications), `seed ${seed}`).toBe(7);
+      expect(num(result['obvious method']), `seed ${seed}`).toBe(8);
+      // And the table really holds seven products, each with both of its factors written out.
+      const m = panel(snapshot, 'm') as GridSnapshot;
+      expect(m.rows).toBe(7);
+      for (let r = 0; r < m.rows; r++) {
+        for (let c = 0; c < 3; c++) expect(m.cells[r]?.[c], `M${r + 1} column ${c}`).not.toBeNull();
+      }
+    }
+  });
+
+  it('shows the seven Strassen products, and builds the answer out of those', () => {
+    // The published formulas, written here from the definition rather than read off the page.
+    for (const seed of SEEDS) {
+      const values = strassen.generateInput(seed).values;
+      const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = values;
+      const wanted = [
+        (a + d) * (e + h),
+        (c + d) * e,
+        a * (f - h),
+        d * (g - e),
+        (a + b) * h,
+        (c - a) * (e + f),
+        (b - d) * (g + h),
+      ];
+      const snapshot = lastOf(strassen.run({ values }));
+      const m = panel(snapshot, 'm') as GridSnapshot;
+      const shown = wanted.map((_, i) => Number(m.cells[i]?.[2]));
+      expect(shown, values.join(',')).toEqual(wanted);
+      const [m1 = 0, m2 = 0, m3 = 0, m4 = 0, m5 = 0, m6 = 0, m7 = 0] = shown;
+      const cPanel = panel(snapshot, 'c') as GridSnapshot;
+      expect([
+        cPanel.cells[0]?.[0],
+        cPanel.cells[0]?.[1],
+        cPanel.cells[1]?.[0],
+        cPanel.cells[1]?.[1],
+      ]).toEqual([m1 + m4 - m5 + m7, m3 + m5, m2 + m4, m1 - m2 + m3 + m6]);
+    }
+  });
+
+  it('reads out the eight products the obvious method needs, before doing seven', () => {
+    const trace = strassen.run({ values: [1, 2, 3, 4, 5, 6, 7, 8] });
+    const preamble = trace.events.find((e) => (e.message ?? '').includes('ae = '));
+    expect(preamble?.message).toContain('ae = 5');
+    expect(preamble?.message).toContain('dh = 32');
+  });
+
+  it('multiplies only combinations, never a bare pair of entries', () => {
+    // Seven products of single entries would be eight minus one, not Strassen: at least one
+    // factor of every product has to be a sum or a difference.
+    const snapshot = lastOf(strassen.run(strassen.generateInput(1)));
+    const m = panel(snapshot, 'm') as GridSnapshot;
+    let combined = 0;
+    for (let r = 0; r < m.rows; r++) {
+      const l = String(m.cells[r]?.[0] ?? '');
+      const right = String(m.cells[r]?.[1] ?? '');
+      if (/[+-]/.test(l) || /[+-]/.test(right)) combined++;
+    }
+    expect(combined).toBe(7);
+  });
+
+  it('keeps every cell short enough for the renderer to draw it', () => {
+    const snapshot = lastOf(strassen.run(strassen.generateInput(2)));
+    for (const p of snapshot.panels) {
+      const grid = p.state as GridSnapshot;
+      for (const label of [...(grid.rowLabels ?? []), ...(grid.colLabels ?? [])]) {
+        expect(label.length, `${p.name}: ${label}`).toBeLessThanOrEqual(5);
+      }
+      for (const row of grid.cells) {
+        for (const cell of row) {
+          expect(String(cell ?? '').length, `${p.name}: ${String(cell)}`).toBeLessThanOrEqual(4);
+        }
+      }
+    }
+  });
+});
+
+describeSharedInvariants(strassen as unknown as Page<never>);
