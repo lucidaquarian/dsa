@@ -287,7 +287,7 @@
   "Rabin-Karp (rolling hash)": ["rabin-karp"],
   "Z-algorithm": ["z-algorithm"],
   "Boyer-Moore (bad character + good suffix)": ["boyer-moore"],
-  "Aho-Corasick (trie + failure links, graph renderer)": [],
+  "Aho-Corasick (trie + failure links, graph renderer)": ["aho-corasick"],
   "Manacher's algorithm": ["manacher"],
   "Suffix array construction (prefix doubling), LCP (Kasai)": ["suffix-array", "lcp-kasai"],
   "Longest repeated substring, palindrome checks": [
