@@ -1,0 +1,6 @@
+import { gasStation } from './gasStation';
+import { intervalMerging } from './merge';
+import { jumpGame } from './jumpGame';
+import { meetingRooms } from './meetingRooms';
+
+export const intervalAlgorithms = [intervalMerging, meetingRooms, gasStation, jumpGame];

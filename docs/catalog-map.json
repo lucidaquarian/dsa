@@ -244,8 +244,8 @@
   "Coin change (greedy vs DP contrast)": ["coin-change-greedy", "coin-change-min"],
   "Huffman coding (see trees)": ["huffman-tree"],
   "Job sequencing with deadlines": ["job-sequencing"],
-  "Interval merging, minimum platforms / meeting rooms": [],
-  "Gas station, jump game": [],
+  "Interval merging, minimum platforms / meeting rooms": ["interval-merging", "meeting-rooms"],
+  "Gas station, jump game": ["gas-station", "jump-game"],
   "Kruskal / Prim / Dijkstra (cross-listed from graphs)": ["kruskal", "prim", "dijkstra"],
   "Fibonacci: naive recursion tree vs memoization vs tabulation vs space-optimized": [
     "fibonacci-recursive",
