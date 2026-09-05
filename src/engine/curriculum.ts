@@ -312,6 +312,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['graph-transpose', 'transitive-closure'],
   },
   {
+    id: 'backtracking',
+    title: 'Backtracking on a grid',
+    level: 'intermediate',
+    goal: 'Guess, carry on as though the guess were right, and undo it the moment it fails.',
+    prerequisites: ['graph-traversal'],
+    algorithms: ['rat-in-a-maze', 'word-search', 'sudoku-solver'],
+  },
+  {
     id: 'connectivity',
     title: 'Connectivity',
     level: 'advanced',
