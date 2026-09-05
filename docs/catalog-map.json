@@ -294,7 +294,11 @@
     "longest-repeated-substring",
     "palindrome-check"
   ],
-  "Anagram, string compression, run-length encoding": [],
+  "Anagram, string compression, run-length encoding": [
+    "anagram-check",
+    "string-compression",
+    "run-length-encoding"
+  ],
   "Levenshtein (cross-listed from DP)": ["edit-distance"],
   "Binary representation, AND/OR/XOR/NOT/shifts": ["bit-operations"],
   "Set/clear/toggle/check bit, count set bits (Brian Kernighan)": [

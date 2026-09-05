@@ -503,6 +503,9 @@ export const CURRICULUM: readonly Stage[] = [
       'suffix-array',
       'lcp-kasai',
       'longest-repeated-substring',
+      'anagram-check',
+      'run-length-encoding',
+      'string-compression',
     ],
   },
 ];
