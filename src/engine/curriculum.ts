@@ -292,6 +292,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'graph-vocabulary',
+    title: 'What an edge can be',
+    level: 'intermediate',
+    goal: 'Read an edge list into an adjacency list, and see what direction, weight, a repeat and a loop each do to it.',
+    prerequisites: ['stacks-queues'],
+    algorithms: ['edge-kinds'],
+  },
+  {
     id: 'graph-traversal',
     title: 'Graph traversal',
     level: 'intermediate',
@@ -317,7 +325,7 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Reverse every edge, count the degrees, and work out what reaches what.',
     prerequisites: ['graph-traversal'],
-    algorithms: ['graph-transpose', 'transitive-closure'],
+    algorithms: ['graph-transpose', 'transitive-closure', 'graph-types'],
   },
   {
     id: 'recursion',

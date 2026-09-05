@@ -109,8 +109,10 @@
   "Consistent hashing (ring) ★": [],
   "Cuckoo hashing": [],
   "Adjacency list, adjacency matrix, edge list — synchronized views": ["feature:graph-editor"],
-  "Directed / undirected / weighted / unweighted / multigraph / self-loop": [],
-  "Graph types: DAG, tree, forest, complete, bipartite, cyclic, disconnected, grid/maze, sparse vs dense": [],
+  "Directed / undirected / weighted / unweighted / multigraph / self-loop": ["edge-kinds"],
+  "Graph types: DAG, tree, forest, complete, bipartite, cyclic, disconnected, grid/maze, sparse vs dense": [
+    "graph-types"
+  ],
   "Interactive graph editor (add/remove/drag nodes, add/remove/weight edges)": [
     "feature:graph-editor"
   ],

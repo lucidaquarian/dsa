@@ -19,6 +19,9 @@ const PAD = 28;
  * weight labels, which are 16px tall, clear each other rather than overlapping.
  */
 const SPLIT = 10;
+/** How far a self-loop rises above its node, and how wide the loop is drawn. */
+const LOOP_UP = 30;
+const LOOP_WIDE = 24;
 
 interface SimNode extends SimulationNodeDatum {
   id: string;
@@ -104,6 +107,18 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
   const innerW = Math.max(1, width - PAD * 2);
   const innerH = Math.max(1, height - PAD * 2);
   const reverse = new Set(Object.values(snapshot.edges).map((e) => `${e.from}>${e.to}`));
+  // Parallel edges — a multigraph draws several between the same pair — are spread into lanes
+  // either side of the straight line. Without this they are painted exactly on top of each other
+  // and a graph with three edges between two nodes is indistinguishable from one with a single
+  // edge. Undirected pairs are keyed unordered so a-b and b-a share a lane group.
+  const lanes = new Map<string, string[]>();
+  const laneKey = (from: string, to: string) =>
+    snapshot.directed ? `${from}>${to}` : [from, to].sort().join('-');
+  for (const e of Object.values(snapshot.edges)) {
+    if (e.from === e.to) continue;
+    const key = laneKey(e.from, e.to);
+    lanes.set(key, [...(lanes.get(key) ?? []), e.id]);
+  }
   const pos = (id: string) => {
     const u = unit.get(id) ?? { x: 0.5, y: 0.5 };
     return { x: PAD + u.x * innerW, y: PAD + u.y * innerH };
@@ -162,13 +177,57 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
           const a = pos(e.from);
           const b = pos(e.to);
           const token = edgeTokens.get(e.id) ?? 'default';
+          if (e.from === e.to) {
+            // A loop has no direction to point along, so it is drawn as a fixed arc over the node.
+            const d =
+              `M ${a.x - 6} ${a.y - R} C ${a.x - LOOP_WIDE} ${a.y - R - LOOP_UP}, ` +
+              `${a.x + LOOP_WIDE} ${a.y - R - LOOP_UP}, ${a.x + 6} ${a.y - R}`;
+            return (
+              <g key={e.id} data-testid="edge" data-edge-id={e.id} data-state={token} data-loop="">
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={stateColor(token)}
+                  strokeWidth={token === 'default' ? 1.5 : 3}
+                  markerEnd={snapshot.directed ? `url(#garrow-${token})` : undefined}
+                />
+                {snapshot.weighted && e.weight !== null && (
+                  <g transform={`translate(${a.x}, ${a.y - R - LOOP_UP + 2})`}>
+                    <rect
+                      x={-11}
+                      y={-8}
+                      width={22}
+                      height={16}
+                      rx={4}
+                      fill="var(--color-surface)"
+                      stroke={stateColor(token)}
+                      strokeWidth={1}
+                    />
+                    <text
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={10}
+                      fontFamily="ui-monospace, monospace"
+                      fill="var(--color-ink)"
+                      data-testid="weight"
+                    >
+                      {e.weight}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          }
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const len = Math.hypot(dx, dy) || 1;
           const ux = dx / len;
           const uy = dy / len;
           // Antiparallel pairs in a directed graph are shifted sideways so both stay readable.
-          const shift = snapshot.directed && reverse.has(`${e.to}>${e.from}`) ? SPLIT : 0;
+          const group = lanes.get(laneKey(e.from, e.to)) ?? [e.id];
+          const lane = group.indexOf(e.id) - (group.length - 1) / 2;
+          const apart = snapshot.directed && reverse.has(`${e.to}>${e.from}`) ? SPLIT : 0;
+          const shift = apart + lane * SPLIT;
           const sx = -uy * shift;
           const sy = ux * shift;
           const x1 = a.x + ux * R + sx;
