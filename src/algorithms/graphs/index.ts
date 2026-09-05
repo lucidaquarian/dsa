@@ -1,14 +1,11 @@
-<<<<<<< HEAD
 import { centroidDecomposition } from './centroidDecomposition';
 import { heavyLightDecomposition } from './heavyLight';
 import { pruferCode } from './pruferCode';
 import { rerootingDp } from './rerootingDp';
-=======
 import { biconnectedComponents } from './biconnectedComponents';
 import { bronKerbosch } from './bronKerbosch';
 import { minCostMaxFlow } from './minCostMaxFlow';
 import { twoSat } from './twoSat';
->>>>>>> 75fffbe (feat(graphs): add 2-SAT, biconnected components, Bron-Kerbosch and min-cost max-flow)
 import { aStar } from './aStar';
 import { dinic } from './dinic';
 import { edgeKinds } from './edgeKinds';
@@ -101,15 +98,12 @@ export const graphAlgorithms = [
   treeDiameter,
   lcaBinaryLifting,
   heldKarp,
-<<<<<<< HEAD
   rerootingDp,
   centroidDecomposition,
   heavyLightDecomposition,
   pruferCode,
-=======
   twoSat,
   biconnectedComponents,
   bronKerbosch,
   minCostMaxFlow,
->>>>>>> 75fffbe (feat(graphs): add 2-SAT, biconnected components, Bron-Kerbosch and min-cost max-flow)
 ];
