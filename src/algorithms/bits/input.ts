@@ -174,3 +174,118 @@ export function generateTrick(seed: number): TrickInput {
   while ((other & (other - 1)) === 0) other = rng.int(3, 60);
   return { trick, values: [rng.next() < 0.5 ? power : other] };
 }
+
+export interface SubsetInput {
+  values: number[];
+  order: string;
+}
+
+export const ORDERS = ['counting', 'Gray code'] as const;
+
+export const subsetSchema: InputSchema = {
+  fields: [
+    {
+      kind: 'intArray',
+      key: 'values',
+      label: 'Item values',
+      size: { min: 2, max: 4, default: 4 },
+      range: [1, 30],
+      distinct: true,
+    },
+    { kind: 'select', key: 'order', label: 'Order', options: [...ORDERS], default: 'counting' },
+  ],
+};
+
+/** The i-th Gray code. Consecutive codes differ in exactly one bit, which is the whole point. */
+export const grayCode = (i: number): number => i ^ (i >> 1);
+
+/**
+ * Four distinct values with no two summing to a third, so different subsets have different sums:
+ * a duplicated total would make the enumeration look as if it had repeated itself.
+ */
+export function generateSubset(seed: number): SubsetInput {
+  const rng = createRng(seed);
+  const order = ORDERS[rng.int(0, ORDERS.length - 1)] ?? 'counting';
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const values: number[] = [];
+    while (values.length < 4) {
+      const value = rng.int(1, 30);
+      if (!values.includes(value)) values.push(value);
+    }
+    const sums = new Set<number>();
+    for (let mask = 0; mask < 16; mask++) {
+      let total = 0;
+      for (let i = 0; i < 4; i++) if ((mask >> i) & 1) total += values[i] ?? 0;
+      sums.add(total);
+    }
+    if (sums.size === 16) return { values, order };
+  }
+  return { values: [1, 2, 4, 8], order };
+}
+
+export interface BitsetInput {
+  a: number[];
+  b: number[];
+  op: string;
+}
+
+/** Sixteen elements: wide enough that doing them one at a time is visibly the slower plan. */
+export const UNIVERSE = 16;
+
+export const SET_OPS = ['union', 'intersection', 'difference', 'symmetric difference'] as const;
+
+export const bitsetSchema: InputSchema = {
+  fields: [
+    {
+      kind: 'intArray',
+      key: 'a',
+      label: 'Set A',
+      size: { min: 1, max: 10, default: 6 },
+      range: [0, UNIVERSE - 1],
+      distinct: true,
+    },
+    {
+      kind: 'intArray',
+      key: 'b',
+      label: 'Set B',
+      size: { min: 1, max: 10, default: 6 },
+      range: [0, UNIVERSE - 1],
+      distinct: true,
+    },
+    { kind: 'select', key: 'op', label: 'Operation', options: [...SET_OPS], default: 'union' },
+  ],
+};
+
+export const applySetOp = (op: string, inA: boolean, inB: boolean): boolean => {
+  if (op === 'intersection') return inA && inB;
+  if (op === 'difference') return inA && !inB;
+  if (op === 'symmetric difference') return inA !== inB;
+  return inA || inB;
+};
+
+/**
+ * Two sets that overlap without either containing the other, so all four operations give four
+ * different answers: nested or disjoint sets make union and symmetric difference agree.
+ */
+export function generateBitset(seed: number): BitsetInput {
+  const rng = createRng(seed);
+  const op = SET_OPS[rng.int(0, SET_OPS.length - 1)] ?? 'union';
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const pick = (): number[] => {
+      const out: number[] = [];
+      const size = rng.int(5, 7);
+      while (out.length < size) {
+        const value = rng.int(0, UNIVERSE - 1);
+        if (!out.includes(value)) out.push(value);
+      }
+      return out.sort((x, y) => x - y);
+    };
+    const a = pick();
+    const b = pick();
+    const shared = a.filter((v) => b.includes(v)).length;
+    const onlyA = a.filter((v) => !b.includes(v)).length;
+    const onlyB = b.filter((v) => !a.includes(v)).length;
+    if (shared >= 2 && onlyA >= 2 && onlyB >= 2) return { a, b, op };
+  }
+  return { a: [0, 2, 4, 6, 8], b: [4, 5, 6, 7, 8], op };
+}

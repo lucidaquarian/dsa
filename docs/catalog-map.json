@@ -299,8 +299,8 @@
     "count-set-bits"
   ],
   "Power of two, single number (XOR), swap without temp": ["bit-tricks"],
-  "Subset enumeration via bitmask, Gray code": [],
-  "Bitset operations": [],
+  "Subset enumeration via bitmask, Gray code": ["bitmask-subsets"],
+  "Bitset operations": ["bitset-operations"],
   "GCD (Euclid, extended Euclid), LCM": ["gcd-euclid"],
   "Sieve of Eratosthenes (array), segmented sieve": ["sieve-eratosthenes", "segmented-sieve"],
   "Primality tests (trial division, Miller-Rabin conceptual)": ["trial-division", "miller-rabin"],

@@ -3,7 +3,9 @@ import { bitMaskOps } from '@/algorithms/bits/bitMaskOps';
 import { bitOperations } from '@/algorithms/bits/bitOperations';
 import { bitTricks } from '@/algorithms/bits/bitTricks';
 import { countSetBits } from '@/algorithms/bits/countSetBits';
-import { ACTIONS, OPS, TRICKS, WIDTH } from '@/algorithms/bits/input';
+import { bitmaskSubsets } from '@/algorithms/bits/bitmaskSubsets';
+import { bitsetOperations } from '@/algorithms/bits/bitsetOperations';
+import { ACTIONS, OPS, SET_OPS, TRICKS, UNIVERSE, WIDTH } from '@/algorithms/bits/input';
 import type { Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -481,6 +483,18 @@ describe('every selector on every bits page', () => {
       ]),
       ['count', countSetBits.run({ n: 1 })],
       ['count', countSetBits.run({ n: 255 })],
+      ...['counting', 'Gray code'].map((order): [string, Trace<'grid'>] => [
+        order,
+        bitmaskSubsets.run({ values: [3, 5, 9, 17], order }),
+      ]),
+      ...['counting', 'Gray code'].map((order): [string, Trace<'grid'>] => [
+        `${order} pair`,
+        bitmaskSubsets.run({ values: [3, 5], order }),
+      ]),
+      ...SET_OPS.map((op): [string, Trace<'grid'>] => [
+        op,
+        bitsetOperations.run({ a: [0, 2, 4], b: [2, 3, 4], op }),
+      ]),
     ];
     for (const [label, trace] of traces)
       for (const message of narrations(trace))
@@ -496,5 +510,196 @@ describe('every selector on every bits page', () => {
     for (const trick of TRICKS)
       expectValidLineReferences(bitTricks, bitTricks.run({ trick, values: [8, 3, 3] }));
     for (const n of [1, 128, 255]) expectValidLineReferences(countSetBits, countSetBits.run({ n }));
+    for (const order of ['counting', 'Gray code'])
+      for (const values of [
+        [3, 5],
+        [3, 5, 9, 17],
+      ])
+        expectValidLineReferences(bitmaskSubsets, bitmaskSubsets.run({ values, order }));
+    for (const op of SET_OPS)
+      expectValidLineReferences(
+        bitsetOperations,
+        bitsetOperations.run({ a: [0, 2, 4], b: [2, 3, 4], op }),
+      );
+  });
+});
+
+describe('Subset enumeration and Gray code', () => {
+  /** The powerset built by recursion, which knows nothing about masks or bit order. */
+  const powerset = (items: readonly number[]): number[][] =>
+    items.length === 0
+      ? [[]]
+      : powerset(items.slice(1)).flatMap((rest) => [rest, [items[0] ?? 0, ...rest]]);
+
+  const rowsOf = (trace: Trace<'grid'>): number[][] =>
+    lastOf(trace).cells.map((row) => row.map((cell) => Number(cell ?? 0)));
+
+  /** The subset a drawn row names: column c is bit n-1-c, so the items run right to left. */
+  const subsetOf = (row: readonly number[], items: readonly number[]): number[] =>
+    items.filter((_, j) => row[items.length - 1 - j] === 1);
+
+  const flipsBetweenRows = (rows: readonly number[][]): number[] =>
+    rows.slice(1).map((row, i) => row.filter((bit, c) => bit !== (rows[i]?.[c] ?? 0)).length);
+
+  it('lists every subset exactly once, in both orders', () => {
+    for (const order of ['counting', 'Gray code']) {
+      for (const seed of SEEDS) {
+        const input = bitmaskSubsets.generateInput(seed);
+        const items = input.values;
+        const rows = rowsOf(bitmaskSubsets.run({ values: items, order }));
+        const drawn = rows.map((row) => subsetOf(row, items).join(','));
+        const expected = powerset(items).map((sub) =>
+          items.filter((v) => sub.includes(v)).join(','),
+        );
+        expect(new Set(drawn).size, `${order} seed ${String(seed)}`).toBe(rows.length);
+        expect([...drawn].sort()).toEqual([...expected].sort());
+      }
+    }
+  });
+
+  it('changes one item per step in Gray order and more in counting order', () => {
+    // This is the only reason Gray code exists, and it lives in the drawing rather than in a
+    // count: an order that listed the same subsets differently would pass the test above.
+    for (const seed of SEEDS) {
+      const items = bitmaskSubsets.generateInput(seed).values;
+      const n = items.length;
+      const gray = flipsBetweenRows(
+        rowsOf(bitmaskSubsets.run({ values: items, order: 'Gray code' })),
+      );
+      expect(
+        gray.every((f) => f === 1),
+        `seed ${String(seed)}`,
+      ).toBe(true);
+      expect(gray.reduce((x, y) => x + y, 0)).toBe(2 ** n - 1);
+
+      const counting = flipsBetweenRows(
+        rowsOf(bitmaskSubsets.run({ values: items, order: 'counting' })),
+      );
+      // Adding 1 flips the lowest 0 and every 1 below it, which sums to 2^(n+1) − n − 2.
+      expect(counting.reduce((x, y) => x + y, 0)).toBe(2 ** (n + 1) - n - 2);
+      expect(counting.some((f) => f > 1)).toBe(true);
+    }
+  });
+
+  it('labels each row with the mask its cells actually spell', () => {
+    // The label reads high bit first, so column c must hold bit n-1-c. Reversing that inside the
+    // page leaves every subset still listed once and every Gray step still a single flip — the
+    // only thing that breaks is the agreement between the label and the row beside it.
+    for (const order of ['counting', 'Gray code']) {
+      for (const seed of SEEDS.slice(0, 6)) {
+        const items = bitmaskSubsets.generateInput(seed).values;
+        const snapshot = lastOf(bitmaskSubsets.run({ values: items, order }));
+        const labels = snapshot.rowLabels ?? [];
+        snapshot.cells.forEach((row, i) => {
+          expect(row.map((cell) => String(cell ?? '')).join(''), `${order} row ${String(i)}`).toBe(
+            labels[i],
+          );
+        });
+      }
+    }
+  });
+
+  it('reports the same number of single-item changes as it draws', () => {
+    for (const order of ['counting', 'Gray code']) {
+      for (const seed of SEEDS.slice(0, 6)) {
+        const items = bitmaskSubsets.generateInput(seed).values;
+        const trace = bitmaskSubsets.run({ values: items, order });
+        const drawn = flipsBetweenRows(rowsOf(trace)).reduce((x, y) => x + y, 0);
+        const reported = result(lastOf(trace).auxiliary.walk?.state);
+        expect(Number(reported['single-item changes']), `${order} seed ${String(seed)}`).toBe(
+          drawn,
+        );
+      }
+    }
+  });
+
+  it('generates items whose subsets all have different sums', () => {
+    // A repeated total would make two different subsets look like the same one on the panel.
+    for (const seed of SEEDS) {
+      const { values } = bitmaskSubsets.generateInput(seed);
+      const sums = powerset(values).map((sub) => sub.reduce((a, b) => a + b, 0));
+      expect(new Set(sums).size, `seed ${String(seed)}`).toBe(sums.length);
+    }
+  });
+
+  it('is deterministic and refers only to real source lines', () => {
+    for (const order of ['counting', 'Gray code'])
+      for (const seed of [1, 2, 3]) {
+        const input = { values: bitmaskSubsets.generateInput(seed).values, order };
+        const a = bitmaskSubsets.run(input);
+        expect(JSON.stringify(a.events)).toBe(JSON.stringify(bitmaskSubsets.run(input).events));
+        expectValidLineReferences(bitmaskSubsets, a);
+      }
+  });
+});
+
+describe('Bitset operations', () => {
+  const membersOf = (row: readonly (number | string | null)[] | undefined): number[] =>
+    Array.from({ length: UNIVERSE }, (_, i) => i).filter((i) => Number(row?.[i] ?? 0) === 1);
+
+  it('computes the set the operation names, checked against plain sets', () => {
+    for (const op of SET_OPS) {
+      for (const seed of SEEDS) {
+        const input = bitsetOperations.generateInput(seed);
+        const cells = lastOf(bitsetOperations.run({ ...input, op })).cells;
+        const setA = new Set(input.a);
+        const setB = new Set(input.b);
+        const universe = Array.from({ length: UNIVERSE }, (_, i) => i);
+        const expected = universe.filter((i) =>
+          op === 'union'
+            ? setA.has(i) || setB.has(i)
+            : op === 'intersection'
+              ? setA.has(i) && setB.has(i)
+              : op === 'difference'
+                ? setA.has(i) && !setB.has(i)
+                : setA.has(i) !== setB.has(i),
+        );
+        expect(membersOf(cells[cells.length - 1]), `${op} seed ${String(seed)}`).toEqual(expected);
+        expect(membersOf(cells[0])).toEqual([...setA].sort((x, y) => x - y));
+        expect(membersOf(cells[1])).toEqual([...setB].sort((x, y) => x - y));
+      }
+    }
+  });
+
+  it('draws the inverted set for a difference, which is what makes the AND work', () => {
+    const trace = bitsetOperations.run({ a: [0, 2, 4], b: [2, 3, 4], op: 'difference' });
+    const cells = lastOf(trace).cells;
+    expect(cells).toHaveLength(4);
+    expect(membersOf(cells[2])).toEqual([0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(membersOf(cells[3])).toEqual([0]);
+  });
+
+  it('reports the size of the result it drew', () => {
+    for (const op of SET_OPS) {
+      const input = bitsetOperations.generateInput(3);
+      const trace = bitsetOperations.run({ ...input, op });
+      const cells = lastOf(trace).cells;
+      const reported = result(lastOf(trace).auxiliary.sets?.state);
+      expect(Number(reported['elements in the result']), op).toBe(
+        membersOf(cells[cells.length - 1]).length,
+      );
+    }
+  });
+
+  it('generates two sets that overlap without either containing the other', () => {
+    // Nested or disjoint sets make union and symmetric difference agree, and then the selector
+    // has nothing to show.
+    for (const seed of SEEDS) {
+      const { a, b } = bitsetOperations.generateInput(seed);
+      const answers = SET_OPS.map((op) =>
+        membersOf(lastOf(bitsetOperations.run({ a, b, op })).cells.at(-1)).join(','),
+      );
+      expect(new Set(answers).size, `seed ${String(seed)}`).toBe(SET_OPS.length);
+    }
+  });
+
+  it('is deterministic and refers only to real source lines', () => {
+    for (const op of SET_OPS)
+      for (const seed of [1, 2]) {
+        const input = { ...bitsetOperations.generateInput(seed), op };
+        const a = bitsetOperations.run(input);
+        expect(JSON.stringify(a.events)).toBe(JSON.stringify(bitsetOperations.run(input).events));
+        expectValidLineReferences(bitsetOperations, a);
+      }
   });
 });
