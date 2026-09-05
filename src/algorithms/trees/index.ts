@@ -4,7 +4,10 @@ import { bstSearch } from './bstSearch';
 import { bstTraversal } from './bstTraversal';
 import { avlInsert } from './avlInsert';
 import { expressionTree } from './expressionTree';
+import { fenwickTree } from './fenwickTree';
 import { huffmanTree } from './huffman';
+import { segmentTree } from './segmentTree';
+import { segmentTreeLazy } from './segmentTreeLazy';
 import { treeMeasure } from './treeMeasure';
 import { treeMirror } from './treeMirror';
 import { treePathSum } from './treePathSum';
@@ -22,4 +25,7 @@ export const treeAlgorithms = [
   treeSerialise,
   expressionTree,
   huffmanTree,
+  segmentTree,
+  segmentTreeLazy,
+  fenwickTree,
 ];
