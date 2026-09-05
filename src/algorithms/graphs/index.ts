@@ -1,4 +1,5 @@
 import { aStar } from './aStar';
+import { dinic } from './dinic';
 import { edgeKinds } from './edgeKinds';
 import { greedyColouring } from './greedyColouring';
 import { mColouring } from './mColouring';
@@ -79,6 +80,7 @@ export const graphAlgorithms = [
   hamiltonianPath,
   fordFulkerson,
   edmondsKarp,
+  dinic,
   minCut,
   bipartiteMatching,
   hopcroftKarp,

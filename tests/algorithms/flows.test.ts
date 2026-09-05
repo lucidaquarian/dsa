@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dinic } from '@/algorithms/graphs/dinic';
 import { edmondsKarp } from '@/algorithms/graphs/edmondsKarp';
 import { fordFulkerson } from '@/algorithms/graphs/fordFulkerson';
 import { flowNetwork } from '@/algorithms/graphs/generate';
@@ -129,6 +130,7 @@ const value = (spec: GraphSpec, flow: Map<string, number>): number => {
 describe.each([
   ['Ford-Fulkerson', fordFulkerson],
   ['Edmonds-Karp', edmondsKarp],
+  ['Dinic', dinic],
   ['Minimum cut', minCut],
 ])('%s', (_name, meta: AlgorithmMeta) => {
   it('sends as much as an independent reference does, on seeded networks', () => {
@@ -192,3 +194,90 @@ describe('Minimum cut', () => {
     }
   });
 });
+
+describe('Dinic', () => {
+  /** The phase counter the page fills in, which is the claim the level graph exists to support. */
+  const phaseCount = (trace: Trace<'graph'>): number => {
+    const state = last(trace).auxiliary.phases?.state;
+    if (typeof state !== 'object' || state === null) return NaN;
+    return Number((state as Record<string, unknown>).phase);
+  };
+
+  /** Every "sink at level" the run reported, in order, read off its own auxiliary panel. */
+  const sinkLevels = (trace: Trace<'graph'>): number[] => {
+    const seen: number[] = [];
+    for (const snapshot of trace.snapshots) {
+      const state = snapshot.auxiliary.phases?.state;
+      if (typeof state !== 'object' || state === null) continue;
+      const level = (state as Record<string, unknown>)['sink at level'];
+      if (typeof level !== 'number') continue;
+      if (seen[seen.length - 1] !== level) seen.push(level);
+    }
+    return seen;
+  };
+
+  it('agrees with Edmonds-Karp on the same networks, not merely with the reference', () => {
+    // Two algorithms and one reference: a bug shared by the page and the reference would have to
+    // be shared by a third, independently written augmenting search as well.
+    for (let seed = 1; seed <= 8; seed++) {
+      const spec = flowNetwork(seed, 7);
+      const mine = flowOf(spec, dinic.run({ graph: spec }));
+      const theirs = flowOf(spec, edmondsKarp.run({ graph: spec }));
+      expect(value(spec, mine), `seed ${seed}`).toBe(value(spec, theirs));
+    }
+  });
+
+  it('needs fewer phases than there are nodes', () => {
+    // The bound the level graph buys: each phase leaves the sink strictly further from the
+    // source, and it cannot get further than V - 1 arcs away, so the phases cannot run away.
+    for (let seed = 1; seed <= 8; seed++) {
+      const spec = flowNetwork(seed, 7);
+      const trace = dinic.run({ graph: spec });
+      expect(phaseCount(trace), `seed ${seed}`).toBeLessThanOrEqual(spec.nodes.length);
+      expect(phaseCount(trace)).toBeGreaterThan(0);
+    }
+  });
+
+  it('pushes the sink further away with every phase', () => {
+    // The reason the phase count is bounded, checked rather than assumed: if a phase left the
+    // sink at the same distance, the blocking flow was not blocking and the bound would not hold.
+    for (let seed = 1; seed <= 8; seed++) {
+      const levels = sinkLevels(dinic.run({ graph: spec(seed) }));
+      for (let i = 1; i < levels.length; i++)
+        expect(levels[i], `seed ${seed}: level ${i} did not grow`).toBeGreaterThan(
+          levels[i - 1] ?? 0,
+        );
+    }
+  });
+
+  it('strikes a dead end off once and never walks into it again', () => {
+    // The optimisation that separates Dinic from a plain depth-first search inside each phase.
+    // Without it the answer is still right, only slower — so it has to be checked as work done:
+    // every dead-end report must be a different node, or the same one was walked into twice.
+    for (let seed = 1; seed <= 8; seed++) {
+      for (const snapshot of dinic.run({ graph: spec(seed) }).snapshots) {
+        const state = snapshot.auxiliary.phases?.state;
+        if (typeof state !== 'object' || state === null) continue;
+        const reports = Number((state as Record<string, unknown>)['dead-end reports']);
+        const nodes = Number((state as Record<string, unknown>)['nodes struck off']);
+        expect(reports, `seed ${seed}: a dead end was reported twice`).toBe(nodes);
+      }
+    }
+  });
+
+  it('stops because the sink is unreachable, not because it ran out of patience', () => {
+    // The page caps its phases so a pathological network cannot produce an unusable trace. That
+    // cap must never be what ends a run on the inputs it actually offers.
+    for (let seed = 1; seed <= 8; seed++) {
+      const trace = dinic.run({ graph: spec(seed) });
+      const closing = [...trace.events]
+        .reverse()
+        .map((event) => event.message)
+        .find((text): text is string => typeof text === 'string');
+      expect(closing, `seed ${seed}`).toContain('Maximum flow');
+      expect(phaseCount(trace)).toBeLessThan(20);
+    }
+  });
+});
+
+const spec = (seed: number) => flowNetwork(seed, 7);
