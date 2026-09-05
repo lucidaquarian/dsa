@@ -1,5 +1,7 @@
 import { aStar } from './aStar';
 import { edgeKinds } from './edgeKinds';
+import { greedyColouring } from './greedyColouring';
+import { mColouring } from './mColouring';
 import { graphTypes } from './graphTypes';
 import { bellmanFord } from './bellmanFord';
 import { bfs } from './bfs';
@@ -43,6 +45,8 @@ import { topoKahn } from './topoKahn';
 export const graphAlgorithms = [
   edgeKinds,
   graphTypes,
+  greedyColouring,
+  mColouring,
   bfs,
   dfsRecursive,
   dfsIterative,

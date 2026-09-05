@@ -486,6 +486,32 @@ export function generateGraph(
 
 /** Curated small graphs with fixed positions, keyed by name. */
 export const PRESETS: Record<string, GraphSpec> = {
+  /**
+   * A crown graph: three nodes on each side, every node joined to both opposite nodes but not to
+   * the one facing it. It is bipartite, so two colours are enough — but listed a0, b0, a1, b1,
+   * a2, b2 first-fit takes three, which is the standard witness that greedy colouring depends on
+   * the order. The same graph makes a backtracking search actually backtrack and still succeed.
+   */
+  'crown-6': {
+    directed: false,
+    weighted: false,
+    nodes: [
+      { id: 'n0', label: 'A', pos: { x: 0.2, y: 0.2 } },
+      { id: 'n1', label: 'B', pos: { x: 0.8, y: 0.2 } },
+      { id: 'n2', label: 'C', pos: { x: 0.2, y: 0.5 } },
+      { id: 'n3', label: 'D', pos: { x: 0.8, y: 0.5 } },
+      { id: 'n4', label: 'E', pos: { x: 0.2, y: 0.8 } },
+      { id: 'n5', label: 'F', pos: { x: 0.8, y: 0.8 } },
+    ],
+    edges: [
+      { from: 'n0', to: 'n3' },
+      { from: 'n0', to: 'n5' },
+      { from: 'n2', to: 'n1' },
+      { from: 'n2', to: 'n5' },
+      { from: 'n4', to: 'n1' },
+      { from: 'n4', to: 'n3' },
+    ],
+  },
   'classic-7': {
     directed: false,
     weighted: true,
