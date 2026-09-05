@@ -457,7 +457,16 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'advanced',
     goal: 'Arithmetic that halves, divides out, and runs backwards through its own divisions.',
     prerequisites: ['searching'],
-    algorithms: ['gcd-euclid', 'prime-factorisation', 'fast-exponentiation', 'modular-inverse'],
+    algorithms: [
+      'gcd-euclid',
+      'prime-factorisation',
+      'trial-division',
+      'sieve-eratosthenes',
+      'segmented-sieve',
+      'miller-rabin',
+      'fast-exponentiation',
+      'modular-inverse',
+    ],
   },
   {
     id: 'strings',
