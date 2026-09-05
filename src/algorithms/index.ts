@@ -18,6 +18,7 @@ import { sieveAlgorithms } from './sieves';
 import { countingAlgorithms } from './counting';
 import { complexityAlgorithms } from './complexity';
 import { bitAlgorithms } from './bits';
+import { geometryAlgorithms } from './geometry';
 import { dpAlgorithms } from './dp';
 import { hashingAlgorithms } from './hashing';
 import { stringAlgorithms } from './strings';
@@ -48,5 +49,6 @@ export const registry = createRegistry([
   ...sieveAlgorithms,
   ...countingAlgorithms,
   ...bitAlgorithms,
+  ...geometryAlgorithms,
   ...complexityAlgorithms,
 ]);

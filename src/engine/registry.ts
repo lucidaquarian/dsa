@@ -16,6 +16,7 @@ export type Category =
   | 'string'
   | 'maths'
   | 'bits'
+  | 'geometry'
   | 'complexity';
 
 // The order here is the order the sidebar and the gallery show the categories in.
@@ -35,6 +36,7 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   string: 'Strings',
   maths: 'Mathematics',
   bits: 'Bit manipulation',
+  geometry: 'Geometry',
   complexity: 'Complexity',
 };
 
