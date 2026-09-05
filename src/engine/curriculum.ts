@@ -213,7 +213,7 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Split the array, solve the halves, and combine, in the two sorts built on that idea.',
     prerequisites: ['better-quadratics'],
-    algorithms: ['merge-sort', 'quick-sort'],
+    algorithms: ['merge-sort', 'quick-sort', 'count-inversions', 'karatsuba', 'strassen'],
   },
   {
     id: 'distribution-sorts',
@@ -391,6 +391,7 @@ export const CURRICULUM: readonly Stage[] = [
       'sudoku-solver',
       'subset-sum-backtracking',
       'partition-equal-subset',
+      'n-queens',
     ],
   },
   {

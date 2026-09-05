@@ -80,6 +80,7 @@ describe('registry', () => {
       'comb-sort',
       'shell-sort',
       'merge-sort',
+      'count-inversions',
       'quick-sort',
       'tim-sort',
       'intro-sort',

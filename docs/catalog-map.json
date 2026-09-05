@@ -243,16 +243,20 @@
     "permutations-enumeration",
     "combinations-enumeration"
   ],
-  "N-queens (grid + backtracking tree)": [],
+  "N-queens (grid + backtracking tree)": ["n-queens"],
   "Sudoku solver (grid)": ["sudoku-solver"],
   "Rat in a maze, word search (grid)": ["rat-in-a-maze", "word-search"],
   "Subset sum, partition (backtracking then DP comparison)": [
     "subset-sum-backtracking",
     "partition-equal-subset"
   ],
-  "Binary exponentiation, Karatsuba (conceptual), Strassen (conceptual)": [],
+  "Binary exponentiation, Karatsuba (conceptual), Strassen (conceptual)": [
+    "fast-exponentiation",
+    "karatsuba",
+    "strassen"
+  ],
   "Closest pair of points ★ (spatial)": [],
-  "Count inversions (merge sort variant)": [],
+  "Count inversions (merge sort variant)": ["count-inversions"],
   "Master theorem cases (static explainer + recursion tree)": ["master-theorem", "recursion-tree"],
   "Activity selection / interval scheduling ★ (timeline renderer)": [],
   "Fractional knapsack": ["fractional-knapsack"],
