@@ -13,7 +13,8 @@ export type Category =
   | 'greedy'
   | 'dp'
   | 'hashing'
-  | 'string';
+  | 'string'
+  | 'maths';
 
 // The order here is the order the sidebar and the gallery show the categories in.
 export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
@@ -30,6 +31,7 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   dp: 'Dynamic programming',
   hashing: 'Hashing',
   string: 'Strings',
+  maths: 'Mathematics',
 };
 
 export type Lang = 'ts' | 'python' | 'java';
