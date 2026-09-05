@@ -1,0 +1,130 @@
+import { plural } from '@/engine/describe';
+import { defineAlgorithm } from '@/engine/registry';
+import { GridTracer } from '@/engine/tracer';
+import type { CellRef } from '@/engine/trace';
+import { eggSchema, eggShape, generateEgg, type EggInput } from './intervalInput';
+
+const source = `function eggDrop(eggs: number, floors: number): number {
+  const dp = Array.from({ length: eggs + 1 }, () => new Array(floors + 1).fill(0));
+  for (let k = 1; k <= floors; k++) dp[1][k] = k;   // one egg: walk up from the bottom
+  for (let e = 2; e <= eggs; e++) {
+    for (let k = 1; k <= floors; k++) {
+      dp[e][k] = Infinity;
+      for (let f = 1; f <= k; f++) {
+        const worst = 1 + Math.max(dp[e - 1][f - 1], dp[e][k - f]);
+        if (worst < dp[e][k]) dp[e][k] = worst;
+      }
+    }
+  }
+  return dp[eggs][floors];
+}
+`;
+
+export const eggDrop = defineAlgorithm({
+  id: 'egg-drop',
+  name: 'Egg drop',
+  category: 'dp',
+  structure: 'grid',
+  complexity: {
+    time: { best: 'O(e·k²)', average: 'O(e·k²)', worst: 'O(e·k²)' },
+    space: 'O(e·k)',
+  },
+  tags: ['2d-table', 'minimax', 'worst-case', 'bottom-up'],
+  source: { ts: source },
+  inputSchema: eggSchema,
+  generateInput: (seed) => generateEgg(seed),
+  run(input: EggInput) {
+    const { eggs, floors } = eggShape(input);
+    // Rows are egg counts, columns are floor counts. Both labels are two characters, which is
+    // what the grid's row-label column has room for.
+    const t = GridTracer.empty(eggs, floors, {
+      rowLabels: Array.from({ length: eggs }, (_, i) => `e${String(i + 1)}`),
+      colLabels: Array.from({ length: floors }, (_, i) => String(i + 1)),
+      fill: null,
+    });
+    // dp is 1-indexed on both axes; the drawn grid is the same table with the zero row and column
+    // left off, since dp[0][k] and dp[e][0] are never anything but 0 and would waste the width.
+    const dp = Array.from({ length: eggs + 1 }, () => Array.from({ length: floors + 1 }, () => 0));
+    const filled: CellRef[] = [];
+
+    t.line(3).say(
+      `${plural(eggs, 'egg')} and ${plural(floors, 'floor')}. There is a floor above which an ` +
+        `egg breaks and below which it survives, and you want the fewest drops that always find ` +
+        `it — not on a lucky guess, but in the worst case. Cell [e][k] is that number for e eggs ` +
+        `and k floors.`,
+    );
+    for (let k = 1; k <= floors; k++) {
+      const row = dp[1];
+      if (row) row[k] = k;
+      t.setCell(0, k - 1, k);
+      filled.push([0, k - 1]);
+    }
+    t.line(3)
+      .say(
+        `With one egg you cannot afford to guess: break it and you learn nothing more, so you ` +
+          `must walk up from the bottom one floor at a time. ${plural(floors, 'floor')} costs ` +
+          `${plural(floors, 'drop')} in the worst case, and that whole row is the reason the ` +
+          `problem is interesting at all.`,
+      )
+      .highlightCell([...filled], 'sorted');
+
+    for (let e = 2; e <= eggs; e++) {
+      for (let k = 1; k <= floors; k++) {
+        let best = Number.POSITIVE_INFINITY;
+        let bestFloor = 1;
+        for (let f = 1; f <= k; f++) {
+          const broke = dp[e - 1]?.[f - 1] ?? 0;
+          const held = dp[e]?.[k - f] ?? 0;
+          const worst = 1 + Math.max(broke, held);
+          if (worst < best) {
+            best = worst;
+            bestFloor = f;
+          }
+        }
+        const row = dp[e];
+        if (row) row[k] = best;
+        const broke = dp[e - 1]?.[bestFloor - 1] ?? 0;
+        const held = dp[e]?.[k - bestFloor] ?? 0;
+        t.line(8)
+          .say(
+            `${plural(e, 'egg')}, ${plural(k, 'floor')}: try floor ${String(bestFloor)}. If it ` +
+              `breaks you are left with ${plural(e - 1, 'egg')} and ` +
+              `${plural(bestFloor - 1, 'floor')} below (${String(broke)}); if it survives, ` +
+              `${plural(e, 'egg')} and ${plural(k - bestFloor, 'floor')} above ` +
+              `(${String(held)}). You must survive the worse of the two, so ` +
+              `1 + ${String(Math.max(broke, held))} = ${String(best)}.`,
+          )
+          .note(`try floor ${String(bestFloor)}`);
+        // Only the cells that are actually drawn get an arrow. dp[e][0] and dp[0][k] are always
+        // zero and are left off the grid, so a split that leans on one of them has nothing on
+        // screen to point at, and an arrow to column 0 would name the wrong floor.
+        const sources: CellRef[] = [];
+        if (bestFloor - 1 >= 1) sources.push([e - 2, bestFloor - 2]);
+        if (k - bestFloor >= 1) sources.push([e - 1, k - bestFloor - 1]);
+        if (sources.length > 0) t.dependency([e - 1, k - 1], sources);
+        t.setCell(e - 1, k - 1, best);
+        filled.push([e - 1, k - 1]);
+        // Re-emitted whole every step: a highlight replaces its style's group.
+        t.highlightCell([...filled], 'sorted');
+      }
+    }
+
+    const answer = dp[eggs]?.[floors] ?? 0;
+    const linear = floors;
+    t.line(13)
+      .say(
+        `${plural(answer, 'drop')} is enough for ${plural(eggs, 'egg')} and ` +
+          `${plural(floors, 'floor')}, against ${plural(linear, 'drop')} with one egg. The ` +
+          `second egg does not halve the search the way binary search would — a broken first egg ` +
+          `sends you back to walking — so the answer sits between log and linear, near ` +
+          `the square root of the floors.`,
+      )
+      .highlightCell([[eggs - 1, floors - 1]], 'found');
+    t.auxiliary('result', 'map', {
+      drops: answer,
+      'with one egg': linear,
+      saved: linear - answer,
+    });
+    return t.finish();
+  },
+});

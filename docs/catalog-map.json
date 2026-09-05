@@ -290,15 +290,15 @@
     "lis-patience"
   ],
   "Longest palindromic subsequence / substring": ["longest-palindromic-subsequence", "manacher"],
-  "Matrix chain multiplication (interval DP)": [],
+  "Matrix chain multiplication (interval DP)": ["matrix-chain-multiplication"],
   "Rod cutting, partition equal subset sum, target sum": [
     "rod-cutting",
     "partition-equal-subset",
     "target-sum"
   ],
   "Unique paths, minimum path sum, triangle": ["unique-paths", "min-cost-path", "triangle-path"],
-  "Word break, palindrome partitioning": [],
-  "Egg drop": [],
+  "Word break, palindrome partitioning": ["word-break", "palindrome-partitioning"],
+  "Egg drop": ["egg-drop"],
   "Longest common substring, shortest common supersequence": [
     "longest-common-substring",
     "shortest-common-supersequence"
@@ -306,7 +306,7 @@
   "Bitmask DP (TSP, assignment)": ["held-karp"],
   "Digit DP (conceptual)": [],
   "DP on trees (max independent set, tree diameter DP)": [],
-  "Kadane (cross-listed)": [],
+  "Kadane (cross-listed)": ["kadane"],
   "Knuth optimization / convex hull trick (advanced, conceptual)": [],
   "Naive pattern matching": ["naive-pattern-matching"],
   "KMP (LPS/failure table build shown first)": ["kmp"],

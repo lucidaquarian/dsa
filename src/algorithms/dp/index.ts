@@ -1,3 +1,5 @@
+import { eggDrop } from './eggDrop';
+import { matrixChain } from './matrixChain';
 import { climbingStairs } from './climbingStairs';
 import { editDistance } from './editDistance';
 import { knapsack1d } from './knapsack1d';
@@ -6,12 +8,14 @@ import { lcs } from './lcs';
 import { longestCommonSubstring } from './longestCommonSubstring';
 import { longestPalindromicSubsequence } from './longestPalindromicSubsequence';
 import { minCostPath } from './minCostPath';
+import { palindromePartition } from './palindromePartition';
 import { rodCutting } from './rodCutting';
 import { targetSum } from './targetSum';
 import { trianglePath } from './trianglePath';
 import { uniquePaths } from './uniquePaths';
 import { shortestCommonSupersequence } from './shortestCommonSupersequence';
 import { unboundedKnapsack } from './unboundedKnapsack';
+import { wordBreak } from './wordBreak';
 import { coinChangeMin } from './coinChangeMin';
 import { coinChangeWays } from './coinChangeWays';
 import { fibMemo } from './fibMemo';
@@ -46,4 +50,8 @@ export const dpAlgorithms = [
   shortestCommonSupersequence,
   longestPalindromicSubsequence,
   editDistance,
+  matrixChain,
+  eggDrop,
+  wordBreak,
+  palindromePartition,
 ];
