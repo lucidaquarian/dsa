@@ -1,4 +1,6 @@
 import { aStar } from './aStar';
+import { edgeKinds } from './edgeKinds';
+import { graphTypes } from './graphTypes';
 import { bellmanFord } from './bellmanFord';
 import { bfs } from './bfs';
 import { bfsShortestPath } from './bfsShortestPath';
@@ -39,6 +41,8 @@ import { topoDfs } from './topoDfs';
 import { topoKahn } from './topoKahn';
 
 export const graphAlgorithms = [
+  edgeKinds,
+  graphTypes,
   bfs,
   dfsRecursive,
   dfsIterative,
