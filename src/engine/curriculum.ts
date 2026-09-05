@@ -339,6 +339,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'greedy',
+    title: 'Greedy choices',
+    level: 'intermediate',
+    goal: 'Take the best-looking option now, and learn to tell when that is provably right.',
+    prerequisites: ['first-sorts', 'backtracking'],
+    algorithms: ['fractional-knapsack', 'coin-change-greedy', 'job-sequencing'],
+  },
+  {
     id: 'connectivity',
     title: 'Connectivity',
     level: 'advanced',
