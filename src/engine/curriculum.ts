@@ -257,6 +257,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['expression-tree', 'huffman-tree'],
   },
   {
+    id: 'range-trees',
+    title: 'Trees that answer range questions',
+    level: 'intermediate',
+    goal: 'Store a summary of every span rather than every value, and answer a question about any range without walking it.',
+    prerequisites: ['trees'],
+    algorithms: ['segment-tree', 'segment-tree-lazy', 'fenwick-tree'],
+  },
+  {
     id: 'heaps',
     title: 'Heaps and priority queues',
     level: 'intermediate',

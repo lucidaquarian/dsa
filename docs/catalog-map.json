@@ -210,8 +210,11 @@
     "radix-tree"
   ],
   "Suffix trie / suffix tree (Ukkonen — conceptual/simplified), suffix array + LCP (array renderer)": [],
-  "Segment tree: build, point update, range query, lazy propagation": [],
-  "Fenwick / binary indexed tree ★ (array + implicit tree dual view)": [],
+  "Segment tree: build, point update, range query, lazy propagation": [
+    "segment-tree",
+    "segment-tree-lazy"
+  ],
+  "Fenwick / binary indexed tree ★ (array + implicit tree dual view)": ["fenwick-tree"],
   "Sparse table (RMQ) — R: grid": [],
   "K-d tree (2D points) ★ (spatial renderer)": [],
   "Interval tree, merge sort tree": [],
@@ -344,7 +347,7 @@
   "Range trees / k-d tree queries (cross-listed)": [],
   "Disjoint set (cross-listed) | forest": ["union-find"],
   "Sparse table | grid": [],
-  "Segment tree with lazy propagation | tree": [],
+  "Segment tree with lazy propagation | tree": ["segment-tree-lazy"],
   "Persistent segment tree (conceptual) | tree": [],
   "Sqrt decomposition, Mo's algorithm | array": [],
   "Suffix automaton (conceptual) | graph": [],
