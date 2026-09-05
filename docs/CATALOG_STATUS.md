@@ -57,11 +57,7 @@ wording, so adding a page means adding it there too. Run
 |---|---|
 | k-shortest paths (Yen's, conceptual) | 6 |
 | Second-best MST, MST verification | 6 |
-| Biconnected components | 6 |
-| 2-SAT via SCC | 6 |
-| Clique finding (Bron-Kerbosch, small n) | 6 |
 | Planarity check (conceptual only) | 6 |
-| Min-cost max-flow (SPFA-based) | 6 |
 | Assignment problem / Hungarian algorithm (grid) | 6 |
 
 ## H. Trees
