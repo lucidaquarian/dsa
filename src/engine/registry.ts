@@ -10,6 +10,7 @@ export type Category =
   | 'heap'
   | 'graph'
   | 'backtracking'
+  | 'greedy'
   | 'dp'
   | 'hashing'
   | 'string';
@@ -25,6 +26,7 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   heap: 'Heaps',
   graph: 'Graphs',
   backtracking: 'Recursion and backtracking',
+  greedy: 'Greedy',
   dp: 'Dynamic programming',
   hashing: 'Hashing',
   string: 'Strings',
