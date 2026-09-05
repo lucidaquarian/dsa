@@ -5,6 +5,10 @@ import { bstTraversal } from './bstTraversal';
 import { avlInsert } from './avlInsert';
 import { expressionTree } from './expressionTree';
 import { huffmanTree } from './huffman';
+import { treeMeasure } from './treeMeasure';
+import { treeMirror } from './treeMirror';
+import { treePathSum } from './treePathSum';
+import { treeSerialise } from './treeSerialise';
 
 export const treeAlgorithms = [
   bstInsert,
@@ -12,6 +16,10 @@ export const treeAlgorithms = [
   bstDelete,
   bstTraversal,
   avlInsert,
+  treeMeasure,
+  treeMirror,
+  treePathSum,
+  treeSerialise,
   expressionTree,
   huffmanTree,
 ];

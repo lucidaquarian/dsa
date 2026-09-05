@@ -184,7 +184,14 @@
   "Binary tree: traversals (pre/in/post/level, iterative with explicit stack, Morris)": [
     "bst-traversal"
   ],
-  "Height, size, diameter, mirror, lowest common ancestor, path sum, serialize/deserialize": [],
+  "Height, size, diameter, mirror, lowest common ancestor, path sum, serialize/deserialize": [
+    "tree-measure",
+    "tree-mirror",
+    "tree-path-sum",
+    "tree-serialise",
+    "tree-diameter",
+    "lca-binary-lifting"
+  ],
   "Binary search tree: insert, search, delete (0/1/2 children), min/max, successor/predecessor, validate": [
     "bst-insert",
     "bst-search",
