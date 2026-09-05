@@ -70,9 +70,16 @@ describe('curriculum', () => {
     expect(stageOf('bubble-sort')?.id).toBe('first-sorts');
     expect(stageOf('nope')).toBeUndefined();
     expect(nextInCurriculum('bubble-sort')).toBe('insertion-sort');
-    // The last page of a stage points at the first page of the next one.
-    expect(nextInCurriculum('selection-sort')).toBe('linear-search');
     expect(nextInCurriculum('kmp')).toBe('z-algorithm');
     expect(nextInCurriculum('nope')).toBeUndefined();
+    // The last page of a stage points at the first page of the next one. Pinning one such pair
+    // by name churned every time a stage was inserted between them, so the rule is checked at
+    // every boundary instead: what it promises is the hand-off, not which two pages it joins.
+    for (let i = 1; i < CURRICULUM.length; i++) {
+      const before = CURRICULUM[i - 1]?.algorithms.at(-1);
+      const after = CURRICULUM[i]?.algorithms[0];
+      if (before === undefined || after === undefined) continue;
+      expect(nextInCurriculum(before), `after ${before}`).toBe(after);
+    }
   });
 });
