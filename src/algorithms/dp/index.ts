@@ -6,6 +6,10 @@ import { lcs } from './lcs';
 import { longestCommonSubstring } from './longestCommonSubstring';
 import { longestPalindromicSubsequence } from './longestPalindromicSubsequence';
 import { minCostPath } from './minCostPath';
+import { rodCutting } from './rodCutting';
+import { targetSum } from './targetSum';
+import { trianglePath } from './trianglePath';
+import { uniquePaths } from './uniquePaths';
 import { shortestCommonSupersequence } from './shortestCommonSupersequence';
 import { unboundedKnapsack } from './unboundedKnapsack';
 import { coinChangeMin } from './coinChangeMin';
@@ -30,6 +34,10 @@ export const dpAlgorithms = [
   lisQuadratic,
   lisPatience,
   minCostPath,
+  uniquePaths,
+  trianglePath,
+  rodCutting,
+  targetSum,
   knapsack2d,
   knapsack1d,
   unboundedKnapsack,
