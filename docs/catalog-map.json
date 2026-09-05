@@ -161,7 +161,7 @@
   "Traveling salesman: brute force, Held-Karp DP over bitmask (grid), nearest-neighbor heuristic": [
     "held-karp"
   ],
-  "Graph coloring (greedy, backtracking m-coloring)": [],
+  "Graph coloring (greedy, backtracking m-coloring)": ["greedy-colouring", "m-colouring"],
   "Clique finding (Bron-Kerbosch, small n)": [],
   "Planarity check (conceptual only)": [],
   "Max flow: Ford-Fulkerson (DFS augmenting paths), Edmonds-Karp (BFS), residual graph view": [

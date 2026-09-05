@@ -328,6 +328,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['graph-transpose', 'transitive-closure', 'graph-types'],
   },
   {
+    id: 'graph-colouring',
+    title: 'Colouring a graph',
+    level: 'intermediate',
+    goal: 'Give neighbours different colours — once by taking the smallest that fits, once by searching until it works.',
+    prerequisites: ['graph-traversal'],
+    algorithms: ['greedy-colouring', 'm-colouring'],
+  },
+  {
     id: 'recursion',
     title: 'Recursion, seen twice',
     level: 'intermediate',
