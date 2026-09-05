@@ -1,4 +1,6 @@
 import { ahoCorasick } from './ahoCorasick';
+import { radixTree } from './radixTree';
+import { trie } from './trie';
 import { anagramCheck } from './anagramCheck';
 import { boyerMoore } from './boyerMoore';
 import { kasaiLcp } from './kasaiLcp';
@@ -28,4 +30,6 @@ export const stringAlgorithms = [
   runLengthEncoding,
   stringCompression,
   ahoCorasick,
+  trie,
+  radixTree,
 ];

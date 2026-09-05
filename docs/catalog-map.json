@@ -205,7 +205,10 @@
   "Treap (rotations by priority)": [],
   "B-tree ★ (multi-key node renderer), B+ tree": [],
   "2-3 tree, 2-3-4 tree": [],
-  "Trie: insert, search, prefix, delete, autocomplete; compressed trie / radix tree": [],
+  "Trie: insert, search, prefix, delete, autocomplete; compressed trie / radix tree": [
+    "trie",
+    "radix-tree"
+  ],
   "Suffix trie / suffix tree (Ukkonen — conceptual/simplified), suffix array + LCP (array renderer)": [],
   "Segment tree: build, point update, range query, lazy propagation": [],
   "Fenwick / binary indexed tree ★ (array + implicit tree dual view)": [],
