@@ -219,13 +219,18 @@
   "d-ary heap": ["d-ary-heap"],
   "Binomial heap, Fibonacci heap (conceptual/simplified), pairing heap": [],
   "Indexed priority queue (decrease-key)": ["indexed-pq"],
-  "Recursion tree visualizer (call stack + tree of calls) for factorial, Fibonacci, power": [],
+  "Recursion tree visualizer (call stack + tree of calls) for factorial, Fibonacci, power": [
+    "recursion-tree"
+  ],
   "Tower of Hanoi ★ (pegs renderer)": [],
   "Permutations, subsets, combinations (recursion tree + output list)": [],
   "N-queens (grid + backtracking tree)": [],
   "Sudoku solver (grid)": ["sudoku-solver"],
   "Rat in a maze, word search (grid)": ["rat-in-a-maze", "word-search"],
-  "Subset sum, partition (backtracking then DP comparison)": [],
+  "Subset sum, partition (backtracking then DP comparison)": [
+    "subset-sum-backtracking",
+    "partition-equal-subset"
+  ],
   "Binary exponentiation, Karatsuba (conceptual), Strassen (conceptual)": [],
   "Closest pair of points ★ (spatial)": [],
   "Count inversions (merge sort variant)": [],
