@@ -1,6 +1,7 @@
 import { aStar } from './aStar';
 import { dinic } from './dinic';
 import { edgeKinds } from './edgeKinds';
+import { johnson } from './johnson';
 import { greedyColouring } from './greedyColouring';
 import { mColouring } from './mColouring';
 import { graphTypes } from './graphTypes';
@@ -64,6 +65,7 @@ export const graphAlgorithms = [
   dagShortestPath,
   aStar,
   floydWarshall,
+  johnson,
   transitiveClosure,
   spfa,
   bidirectionalBfs,
