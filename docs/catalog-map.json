@@ -179,10 +179,10 @@
   "Assignment problem / Hungarian algorithm (grid)": [],
   "Tree diameter (double BFS), tree center": ["tree-diameter"],
   "LCA: naive, binary lifting, Euler tour + RMQ": ["lca-binary-lifting"],
-  "Rerooting DP on trees": [],
-  "Centroid decomposition": [],
-  "Heavy-light decomposition": [],
-  "Prüfer code": [],
+  "Rerooting DP on trees": ["rerooting-dp"],
+  "Centroid decomposition": ["centroid-decomposition"],
+  "Heavy-light decomposition": ["heavy-light-decomposition"],
+  "Prüfer code": ["prufer-code"],
   "Binary tree: traversals (pre/in/post/level, iterative with explicit stack, Morris)": [
     "bst-traversal"
   ],

@@ -462,7 +462,14 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'advanced',
     goal: 'Use the one property that makes a tree easy — exactly one path between any two nodes.',
     prerequisites: ['graph-traversal', 'trees'],
-    algorithms: ['tree-diameter', 'lca-binary-lifting'],
+    algorithms: [
+      'tree-diameter',
+      'lca-binary-lifting',
+      'rerooting-dp',
+      'centroid-decomposition',
+      'heavy-light-decomposition',
+      'prufer-code',
+    ],
   },
   {
     id: 'dynamic-programming',

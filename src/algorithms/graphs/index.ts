@@ -1,3 +1,7 @@
+import { centroidDecomposition } from './centroidDecomposition';
+import { heavyLightDecomposition } from './heavyLight';
+import { pruferCode } from './pruferCode';
+import { rerootingDp } from './rerootingDp';
 import { aStar } from './aStar';
 import { dinic } from './dinic';
 import { edgeKinds } from './edgeKinds';
@@ -90,4 +94,8 @@ export const graphAlgorithms = [
   treeDiameter,
   lcaBinaryLifting,
   heldKarp,
+  rerootingDp,
+  centroidDecomposition,
+  heavyLightDecomposition,
+  pruferCode,
 ];
