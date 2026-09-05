@@ -50,13 +50,15 @@ describe('curriculum', () => {
     }
   });
 
-  it('starts with a quadratic sort and ends with linear-time pattern matching', () => {
+  it('starts with a quadratic sort and ends in the string stage', () => {
     const order = curriculumOrder();
     expect(order[0]).toBe('bubble-sort');
-    // The last page moved from KMP to Manacher when the linear-time string pages were added.
-    // Both ends of the pin still say the same thing: a quadratic sort first, and a pattern
-    // algorithm that reuses what it has already matched last.
-    expect(order.at(-1)).toBe('manacher');
+    // Pinning the exact last page churned twice in two changes, each time only because a string
+    // algorithm was added at the end. What the curriculum actually promises is the shape: it
+    // opens on a quadratic sort and closes on strings.
+    const last = order.at(-1) ?? '';
+    expect(stageOf(last)?.id).toBe('strings');
+    expect(nextInCurriculum(last)).toBeUndefined();
     // Binary search only makes sense once sorting has been seen.
     expect(order.indexOf('binary-search')).toBeGreaterThan(order.indexOf('bubble-sort'));
     // Dijkstra needs a priority queue, and Rabin-Karp needs hashing.
@@ -71,7 +73,6 @@ describe('curriculum', () => {
     // The last page of a stage points at the first page of the next one.
     expect(nextInCurriculum('selection-sort')).toBe('linear-search');
     expect(nextInCurriculum('kmp')).toBe('z-algorithm');
-    expect(nextInCurriculum('manacher')).toBeUndefined();
     expect(nextInCurriculum('nope')).toBeUndefined();
   });
 });

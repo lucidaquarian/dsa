@@ -1,8 +1,23 @@
 import { boyerMoore } from './boyerMoore';
+import { kasaiLcp } from './kasaiLcp';
 import { kmp } from './kmp';
+import { longestRepeatedSubstring } from './longestRepeated';
 import { manacher } from './manacher';
 import { naiveSearch } from './naiveSearch';
+import { palindromeCheck } from './palindromeCheck';
 import { rabinKarp } from './rabinKarp';
+import { suffixArray } from './suffixArray';
 import { zAlgorithm } from './zAlgorithm';
 
-export const stringAlgorithms = [naiveSearch, kmp, rabinKarp, zAlgorithm, boyerMoore, manacher];
+export const stringAlgorithms = [
+  naiveSearch,
+  kmp,
+  rabinKarp,
+  zAlgorithm,
+  boyerMoore,
+  manacher,
+  palindromeCheck,
+  suffixArray,
+  kasaiLcp,
+  longestRepeatedSubstring,
+];

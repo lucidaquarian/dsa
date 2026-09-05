@@ -74,9 +74,11 @@ describe('curriculum page', () => {
   });
 
   it('offers no next link on the last page of the order', async () => {
-    // Manacher took over as the last page when the linear-time string algorithms were added.
-    render(<App initialPath="/string/manacher?seed=2" />);
-    await screen.findByRole('heading', { name: "Manacher's algorithm" });
+    // Derived rather than named: which page is last changes whenever the string stage grows.
+    const last = curriculumOrder().at(-1) ?? '';
+    const meta = registry.byId(last);
+    render(<App initialPath={`/${meta?.category ?? ''}/${last}?seed=2`} />);
+    await screen.findByRole('heading', { name: meta?.name ?? '' });
     expect(screen.getByRole('link', { name: /^Stage \d+: Pattern matching/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Next: / })).not.toBeInTheDocument();
   });
