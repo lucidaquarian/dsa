@@ -344,7 +344,15 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Take the best-looking option now, and learn to tell when that is provably right.',
     prerequisites: ['first-sorts', 'backtracking'],
-    algorithms: ['fractional-knapsack', 'coin-change-greedy', 'job-sequencing'],
+    algorithms: [
+      'fractional-knapsack',
+      'coin-change-greedy',
+      'job-sequencing',
+      'interval-merging',
+      'meeting-rooms',
+      'gas-station',
+      'jump-game',
+    ],
   },
   {
     id: 'connectivity',
