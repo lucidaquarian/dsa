@@ -168,7 +168,7 @@
     "ford-fulkerson",
     "edmonds-karp"
   ],
-  "Dinic (level graph + blocking flow)": [],
+  "Dinic (level graph + blocking flow)": ["dinic"],
   "Min cut (from max flow)": ["min-cut"],
   "Minimum vertex cover on bipartite graphs (König's theorem)": ["konig-cover"],
   "Bipartite matching: Kuhn's augmenting paths, Hopcroft-Karp": [

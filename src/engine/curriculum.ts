@@ -403,6 +403,7 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: [
       'ford-fulkerson',
       'edmonds-karp',
+      'dinic',
       'min-cut',
       'bipartite-matching',
       'hopcroft-karp',
