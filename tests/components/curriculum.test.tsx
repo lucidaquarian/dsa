@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { registry } from '@/algorithms';
-import { CURRICULUM, curriculumOrder } from '@/engine/curriculum';
+import { CURRICULUM, curriculumOrder, nextInCurriculum } from '@/engine/curriculum';
 
 describe('curriculum page', () => {
   it('lists every stage in order under its level, with links to every page', () => {
@@ -67,9 +67,16 @@ describe('curriculum page', () => {
       'href',
       '/curriculum#first-sorts',
     );
-    expect(screen.getByRole('link', { name: /^Next: Linear search/ })).toHaveAttribute(
+    // Which page comes next is the curriculum's business, not this test's: pinning the name here
+    // churned when a stage was inserted after the sorts. What the page owes is a link to whatever
+    // the curriculum says is next, pointing at that page's own route.
+    const next = nextInCurriculum('selection-sort');
+    expect(next, 'selection sort has a next page').toBeDefined();
+    const meta = next === undefined ? undefined : registry.byId(next);
+    expect(meta, `${String(next)} is a real page`).toBeDefined();
+    expect(screen.getByRole('link', { name: /^Next: / })).toHaveAttribute(
       'href',
-      '/searching/linear-search',
+      `/${String(meta?.category)}/${String(next)}`,
     );
   });
 

@@ -15,7 +15,8 @@ export type Category =
   | 'hashing'
   | 'string'
   | 'maths'
-  | 'bits';
+  | 'bits'
+  | 'complexity';
 
 // The order here is the order the sidebar and the gallery show the categories in.
 export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
@@ -34,6 +35,7 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   string: 'Strings',
   maths: 'Mathematics',
   bits: 'Bit manipulation',
+  complexity: 'Complexity',
 };
 
 export type Lang = 'ts' | 'python' | 'java';

@@ -44,6 +44,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['bubble-sort', 'insertion-sort', 'selection-sort'],
   },
   {
+    id: 'cost',
+    title: 'What an algorithm costs',
+    level: 'beginner',
+    goal: 'Put a machine behind the notation, and watch one algorithm cost three different amounts on three arrangements of the same values.',
+    prerequisites: ['first-sorts'],
+    algorithms: ['growth-rates', 'case-analysis'],
+  },
+  {
     id: 'searching',
     title: 'Searching',
     level: 'beginner',
