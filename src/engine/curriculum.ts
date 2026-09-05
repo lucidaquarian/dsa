@@ -277,7 +277,15 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Store a summary of every span rather than every value, and answer a question about any range without walking it.',
     prerequisites: ['trees'],
-    algorithms: ['segment-tree', 'segment-tree-lazy', 'fenwick-tree'],
+    algorithms: [
+      'segment-tree',
+      'segment-tree-lazy',
+      'fenwick-tree',
+      'sparse-table',
+      'order-statistics-tree',
+      'sqrt-decomposition',
+      'mos-algorithm',
+    ],
   },
   {
     id: 'heaps',
