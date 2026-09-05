@@ -26,11 +26,16 @@ export function Canvas() {
     >
       {trace && snapshot && (
         // role="img" prunes the subtree, so the label has to carry everything the renderer
-        // draws: values, marks, and the numbers written next to nodes.
+        // draws: values, marks, and the numbers written next to nodes. It scrolls rather than
+        // clips: a structure taller than the box used to paint straight over the panel below it,
+        // which a tall grid on a narrow screen reaches easily. Focusable because a scrollable
+        // region has to be reachable from the keyboard, and this one carries the description.
         <div
-          style={{ height: Math.max(0, innerHeight) }}
+          className="scroll-thin"
+          style={{ height: Math.max(0, innerHeight), overflow: 'auto' }}
           role="img"
           aria-label={describeSnapshot(trace.structure, snapshot)}
+          tabIndex={0}
         >
           {width > 0 &&
             innerHeight > 0 &&

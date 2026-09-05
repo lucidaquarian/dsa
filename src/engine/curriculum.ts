@@ -477,7 +477,14 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'advanced',
     goal: 'Read a number as eight columns, and let a mask decide which of them an operator touches.',
     prerequisites: ['number-theory'],
-    algorithms: ['bit-operations', 'bit-mask-ops', 'count-set-bits', 'bit-tricks'],
+    algorithms: [
+      'bit-operations',
+      'bit-mask-ops',
+      'count-set-bits',
+      'bit-tricks',
+      'bitmask-subsets',
+      'bitset-operations',
+    ],
   },
   {
     id: 'strings',
