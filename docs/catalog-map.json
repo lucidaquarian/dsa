@@ -223,7 +223,11 @@
     "recursion-tree"
   ],
   "Tower of Hanoi ★ (pegs renderer)": [],
-  "Permutations, subsets, combinations (recursion tree + output list)": [],
+  "Permutations, subsets, combinations (recursion tree + output list)": [
+    "subsets-enumeration",
+    "permutations-enumeration",
+    "combinations-enumeration"
+  ],
   "N-queens (grid + backtracking tree)": [],
   "Sudoku solver (grid)": ["sudoku-solver"],
   "Rat in a maze, word search (grid)": ["rat-in-a-maze", "word-search"],
