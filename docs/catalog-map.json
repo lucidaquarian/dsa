@@ -200,9 +200,9 @@
     "bst-delete"
   ],
   "AVL tree: insert/delete with LL/RR/LR/RL rotations, balance factors displayed": ["avl-insert"],
-  "Red-black tree: insert/delete with recoloring and rotations": [],
-  "Splay tree (splaying on access)": [],
-  "Treap (rotations by priority)": [],
+  "Red-black tree: insert/delete with recoloring and rotations": ["red-black-tree"],
+  "Splay tree (splaying on access)": ["splay-tree"],
+  "Treap (rotations by priority)": ["treap"],
   "B-tree ★ (multi-key node renderer), B+ tree": [],
   "2-3 tree, 2-3-4 tree": [],
   "Trie: insert, search, prefix, delete, autocomplete; compressed trie / radix tree": [

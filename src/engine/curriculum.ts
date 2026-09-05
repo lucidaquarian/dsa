@@ -264,6 +264,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['expression-tree', 'huffman-tree'],
   },
   {
+    id: 'balanced-trees',
+    title: 'Trees that keep their own shape',
+    level: 'intermediate',
+    goal: 'Three ways to stop a search tree turning into a list: rules and rotations, rotations on access, and a second random key.',
+    prerequisites: ['trees'],
+    algorithms: ['red-black-tree', 'splay-tree', 'treap'],
+  },
+  {
     id: 'range-trees',
     title: 'Trees that answer range questions',
     level: 'intermediate',

@@ -5,6 +5,9 @@ import { bstTraversal } from './bstTraversal';
 import { avlInsert } from './avlInsert';
 import { expressionTree } from './expressionTree';
 import { fenwickTree } from './fenwickTree';
+import { redBlackTree } from './redBlackTree';
+import { splayTree } from './splayTree';
+import { treap } from './treap';
 import { huffmanTree } from './huffman';
 import { segmentTree } from './segmentTree';
 import { segmentTreeLazy } from './segmentTreeLazy';
@@ -19,6 +22,9 @@ export const treeAlgorithms = [
   bstDelete,
   bstTraversal,
   avlInsert,
+  redBlackTree,
+  splayTree,
+  treap,
   treeMeasure,
   treeMirror,
   treePathSum,
