@@ -16,7 +16,7 @@ wording, so adding a page means adding it there too. Run
 | D. Linked lists | 7 | 1 |
 | E. Stacks and queues | 8 | 2 |
 | F. Hashing | 4 | 3 |
-| G. Graphs | 40 | 12 |
+| G. Graphs | 44 | 8 |
 | H. Trees | 12 | 9 |
 | I. Heaps and priority queues | 5 | 1 |
 | J. Recursion, backtracking, divide and conquer | 9 | 2 |
@@ -63,10 +63,6 @@ wording, so adding a page means adding it there too. Run
 | Planarity check (conceptual only) | 6 |
 | Min-cost max-flow (SPFA-based) | 6 |
 | Assignment problem / Hungarian algorithm (grid) | 6 |
-| Rerooting DP on trees | 6 |
-| Centroid decomposition | 6 |
-| Heavy-light decomposition | 6 |
-| Prüfer code | 6 |
 
 ## H. Trees
 
