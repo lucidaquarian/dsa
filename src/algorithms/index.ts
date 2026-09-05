@@ -10,6 +10,7 @@ import { graphAlgorithms } from './graphs';
 import { gridAlgorithms } from './grids';
 import { backtrackingAlgorithms } from './backtracking';
 import { recursionAlgorithms } from './recursion';
+import { enumerationAlgorithms } from './enumeration';
 import { dpAlgorithms } from './dp';
 import { hashingAlgorithms } from './hashing';
 import { stringAlgorithms } from './strings';
@@ -29,6 +30,7 @@ export const registry = createRegistry([
   ...graphAlgorithms,
   ...gridAlgorithms,
   ...recursionAlgorithms,
+  ...enumerationAlgorithms,
   ...backtrackingAlgorithms,
   ...dpAlgorithms,
   ...hashingAlgorithms,

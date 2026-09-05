@@ -317,7 +317,12 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Watch the calls pile up on the stack and spread out as a tree, and see what each one costs.',
     prerequisites: ['trees'],
-    algorithms: ['recursion-tree'],
+    algorithms: [
+      'recursion-tree',
+      'subsets-enumeration',
+      'permutations-enumeration',
+      'combinations-enumeration',
+    ],
   },
   {
     id: 'backtracking',
