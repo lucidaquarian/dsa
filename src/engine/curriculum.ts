@@ -498,7 +498,11 @@ export const CURRICULUM: readonly Stage[] = [
       'kmp',
       'z-algorithm',
       'boyer-moore',
+      'palindrome-check',
       'manacher',
+      'suffix-array',
+      'lcp-kasai',
+      'longest-repeated-substring',
     ],
   },
 ];

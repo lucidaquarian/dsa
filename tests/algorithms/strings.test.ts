@@ -152,10 +152,17 @@ describe('Review follow-ups', () => {
         const trace = meta.run(input);
         expectValidLineReferences(meta, trace);
         const final = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
-        const arrays =
+        // The window and its pointers belong to the array renderer. Some string pages draw a grid
+        // instead — a suffix table has no pattern sliding along it — so those panels are skipped
+        // rather than cast to a shape they do not have.
+        const arrays: ArraySnapshot[] =
           trace.structure === 'composite'
-            ? (final as CompositeSnapshot).panels.map((p) => p.state as ArraySnapshot)
-            : [final as ArraySnapshot];
+            ? (final as CompositeSnapshot).panels.flatMap((panel) =>
+                panel.kind === 'array' ? [panel.state] : [],
+              )
+            : trace.structure === 'array'
+              ? [final as ArraySnapshot]
+              : [];
         for (const s of arrays) {
           expect(s.window).toBeNull();
           expect(s.pointers).toEqual({});

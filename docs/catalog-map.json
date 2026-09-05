@@ -289,8 +289,11 @@
   "Boyer-Moore (bad character + good suffix)": ["boyer-moore"],
   "Aho-Corasick (trie + failure links, graph renderer)": [],
   "Manacher's algorithm": ["manacher"],
-  "Suffix array construction (prefix doubling), LCP (Kasai)": [],
-  "Longest repeated substring, palindrome checks": [],
+  "Suffix array construction (prefix doubling), LCP (Kasai)": ["suffix-array", "lcp-kasai"],
+  "Longest repeated substring, palindrome checks": [
+    "longest-repeated-substring",
+    "palindrome-check"
+  ],
   "Anagram, string compression, run-length encoding": [],
   "Levenshtein (cross-listed from DP)": ["edit-distance"],
   "Binary representation, AND/OR/XOR/NOT/shifts": ["bit-operations"],
