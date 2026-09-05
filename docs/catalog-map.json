@@ -348,7 +348,7 @@
   "Cache-oblivious layouts (conceptual) | array": [],
   "Big-O, Ω, Θ; growth-rate plot with sliders": ["growth-rates"],
   "Best/average/worst case with live counters (comparisons, swaps, memory)": ["case-analysis"],
-  "Amortized analysis (dynamic array, union-find)": [],
+  "Amortized analysis (dynamic array, union-find)": ["amortized-doubling", "amortized-union-find"],
   "Recurrence relations and the master theorem": [],
   "P vs NP, NP-completeness (static, with reductions as graph)": []
 }
