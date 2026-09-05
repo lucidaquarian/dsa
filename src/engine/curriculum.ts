@@ -472,6 +472,14 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'bits',
+    title: 'One column at a time',
+    level: 'advanced',
+    goal: 'Read a number as eight columns, and let a mask decide which of them an operator touches.',
+    prerequisites: ['number-theory'],
+    algorithms: ['bit-operations', 'bit-mask-ops', 'count-set-bits', 'bit-tricks'],
+  },
+  {
     id: 'strings',
     title: 'Pattern matching',
     level: 'advanced',

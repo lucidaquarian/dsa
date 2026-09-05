@@ -293,9 +293,12 @@
   "Longest repeated substring, palindrome checks": [],
   "Anagram, string compression, run-length encoding": [],
   "Levenshtein (cross-listed from DP)": ["edit-distance"],
-  "Binary representation, AND/OR/XOR/NOT/shifts": [],
-  "Set/clear/toggle/check bit, count set bits (Brian Kernighan)": [],
-  "Power of two, single number (XOR), swap without temp": [],
+  "Binary representation, AND/OR/XOR/NOT/shifts": ["bit-operations"],
+  "Set/clear/toggle/check bit, count set bits (Brian Kernighan)": [
+    "bit-mask-ops",
+    "count-set-bits"
+  ],
+  "Power of two, single number (XOR), swap without temp": ["bit-tricks"],
   "Subset enumeration via bitmask, Gray code": [],
   "Bitset operations": [],
   "GCD (Euclid, extended Euclid), LCM": ["gcd-euclid"],
