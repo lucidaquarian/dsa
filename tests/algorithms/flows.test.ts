@@ -3,6 +3,7 @@ import { dinic } from '@/algorithms/graphs/dinic';
 import { edmondsKarp } from '@/algorithms/graphs/edmondsKarp';
 import { fordFulkerson } from '@/algorithms/graphs/fordFulkerson';
 import { flowNetwork } from '@/algorithms/graphs/generate';
+import { minCostMaxFlow } from '@/algorithms/graphs/minCostMaxFlow';
 import { minCut } from '@/algorithms/graphs/minCut';
 import { createGraphSnapshot, nodeIds, type GraphSpec } from '@/engine/reducers/graph';
 import type { AlgorithmMeta } from '@/engine/registry';
@@ -132,6 +133,7 @@ describe.each([
   ['Edmonds-Karp', edmondsKarp],
   ['Dinic', dinic],
   ['Minimum cut', minCut],
+  ['Min-cost max flow', minCostMaxFlow],
 ])('%s', (_name, meta: AlgorithmMeta) => {
   it('sends as much as an independent reference does, on seeded networks', () => {
     for (let seed = 1; seed <= 5; seed++) {

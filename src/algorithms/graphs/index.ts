@@ -2,6 +2,10 @@ import { centroidDecomposition } from './centroidDecomposition';
 import { heavyLightDecomposition } from './heavyLight';
 import { pruferCode } from './pruferCode';
 import { rerootingDp } from './rerootingDp';
+import { biconnectedComponents } from './biconnectedComponents';
+import { bronKerbosch } from './bronKerbosch';
+import { minCostMaxFlow } from './minCostMaxFlow';
+import { twoSat } from './twoSat';
 import { aStar } from './aStar';
 import { dinic } from './dinic';
 import { edgeKinds } from './edgeKinds';
@@ -98,4 +102,8 @@ export const graphAlgorithms = [
   centroidDecomposition,
   heavyLightDecomposition,
   pruferCode,
+  twoSat,
+  biconnectedComponents,
+  bronKerbosch,
+  minCostMaxFlow,
 ];

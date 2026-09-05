@@ -154,15 +154,15 @@
   "Second-best MST, MST verification": [],
   "Strongly connected components: Kosaraju, Tarjan (low-link)": ["kosaraju-scc", "tarjan-scc"],
   "Articulation points and bridges (Tarjan low-link)": ["articulation-points", "bridges"],
-  "Biconnected components": [],
-  "2-SAT via SCC": [],
+  "Biconnected components": ["biconnected-components"],
+  "2-SAT via SCC": ["two-sat"],
   "Euler path / circuit (Fleury, Hierholzer)": ["eulerian-path"],
   "Hamiltonian path / cycle (backtracking, n ≤ 8)": ["hamiltonian-path"],
   "Traveling salesman: brute force, Held-Karp DP over bitmask (grid), nearest-neighbor heuristic": [
     "held-karp"
   ],
   "Graph coloring (greedy, backtracking m-coloring)": ["greedy-colouring", "m-colouring"],
-  "Clique finding (Bron-Kerbosch, small n)": [],
+  "Clique finding (Bron-Kerbosch, small n)": ["bron-kerbosch"],
   "Planarity check (conceptual only)": [],
   "Max flow: Ford-Fulkerson (DFS augmenting paths), Edmonds-Karp (BFS), residual graph view": [
     "ford-fulkerson",
@@ -175,7 +175,7 @@
     "bipartite-matching",
     "hopcroft-karp"
   ],
-  "Min-cost max-flow (SPFA-based)": [],
+  "Min-cost max-flow (SPFA-based)": ["min-cost-max-flow"],
   "Assignment problem / Hungarian algorithm (grid)": [],
   "Tree diameter (double BFS), tree center": ["tree-diameter"],
   "LCA: naive, binary lifting, Euler tour + RMQ": ["lca-binary-lifting"],
