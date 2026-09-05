@@ -343,11 +343,15 @@
   "Matrix exponentiation (Fibonacci)": ["matrix-exponentiation"],
   "Fast Fourier transform (conceptual, butterfly diagram) ★": [],
   "Catalan numbers, permutations/combinations counting": ["catalan-numbers", "pascals-triangle"],
-  "Points, orientation test (cross product)": [],
-  "Convex hull: Graham scan, Andrew's monotone chain, Jarvis march": [],
+  "Points, orientation test (cross product)": ["orientation-test"],
+  "Convex hull: Graham scan, Andrew's monotone chain, Jarvis march": [
+    "graham-scan",
+    "monotone-chain",
+    "jarvis-march"
+  ],
   "Line segment intersection, sweep line (conceptual)": [],
   "Closest pair of points": [],
-  "Point in polygon": [],
+  "Point in polygon": ["point-in-polygon"],
   "Range trees / k-d tree queries (cross-listed)": [],
   "Disjoint set (cross-listed) | forest": ["union-find"],
   "Sparse table | grid": [],

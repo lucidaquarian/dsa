@@ -395,6 +395,20 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'geometry',
+    title: 'Points in the plane',
+    level: 'intermediate',
+    goal: 'One sign — the cross product — decides which way a corner turns, and three different hull algorithms are built on nothing else.',
+    prerequisites: ['divide-and-conquer'],
+    algorithms: [
+      'orientation-test',
+      'graham-scan',
+      'monotone-chain',
+      'jarvis-march',
+      'point-in-polygon',
+    ],
+  },
+  {
     id: 'greedy',
     title: 'Greedy choices',
     level: 'intermediate',
