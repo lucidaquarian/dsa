@@ -506,6 +506,7 @@ export const CURRICULUM: readonly Stage[] = [
       'anagram-check',
       'run-length-encoding',
       'string-compression',
+      'aho-corasick',
     ],
   },
 ];

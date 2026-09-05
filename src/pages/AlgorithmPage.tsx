@@ -50,7 +50,7 @@ export function AlgorithmPage() {
 
   return (
     <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden lg:p-4">
-      <section className="card flex min-h-[460px] flex-1 flex-col overflow-hidden lg:min-h-0">
+      <section className="card flex min-h-[560px] flex-1 flex-col overflow-hidden lg:min-h-0">
         <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <h1 className="text-[15px] font-semibold tracking-tight">{algorithm.name}</h1>

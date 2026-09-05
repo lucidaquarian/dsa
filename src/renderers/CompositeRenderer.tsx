@@ -10,6 +10,20 @@ import type { RendererProps } from './types';
 const GAP = 16;
 const TITLE = 20;
 
+/**
+ * Height below which a stacked panel draws nothing worth looking at: a row of cells for an array,
+ * room for a few levels of nodes for a tree or a graph. A column composite used to divide whatever
+ * height it was handed, so on a narrow screen — where the visualiser card is at its minimum — every
+ * panel was crushed to a stripe. It now grows past the box instead and the Canvas scrolls it.
+ */
+const MIN_PANEL: Record<Panel['kind'], number> = {
+  array: 64,
+  grid: 96,
+  linked: 72,
+  tree: 160,
+  graph: 200,
+};
+
 function renderPanel(panel: Panel, sub: PanelEvent | null, width: number, height: number) {
   const event = sub?.kind === panel.kind ? sub.event : null;
   switch (panel.kind) {
@@ -58,14 +72,21 @@ export function CompositeRenderer({ snapshot, event, width, height }: RendererPr
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   const row = direction === 'row';
   const free = (row ? width : height) - GAP * (panels.length - 1);
+  // Only the axis the panels are stacked along can starve one: across the other they each get the
+  // full measure. So the floor applies to a column's heights, and a row keeps the height it is given.
+  const shares = panels.map((panel, i) => {
+    const share = (free * (weights[i] ?? 1)) / total;
+    return row ? share : Math.max(share, MIN_PANEL[panel.kind] + TITLE);
+  });
+  const boxHeight = row ? height : shares.reduce((a, b) => a + b, 0) + GAP * (panels.length - 1);
   return (
     <div
       className={`flex ${row ? 'flex-row' : 'flex-col'}`}
-      style={{ width, height, gap: GAP }}
+      style={{ width, height: boxHeight, gap: GAP }}
       data-testid="composite-renderer"
     >
       {panels.map((panel, i) => {
-        const share = (free * (weights[i] ?? 1)) / total;
+        const share = shares[i] ?? 0;
         const w = row ? share : width;
         const h = row ? height : share;
         return (

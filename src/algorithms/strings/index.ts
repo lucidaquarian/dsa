@@ -1,3 +1,4 @@
+import { ahoCorasick } from './ahoCorasick';
 import { anagramCheck } from './anagramCheck';
 import { boyerMoore } from './boyerMoore';
 import { kasaiLcp } from './kasaiLcp';
@@ -26,4 +27,5 @@ export const stringAlgorithms = [
   anagramCheck,
   runLengthEncoding,
   stringCompression,
+  ahoCorasick,
 ];
