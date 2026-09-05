@@ -544,6 +544,8 @@ export const CURRICULUM: readonly Stage[] = [
       'run-length-encoding',
       'string-compression',
       'aho-corasick',
+      'trie',
+      'radix-tree',
     ],
   },
 ];
