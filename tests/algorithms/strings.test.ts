@@ -11,6 +11,19 @@ import type { ArraySnapshot, CompositeSnapshot, Trace } from '@/engine/trace';
 import { ArrayTracer, codePoints } from '@/engine/tracer';
 import { expectValidLineReferences } from './harness';
 
+/**
+ * Edge-case inputs built from a page's own schema rather than assumed to be text-and-pattern.
+ * The string section now holds pages that take two words, or one string and nothing else, and an
+ * invariant that hands every page the same shape tests the wrong thing on most of them.
+ */
+function blankedInputs(meta: AlgorithmMeta): Record<string, unknown>[] {
+  const base = meta.generateInput(3) as Record<string, unknown>;
+  const stringKeys = meta.inputSchema.fields.flatMap((f) => (f.kind === 'string' ? [f.key] : []));
+  const all: Record<string, unknown> = { ...base };
+  for (const key of stringKeys) all[key] = '';
+  return [all, ...stringKeys.map((key) => ({ ...base, [key]: '' }))];
+}
+
 const lastArray = (trace: Trace<'array'>): ArraySnapshot =>
   trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
 const lastComposite = (trace: Trace<'composite'>): CompositeSnapshot =>
@@ -134,8 +147,7 @@ describe('registry, lines, and determinism', () => {
         expectValidLineReferences(meta, trace);
         expect(meta.run(input)).toEqual(trace);
       }
-      expectValidLineReferences(meta, meta.run({ text: 'aaaa', pattern: 'aa' }));
-      expectValidLineReferences(meta, meta.run({ text: 'hello world', pattern: 'xyz' }));
+      for (const input of blankedInputs(meta)) expectValidLineReferences(meta, meta.run(input));
     }
   });
 });
@@ -143,12 +155,7 @@ describe('registry, lines, and determinism', () => {
 describe('Review follow-ups', () => {
   it('empty text does not throw and every trace ends with no window, pointers, or window highlights', () => {
     for (const meta of stringAlgorithms as AlgorithmMeta[]) {
-      for (const input of [
-        { text: '', pattern: '' },
-        { text: '', pattern: 'ab' },
-        { text: 'ab', pattern: '' },
-        meta.generateInput(3),
-      ]) {
+      for (const input of [...blankedInputs(meta), meta.generateInput(3)]) {
         const trace = meta.run(input);
         expectValidLineReferences(meta, trace);
         const final = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
