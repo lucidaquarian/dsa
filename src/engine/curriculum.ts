@@ -466,6 +466,9 @@ export const CURRICULUM: readonly Stage[] = [
       'miller-rabin',
       'fast-exponentiation',
       'modular-inverse',
+      'pascals-triangle',
+      'catalan-numbers',
+      'matrix-exponentiation',
     ],
   },
   {

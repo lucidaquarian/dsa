@@ -15,6 +15,7 @@ import { greedyAlgorithms } from './greedy';
 import { intervalAlgorithms } from './intervals';
 import { numberAlgorithms } from './numbers';
 import { sieveAlgorithms } from './sieves';
+import { countingAlgorithms } from './counting';
 import { dpAlgorithms } from './dp';
 import { hashingAlgorithms } from './hashing';
 import { stringAlgorithms } from './strings';
@@ -43,4 +44,5 @@ export const registry = createRegistry([
   ...stringAlgorithms,
   ...numberAlgorithms,
   ...sieveAlgorithms,
+  ...countingAlgorithms,
 ]);
