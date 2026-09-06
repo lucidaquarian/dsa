@@ -555,6 +555,11 @@ export const CURRICULUM: readonly Stage[] = [
       'word-break',
       'egg-drop',
       'held-karp',
+      'digit-dp',
+      'tree-max-independent-set',
+      'tree-diameter-dp',
+      'knuth-optimization',
+      'convex-hull-trick',
     ],
   },
   {

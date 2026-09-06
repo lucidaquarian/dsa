@@ -1,4 +1,9 @@
+import { convexHullTrick } from './convexHullTrick';
+import { digitDp } from './digitDp';
 import { eggDrop } from './eggDrop';
+import { knuthOptimization } from './knuthOptimization';
+import { treeDiameterDp } from './treeDiameterDp';
+import { treeIndependentSet } from './treeIndependentSet';
 import { matrixChain } from './matrixChain';
 import { climbingStairs } from './climbingStairs';
 import { editDistance } from './editDistance';
@@ -54,4 +59,9 @@ export const dpAlgorithms = [
   eggDrop,
   wordBreak,
   palindromePartition,
+  digitDp,
+  treeIndependentSet,
+  treeDiameterDp,
+  knuthOptimization,
+  convexHullTrick,
 ];

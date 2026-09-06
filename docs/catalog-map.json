@@ -304,10 +304,16 @@
     "shortest-common-supersequence"
   ],
   "Bitmask DP (TSP, assignment)": ["held-karp"],
-  "Digit DP (conceptual)": [],
-  "DP on trees (max independent set, tree diameter DP)": [],
+  "Digit DP (conceptual)": ["digit-dp"],
+  "DP on trees (max independent set, tree diameter DP)": [
+    "tree-max-independent-set",
+    "tree-diameter-dp"
+  ],
   "Kadane (cross-listed)": ["kadane"],
-  "Knuth optimization / convex hull trick (advanced, conceptual)": [],
+  "Knuth optimization / convex hull trick (advanced, conceptual)": [
+    "knuth-optimization",
+    "convex-hull-trick"
+  ],
   "Naive pattern matching": ["naive-pattern-matching"],
   "KMP (LPS/failure table build shown first)": ["kmp"],
   "Rabin-Karp (rolling hash)": ["rabin-karp"],
