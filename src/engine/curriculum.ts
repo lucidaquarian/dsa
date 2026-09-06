@@ -272,6 +272,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['red-black-tree', 'splay-tree', 'treap', 'cartesian-tree', 'threaded-binary-tree'],
   },
   {
+    id: 'skip-lists',
+    title: 'A sorted list with express lanes',
+    level: 'intermediate',
+    goal: 'Stack lanes over a sorted linked list and let coin flips do the balancing that a tree needs rotations for.',
+    prerequisites: ['list-problems', 'balanced-trees'],
+    algorithms: ['skip-list'],
+  },
+  {
     id: 'multiway-trees',
     title: 'Trees with more than two children',
     level: 'intermediate',
@@ -321,6 +329,14 @@ export const CURRICULUM: readonly Stage[] = [
     goal: 'Change how many children a node has, or add an index, and see what each one buys.',
     prerequisites: ['heap-problems'],
     algorithms: ['d-ary-heap', 'indexed-pq'],
+  },
+  {
+    id: 'mergeable-heaps',
+    title: 'Heaps that can be joined',
+    level: 'intermediate',
+    goal: 'Give up the array and keep a forest instead, and two heaps can be merged without touching their keys.',
+    prerequisites: ['heap-variants'],
+    algorithms: ['binomial-heap', 'pairing-heap', 'fibonacci-heap'],
   },
   {
     id: 'hashing',

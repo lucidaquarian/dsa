@@ -12,6 +12,7 @@ import { listRemove } from './remove';
 import { listRemoveDuplicates } from './removeDuplicates';
 import { listReverse } from './reverse';
 import { listSearch } from './search';
+import { skipList } from './skipList';
 import { listTraverse } from './traverse';
 import { listXor } from './xorList';
 
@@ -32,4 +33,5 @@ export const linkedListAlgorithms = [
   listRemoveDuplicates,
   listPalindrome,
   listIntersection,
+  skipList,
 ];

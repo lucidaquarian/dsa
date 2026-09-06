@@ -66,7 +66,7 @@
     "list-palindrome",
     "list-intersection"
   ],
-  "Skip list ★ (multi-level linked renderer)": [],
+  "Skip list ★ (multi-level linked renderer)": ["skip-list"],
   "XOR linked list (conceptual)": ["linked-list-xor"],
   "Stack (array-based and linked-based), push/pop/peek": ["stack-operations", "stack-array"],
   "Queue, circular queue (array with wrap-around)": ["queue-operations", "queue-circular"],
@@ -236,7 +236,11 @@
   "Array ↔ tree correspondence shown live": ["feature:composite-renderer"],
   "Top-k, k-way merge, median of stream (two heaps)": ["top-k", "k-way-merge", "median-stream"],
   "d-ary heap": ["d-ary-heap"],
-  "Binomial heap, Fibonacci heap (conceptual/simplified), pairing heap": [],
+  "Binomial heap, Fibonacci heap (conceptual/simplified), pairing heap": [
+    "binomial-heap",
+    "fibonacci-heap",
+    "pairing-heap"
+  ],
   "Indexed priority queue (decrease-key)": ["indexed-pq"],
   "Recursion tree visualizer (call stack + tree of calls) for factorial, Fibonacci, power": [
     "recursion-tree"
