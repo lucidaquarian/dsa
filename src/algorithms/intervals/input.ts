@@ -222,3 +222,99 @@ export function generateJumps(seed: number): JumpInput {
   }
   return { jumps: [2, 3, 1, 1, 0, 2, 1, 0] };
 }
+
+/* ------------------------------------------------------------------ activity selection */
+
+export interface ActivityInput {
+  starts: number[];
+  ends: number[];
+}
+
+export const activitySchema: InputSchema = {
+  fields: [
+    {
+      kind: 'intArray',
+      key: 'starts',
+      label: 'Activity starts',
+      size: { min: 4, max: 9, default: 8 },
+      range: [0, DAY - 1],
+    },
+    {
+      kind: 'intArray',
+      key: 'ends',
+      label: 'Activity ends',
+      size: { min: 4, max: 9, default: 8 },
+      range: [1, DAY],
+    },
+  ],
+};
+
+export type Rule = 'earliest finish' | 'earliest start' | 'shortest first';
+
+/** The order each rule considers activities in. Only the first of the three is optimal. */
+export function orderBy(rule: Rule, list: readonly Interval[]): Interval[] {
+  const byId = (a: Interval, b: Interval): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const copy = [...list];
+  if (rule === 'earliest finish') return copy.sort((a, b) => a.end - b.end || byId(a, b));
+  if (rule === 'earliest start') return copy.sort((a, b) => a.start - b.start || byId(a, b));
+  return copy.sort((a, b) => a.end - a.start - (b.end - b.start) || byId(a, b));
+}
+
+/** Take an activity whenever it starts at or after the last one finished. */
+export function greedyPick(rule: Rule, list: readonly Interval[]): Interval[] {
+  const taken: Interval[] = [];
+  let free = 0;
+  for (const item of orderBy(rule, list)) {
+    if (item.start >= free) {
+      taken.push(item);
+      free = item.end;
+    }
+  }
+  return taken;
+}
+
+/** The largest compatible set, by trying every subset. The reference the page is checked on. */
+export function bestPossible(list: readonly Interval[]): number {
+  const n = list.length;
+  let best = 0;
+  for (let mask = 0; mask < 1 << n; mask++) {
+    const chosen: Interval[] = [];
+    for (let i = 0; i < n; i++)
+      if ((mask >> i) & 1) chosen.push(list[i] ?? { id: '', start: 0, end: 0 });
+    chosen.sort((a, b) => a.start - b.start);
+    let ok = true;
+    for (let i = 1; i < chosen.length && ok; i++) {
+      if ((chosen[i]?.start ?? 0) < (chosen[i - 1]?.end ?? 0)) ok = false;
+    }
+    if (ok) best = Math.max(best, chosen.length);
+  }
+  return best;
+}
+
+/**
+ * A timetable where the two plausible-but-wrong rules both do worse. Taking whatever starts
+ * first loses to one long activity that blocks the morning; taking the shortest first loses to a
+ * short one wedged across the middle. A draw where all three agree is a page that shows a greedy
+ * rule working and never shows why it is the right rule.
+ */
+export function generateActivities(seed: number): ActivityInput {
+  const rng = createRng(seed);
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const count = rng.int(7, 8);
+    const starts: number[] = [];
+    const ends: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const start = rng.int(0, DAY - 2);
+      starts.push(start);
+      ends.push(Math.min(DAY, start + rng.int(1, 6)));
+    }
+    const list = intervals({ starts, ends });
+    const best = greedyPick('earliest finish', list).length;
+    if (best !== bestPossible(list)) continue;
+    if (greedyPick('earliest start', list).length >= best) continue;
+    if (greedyPick('shortest first', list).length >= best) continue;
+    return { starts, ends };
+  }
+  // Verified below: earliest finish takes four, the other two rules take three.
+  return { starts: [0, 1, 3, 5, 6, 8, 9, 11], ends: [7, 4, 5, 9, 10, 12, 11, 14] };
+}

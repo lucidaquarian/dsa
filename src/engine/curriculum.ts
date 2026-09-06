@@ -408,6 +408,7 @@ export const CURRICULUM: readonly Stage[] = [
     prerequisites: ['trees'],
     algorithms: [
       'recursion-tree',
+      'tower-of-hanoi',
       'subsets-enumeration',
       'permutations-enumeration',
       'combinations-enumeration',
@@ -441,6 +442,7 @@ export const CURRICULUM: readonly Stage[] = [
       'monotone-chain',
       'jarvis-march',
       'point-in-polygon',
+      'segment-intersection',
     ],
   },
   {
@@ -453,6 +455,7 @@ export const CURRICULUM: readonly Stage[] = [
       'fractional-knapsack',
       'coin-change-greedy',
       'job-sequencing',
+      'activity-selection',
       'interval-merging',
       'meeting-rooms',
       'gas-station',

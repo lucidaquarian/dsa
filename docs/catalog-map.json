@@ -237,7 +237,7 @@
   "Recursion tree visualizer (call stack + tree of calls) for factorial, Fibonacci, power": [
     "recursion-tree"
   ],
-  "Tower of Hanoi ★ (pegs renderer)": [],
+  "Tower of Hanoi ★ (pegs renderer)": ["tower-of-hanoi"],
   "Permutations, subsets, combinations (recursion tree + output list)": [
     "subsets-enumeration",
     "permutations-enumeration",
@@ -258,7 +258,7 @@
   "Closest pair of points ★ (spatial)": [],
   "Count inversions (merge sort variant)": ["count-inversions"],
   "Master theorem cases (static explainer + recursion tree)": ["master-theorem", "recursion-tree"],
-  "Activity selection / interval scheduling ★ (timeline renderer)": [],
+  "Activity selection / interval scheduling ★ (timeline renderer)": ["activity-selection"],
   "Fractional knapsack": ["fractional-knapsack"],
   "Coin change (greedy vs DP contrast)": ["coin-change-greedy", "coin-change-min"],
   "Huffman coding (see trees)": ["huffman-tree"],
@@ -349,7 +349,7 @@
     "monotone-chain",
     "jarvis-march"
   ],
-  "Line segment intersection, sweep line (conceptual)": [],
+  "Line segment intersection, sweep line (conceptual)": ["segment-intersection"],
   "Closest pair of points": [],
   "Point in polygon": ["point-in-polygon"],
   "Range trees / k-d tree queries (cross-listed)": [],
