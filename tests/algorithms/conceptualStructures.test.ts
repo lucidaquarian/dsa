@@ -163,9 +163,7 @@ describe('Persistent segment tree', () => {
     for (const seed of SEEDS) {
       const input = persistentSegmentTree.generateInput(seed);
       const versions = versionArrays(input).length;
-      const aux = numbers(
-        lastOf(persistentSegmentTree.run(input)).auxiliary.versions?.state,
-      );
+      const aux = numbers(lastOf(persistentSegmentTree.run(input)).auxiliary.versions?.state);
       expect(aux.nodes, `seed ${seed}`).toBe(7 + (versions - 1) * 3);
       expect(aux.copies, `seed ${seed}`).toBe(versions * 7);
     }
@@ -213,8 +211,7 @@ describe('Van Emde Boas tree', () => {
   it('takes three steps, never a scan', () => {
     for (const seed of SEEDS) {
       const aux = numbers(
-        lastOf(vanEmdeBoas.run(vanEmdeBoas.generateInput(seed))).auxiliary.cost
-          ?.state,
+        lastOf(vanEmdeBoas.run(vanEmdeBoas.generateInput(seed))).auxiliary.cost?.state,
       );
       expect(aux.steps, `seed ${seed}`).toBe(3);
     }
@@ -233,9 +230,7 @@ describe('Cache-oblivious layout', () => {
       const want = LAYOUTS.map(
         (name) => blocksTouched(layoutFor(name), path, blockOf(input)).length,
       );
-      const aux = numbers(
-        lastOf(cacheLayout.run(input)).auxiliary.blocks?.state,
-      );
+      const aux = numbers(lastOf(cacheLayout.run(input)).auxiliary.blocks?.state);
       expect([aux.BFS, aux.DFS, aux.vEB], `seed ${seed}`).toEqual(want);
     }
   });
