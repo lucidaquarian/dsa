@@ -1,6 +1,6 @@
 import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
-import type { CellRef, CellValue } from '@/engine/trace';
+import type { CellRef } from '@/engine/trace';
 import { GridTracer } from '@/engine/tracer';
 import {
   activitySchema,
@@ -58,7 +58,7 @@ export const activitySelection = defineAlgorithm({
     };
     for (const item of list) {
       for (const [row, col] of cellsOf(item)) {
-        t.line(3).setCell(row, col, item.id as CellValue);
+        t.line(3).setCell(row, col, item.id);
       }
     }
 

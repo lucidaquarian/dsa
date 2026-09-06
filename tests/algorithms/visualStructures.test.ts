@@ -92,7 +92,7 @@ describe('Tower of Hanoi', () => {
     // The rule of the puzzle, checked over every snapshot rather than only the last: a solver
     // that reached the answer through an illegal position would still finish with a tidy peg C.
     for (const seed of SEEDS) {
-      const trace = towerOfHanoi.run(towerOfHanoi.generateInput(seed)) as Trace<'grid'>;
+      const trace = towerOfHanoi.run(towerOfHanoi.generateInput(seed));
       for (const snapshot of [trace.initial, ...trace.snapshots]) {
         for (let col = 0; col < 3; col++) {
           const peg = pegOf(snapshot, col);
@@ -111,7 +111,7 @@ describe('Tower of Hanoi', () => {
     for (const seed of SEEDS) {
       const input = towerOfHanoi.generateInput(seed);
       const n = discCount(input);
-      const last = lastOf(towerOfHanoi.run(input) as Trace<'grid'>);
+      const last = lastOf(towerOfHanoi.run(input));
       expect(pegOf(last, 2), `seed ${seed}`).toEqual(Array.from({ length: n }, (_, i) => i + 1));
       expect(pegOf(last, 0), `seed ${seed} leaves A empty`).toEqual([]);
       expect(pegOf(last, 1), `seed ${seed} leaves B empty`).toEqual([]);
@@ -124,12 +124,10 @@ describe('Tower of Hanoi', () => {
     for (const seed of SEEDS) {
       const input = towerOfHanoi.generateInput(seed);
       const n = discCount(input);
-      const aux = numbers(
-        lastOf(towerOfHanoi.run(input) as Trace<'grid'>).auxiliary['cost']?.state,
-      );
-      expect(aux['moves'], `seed ${seed}`).toBe(2 ** n - 1);
-      expect(aux['moves'], `seed ${seed} agrees with the reference`).toBe(optimalMoves(n).length);
-      expect(aux['depth'], `seed ${seed} recursion depth`).toBe(n + 1);
+      const aux = numbers(lastOf(towerOfHanoi.run(input)).auxiliary.cost?.state);
+      expect(aux.moves, `seed ${seed}`).toBe(2 ** n - 1);
+      expect(aux.moves, `seed ${seed} agrees with the reference`).toBe(optimalMoves(n).length);
+      expect(aux.depth, `seed ${seed} recursion depth`).toBe(n + 1);
     }
   });
 
@@ -157,7 +155,7 @@ describe('Activity selection', () => {
     for (const seed of SEEDS) {
       const input = activitySelection.generateInput(seed);
       const list = intervals(input);
-      const taken = chosenIds(lastOf(activitySelection.run(input) as Trace<'grid'>));
+      const taken = chosenIds(lastOf(activitySelection.run(input)));
       expect(taken.length, `seed ${seed}`).toBe(bestPossible(list));
       const picked = taken.map((id) => list.find((item) => item.id === id));
       for (let i = 1; i < picked.length; i++) {
@@ -185,9 +183,7 @@ describe('Activity selection', () => {
     for (const seed of SEEDS) {
       const input = activitySelection.generateInput(seed);
       const list = intervals(input);
-      const aux = numbers(
-        lastOf(activitySelection.run(input) as Trace<'grid'>).auxiliary['picked']?.state,
-      );
+      const aux = numbers(lastOf(activitySelection.run(input)).auxiliary.picked?.state);
       expect(aux['earliest finish']).toBe(greedyPick('earliest finish', list).length);
       expect(aux['earliest start']).toBe(greedyPick('earliest start', list).length);
       expect(aux['shortest first']).toBe(greedyPick('shortest first', list).length);
@@ -209,7 +205,7 @@ describe('Segment intersection', () => {
     for (const seed of SEEDS) {
       const input = segmentIntersection.generateInput(seed);
       const n = segmentCount(input);
-      const trace = segmentIntersection.run(input) as Trace<'graph'>;
+      const trace = segmentIntersection.run(input);
       expect(reportedCrossings(trace), `seed ${seed}`).toEqual(
         allCrossings(generateSegments(n, n)),
       );
@@ -221,9 +217,7 @@ describe('Segment intersection', () => {
     // exactly the same crossings and only costs more. The pair tested at a right endpoint is two
     // apart, because the segment between them has not been removed yet.
     for (const seed of SEEDS) {
-      const trace = segmentIntersection.run(
-        segmentIntersection.generateInput(seed),
-      ) as Trace<'graph'>;
+      const trace = segmentIntersection.run(segmentIntersection.generateInput(seed));
       let status: string[] = [];
       for (let i = 0; i < trace.events.length; i++) {
         const snapshot = trace.snapshots[i] ?? trace.initial;
@@ -260,15 +254,15 @@ describe('Segment intersection', () => {
     for (const seed of SEEDS) {
       const input = segmentIntersection.generateInput(seed);
       const n = segmentCount(input);
-      const trace = segmentIntersection.run(input) as Trace<'graph'>;
-      const aux = numbers(lastOf(trace).auxiliary['cost']?.state);
+      const trace = segmentIntersection.run(input);
+      const aux = numbers(lastOf(trace).auxiliary.cost?.state);
       const k = allCrossings(generateSegments(n, n)).length;
-      expect(aux['crossings']).toBe(k);
+      expect(aux.crossings).toBe(k);
       expect(aux['every pair']).toBe((n * (n - 1)) / 2);
       // Two tests per endpoint event and two per crossing is the bound the method promises.
-      expect(aux['tested'], `seed ${seed}`).toBeLessThanOrEqual(3 * n + 2 * k);
+      expect(aux.tested, `seed ${seed}`).toBeLessThanOrEqual(3 * n + 2 * k);
       const said = trace.events.filter((e) => e.message !== undefined).at(-1)?.message ?? '';
-      const won = (aux['tested'] ?? 0) < (aux['every pair'] ?? 0);
+      const won = (aux.tested ?? 0) < (aux['every pair'] ?? 0);
       expect(said, `seed ${seed} describes the comparison it actually got`).toMatch(
         won ? /fewer, because only neighbours/ : /more, and that is the honest answer/,
       );
