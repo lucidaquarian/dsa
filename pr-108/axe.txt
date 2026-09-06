@@ -1,0 +1,10 @@
+binomial-heap (light): 0 violations
+binomial-heap (dark): 0 violations
+fibonacci-heap (light): 0 violations
+fibonacci-heap (dark): 0 violations
+pairing-heap (light): 0 violations
+pairing-heap (dark): 0 violations
+skip-list (light): 0 violations
+skip-list (dark): 0 violations
+
+TOTAL: 0 violations across 4 pages in both themes (axe-core 4.13.0).

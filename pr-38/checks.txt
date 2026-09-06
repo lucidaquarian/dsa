@@ -1,0 +1,28 @@
+# checks for PR #38 (fix/code-contrast)
+
+$ pnpm lint
+PASS
+
+$ pnpm format:check
+PASS
+    Checking formatting...
+    All matched files use Prettier code style!
+
+$ pnpm typecheck
+PASS
+
+$ pnpm test
+PASS
+    
+     Test Files  61 passed (61)
+          Tests  550 passed (550)
+       Start at  07:09:58
+       Duration  43.29s (transform 6.18s, setup 13.21s, import 16.85s, tests 50.67s, environment 35.69s)
+    
+
+$ pnpm build
+PASS
+    - Using dynamic import() to code-split the application
+    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+

@@ -1,0 +1,12 @@
+light /string/anagram-check
+  violations: 0  passes: 30  incomplete: 2
+light /string/run-length-encoding
+  violations: 0  passes: 30  incomplete: 2
+light /string/string-compression
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/anagram-check
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/run-length-encoding
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/string-compression
+  violations: 0  passes: 30  incomplete: 2

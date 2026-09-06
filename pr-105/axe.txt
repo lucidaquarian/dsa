@@ -1,0 +1,12 @@
+digit-dp (light): 0 violations
+digit-dp (dark): 0 violations
+tree-max-independent-set (light): 0 violations
+tree-max-independent-set (dark): 0 violations
+tree-diameter-dp (light): 0 violations
+tree-diameter-dp (dark): 0 violations
+knuth-optimization (light): 0 violations
+knuth-optimization (dark): 0 violations
+convex-hull-trick (light): 0 violations
+convex-hull-trick (dark): 0 violations
+
+TOTAL: 0 violations across 5 pages in both themes (axe-core 4.13.0).

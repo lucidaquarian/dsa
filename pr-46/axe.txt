@@ -1,0 +1,16 @@
+light /array/matrix-transpose
+  violations: 0  passes: 30  incomplete: 2
+light /array/matrix-rotate
+  violations: 0  passes: 30  incomplete: 2
+light /array/matrix-spiral
+  violations: 0  passes: 30  incomplete: 2
+light /array/matrix-search
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/matrix-transpose
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/matrix-rotate
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/matrix-spiral
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/matrix-search
+  violations: 0  passes: 30  incomplete: 2

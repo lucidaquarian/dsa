@@ -1,0 +1,8 @@
+light /tree/expression-tree
+  violations: 0  passes: 30  incomplete: 2
+light /tree/huffman-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/expression-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/huffman-tree
+  violations: 0  passes: 30  incomplete: 2

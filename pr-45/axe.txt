@@ -1,0 +1,16 @@
+light /array/static-array
+  violations: 0  passes: 30  incomplete: 2
+light /array/dynamic-array
+  violations: 0  passes: 30  incomplete: 2
+light /array/prefix-sums
+  violations: 0  passes: 30  incomplete: 2
+light /array/difference-array
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/static-array
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/dynamic-array
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/prefix-sums
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/difference-array
+  violations: 0  passes: 30  incomplete: 2

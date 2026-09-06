@@ -1,0 +1,16 @@
+light /sorting/cocktail-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/gnome-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/comb-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/shell-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/cocktail-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/gnome-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/comb-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/shell-sort
+  violations: 0  passes: 30  incomplete: 2

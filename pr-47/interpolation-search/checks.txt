@@ -1,0 +1,705 @@
+$ pnpm lint  (exit 0)
+
+> algogarden@0.1.0 lint /tmp/wt-sb
+> eslint .
+
+$ pnpm format:check  (exit 0)
+
+> algogarden@0.1.0 format:check /tmp/wt-sb
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm typecheck  (exit 0)
+
+> algogarden@0.1.0 typecheck /tmp/wt-sb
+> tsc -p tsconfig.json
+
+$ pnpm vitest run --reporter=verbose  (exit 0)
+
+ RUN  v4.1.11 /tmp/wt-sb
+
+ ✓ tests/components/graphEditor.test.tsx > graph editor > opens the graph from the URL and shows it in all three views 380ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > adds a node and connects two with the keyboard 351ms
+ ✓ tests/algorithms/heaps.test.ts > heapify helper and treeFromArray > produce a min-heap and a matching implicit tree 55ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > moves a node with the arrow keys and deletes it with Delete 193ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > deletes a selected edge 148ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > edits the graph by typing an adjacency list 261ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > keeps an unapplied edit when the drawing changes, and applies nothing on a bare blur 187ms
+ ✓ tests/algorithms/grids.test.ts > grid inputs > derive grids of the requested size deterministically 60ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > explains what it cannot read, and Escape puts the text back 158ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > turns weights and direction on, and merges the pair when direction goes off 296ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > changes an edge weight from the footer field 150ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > loads a starting graph only when Load is pressed 265ms
+ ✓ tests/algorithms/grids.test.ts > Flood fill > fills exactly the connected region of the start value, seeded and property-based 2824ms
+ ✓ tests/algorithms/grids.test.ts > Flood fill highlights > never greys out a filled cell and ends on the loop condition 798ms
+ ✓ tests/algorithms/grids.test.ts > Count islands > matches the reference count and colours every land cell, seeded and property-based 127ms
+ ✓ tests/algorithms/grids.test.ts > registry > lists the grid algorithms under graphs 1ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > forgets a half-made connection when the graph is replaced 283ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > deletes the edge that is selected, not the one that used to be at its index 205ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > adds a node where the canvas is clicked, and ignores a move with no position 135ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > keeps a reordering typed into the matrix 153ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > hands the drawn graph, weights and names included, to an algorithm page 297ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > starts from a sample graph when the URL carries nothing 119ms
+ ✓ tests/components/graphEditor.test.tsx > graph editor > writes an empty graph as empty text in every view 0ms
+ ✓ tests/algorithms/heaps.test.ts > Min-heap insert > ends as a min-heap containing every value, with the tree mirroring the array throughout 1935ms
+ ✓ tests/algorithms/heaps.test.ts > Min-heap extract > extracts every value in ascending order and empties the heap 2670ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > produces the reference list for seeded inputs 149ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > produces the reference list for arbitrary inputs (values) 668ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > references only real, executable source lines 4ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > is deterministic 6ms
+ ✓ tests/components/a11y.test.tsx > accessibility > offers a skip link into the main landmark 495ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > produces the reference list for seeded inputs 154ms
+ ✓ tests/components/a11y.test.tsx > accessibility > gives the canvas a text alternative that follows the cursor 208ms
+ ✓ tests/components/a11y.test.tsx > accessibility > announces the step when stepping and stays quiet while playing 259ms
+ ✓ tests/components/a11y.test.tsx > accessibility > labels the scrubber position in words 271ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > produces the reference list for arbitrary inputs (values) 828ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > references only real, executable source lines 3ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > is deterministic 3ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > produces the reference list for seeded inputs 50ms
+ ✓ tests/components/a11y.test.tsx > accessibility > describes the keyboard shortcuts for screen readers on both playback pages 288ms
+ ✓ tests/components/a11y.test.tsx > accessibility > names each page in the document title 250ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > produces the reference list for arbitrary inputs (values+value) 642ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > references only real, executable source lines 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > is deterministic 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > produces the reference list for seeded inputs 83ms
+ ✓ tests/components/a11y.test.tsx > accessibility > leaves the arrow keys to the theme switch, the tabs, and the code listing 239ms
+ ✓ tests/components/a11y.test.tsx > accessibility > keeps focus on the size slider while it is being dragged with the keyboard 211ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > produces the reference list for arbitrary inputs (values+value) 664ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > references only real, executable source lines 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > is deterministic 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > produces the reference list for seeded inputs 42ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > produces the reference list for arbitrary inputs (values+value+position+index) 268ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > references only real, executable source lines 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > is deterministic 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > traverse visits every node in order and records the output 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > search marks the hit as found and misses as error 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > delete removes the node object, not just the link 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > reverse keeps the original layout while flipping links, then releases it 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > insert creates a detached node first, then links it in 0ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > is registered as the linked-list category, after the plain-array ones 2ms
+ ✓ tests/algorithms/heaps.test.ts > Build min-heap > turns any array into a min-heap in place 1173ms
+ ✓ tests/algorithms/heaps.test.ts > Heap sort > sorts ascending, marks every index sorted, and shrinks the tree as the sorted tail grows 2779ms
+ ✓ tests/algorithms/heaps.test.ts > registry > lists heap algorithms under heap and heap sort under sorting 1ms
+ ✓ tests/components/race.test.tsx > race page > renders one lane per selected algorithm with its stats at the start 387ms
+ ✓ tests/components/curriculum.test.tsx > curriculum page > lists every stage in order under its level, with links to every page 561ms
+ ✓ tests/components/curriculum.test.tsx > curriculum page > names the stages to read before one that has prerequisites 223ms
+ ✓ tests/components/race.test.tsx > race page > adds and removes lanes with the chips and never removes the last one 276ms
+ ✓ tests/components/race.test.tsx > race page > steps, finishes with places for every lane, and restarts 380ms
+ ✓ tests/algorithms/trees.test.ts > BST insert > builds a valid BST whose in-order is the sorted input, for seeded and arbitrary inputs 1505ms
+ ✓ tests/algorithms/trees.test.ts > BST insert > matches the structure of the silent builder and references executable lines 21ms
+ ✓ tests/components/race.test.tsx > race page > answers the keyboard and the size slider 294ms
+ ✓ tests/components/curriculum.test.tsx > curriculum page > scrolls to the stage named in the fragment 220ms
+ ✓ tests/components/curriculum.test.tsx > curriculum page > links to the first page of the whole order 597ms
+ ✓ tests/components/race.test.tsx > race page > plays and pauses on Space, but leaves Space to a focused button 137ms
+ ✓ tests/algorithms/trees.test.ts > BST search > finds present targets and reports absent ones 111ms
+ ✓ tests/algorithms/trees.test.ts > BST search > marks the whole tree as error on a miss and references executable lines 1ms
+ ✓ tests/algorithms/trees.test.ts > BST delete > removes the value while keeping a valid BST, across leaf, one-child, two-child, root, and absent cases 16ms
+ ✓ tests/components/race.test.tsx > race page > scrubs by race time and links each result to the lane page with the raced input 234ms
+ ✓ tests/components/race.test.tsx > race page > picks a seed when the URL has none and links the default size without an input 136ms
+ ✓ tests/components/race.test.tsx > race page > spells out ordinals 0ms
+ ✓ tests/algorithms/trees.test.ts > BST delete > holds for seeded and arbitrary inputs 463ms
+ ✓ tests/algorithms/trees.test.ts > Tree traversals > produces the reference order for every traversal, seeded and arbitrary 106ms
+ ✓ tests/algorithms/trees.test.ts > Tree traversals > visits nodes in output order and references executable lines for each order 7ms
+ ✓ tests/algorithms/trees.test.ts > registry > lists the tree category 1ms
+ ✓ tests/components/curriculum.test.tsx > curriculum page > puts each algorithm page in its stage and points at the next page 283ms
+ ✓ tests/components/curriculum.test.tsx > curriculum page > offers no next link on the last page of the order 326ms
+ ✓ tests/algorithms/dp.test.ts > Fibonacci > all four variants agree with a reference and the recursive ones count calls 78ms
+ ✓ tests/algorithms/dp.test.ts > Fibonacci > the memo tree records a hit for every subproblem above the leaves exactly once 2ms
+ ✓ tests/algorithms/dp.test.ts > House robber > matches the reference and marks a valid non-adjacent set with that total 62ms
+ ✓ tests/algorithms/dp.test.ts > Coin change > counts ways like the reference, with one table row per coin 111ms
+ ✓ tests/algorithms/dp.test.ts > Coin change > finds the fewest coins like the reference and the picked coins sum to the amount 96ms
+ ✓ tests/algorithms/dp.test.ts > Longest increasing subsequence > O(n²) matches the reference and reconstructs an increasing subsequence of that length 88ms
+ ✓ tests/components/quiz.test.tsx > quiz mode > holds playback at a question, scores answers, and releases on continue 619ms
+ ✓ tests/components/quiz.test.tsx > quiz mode > marks the correct choice and can skip a question 303ms
+ ✓ tests/algorithms/dp.test.ts > Longest increasing subsequence > patience matches the reference and keeps the tails row strictly increasing 222ms
+ ✓ tests/components/quiz.test.tsx > quiz rounds > restarting asks the questions again, and toggling off and on keeps one answer per question 359ms
+ ✓ tests/algorithms/dp.test.ts > registry, lines, and determinism > lists ten dp algorithms with executable line references and deterministic traces 1006ms
+ ✓ tests/algorithms/dp.test.ts > Review follow-ups > every trace ends clean, at generated sizes and at the schema maxima 51ms
+ ✓ tests/algorithms/dp.test.ts > Review follow-ups > naive Fibonacci marks exactly the subproblems solved more than once 3ms
+ ✓ tests/algorithms/dp.test.ts > Review follow-ups > coin change traces the chain of amounts and fills every row like the reference 3ms
+ ✓ tests/algorithms/dp.test.ts > Review follow-ups > patience LIS ends with the reference tails row and consistent pointers 84ms
+ ✓ tests/algorithms/dp.test.ts > Review follow-ups > narrates the trivial sizes without dangling references 2ms
+ ✓ tests/components/quiz.test.tsx > quiz rounds > scrubbing back to an answered question shows the answer again instead of re-asking 281ms
+ ✓ tests/algorithms/avl.test.ts > AVL insert > keeps every balance factor within -1..1 after each insert and ends with the sorted in-order 2159ms
+ ✓ tests/algorithms/avl.test.ts > AVL insert > performs each rotation case on its canonical input with a logarithmic final height 9ms
+ ✓ tests/algorithms/avl.test.ts > AVL insert > is registered under trees 2ms
+ ✓ tests/algorithms/avl.test.ts > AVL insert with duplicate keys > routes equal keys right and still rebalances without throwing 3ms
+ ✓ tests/algorithms/dp2d.test.ts > Knapsack > 2D and 1D 0/1 variants match the reference and the 2D reconstruction is feasible 194ms
+ ✓ tests/algorithms/dp2d.test.ts > Knapsack > unbounded matches the reference and the packed items fit and reach the value 69ms
+ ✓ tests/algorithms/graphTraversal.test.ts > BFS > matches reference distances on seeded and generated graphs 121ms
+ ✓ tests/algorithms/dp2d.test.ts > Minimum cost path > equals a reference and the traced path is a monotone walk summing to the result 111ms
+ ✓ tests/algorithms/graphTraversal.test.ts > DFS recursive > produces nested discovery/finish intervals, visits everything, and finds back edges exactly when cyclic 172ms
+ ✓ tests/algorithms/graphTraversal.test.ts > DFS iterative > visits exactly the reachable nodes once, in a valid DFS order 53ms
+ ✓ tests/algorithms/dp2d.test.ts > LCS and edit distance > LCS length equals a reference and the answer is a common subsequence 141ms
+ ✓ tests/algorithms/graphTraversal.test.ts > DFS iterative matches recursive discovery order > visits nodes in the same order as the recursive version from the same start 106ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Hand-built self-loops and parallel edges > a self-loop is a cycle for both detectors and breaks bipartiteness 2ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Hand-built self-loops and parallel edges > parallel undirected edges form a cycle, parallel directed edges do not 1ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Hand-built self-loops and parallel edges > cycle and not-bipartite endings leave no transient compare highlight or pointer 1ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Hand-built self-loops and parallel edges > DFS topological sort only offers DAG inputs 0ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Connected components > counts components like the reference and labels every node 37ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Cycle detection > undirected matches the reference and marks the cycle when present 73ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Cycle detection > directed matches the reference and marks the cycle when present 50ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Bipartite check > matches the reference and colours every node when bipartite 65ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Topological sort > Kahn's yields a valid complete order on DAGs and reports cycles otherwise 60ms
+ ✓ tests/algorithms/dp2d.test.ts > LCS and edit distance > edit distance equals a reference and the script transforms a into b with that many edits 134ms
+ ✓ tests/algorithms/dp2d.test.ts > lines and determinism > every 2D algorithm has executable line references and deterministic traces, including empty strings 530ms
+ ✓ tests/algorithms/dp2d.test.ts > Review follow-ups > the one-row knapsack shows the 1D array after each item, row by row 71ms
+ ✓ tests/algorithms/dp2d.test.ts > Review follow-ups > every 2D trace ends with no pointers or transient highlights 34ms
+ ✓ tests/algorithms/dp2d.test.ts > Review follow-ups > narrates trimmed item lists, heavy items, and cleaned strings 2ms
+ ✓ tests/algorithms/graphTraversal.test.ts > Topological sort > DFS-based yields a valid complete order on DAGs 73ms
+ ✓ tests/algorithms/graphTraversal.test.ts > registry and determinism > lists nine graph algorithms and every trace is deterministic 405ms
+ ✓ tests/components/shareUrl.test.tsx > shareable URLs > restores the seed and step from the query string 296ms
+ ✓ tests/components/shareUrl.test.tsx > shareable URLs > restores a hand-edited input, clamps the step, and ignores a bad seed 343ms
+ ✓ tests/components/shareUrl.test.tsx > shareable URLs > copies a link carrying the seed and the current step 598ms
+ ✓ tests/components/shareUrl.test.tsx > shareable URLs > shows the link in a field when the clipboard is unavailable 198ms
+ ✓ tests/algorithms/hashing.test.ts > Hash functions > division places every key at key mod m and marks crowded buckets 86ms
+ ✓ tests/engine/quiz.test.ts > quiz questions > asks swap-or-keep after array comparisons and answers from the following swap 11ms
+ ✓ tests/engine/quiz.test.ts > quiz questions > asks which node is visited next on graphs and trees with the true node among distinct choices 21ms
+ ✓ tests/engine/quiz.test.ts > quiz questions > asks for cell values on grids and slots on hash tables 19ms
+ ✓ tests/engine/quiz.test.ts > quiz questions > asks nothing on composite traces, thins long traces evenly, and finds the next question 9ms
+ ✓ tests/engine/quiz.test.ts > review follow-ups > never asks a question whose answer is already pointed at or highlighted on screen 440ms
+ ✓ tests/engine/quiz.test.ts > review follow-ups > asks nothing when the compared pair is not the pair that moves 35ms
+ ✓ tests/engine/quiz.test.ts > review follow-ups > always leaves room to advance, and never offers a set with a single answer 395ms
+ ✓ tests/algorithms/hashing.test.ts > Hash functions > multiplication places every key at floor(m · frac(key · A)) 106ms
+ ✓ tests/algorithms/hashing.test.ts > Hash functions > polynomial hashes words with Horner’s rule and parses the word list 76ms
+ ✓ tests/algorithms/hashing.test.ts > Hash functions > cleans inputs: duplicate keys and out-of-range m 5ms
+ ✓ tests/algorithms/hashing.test.ts > registry, lines, and determinism > lists the hashing category with executable line references and deterministic traces 843ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > sorts seeded inputs of the default size 70ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > sorts arbitrary integer arrays (property) 72ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > marks every index sorted by the end 3ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > references only real, executable source lines 27ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > is deterministic for the same input 37ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > handles empty and single-element inputs 1ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > sorts seeded inputs of the default size 35ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > sorts arbitrary integer arrays (property) 63ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > marks every index sorted by the end 1ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > references only real, executable source lines 22ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > is deterministic for the same input 26ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > handles empty and single-element inputs 0ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > sorts seeded inputs of the default size 56ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > sorts arbitrary integer arrays (property) 97ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > marks every index sorted by the end 2ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > references only real, executable source lines 33ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > is deterministic for the same input 48ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > handles empty and single-element inputs 1ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > sorts seeded inputs of the default size 70ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > sorts arbitrary integer arrays (property) 116ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > marks every index sorted by the end 3ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > references only real, executable source lines 18ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > is deterministic for the same input 45ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > handles empty and single-element inputs 0ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > sorts seeded inputs of the default size 38ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > sorts arbitrary integer arrays (property) 73ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > marks every index sorted by the end 2ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > references only real, executable source lines 9ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > is deterministic for the same input 23ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > handles empty and single-element inputs 0ms
+ ✓ tests/algorithms/sorting.test.ts > bubble sort trace > stops early on an already sorted input 1ms
+ ✓ tests/algorithms/sorting.test.ts > insertion sort trace > does no swaps on sorted input and one compare per element 1ms
+ ✓ tests/algorithms/sorting.test.ts > selection sort trace > swaps at most once per pass 1ms
+ ✓ tests/algorithms/sorting.test.ts > merge sort trace > shows the scratch array while merging and clears it afterwards 1ms
+ ✓ tests/algorithms/sorting.test.ts > merge sort trace > never swaps; it writes merged values back with set 1ms
+ ✓ tests/algorithms/sorting.test.ts > quick sort trace > marks each pivot sorted when placed and compares against the pivot only 1ms
+ ✓ tests/algorithms/sorting.test.ts > registry > lists all five sorting algorithms in order 0ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan SCC > finds the same components as a reference implementation, on seeded graphs 40ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan SCC > finds the same components on random directed graphs (property) 79ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan SCC > puts every node in exactly one component, and colours all of them 2ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan SCC > gives each component a colour of its own, across kinds, seeds and sizes 182ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan SCC > references only real, executable source lines, and is deterministic 29ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan SCC > handles a single node and a graph with no edges 3ms
+ ✓ tests/algorithms/connectivity.test.ts > Kosaraju SCC > finds the same components as a reference implementation, on seeded graphs 18ms
+ ✓ tests/algorithms/connectivity.test.ts > Kosaraju SCC > finds the same components on random directed graphs (property) 52ms
+ ✓ tests/algorithms/connectivity.test.ts > Kosaraju SCC > puts every node in exactly one component, and colours all of them 2ms
+ ✓ tests/algorithms/connectivity.test.ts > Kosaraju SCC > gives each component a colour of its own, across kinds, seeds and sizes 189ms
+ ✓ tests/algorithms/connectivity.test.ts > Kosaraju SCC > references only real, executable source lines, and is deterministic 21ms
+ ✓ tests/algorithms/connectivity.test.ts > Kosaraju SCC > handles a single node and a graph with no edges 1ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan and Kosaraju > agree with each other on the same graphs 26ms
+ ✓ tests/algorithms/connectivity.test.ts > Tarjan and Kosaraju > collapses a cycle into one component and keeps a DAG apart 3ms
+ ✓ tests/algorithms/connectivity.test.ts > Articulation points > matches removal by definition on seeded graphs 28ms
+ ✓ tests/algorithms/connectivity.test.ts > Articulation points > matches removal by definition on random graphs (property) 49ms
+ ✓ tests/algorithms/connectivity.test.ts > Articulation points > finds the middle of a path and nothing on a cycle 1ms
+ ✓ tests/algorithms/connectivity.test.ts > Articulation points > references only real, executable source lines, and is deterministic 10ms
+ ✓ tests/algorithms/connectivity.test.ts > Articulation points and bridges > treats a doubled edge as a way round, in both algorithms 2ms
+ ✓ tests/algorithms/connectivity.test.ts > Articulation points and bridges > agrees on the low-link of every node 3ms
+ ✓ tests/algorithms/connectivity.test.ts > Bridges > matches removal by definition on seeded graphs 26ms
+ ✓ tests/algorithms/connectivity.test.ts > Bridges > matches removal by definition on random graphs (property) 51ms
+ ✓ tests/algorithms/connectivity.test.ts > Bridges > calls every edge of a tree a bridge and none of a cycle 1ms
+ ✓ tests/algorithms/connectivity.test.ts > Bridges > references only real, executable source lines, and is deterministic 19ms
+ ✓ tests/smoke.test.tsx > App > renders the home page with the sidebar 379ms
+ ✓ tests/smoke.test.tsx > App > renders the gallery with both renderers 286ms
+ ✓ tests/smoke.test.tsx > App > renders an algorithm page with code, controls, and narration 294ms
+ ✓ tests/algorithms/shortestPaths.test.ts > BFS shortest path > finds a path whose length equals the BFS distance, or none when unreachable 84ms
+ ✓ tests/components/theme.test.tsx > theme > pins the root data-theme attribute and persists the choice 147ms
+ ✓ tests/components/theme.test.tsx > theme > initTheme reflects a stored setting before React mounts 1ms
+ ✓ tests/components/theme.test.tsx > mobile navigation > toggles the algorithm list with the Browse button and closes it on navigation 562ms
+ ✓ tests/algorithms/shortestPaths.test.ts > Dijkstra's > matches reference distances on 100 seeded weighted graphs and marks a consistent path 131ms
+ ✓ tests/algorithms/shortestPaths.test.ts > Bellman-Ford > matches reference distances or detects the negative cycle on 100 seeded graphs 130ms
+ ✓ tests/algorithms/shortestPaths.test.ts > 0-1 BFS > matches Dijkstra-equivalent distances on 0/1-weighted graphs 108ms
+ ✓ tests/algorithms/shortestPaths.test.ts > DAG shortest path > matches reference distances from the first source, with negative weights allowed 78ms
+ ✓ tests/algorithms/shortestPaths.test.ts > A* > finds an optimal path on grid mazes or reports unreachable, and the heuristic is admissible 222ms
+ ✓ tests/algorithms/shortestPaths.test.ts > seeded inputs honour each algorithm weight range > 0-1 BFS only sees weights 0 and 1 16ms
+ ✓ tests/algorithms/shortestPaths.test.ts > seeded inputs honour each algorithm weight range > Bellman-Ford and DAG shortest path see negative weights on some seeds 6ms
+ ✓ tests/algorithms/shortestPaths.test.ts > seeded inputs honour each algorithm weight range > Dijkstra never sees a negative weight 10ms
+ ✓ tests/algorithms/mst.test.ts > 'Kruskal\'s MST' > produces a spanning tree of minimum total weight on 100 seeded graphs 189ms
+ ✓ tests/algorithms/mst.test.ts > 'Kruskal\'s MST' > handles the preset and references executable lines 39ms
+ ✓ tests/algorithms/mst.test.ts > 'Prim\'s MST' > produces a spanning tree of minimum total weight on 100 seeded graphs 98ms
+ ✓ tests/algorithms/mst.test.ts > 'Prim\'s MST' > handles the preset and references executable lines 19ms
+ ✓ tests/algorithms/mst.test.ts > 'Borůvka\'s MST' > produces a spanning tree of minimum total weight on 100 seeded graphs 96ms
+ ✓ tests/algorithms/mst.test.ts > 'Borůvka\'s MST' > handles the preset and references executable lines 21ms
+ ✓ tests/algorithms/mst.test.ts > Kruskal skips cycle edges and Prim on a disconnected graph yields a forest > kruskal mutes at least one rejected edge on a complete graph 2ms
+ ✓ tests/algorithms/mst.test.ts > Kruskal skips cycle edges and Prim on a disconnected graph yields a forest > kruskal builds a minimum spanning forest on walled grids 85ms
+ ✓ tests/algorithms/mst.test.ts > Kruskal skips cycle edges and Prim on a disconnected graph yields a forest > prim reports unreachable nodes 2ms
+ ✓ tests/algorithms/mst.test.ts > Union-find > parses and validates operations 2ms
+ ✓ tests/algorithms/mst.test.ts > Union-find > ends with the same partition as a reference and correct find answers, with ranks bounded by log n 258ms
+ ✓ tests/algorithms/mst.test.ts > Review follow-ups > union by rank attaches the shorter tree under the taller and bumps rank on ties 2ms
+ ✓ tests/algorithms/mst.test.ts > Review follow-ups > union-find handles an all-find op list, separators, and malformed ops 2ms
+ ✓ tests/algorithms/mst.test.ts > Review follow-ups > union-find never leaves a found highlight on a node after a union 1ms
+ ✓ tests/algorithms/mst.test.ts > Review follow-ups > Borůvka with all-equal weights still yields a spanning tree 32ms
+ ✓ tests/algorithms/mst.test.ts > Review follow-ups > Prim treats a directed spec as undirected and no candidate stays in compare style 3ms
+ ✓ tests/algorithms/mst.test.ts > Review follow-ups > Kruskal names a forest on a disconnected graph 2ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > reads an array with its pointers, sorted tail, and auxiliary buffer 3ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > counts large arrays instead of listing every value 1ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > reads a string as text with the pattern window 1ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > handles the empty structure of every kind 1ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > describes the initial and final snapshot of every algorithm without throwing 234ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > counts only the nodes that hang off the root, and never reports an empty list with nodes 0ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > reports the marked parts, so the text changes as a graph algorithm makes progress 3ms
+ ✓ tests/algorithms/hashTables.test.ts > operation parser > accepts commas, semicolons, and newlines and rejects malformed operations 5ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > says something different at the end of a run that changed the structure 107ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > changes whenever the drawn structure changes 308ms
+ ✓ tests/engine/describe.test.ts > describeSnapshot > describes a linked list, a tree, a graph, a grid, and a hash table from real traces 23ms
+ ✓ tests/algorithms/hashTables.test.ts > Separate chaining > matches a reference table and reports every search and delete correctly 274ms
+ ✓ tests/algorithms/hashTables.test.ts > 'Open addressing: linear probing' > matches the reference slot by slot, including tombstones, and reports every result 109ms
+ ✓ tests/algorithms/hashTables.test.ts > 'Open addressing: linear probing' > draws a probe sequence for every operation that touches the table 2ms
+ ✓ tests/algorithms/hashTables.test.ts > 'Open addressing: quadratic probing' > matches the reference slot by slot, including tombstones, and reports every result 105ms
+ ✓ tests/algorithms/hashTables.test.ts > 'Open addressing: quadratic probing' > draws a probe sequence for every operation that touches the table 1ms
+ ✓ tests/algorithms/hashTables.test.ts > 'Open addressing: double hashing' > matches the reference slot by slot, including tombstones, and reports every result 96ms
+ ✓ tests/algorithms/hashTables.test.ts > 'Open addressing: double hashing' > draws a probe sequence for every operation that touches the table 1ms
+ ✓ tests/components/learnTab.test.tsx > Learn tab > switches between the code panel and the explainer 710ms
+ ✓ tests/components/learnTab.test.tsx > Learn tab > shows a note when an algorithm has no explainer 5ms
+ ✓ tests/algorithms/hashTables.test.ts > Applications > two-sum returns a pair that sums to the target, or null when none exists 44ms
+ ✓ tests/algorithms/hashTables.test.ts > Applications > anagram groups match the distinct sorted keys and every word lands in its group 87ms
+ ✓ tests/algorithms/hashTables.test.ts > Applications > frequency counts equal a reference and the top word is a maximum 30ms
+ ✓ tests/algorithms/hashTables.test.ts > lines and edge cases > hand-built traces cover rehash, tombstone reuse, and exhausted probes with executable lines 18ms
+ ✓ tests/algorithms/hashTables.test.ts > Review follow-ups > a rehash triggered inside a rehash does not resume load-factor narration for the outer one 8ms
+ ✓ tests/algorithms/hashTables.test.ts > Review follow-ups > every probe step carries its arrows with the verdict and a second tombstone is narrated 1ms
+ ✓ tests/algorithms/hashTables.test.ts > Review follow-ups > anagram groups keep duplicate words, as groupAnagrams would 1ms
+ ✓ tests/algorithms/strings.test.ts > Pattern matching > naive search reports exactly the reference matches and highlights them 69ms
+ ✓ tests/algorithms/strings.test.ts > Pattern matching > Rabin-Karp reports the reference matches and only compares characters on hash hits 46ms
+ ✓ tests/algorithms/strings.test.ts > Pattern matching > KMP builds the right LPS table, reports the reference matches, and never moves i backwards 140ms
+ ✓ tests/algorithms/strings.test.ts > Pattern matching > cleans inputs: trims to the limits and substitutes an empty pattern 1ms
+ ✓ tests/algorithms/strings.test.ts > registry, lines, and determinism > lists the string category with executable line references and deterministic traces 255ms
+ ✓ tests/algorithms/strings.test.ts > Review follow-ups > empty text does not throw and every trace ends with no window, pointers, or window highlights 9ms
+ ✓ tests/algorithms/strings.test.ts > Review follow-ups > string tracer helpers round-trip text and the reducer bounds the window 1ms
+ ✓ tests/algorithms/strings.test.ts > Review follow-ups > Rabin-Karp narrates a spurious hit on the window highlight step 1ms
+ ✓ tests/algorithms/stackQueue.test.ts > parseOps > parses names and values, ignoring case and spacing 3ms
+ ✓ tests/algorithms/stackQueue.test.ts > parseOps > rejects unknown ops, missing values, and stray values 2ms
+ ✓ tests/algorithms/stackQueue.test.ts > parseOps > round-trips formatted generated ops 1ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Stack: push, pop, peek' > matches the reference simulation for seeded inputs 19ms
+ ✓ tests/algorithms/floydWarshall.test.ts > Floyd-Warshall > matches the reference all-pairs distances on 100 seeded graphs 247ms
+ ✓ tests/algorithms/floydWarshall.test.ts > Floyd-Warshall > handles the undirected preset symmetrically and keeps the diagonal at 0 in every snapshot 88ms
+ ✓ tests/algorithms/floydWarshall.test.ts > Floyd-Warshall > only ever lowers cells and never below the reference 51ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Stack: push, pop, peek' > matches the reference simulation for arbitrary op lists (property) 90ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Stack: push, pop, peek' > keeps every pointer on an existing node, and both ends consistent at the end 2ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Stack: push, pop, peek' > references only real, executable source lines 3ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Stack: push, pop, peek' > surfaces a parse error for bad input 0ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Queue: enqueue, dequeue, peek' > matches the reference simulation for seeded inputs 16ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Queue: enqueue, dequeue, peek' > matches the reference simulation for arbitrary op lists (property) 78ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Queue: enqueue, dequeue, peek' > keeps every pointer on an existing node, and both ends consistent at the end 2ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Queue: enqueue, dequeue, peek' > references only real, executable source lines 2ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Queue: enqueue, dequeue, peek' > surfaces a parse error for bad input 0ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Deque: push and pop at both ends' > matches the reference simulation for seeded inputs 18ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Deque: push and pop at both ends' > matches the reference simulation for arbitrary op lists (property) 93ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Deque: push and pop at both ends' > keeps every pointer on an existing node, and both ends consistent at the end 2ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Deque: push and pop at both ends' > references only real, executable source lines 2ms
+ ✓ tests/algorithms/stackQueue.test.ts > 'Deque: push and pop at both ends' > surfaces a parse error for bad input 1ms
+ ✓ tests/algorithms/stackQueue.test.ts > Balanced brackets > matches the reference for seeded inputs, with both outcomes present 17ms
+ ✓ tests/algorithms/stackQueue.test.ts > Balanced brackets > matches the reference for arbitrary bracket strings (property) 39ms
+ ✓ tests/algorithms/stackQueue.test.ts > Balanced brackets > generates strings of the requested length 1ms
+ ✓ tests/algorithms/stackQueue.test.ts > Balanced brackets > references only real, executable source lines on every path 3ms
+ ✓ tests/algorithms/stackQueue.test.ts > Balanced brackets > empties the stack on a balanced input and flags mismatches in place 1ms
+ ✓ tests/algorithms/stackQueue.test.ts > registry > lists the stack-queue category after linked lists 0ms
+ ✓ tests/components/inputPanel.test.tsx > parseIntArray > accepts values within size and range 3ms
+ ✓ tests/components/inputPanel.test.tsx > parseIntArray > rejects wrong counts, non-integers, and out-of-range values 1ms
+ ✓ tests/components/inputPanel.test.tsx > parseIntArray > enforces distinct and sorted when the field asks for them 1ms
+ ✓ tests/components/inputPanel.test.tsx > asRecord > returns an empty record for null and non-objects 1ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > connectedGraph is connected, simple, deterministic, and weighted on request 52ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > dag is acyclic, directed, connected as an undirected graph, and simple 27ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > bipartite graphs are two-colourable with every node touched 13ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > gridGraph has positions, four-neighbour edges, and keeps the corners when walls are cut 2ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel int field > applies a valid target and rejects an out-of-range one 142ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel graph field > regenerates the graph when the kind changes and offers presets 54ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel string and select fields > applies a string field on blur 20ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > the grid kind yields exactly n connected nodes and walls never split a grid 87ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > tiny sizes do not throw 3ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > eulerianGraph is connected with no more than two odd degrees, so a trail exists 56ms
+ ✓ tests/algorithms/graphGenerate.test.ts > graph generators > generateGraph dispatches every kind and presets build valid snapshots 3ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel string and select fields > applies a select field immediately 28ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > shows an error and keeps the trace when edited values are invalid 20ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > applies valid edited values and re-runs the algorithm 15ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > discards un-applied edits when the session is regenerated 22ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > does not crash when the session input is not an object 20ms
+ ✓ tests/components/playbackUi.test.tsx > playback UI > steps, scrubs, and changes speed through the controller 305ms
+ ✓ tests/components/playbackUi.test.tsx > playback UI > regenerate produces a new trace and resets the cursor 5ms
+ ✓ tests/algorithms/flows.test.ts > Ford-Fulkerson > sends as much as an independent reference does, on seeded networks 20ms
+ ✓ tests/algorithms/flows.test.ts > Ford-Fulkerson > respects every capacity and lets no node keep anything 12ms
+ ✓ tests/algorithms/flows.test.ts > Ford-Fulkerson > is deterministic and references only real source lines 62ms
+ ✓ tests/algorithms/tsp.test.ts > Travelling salesman (Held-Karp) > finds the same cost as trying every order, across seeds and sizes 89ms
+ ✓ tests/algorithms/matching.test.ts > Bipartite matching (Kuhn) > finds as many pairs as an exhaustive search does, on seeded graphs 10ms
+ ✓ tests/algorithms/matching.test.ts > Bipartite matching (Kuhn) > reports pairs that are real edges and share no node 7ms
+ ✓ tests/algorithms/matching.test.ts > Minimum vertex cover (König's theorem) > is as small as an exhaustive search can make it, and equals the matching 4ms
+ ✓ tests/algorithms/matching.test.ts > Minimum vertex cover (König's theorem) > reports a set that really touches every edge 3ms
+ ✓ tests/algorithms/matching.test.ts > Bipartite matching > is deterministic and references only real source lines 13ms
+ ✓ tests/algorithms/matching.test.ts > Bipartite matching > says so rather than guessing when the graph has an odd cycle 1ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > is deterministic and references only real source lines 13ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > says so rather than guessing when the graph has an odd cycle 0ms
+ ✓ tests/algorithms/matching.test.ts > Minimum vertex cover > is deterministic and references only real source lines 8ms
+ ✓ tests/algorithms/matching.test.ts > Minimum vertex cover > says so rather than guessing when the graph has an odd cycle 0ms
+ ✓ tests/algorithms/matching.test.ts > the final picture > keeps no colouring from the walk that found the answer 6ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > finds as many pairs as an exhaustive search does, on seeded graphs 5ms
+ ✓ tests/algorithms/flows.test.ts > Edmonds-Karp > sends as much as an independent reference does, on seeded networks 15ms
+ ✓ tests/algorithms/flows.test.ts > Edmonds-Karp > respects every capacity and lets no node keep anything 15ms
+ ✓ tests/algorithms/flows.test.ts > Edmonds-Karp > is deterministic and references only real source lines 36ms
+ ✓ tests/algorithms/flows.test.ts > Minimum cut > sends as much as an independent reference does, on seeded networks 6ms
+ ✓ tests/algorithms/flows.test.ts > Minimum cut > respects every capacity and lets no node keep anything 4ms
+ ✓ tests/algorithms/flows.test.ts > Minimum cut > is deterministic and references only real source lines 7ms
+ ✓ tests/algorithms/flows.test.ts > Minimum cut > reports a cut whose capacity is the maximum flow, and which really separates the two 8ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > agrees with Kuhn on the size of the matching, over many graphs 126ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > reports pairs that are real edges and share no node 4ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > uses far fewer phases than there are pairs 5ms
+ ✓ tests/algorithms/matching.test.ts > Hopcroft-Karp > clears the layer numbers it wrote on the nodes 1ms
+ ✓ tests/algorithms/tsp.test.ts > Travelling salesman (Held-Karp) > reports an order that is a real tour, and costs what it says it does 23ms
+ ✓ tests/algorithms/tsp.test.ts > Travelling salesman (Held-Karp) > solves each subproblem once, so the trace grows like 2^n and not like n! 34ms
+ ✓ tests/algorithms/tsp.test.ts > Travelling salesman (Held-Karp) > is deterministic and references only real source lines 62ms
+ ✓ tests/algorithms/tsp.test.ts > Travelling salesman (Held-Karp) > highlights exactly the roads of the tour it reports, and no others 16ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Dutch national flag > lands on the sorted order, across seeds 15ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Dutch national flag > keeps the same multiset it started with 7ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Dutch national flag > takes a number of steps that grows with n, not with n log n or worse 15ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Dutch national flag > reports band sizes that match the array it produced 8ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by reversal > agrees with building the rotation in a second array, across seeds 5ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by reversal > handles a shift of zero and a shift of a whole turn 1ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by reversal > rotates by one and by all-but-one 1ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by cyclic replacement > agrees with building the rotation in a second array, across seeds 6ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by cyclic replacement > handles a shift of zero and a shift of a whole turn 1ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by cyclic replacement > rotates by one and by all-but-one 1ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by reversal > writes about twice per value, which is what the cyclic version undercuts 6ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Array rotation by cyclic replacement > walks exactly gcd(n, k) cycles and writes each value once 6ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Boyer-Moore majority vote > agrees with a tally per value, across seeds 14ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Boyer-Moore majority vote > meets both outcomes across the seeds it generates 0ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Boyer-Moore majority vote > refuses a candidate that only survived the cancelling 1ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Boyer-Moore majority vote > finds a majority sitting on exactly half plus one 1ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > the last frame > Rotation by reversal keeps no working highlight past the step that owns it 7ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > the last frame > Cyclic rotation keeps no working highlight past the step that owns it 6ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > the last frame > Majority vote keeps no working highlight past the step that owns it 7ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > the last frame > Dutch flag ends as three bands that tile the array exactly once 15ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Dutch flag > is deterministic and references only real source lines 19ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Rotation by reversal > is deterministic and references only real source lines 10ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Cyclic rotation > is deterministic and references only real source lines 11ms
+ ✓ tests/algorithms/arraysInPlace.test.ts > Majority vote > is deterministic and references only real source lines 19ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > reports the correct index for seeded inputs, including absent targets 27ms
+ ✓ tests/renderers/GraphRenderer.test.tsx > GraphRenderer > renders nodes, edges, weights, pointers, meta, and states for a fixed-position preset 84ms
+ ✓ tests/renderers/GraphRenderer.test.tsx > GraphRenderer > draws antiparallel directed edges on separate lines with separate weight badges 16ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > reports the correct index for arbitrary inputs (property) 73ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > references only real, executable source lines 3ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > marks the whole array as error when the target is absent 1ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > handles an empty array 0ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > reports the correct index for seeded inputs, including absent targets 15ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > reports the correct index for arbitrary inputs (property) 51ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > references only real, executable source lines 2ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > marks the whole array as error when the target is absent 1ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > handles an empty array 0ms
+ ✓ tests/algorithms/searching.test.ts > binary search trace > halves the candidate range each step 1ms
+ ✓ tests/algorithms/searching.test.ts > binary search trace > accumulates discarded indices as muted, always outside the candidate range 6ms
+ ✓ tests/algorithms/searching.test.ts > binary search trace > generates sorted distinct inputs 2ms
+ ✓ tests/algorithms/searching.test.ts > registry > lists searching after sorting 0ms
+ ✓ tests/renderers/GraphRenderer.test.tsx > GraphRenderer > lays out graphs without positions deterministically and handles empty graphs 53ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer > renders bars, pointers, ranges, sorted and transient states 66ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer > highlights the target of a set event 7ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer > handles an empty array 3ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer string mode > draws character cells, the pattern window at its offset, window highlights, and pointers 18ms
+ ✓ tests/algorithms/matrix.test.ts > Matrix transpose > agrees with building the reflection in a second matrix, across seeds 12ms
+ ✓ tests/algorithms/matrix.test.ts > Matrix transpose > is its own inverse: transposing twice gives the matrix back 4ms
+ ✓ tests/algorithms/matrix.test.ts > Matrix transpose > swaps once per pair above the diagonal, and never touches the diagonal 2ms
+ ✓ tests/algorithms/matrix.test.ts > Matrix rotation > agrees with building the quarter turn in a second matrix, across seeds 19ms
+ ✓ tests/algorithms/matrix.test.ts > Matrix rotation > comes back to the start after four turns 3ms
+ ✓ tests/algorithms/matrix.test.ts > Matrix rotation > sends the first row to the last column 1ms
+ ✓ tests/algorithms/matrix.test.ts > Spiral traversal > reads the same order as peeling a row off and rotating, across seeds 9ms
+ ✓ tests/algorithms/matrix.test.ts > Spiral traversal > reads every cell exactly once, across seeds 5ms
+ ✓ tests/algorithms/matrix.test.ts > Spiral traversal > reads a single row and a single column once, not twice 1ms
+ ✓ tests/algorithms/matrix.test.ts > Sorted matrix search > agrees with looking at every cell, across seeds 4ms
+ ✓ tests/algorithms/matrix.test.ts > Sorted matrix search > reports a cell that really holds the target 3ms
+ ✓ tests/algorithms/matrix.test.ts > Sorted matrix search > meets both outcomes across the seeds it generates 1ms
+ ✓ tests/algorithms/matrix.test.ts > Sorted matrix search > takes at most one step per row plus one per column 4ms
+ ✓ tests/algorithms/matrix.test.ts > the flat list > folds into the largest whole square that fits 0ms
+ ✓ tests/algorithms/matrix.test.ts > the flat list > drops a trailing part-row rather than padding it 0ms
+ ✓ tests/algorithms/matrix.test.ts > the flat list > sorts into a grid that rises along every row and every column 1ms
+ ✓ tests/algorithms/matrix.test.ts > Transpose > is deterministic and references only real source lines 8ms
+ ✓ tests/algorithms/matrix.test.ts > Transpose > keeps no working highlight past the step that owns it 8ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer string mode layout > keeps pointers below the index row without a window, shows glyphs for space and emoji, and fits the height 11ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer string mode layout > never lets the text row exceed the width at 28 characters on a narrow canvas 35ms
+ ✓ tests/algorithms/matrix.test.ts > Rotate > is deterministic and references only real source lines 17ms
+ ✓ tests/algorithms/matrix.test.ts > Rotate > keeps no working highlight past the step that owns it 4ms
+ ✓ tests/algorithms/matrix.test.ts > Spiral > is deterministic and references only real source lines 9ms
+ ✓ tests/algorithms/matrix.test.ts > Spiral > keeps no working highlight past the step that owns it 6ms
+ ✓ tests/algorithms/matrix.test.ts > Search > is deterministic and references only real source lines 3ms
+ ✓ tests/algorithms/matrix.test.ts > Search > keeps no working highlight past the step that owns it 2ms
+ ✓ tests/algorithms/arrays.test.ts > Two pointers: pair sum > agrees with checking every pair, across seeds 12ms
+ ✓ tests/algorithms/arrays.test.ts > Two pointers: pair sum > reports a pair that is really at those indices and really sums to the target 5ms
+ ✓ tests/algorithms/arrays.test.ts > Sliding window: longest run under a limit > agrees with checking every run, across seeds 6ms
+ ✓ tests/algorithms/arrays.test.ts > Sliding window: longest run under a limit > reports a run that is really that long and really within the limit 6ms
+ ✓ tests/algorithms/arrays.test.ts > Sliding window: longest run under a limit > takes a number of steps that grows with n, not with n squared 3ms
+ ✓ tests/algorithms/arrays.test.ts > Maximum subarray (Kadane's) > agrees with checking every run, across seeds 5ms
+ ✓ tests/algorithms/arrays.test.ts > Maximum subarray (Kadane's) > reports a run that really adds to what it claims 4ms
+ ✓ tests/algorithms/arrays.test.ts > Maximum subarray (Kadane's) > answers the least-bad value when every value is negative 0ms
+ ✓ tests/algorithms/arrays.test.ts > the last frame > Two pointers keeps no working highlight past the step that owns it 9ms
+ ✓ tests/algorithms/arrays.test.ts > the last frame > Sliding window keeps no working highlight past the step that owns it 14ms
+ ✓ tests/algorithms/arrays.test.ts > the last frame > Kadane keeps no working highlight past the step that owns it 6ms
+ ✓ tests/algorithms/arrays.test.ts > the last frame > two pointers mutes everything both ends have walked past, not just the last value 5ms
+ ✓ tests/algorithms/arrays.test.ts > Two pointers > is deterministic and references only real source lines 7ms
+ ✓ tests/algorithms/arrays.test.ts > Sliding window > is deterministic and references only real source lines 19ms
+ ✓ tests/algorithms/arrays.test.ts > Kadane > is deterministic and references only real source lines 7ms
+ ✓ tests/algorithms/tours.test.ts > Euler path and circuit (Hierholzer) > agrees with the degree-and-connectivity definition on seeded graphs 13ms
+ ✓ tests/algorithms/tours.test.ts > Euler path and circuit (Hierholzer) > reports a trail that really uses every edge exactly once 6ms
+ ✓ tests/algorithms/tours.test.ts > Euler path and circuit (Hierholzer) > is deterministic and references only real source lines 37ms
+ ✓ tests/algorithms/tours.test.ts > Hamiltonian path (backtracking) > agrees with brute force on seeded graphs 12ms
+ ✓ tests/algorithms/tours.test.ts > Hamiltonian path (backtracking) > reports a path that really visits every node once 11ms
+ ✓ tests/algorithms/tours.test.ts > Hamiltonian path (backtracking) > is deterministic and references only real source lines 7ms
+ ✓ tests/algorithms/tours.test.ts > what the pages say matches what they do > never claims a circuit exists on degrees alone, when the edges are in two pieces 7ms
+ ✓ tests/algorithms/tours.test.ts > what the pages say matches what they do > lists odd-degree nodes as a sentence rather than joining them all with "and" 1ms
+ ✓ tests/algorithms/tours.test.ts > what the pages say matches what they do > frees the odd-degree highlight once the walk starts, so visits are visible 2ms
+ ✓ tests/algorithms/tours.test.ts > what the pages say matches what they do > bounds the trace it emits, and leaves no stale path behind when it gives up 14ms
+ ✓ tests/algorithms/tours.test.ts > degrees on graphs the editor cannot draw but a link could carry > counts a self-loop twice, as leaving and re-entering the node 1ms
+ ✓ tests/algorithms/tours.test.ts > an empty graph > is not described as a search that tried every order and failed 1ms
+ ✓ tests/algorithms/tours.test.ts > an empty graph > leaves the Euler page with an empty trail rather than a claim 0ms
+ ✓ tests/algorithms/treeGraphs.test.ts > Tree diameter and centre > finds the same diameter as measuring every pair, across seeds and sizes 22ms
+ ✓ tests/algorithms/treeGraphs.test.ts > Tree diameter and centre > reports a centre that really minimises the distance to the furthest node 8ms
+ ✓ tests/algorithms/treeGraphs.test.ts > Tree diameter and centre > reports a path whose ends really are that far apart 6ms
+ ✓ tests/algorithms/treeGraphs.test.ts > Lowest common ancestor (binary lifting) > answers what walking both nodes to the root answers, across seeds and sizes 15ms
+ ✓ tests/algorithms/treeGraphs.test.ts > Lowest common ancestor (binary lifting) > names an answer that is an ancestor of both, and the deepest such 10ms
+ ✓ tests/algorithms/treeGraphs.test.ts > Tree diameter > is deterministic and references only real source lines 25ms
+ ✓ tests/algorithms/treeGraphs.test.ts > LCA > is deterministic and references only real source lines 5ms
+ ✓ tests/algorithms/treeGraphs.test.ts > what the pages leave on the canvas > drops the diameter sweep distances, which were working state 1ms
+ ✓ tests/algorithms/treeGraphs.test.ts > what the pages leave on the canvas > keeps the LCA depths, which the explainer says are there to read 1ms
+ ✓ tests/algorithms/treeGraphs.test.ts > the pair the LCA page asks about > usually lands below the root, so the second half of the search runs 10ms
+ ✓ tests/docs/catalogStatus.test.ts > catalogue status > is regenerated from the spec and the map, with nothing stale on disk 79ms
+ ✓ tests/docs/catalogStatus.test.ts > catalogue status > names every Appendix A topic exactly once 41ms
+ ✓ tests/docs/catalogStatus.test.ts > catalogue status > names only algorithms that exist, and every built algorithm somewhere 9ms
+ ✓ tests/docs/catalogStatus.test.ts > catalogue status > counts the same coverage the document reports 1ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > renders chain nodes, a detached node, pointers, arrows, and states 78ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > lays stacks out vertically 18ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > omits the null terminator when the last laid-out node still points somewhere 10ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > handles an empty structure 2ms
+ ✓ tests/engine/random.test.ts > createRng > is deterministic for a seed 3ms
+ ✓ tests/engine/random.test.ts > createRng > int() stays within the inclusive range and hits both ends 83ms
+ ✓ tests/engine/random.test.ts > createRng > shuffle() is a permutation and does not mutate the input 1ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Static array > leaves the array as it began except for the written slot, across seeds 13ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Static array > ends at the length it started at 5ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Static array > shifts once per value after the index, in both directions 2ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Dynamic array > holds exactly the values pushed, in order, across seeds 6ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Dynamic array > doubles rather than nudging, and copies fewer values than it pushes 2ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Dynamic array > never resizes when the store already has room 1ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Prefix sums > answers the range with the same total as adding it up directly, across seeds 3ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Prefix sums > builds a table of running totals that is one longer than the array 9ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Prefix sums > answers a single index and the whole array 1ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Difference array > agrees with applying every update value by value, across seeds 8ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Difference array > records each update in two writes however wide the range is 2ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Difference array > handles a range that ends on the last index 1ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Difference array > leaves the array alone when nothing parses 0ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > the last frame > Static array keeps no working highlight past the step that owns it 17ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > the last frame > Dynamic array keeps no working highlight past the step that owns it 4ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > the last frame > Prefix sums keeps no working highlight past the step that owns it 2ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > the last frame > Difference array keeps no working highlight past the step that owns it 5ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Static array > is deterministic and references only real source lines 7ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Dynamic array > is deterministic and references only real source lines 8ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Prefix sums > is deterministic and references only real source lines 4ms
+ ✓ tests/algorithms/arrayFoundations.test.ts > Difference array > is deterministic and references only real source lines 9ms
+ ✓ tests/algorithms/searchVariants.test.ts > Jump search > agrees with looking at every value, across seeds 11ms
+ ✓ tests/algorithms/searchVariants.test.ts > Jump search > finds a value at each end and reports a miss below and above the range 6ms
+ ✓ tests/algorithms/searchVariants.test.ts > Jump search > copes with one value and with two 1ms
+ ✓ tests/algorithms/searchVariants.test.ts > Jump search > is deterministic and references only real source lines 22ms
+ ✓ tests/algorithms/searchVariants.test.ts > Jump search > keeps no working highlight past the step that owns it 4ms
+ ✓ tests/algorithms/searchVariants.test.ts > Interpolation search > agrees with looking at every value, across seeds 4ms
+ ✓ tests/algorithms/searchVariants.test.ts > Interpolation search > finds a value at each end and reports a miss below and above the range 1ms
+ ✓ tests/algorithms/searchVariants.test.ts > Interpolation search > copes with one value and with two 1ms
+ ✓ tests/algorithms/searchVariants.test.ts > Interpolation search > is deterministic and references only real source lines 5ms
+ ✓ tests/algorithms/searchVariants.test.ts > Interpolation search > keeps no working highlight past the step that owns it 4ms
+ ✓ tests/algorithms/searchVariants.test.ts > Exponential search > agrees with looking at every value, across seeds 8ms
+ ✓ tests/algorithms/searchVariants.test.ts > Exponential search > finds a value at each end and reports a miss below and above the range 2ms
+ ✓ tests/algorithms/searchVariants.test.ts > Exponential search > copes with one value and with two 1ms
+ ✓ tests/algorithms/searchVariants.test.ts > Exponential search > is deterministic and references only real source lines 9ms
+ ✓ tests/algorithms/searchVariants.test.ts > Exponential search > keeps no working highlight past the step that owns it 8ms
+ ✓ tests/algorithms/searchVariants.test.ts > how much each one looks at > jump search looks at about twice the square root, not the whole array 1ms
+ ✓ tests/algorithms/searchVariants.test.ts > how much each one looks at > interpolation search beats binary search on evenly spread values 5ms
+ ✓ tests/algorithms/searchVariants.test.ts > how much each one looks at > exponential search costs the same for an early target however long the array 23ms
+ ✓ tests/renderers/HashTableRenderer.test.tsx > HashTableRenderer > renders chaining buckets with entries, highlights, a pointer, and the inserted entry active 67ms
+ ✓ tests/renderers/HashTableRenderer.test.tsx > HashTableRenderer > renders open addressing slots with a tombstone, probe arrows, and a pointer 19ms
+ ✓ tests/renderers/HashTableRenderer.test.tsx > HashTableRenderer > handles an empty table and zero sizes 7ms
+ ✓ tests/renderers/HashTableRenderer.test.tsx > HashTableRenderer event styling > marks the removed slot as error and the updated entry as active, and shows key: value in open mode 16ms
+ ✓ tests/renderers/TreeRenderer.test.tsx > TreeRenderer > renders nodes, edges, pointers, meta, null slots, and a detached node 74ms
+ ✓ tests/renderers/TreeRenderer.test.tsx > TreeRenderer > handles an empty tree 4ms
+ ✓ tests/renderers/GridRenderer.test.tsx > GridRenderer > renders cells with labels, path, highlight, pointer, and dependency arrows 57ms
+ ✓ tests/renderers/GridRenderer.test.tsx > GridRenderer > handles an empty grid 3ms
+ ✓ tests/renderers/GridRenderer.test.tsx > GridRenderer precedence > lets a transient active cell win over the path 4ms
+ ✓ tests/components/auxiliaryPanel.test.tsx > AuxiliaryPanel > renders arrays as cells, text cursors as characters, and maps as pairs 131ms
+ ✓ tests/components/auxiliaryPanel.test.tsx > AuxiliaryPanel > renders nothing when there is no auxiliary state 3ms
+ ✓ tests/renderers/CompositeRenderer.test.tsx > CompositeRenderer > renders each panel with its title and routes the sub-event 172ms
+ ✓ tests/engine/share.test.ts > share encoding > round-trips seed, step, and JSON inputs including graph specs and unicode strings 52ms
+ ✓ tests/engine/share.test.ts > share encoding > omits the input when it is too large and ignores malformed parameters 16ms
+ ✓ tests/engine/graphSpec.test.ts > graph text views > writes an adjacency list, a matrix, and an edge list of the same graph 3ms
+ ✓ tests/engine/graphSpec.test.ts > graph text views > keeps direction and lists a node with no edges 1ms
+ ✓ tests/engine/graphSpec.test.ts > graph text views > round-trips every view for generated graphs, directed or not, weighted or not 18ms
+ ✓ tests/engine/graphSpec.test.ts > graph text views > produces a graph the reducer accepts 2ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > reads an adjacency list, and rejects what it cannot mean 2ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > reads an edge list, including a lone node and extra spacing 0ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > reads a matrix, and checks its shape 1ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > treats 0 as no edge only where there are no weights to confuse it with 0ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > refuses a pair given two different weights, in every view 1ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > reads weights the same way in every view 3ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > refuses names and weights the views could not write back 1ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > makes a graph from anywhere else safe to draw and to read back 1ms
+ ✓ tests/engine/graphSpec.test.ts > parsing > reads a directed matrix as the asymmetric thing it is 0ms
+ ✓ tests/engine/graphSpec.test.ts > editing > adds nodes with the next free name, and removes their edges with them 0ms
+ ✓ tests/engine/graphSpec.test.ts > editing > refuses self-loops and duplicates, in both directions when undirected 1ms
+ ✓ tests/engine/graphSpec.test.ts > editing > merges antiparallel edges when direction is turned off 0ms
+ ✓ tests/engine/graphSpec.test.ts > editing > gives every edge a weight when weights are turned on, and drops them again 1ms
+ ✓ tests/engine/graphSpec.test.ts > editing > clamps a dragged node to the canvas and keeps positions across a text edit 1ms
+ ✓ tests/engine/graphSpec.test.ts > editing > names nodes past Z once the alphabet runs out 0ms
+ ✓ tests/engine/graphSpec.test.ts > editing > round-trips a hand-built weighted directed graph through every view 1ms
+ ✓ tests/engine/graphSpec.test.ts > editing > keeps the node order of the two views that have one, and restores it for the third 2ms
+ ✓ tests/engine/race.test.ts > cursorAt > returns the last offset at or before the time 3ms
+ ✓ tests/engine/race.test.ts > RaceController > loads lanes at time zero with the slowest lane setting the duration 5ms
+ ✓ tests/engine/race.test.ts > RaceController > advances every lane on one clock using the playback weights 2ms
+ ✓ tests/engine/race.test.ts > RaceController > applies the speed to every lane and settles elapsed time when it changes mid-run 1ms
+ ✓ tests/engine/race.test.ts > RaceController > counts compares, swaps, and writes up to each cursor 1ms
+ ✓ tests/engine/race.test.ts > RaceController > steps through the merged boundaries of all lanes in both directions 1ms
+ ✓ tests/engine/race.test.ts > RaceController > stepping back from between boundaries always changes at least one lane 1ms
+ ✓ tests/engine/race.test.ts > RaceController > seek clamps, pauses at the end, and clears places when scrubbing back 1ms
+ ✓ tests/engine/race.test.ts > RaceController > toggles, publishes the time every frame, and cancels frames on load and dispose 1ms
+ ✓ tests/engine/race.test.ts > RaceController > shows zero-duration events at the same time as the event before them, from load onwards 1ms
+ ✓ tests/engine/race.test.ts > RaceController > play is a no-op at the end and with no lanes 1ms
+ ✓ tests/engine/race.test.ts > RaceController > keeps unchanged lane objects between publishes and only notifies on change 1ms
+ ✓ tests/engine/race.test.ts > RaceController > breaks finish-time ties by lane order and reloading keeps the speed 1ms
+ ✓ tests/engine/race.test.ts > RaceController > races the real sorting algorithms on one input to a sorted finish 13ms
+ ✓ tests/engine/race.test.ts > race config codec > falls back to defaults for missing or malformed values 1ms
+ ✓ tests/engine/race.test.ts > race config codec > keeps known algorithms in display order and drops duplicates 0ms
+ ✓ tests/engine/race.test.ts > race config codec > round-trips and leaves defaults out of the query 1ms
+ ✓ tests/content.test.ts > explainers > every algorithm has an explainer with the required sections in order, and no stray files 38ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > starts at the initial state after load 4ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > steps forward and back within bounds 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > seek clamps and rounds 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > advances on the clock using per-event weights 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > pause is exact: no frames run while paused and progress is kept 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > speed change mid-step keeps the elapsed fraction 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > clamps speed to the allowed range 0ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > play at the end is a no-op and restart returns to the initial state 2ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > notifies subscribers with a stable state object and supports unsubscribe 4ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > stepping back to the start and forward again yields identical snapshots 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > currentMessage persists the latest narration across silent events 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > eventWeight falls back to defaults and honours overrides 0ms
+ ✓ tests/engine/playbackLimit.test.ts > playback gate > holds forward motion at the limit for play, step, and seek, and never blocks stepping back 12ms
+ ✓ tests/engine/playbackLimit.test.ts > playback gate > pauses playback when a limit is set below the cursor and clears on load 13ms
+ ✓ tests/engine/hashReducer.test.ts > createHashSnapshot > builds empty buckets and rejects bad capacities 3ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: chaining > appends to chains, updates values, removes, and tracks size 2ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: chaining > rejects duplicate keys, unknown keys, and bad slots 1ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: open addressing > fills empty slots only, leaves tombstones on removal, and reuses them 1ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: highlights, pointers, resize, clear > replaces highlight groups by style and drops pointers by name 5ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: highlights, pointers, resize, clear > resize yields an empty table of the new capacity in the same mode, keeping auxiliary panels 1ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: highlights, pointers, resize, clear > never mutates a frozen input 1ms
+ ✓ tests/engine/hashReducer.test.ts > HashTracer > reads structure and records events 3ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: review follow-ups > open-mode removal prunes entry highlights but keeps slot highlights 1ms
+ ✓ tests/engine/hashReducer.test.ts > applyHashEvent: review follow-ups > resize drops pointers and highlights, and clear keeps auxiliary panels 1ms
+ ✓ tests/engine/linkedReducer.test.ts > createLinkedSnapshot > builds a chain with head and tail pointers 3ms
+ ✓ tests/engine/linkedReducer.test.ts > createLinkedSnapshot > uses mode-specific root pointers and circular links 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > createNode adds a detached node and rejects duplicates 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > link rewires successors and validates ids 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > deleteNode removes the node, dangling links, pointers, and highlights 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > visit accumulates once per node; highlights replace per style 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > setNodeValue and pointer set/clear 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > clear drops highlights and visited but keeps pointers and links 0ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > layout fixes render order and is pruned on delete 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > never mutates a frozen input 1ms
+ ✓ tests/engine/linkedReducer.test.ts > LinkedTracer > creates nodes with generated ids and reads the chain 2ms
+ ✓ tests/engine/linkedReducer.test.ts > LinkedTracer > exposes the root pointer per mode 0ms
+ ✓ tests/engine/curriculum.test.ts > curriculum > places every algorithm exactly once 4ms
+ ✓ tests/engine/curriculum.test.ts > curriculum > has a unique id, a goal, and at least one algorithm per stage 3ms
+ ✓ tests/engine/curriculum.test.ts > curriculum > only depends on earlier stages 4ms
+ ✓ tests/engine/curriculum.test.ts > curriculum > runs from beginner to advanced without going back 1ms
+ ✓ tests/engine/curriculum.test.ts > curriculum > starts with a quadratic sort and ends with linear-time pattern matching 1ms
+ ✓ tests/engine/curriculum.test.ts > curriculum > looks up the stage and the next page for any algorithm 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > creates elements with stable ids 3ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > swap moves element identities 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > swap of an index with itself is a no-op 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > set keeps the element id and changes the value 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > compare leaves state unchanged but validates indices 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > highlight replaces highlights of the same style only 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > markSorted accumulates a sorted unique index list 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > pointer sets and clears by name 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > range stores an inclusive span and rejects inverted spans 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > aux copies the buffer and can be cleared 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > auxiliary stores named side structures 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > clear removes highlights, ranges, and pointers but keeps sorted marks 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > never mutates its input (input is frozen) 2ms
+ ✓ tests/engine/arrayReducer.test.ts > string mode > creates chars mode, manages the pattern window, and validates window highlights 1ms
+ ✓ tests/engine/treeReducer.test.ts > buildBst > builds a valid BST in insertion order with duplicates to the right 4ms
+ ✓ tests/engine/treeReducer.test.ts > applyTreeEvent > createNode adds a detached node; setRoot and setChild attach it 3ms
+ ✓ tests/engine/treeReducer.test.ts > applyTreeEvent > deleteNode removes the node and every reference to it 1ms
+ ✓ tests/engine/treeReducer.test.ts > applyTreeEvent > setRoot, setNodeValue, setNodeMeta, pointer, visit, rotate marker 1ms
+ ✓ tests/engine/treeReducer.test.ts > applyTreeEvent > clear drops highlights and visited but keeps structure and pointers 1ms
+ ✓ tests/engine/treeReducer.test.ts > applyTreeEvent > height terminates on a cyclic snapshot 0ms
+ ✓ tests/engine/treeReducer.test.ts > applyTreeEvent > never mutates a frozen input 1ms
+ ✓ tests/engine/treeReducer.test.ts > TreeTracer > reads structure and records events 2ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > creates a filled grid with labels 3ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > gridFromCells copies rows and rejects ragged input 1ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > setCell replaces one value and validates bounds 1ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > highlightCell replaces same-style highlights only 1ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > dependency validates cells but leaves state unchanged 0ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > pathCell stores an ordered path; pointer sets and clears 0ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > clear removes highlights and pointers but keeps path and values 1ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > never mutates a frozen input 0ms
+ ✓ tests/engine/gridReducer.test.ts > GridTracer > records events with snapshots and reads cells 2ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > records one snapshot per event and freezes them 6ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > does not alias the caller-provided initial state 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > attaches pending line and message to the next emit only 2ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > explicit line/message on emit win over pending values 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > reads current values through get/values 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > rejects finish() with a dangling line() or say() 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > rejects emit() after finish() 0ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > does not freeze arrays the caller passed into an event 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > does not freeze or alias objects stored in the snapshot by reference 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > applies default weights only at playback time (events carry none) 1ms
+ ✓ tests/engine/graphReducer.test.ts > createGraphSnapshot and helpers > builds nodes, labels, edges with ids, and answers adjacency both ways when undirected 4ms
+ ✓ tests/engine/graphReducer.test.ts > createGraphSnapshot and helpers > respects direction and drops weights on unweighted graphs 1ms
+ ✓ tests/engine/graphReducer.test.ts > applyGraphEvent > adds and removes nodes and edges, cleaning up references 1ms
+ ✓ tests/engine/graphReducer.test.ts > applyGraphEvent > removeNode also drops the node from visited and node highlights 1ms
+ ✓ tests/engine/graphReducer.test.ts > applyGraphEvent > weights, visits, highlights, meta, pointers, and clear 1ms
+ ✓ tests/engine/graphReducer.test.ts > applyGraphEvent > never mutates a frozen input 0ms
+ ✓ tests/engine/graphReducer.test.ts > GraphTracer > reads structure and records events 2ms
+ ✓ tests/engine/compositeReducer.test.ts > array append and removeLast > append gives fresh ids and removeLast prunes state at that index 5ms
+ ✓ tests/engine/compositeReducer.test.ts > applyCompositeEvent > routes a batch of panel events and keeps other panels untouched 2ms
+ ✓ tests/engine/compositeReducer.test.ts > applyCompositeEvent > rejects unknown panels, kind mismatches, duplicate names, and bad weights 1ms
+ ✓ tests/engine/compositeReducer.test.ts > applyCompositeEvent > panelEventFor picks the sub-event by name 1ms
+ ✓ tests/engine/compositeReducer.test.ts > applyCompositeEvent > never mutates a frozen input 1ms
+ ✓ tests/engine/compositeReducer.test.ts > CompositeTracer > reads typed panel state and records batched steps 2ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > computes known contrast ratios 3ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > reads text on every state colour in both schemes 4ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > reads muted text on every surface in both schemes 1ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > reads pointer labels, which are drawn as text on the surfaces 1ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > reads white on the accent, which every primary button uses 1ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > reads code comments on the panel they are drawn on 1ms
+ ✓ tests/theme/contrast.test.ts > colour tokens > reads the light syntax theme, which needs no override 0ms
+ ✓ tests/engine/registry.test.ts > registry > looks up by id and groups by category in canonical order 4ms
+ ✓ tests/engine/registry.test.ts > registry > rejects duplicate ids 2ms
+ ✓ tests/engine/registry.test.ts > registry > runs an algorithm from generated input through the erased registry type 2ms
+ ✓ tests/engine/registry.test.ts > registry > sourceLines drops a single trailing newline only 1ms
+
+ Test Files  69 passed (69)
+      Tests  678 passed (678)
+   Start at  10:51:20
+   Duration  48.46s (transform 8.02s, setup 15.24s, import 20.70s, tests 52.51s, environment 40.69s)

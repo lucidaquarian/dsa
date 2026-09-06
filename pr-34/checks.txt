@@ -1,0 +1,31 @@
+# checks for PR #34 (feature/max-flow)
+
+$ pnpm lint
+PASS
+
+$ pnpm format:check
+PASS
+    Checking formatting...
+    All matched files use Prettier code style!
+
+$ pnpm typecheck
+PASS
+
+$ pnpm test
+PASS
+    
+     Test Files  60 passed (60)
+          Tests  530 passed (530)
+       Start at  05:28:05
+       Duration  50.73s (transform 6.56s, setup 14.73s, import 18.86s, tests 64.69s, environment 38.20s)
+    
+
+$ pnpm build
+PASS
+    ✓ built in 1.23s
+    [plugin builtin:vite-reporter] 
+    (!) Some chunks are larger than 500 kB after minification. Consider:
+    - Using dynamic import() to code-split the application
+    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+

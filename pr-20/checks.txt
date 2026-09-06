@@ -1,0 +1,13 @@
+# checks for PR #20 (feature/dp-2d @ b5ee645)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  35 passed (35)
+      Tests  312 passed (312)
+$ pnpm build
+✓ built in 999ms

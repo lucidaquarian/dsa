@@ -1,0 +1,26 @@
+# feature/list-pointers — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  75 passed (75)
+      Tests  832 passed (832)
+   Start at  14:53:25
+   Duration  53.89s (transform 8.20s, setup 17.85s, import 22.44s, tests 57.14s, environment 46.57s)
+
+
+$ pnpm build
+dist/assets/index-BZ9I2mnL.js                                   1,035.67 kB │ gzip: 308.21 kB
+✓ built in 1.20s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-lp/docs/CATALOG_STATUS.md: 88/215 topics covered

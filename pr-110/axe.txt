@@ -1,0 +1,4 @@
+bubble-sort (light): 0 violations
+bubble-sort (dark): 0 violations
+
+TOTAL: 0 violations across 1 pages in both themes (axe-core 4.13.0).

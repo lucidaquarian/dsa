@@ -1,0 +1,19 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 3 routes x light and dark
+
+[light] /graph/ford-fulkerson?seed=3
+  no violations
+
+[light] /graph/edmonds-karp?seed=3
+  no violations
+
+[light] /graph/min-cut?seed=5
+  no violations
+
+[dark] /graph/ford-fulkerson?seed=3
+  no violations
+
+[dark] /graph/edmonds-karp?seed=3
+  no violations
+
+[dark] /graph/min-cut?seed=5
+  no violations

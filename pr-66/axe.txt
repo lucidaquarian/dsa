@@ -1,0 +1,12 @@
+light /backtracking/rat-in-a-maze
+  violations: 0  passes: 30  incomplete: 2
+light /backtracking/word-search
+  violations: 0  passes: 30  incomplete: 2
+light /backtracking/sudoku-solver
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/rat-in-a-maze
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/word-search
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/sudoku-solver
+  violations: 0  passes: 30  incomplete: 2

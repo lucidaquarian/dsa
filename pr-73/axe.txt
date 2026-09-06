@@ -1,0 +1,12 @@
+light /maths/pascals-triangle
+  violations: 0  passes: 30  incomplete: 2
+light /maths/catalan-numbers
+  violations: 0  passes: 30  incomplete: 2
+light /maths/matrix-exponentiation
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/pascals-triangle
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/catalan-numbers
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/matrix-exponentiation
+  violations: 0  passes: 30  incomplete: 2

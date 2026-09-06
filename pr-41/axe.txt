@@ -1,0 +1,13 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 2 routes x light and dark
+
+[light] /graph/held-karp?seed=3
+  no violations
+
+[light] /curriculum
+  no violations
+
+[dark] /graph/held-karp?seed=3
+  no violations
+
+[dark] /curriculum
+  no violations

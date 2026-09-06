@@ -1,0 +1,12 @@
+$ pnpm lint  (exit 0)
+
+$ pnpm format:check  (exit 0)
+
+$ pnpm typecheck  (exit 0)
+
+$ pnpm vitest run  (exit 0)
+ Test Files  105 passed (105)
+      Tests  1304 passed (1304)
+   Start at  18:44:24
+   Duration  69.20s (transform 10.74s, setup 23.33s, import 29.80s, tests 69.21s, environment 61.77s)
+

@@ -1,0 +1,16 @@
+light /array/sparse-table
+  violations: 0  passes: 30  incomplete: 2
+light /array/sqrt-decomposition
+  violations: 0  passes: 30  incomplete: 2
+light /array/mos-algorithm
+  violations: 0  passes: 30  incomplete: 2
+light /tree/order-statistics-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/sparse-table
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/sqrt-decomposition
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/mos-algorithm
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/order-statistics-tree
+  violations: 0  passes: 30  incomplete: 2

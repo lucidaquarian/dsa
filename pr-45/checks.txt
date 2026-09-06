@@ -1,0 +1,26 @@
+# feature/array-foundations — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  67 passed (67)
+      Tests  636 passed (636)
+   Start at  10:05:31
+   Duration  48.68s (transform 6.76s, setup 15.72s, import 19.79s, tests 53.32s, environment 40.71s)
+
+
+$ pnpm build
+dist/assets/index-CHrzS_Ww.js                                   948.54 kB │ gzip: 284.10 kB
+✓ built in 1.85s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-af/docs/CATALOG_STATUS.md: 76/215 topics covered

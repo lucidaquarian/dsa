@@ -1,0 +1,28 @@
+# checks for PR #42 (chore/catalog-status)
+
+$ pnpm lint
+PASS
+
+$ pnpm format:check
+PASS
+    Checking formatting...
+    All matched files use Prettier code style!
+
+$ pnpm typecheck
+PASS
+
+$ pnpm test
+PASS
+    
+     Test Files  64 passed (64)
+          Tests  576 passed (576)
+       Start at  08:04:44
+       Duration  44.55s (transform 6.42s, setup 14.16s, import 17.69s, tests 50.91s, environment 36.55s)
+    
+
+$ pnpm build
+PASS
+    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+    ✓ built in 1.62s
+

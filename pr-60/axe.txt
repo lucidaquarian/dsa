@@ -1,0 +1,13 @@
+light /array/next-greater-element
+  violations: 0  passes: 30  incomplete: 2
+light /array/largest-rectangle
+  violations: 0  passes: 30  incomplete: 2
+light /array/sliding-window-max
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/next-greater-element
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/largest-rectangle
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/sliding-window-max
+  violations: 0  passes: 30  incomplete: 2
+

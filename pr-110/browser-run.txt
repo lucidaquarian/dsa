@@ -1,0 +1,19 @@
+Narrate button present: 1
+before: Step 0 of 277
+during: Step 16 of 277
+button now: 1 (Stop)
+utterances so far: 53
+first three: [
+ "There are 16 values. Each pass bubbles the largest unsorted value to the end.",
+ "Pass 1: the unsorted part is indices 0 to 15.",
+ "Compare 72 and 4."
+]
+cursor now: Step 80 of 277
+spoken at stop: 53 -> after waiting: 53 (stopped)
+cancel called: 2
+speechSynthesis present: object
+voices: 0
+before: Step 0 of 277
+at 0.6s, button is Stop: 0
+after watchdog, button is Narrate again: 1
+cursor parked at: Step 1 of 277

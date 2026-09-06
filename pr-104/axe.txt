@@ -1,0 +1,10 @@
+fast-fourier-transform (light): 0 violations
+fast-fourier-transform (dark): 0 violations
+persistent-segment-tree (light): 0 violations
+persistent-segment-tree (dark): 0 violations
+van-emde-boas-tree (light): 0 violations
+van-emde-boas-tree (dark): 0 violations
+cache-oblivious-layout (light): 0 violations
+cache-oblivious-layout (dark): 0 violations
+
+TOTAL: 0 violations across 4 pages in both themes (axe-core 4.13.0).

@@ -1,0 +1,49 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 8 routes x light and dark
+
+[light] /
+  no violations
+
+[light] /curriculum
+  no violations
+
+[light] /graph-editor
+  no violations
+
+[light] /gallery
+  no violations
+
+[light] /race
+  no violations
+
+[light] /sorting/bubble-sort?seed=3
+  no violations
+
+[light] /graph/dijkstra?seed=3
+  no violations
+
+[light] /string/kmp?seed=3
+  no violations
+
+[dark] /
+  no violations
+
+[dark] /curriculum
+  no violations
+
+[dark] /graph-editor
+  no violations
+
+[dark] /gallery
+  no violations
+
+[dark] /race
+  no violations
+
+[dark] /sorting/bubble-sort?seed=3
+  no violations
+
+[dark] /graph/dijkstra?seed=3
+  no violations
+
+[dark] /string/kmp?seed=3
+  no violations

@@ -1,0 +1,12 @@
+light /searching/binary-search-answer
+  violations: 0  passes: 30  incomplete: 2
+light /searching/ternary-search
+  violations: 0  passes: 30  incomplete: 2
+light /searching/rotated-search
+  violations: 0  passes: 30  incomplete: 2
+dark  /searching/binary-search-answer
+  violations: 0  passes: 30  incomplete: 2
+dark  /searching/ternary-search
+  violations: 0  passes: 30  incomplete: 2
+dark  /searching/rotated-search
+  violations: 0  passes: 30  incomplete: 2

@@ -1,0 +1,16 @@
+light /sorting/counting-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/bucket-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/radix-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/radix-msd
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/counting-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/bucket-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/radix-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/radix-msd
+  violations: 0  passes: 30  incomplete: 2

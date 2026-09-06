@@ -1,0 +1,12 @@
+cartesian-tree (light): 0 violations
+cartesian-tree (dark): 0 violations
+interval-tree (light): 0 violations
+interval-tree (dark): 0 violations
+merge-sort-tree (light): 0 violations
+merge-sort-tree (dark): 0 violations
+threaded-binary-tree (light): 0 violations
+threaded-binary-tree (dark): 0 violations
+minimax-alpha-beta (light): 0 violations
+minimax-alpha-beta (dark): 0 violations
+
+TOTAL: 0 violations across 5 pages in both themes (axe-core 4.13.0).

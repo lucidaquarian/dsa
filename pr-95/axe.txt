@@ -1,0 +1,16 @@
+light /dp/matrix-chain-multiplication
+  violations: 0  passes: 30  incomplete: 2
+light /dp/egg-drop
+  violations: 0  passes: 30  incomplete: 2
+light /dp/word-break
+  violations: 0  passes: 30  incomplete: 2
+light /dp/palindrome-partitioning
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/matrix-chain-multiplication
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/egg-drop
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/word-break
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/palindrome-partitioning
+  violations: 0  passes: 30  incomplete: 2

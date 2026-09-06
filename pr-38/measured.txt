@@ -1,0 +1,11 @@
+before {"found":true,"cls":"token comment","color":"rgb(99, 119, 119)","text":"// finished: push onto the ord"}
+after {"found":true,"cls":"token comment","color":"rgb(125, 148, 148)","text":"// finished: push onto the ord"}
+
+Computed colour of `.token.comment` inside the code panel, dark theme,
+read from the live page rather than from the source.
+
+  before  rgb(99, 119, 119)  = #637777  ->  3.69:1 on #121a26   (fails AA)
+  after   rgb(125, 148, 148) = #7d9494  ->  5.44:1 on #121a26   (passes AA)
+
+The light theme's comment colour (#008000 on #ffffff, 5.14:1) already passes
+and is left alone.

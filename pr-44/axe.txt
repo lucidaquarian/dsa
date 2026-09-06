@@ -1,0 +1,16 @@
+light /array/dutch-flag
+  violations: 0  passes: 30  incomplete: 2
+light /array/array-rotation
+  violations: 0  passes: 30  incomplete: 2
+light /array/cyclic-rotation
+  violations: 0  passes: 30  incomplete: 2
+light /array/majority-vote
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/dutch-flag
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/array-rotation
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/cyclic-rotation
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/majority-vote
+  violations: 0  passes: 30  incomplete: 2

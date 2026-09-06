@@ -1,0 +1,6 @@
+home closed (light): 0 violations
+home opened (light): 0 violations
+home closed (dark): 0 violations
+home opened (dark): 0 violations
+
+TOTAL: 0 violations (axe-core 4.13.0).

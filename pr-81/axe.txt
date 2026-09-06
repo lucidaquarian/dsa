@@ -1,0 +1,12 @@
+light /graph/edge-kinds
+  violations: 0  passes: 30  incomplete: 2
+light /graph/graph-types
+  violations: 0  passes: 30  incomplete: 2
+light /string/aho-corasick
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/edge-kinds
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/graph-types
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/aho-corasick
+  violations: 0  passes: 30  incomplete: 2

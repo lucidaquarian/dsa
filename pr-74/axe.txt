@@ -1,0 +1,16 @@
+light /bits/bit-operations
+  violations: 0  passes: 30  incomplete: 2
+light /bits/bit-mask-ops
+  violations: 0  passes: 30  incomplete: 2
+light /bits/count-set-bits
+  violations: 0  passes: 30  incomplete: 2
+light /bits/bit-tricks
+  violations: 0  passes: 30  incomplete: 2
+dark  /bits/bit-operations
+  violations: 0  passes: 30  incomplete: 2
+dark  /bits/bit-mask-ops
+  violations: 0  passes: 30  incomplete: 2
+dark  /bits/count-set-bits
+  violations: 0  passes: 30  incomplete: 2
+dark  /bits/bit-tricks
+  violations: 0  passes: 30  incomplete: 2

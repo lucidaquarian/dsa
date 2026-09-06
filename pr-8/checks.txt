@@ -1,0 +1,185 @@
+$ pnpm lint && pnpm format:check && pnpm typecheck && pnpm build
+> eslint .
+
+All matched files use Prettier code style!
+
+dist/index.html                   0.61 kB │ gzip:   0.39 kB
+dist/assets/index-CI0us3aO.css   15.18 kB │ gzip:   4.04 kB
+dist/assets/index-erCOp9W7.js   552.98 kB │ gzip: 174.17 kB
+✓ built in 1.43s
+[plugin builtin:vite-reporter] 
+
+$ pnpm test
+ RUN  v4.1.11 /home/user/dsa
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > sorts seeded inputs of the default size 77ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > sorts arbitrary integer arrays (property) 69ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > keeps element identities (a permutation, not new values) 3ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > marks every index sorted by the end 2ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > references only real, executable source lines 19ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > is deterministic for the same input 46ms
+ ✓ tests/algorithms/sorting.test.ts > Bubble sort > handles empty and single-element inputs 1ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > sorts seeded inputs of the default size 38ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > sorts arbitrary integer arrays (property) 55ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > marks every index sorted by the end 1ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > references only real, executable source lines 19ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > is deterministic for the same input 20ms
+ ✓ tests/algorithms/sorting.test.ts > Insertion sort > handles empty and single-element inputs 3ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > sorts seeded inputs of the default size 52ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > sorts arbitrary integer arrays (property) 71ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > marks every index sorted by the end 2ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > references only real, executable source lines 18ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > is deterministic for the same input 19ms
+ ✓ tests/algorithms/sorting.test.ts > Selection sort > handles empty and single-element inputs 0ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > produces the reference list for seeded inputs 134ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > sorts seeded inputs of the default size 72ms
+ ✓ tests/smoke.test.tsx > App > renders the home page with the sidebar 184ms
+ ✓ tests/smoke.test.tsx > App > renders the gallery with both renderers 89ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > produces the reference list for arbitrary inputs (values) 555ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > references only real, executable source lines 3ms
+ ✓ tests/algorithms/linkedList.test.ts > Traverse > is deterministic 5ms
+ ✓ tests/smoke.test.tsx > App > renders an algorithm page with code, controls, and narration 160ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > sorts arbitrary integer arrays (property) 102ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > keeps element identities (a permutation, not new values) 3ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > marks every index sorted by the end 2ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > references only real, executable source lines 18ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > is deterministic for the same input 36ms
+ ✓ tests/algorithms/sorting.test.ts > Merge sort > handles empty and single-element inputs 0ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > sorts seeded inputs of the default size 34ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > sorts arbitrary integer arrays (property) 66ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > keeps element identities (a permutation, not new values) 2ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > marks every index sorted by the end 2ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > references only real, executable source lines 9ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > is deterministic for the same input 13ms
+ ✓ tests/algorithms/sorting.test.ts > Quick sort (Lomuto) > handles empty and single-element inputs 0ms
+ ✓ tests/algorithms/sorting.test.ts > bubble sort trace > stops early on an already sorted input 1ms
+ ✓ tests/algorithms/sorting.test.ts > insertion sort trace > does no swaps on sorted input and one compare per element 1ms
+ ✓ tests/algorithms/sorting.test.ts > selection sort trace > swaps at most once per pass 1ms
+ ✓ tests/algorithms/sorting.test.ts > merge sort trace > shows the scratch array while merging and clears it afterwards 1ms
+ ✓ tests/algorithms/sorting.test.ts > merge sort trace > never swaps; it writes merged values back with set 1ms
+ ✓ tests/algorithms/sorting.test.ts > quick sort trace > marks each pivot sorted when placed and compares against the pivot only 1ms
+ ✓ tests/algorithms/sorting.test.ts > registry > lists all five sorting algorithms in order 0ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > produces the reference list for seeded inputs 147ms
+ ✓ tests/components/inputPanel.test.tsx > parseIntArray > accepts values within size and range 3ms
+ ✓ tests/components/inputPanel.test.tsx > parseIntArray > rejects wrong counts, non-integers, and out-of-range values 2ms
+ ✓ tests/components/inputPanel.test.tsx > parseIntArray > enforces distinct and sorted when the field asks for them 1ms
+ ✓ tests/components/inputPanel.test.tsx > asRecord > returns an empty record for null and non-objects 1ms
+ ✓ tests/components/playbackUi.test.tsx > playback UI > steps, scrubs, and changes speed through the controller 184ms
+ ✓ tests/components/playbackUi.test.tsx > playback UI > regenerate produces a new trace and resets the cursor 7ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel int field > applies a valid target and rejects an out-of-range one 145ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > shows an error and keeps the trace when edited values are invalid 36ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > applies valid edited values and re-runs the algorithm 24ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > discards un-applied edits when the session is regenerated 24ms
+ ✓ tests/components/inputPanel.test.tsx > InputPanel > does not crash when the session input is not an object 19ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > produces the reference list for arbitrary inputs (values) 863ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > references only real, executable source lines 3ms
+ ✓ tests/algorithms/linkedList.test.ts > Reverse > is deterministic 3ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > produces the reference list for seeded inputs 47ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > produces the reference list for arbitrary inputs (values+value) 609ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > references only real, executable source lines 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Search > is deterministic 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > produces the reference list for seeded inputs 80ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > reports the correct index for seeded inputs, including absent targets 24ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > reports the correct index for arbitrary inputs (property) 68ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > references only real, executable source lines 3ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > marks the whole array as error when the target is absent 1ms
+ ✓ tests/algorithms/searching.test.ts > Linear search > handles an empty array 0ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > reports the correct index for seeded inputs, including absent targets 10ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > reports the correct index for arbitrary inputs (property) 59ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > references only real, executable source lines 3ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > marks the whole array as error when the target is absent 1ms
+ ✓ tests/algorithms/searching.test.ts > Binary search > handles an empty array 0ms
+ ✓ tests/algorithms/searching.test.ts > binary search trace > halves the candidate range each step 1ms
+ ✓ tests/algorithms/searching.test.ts > binary search trace > accumulates discarded indices as muted, always outside the candidate range 5ms
+ ✓ tests/algorithms/searching.test.ts > binary search trace > generates sorted distinct inputs 2ms
+ ✓ tests/algorithms/searching.test.ts > registry > lists searching after sorting 0ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > produces the reference list for arbitrary inputs (values+value) 667ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > references only real, executable source lines 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Delete > is deterministic 2ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > produces the reference list for seeded inputs 32ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > produces the reference list for arbitrary inputs (values+value+position+index) 198ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > references only real, executable source lines 1ms
+ ✓ tests/algorithms/linkedList.test.ts > Insert > is deterministic 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > traverse visits every node in order and records the output 0ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > search marks the hit as found and misses as error 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > delete removes the node object, not just the link 0ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > reverse keeps the original layout while flipping links, then releases it 1ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > insert creates a detached node first, then links it in 0ms
+ ✓ tests/algorithms/linkedList.test.ts > linked list traces > is registered as the linked-list category 0ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > renders chain nodes, a detached node, pointers, arrows, and states 85ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > lays stacks out vertically 10ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > omits the null terminator when the last laid-out node still points somewhere 13ms
+ ✓ tests/renderers/LinkedRenderer.test.tsx > LinkedRenderer > handles an empty structure 3ms
+ ✓ tests/engine/random.test.ts > createRng > is deterministic for a seed 3ms
+ ✓ tests/engine/random.test.ts > createRng > int() stays within the inclusive range and hits both ends 81ms
+ ✓ tests/engine/random.test.ts > createRng > shuffle() is a permutation and does not mutate the input 1ms
+ ✓ tests/renderers/GridRenderer.test.tsx > GridRenderer > renders cells with labels, path, highlight, pointer, and dependency arrows 71ms
+ ✓ tests/renderers/GridRenderer.test.tsx > GridRenderer > handles an empty grid 3ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer > renders bars, pointers, ranges, sorted and transient states 61ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer > highlights the target of a set event 7ms
+ ✓ tests/renderers/ArrayRenderer.test.tsx > ArrayRenderer > handles an empty array 2ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > starts at the initial state after load 4ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > steps forward and back within bounds 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > seek clamps and rounds 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > advances on the clock using per-event weights 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > pause is exact: no frames run while paused and progress is kept 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > speed change mid-step keeps the elapsed fraction 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > clamps speed to the allowed range 0ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > play at the end is a no-op and restart returns to the initial state 0ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > notifies subscribers with a stable state object and supports unsubscribe 2ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > stepping back to the start and forward again yields identical snapshots 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > currentMessage persists the latest narration across silent events 1ms
+ ✓ tests/engine/playback.test.ts > PlaybackController > eventWeight falls back to defaults and honours overrides 0ms
+ ✓ tests/engine/linkedReducer.test.ts > createLinkedSnapshot > builds a chain with head and tail pointers 4ms
+ ✓ tests/engine/linkedReducer.test.ts > createLinkedSnapshot > uses mode-specific root pointers and circular links 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > createNode adds a detached node and rejects duplicates 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > link rewires successors and validates ids 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > deleteNode removes the node, dangling links, pointers, and highlights 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > visit accumulates once per node; highlights replace per style 0ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > setNodeValue and pointer set/clear 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > clear drops highlights and visited but keeps pointers and links 0ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > layout fixes render order and is pruned on delete 1ms
+ ✓ tests/engine/linkedReducer.test.ts > applyLinkedEvent > never mutates a frozen input 1ms
+ ✓ tests/engine/linkedReducer.test.ts > LinkedTracer > creates nodes with generated ids and reads the chain 2ms
+ ✓ tests/engine/linkedReducer.test.ts > LinkedTracer > exposes the root pointer per mode 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > creates elements with stable ids 3ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > swap moves element identities 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > swap of an index with itself is a no-op 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > set keeps the element id and changes the value 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > compare leaves state unchanged but validates indices 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > highlight replaces highlights of the same style only 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > markSorted accumulates a sorted unique index list 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > pointer sets and clears by name 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > range stores an inclusive span and rejects inverted spans 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > aux copies the buffer and can be cleared 1ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > auxiliary stores named side structures 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > clear removes highlights, ranges, and pointers but keeps sorted marks 0ms
+ ✓ tests/engine/arrayReducer.test.ts > applyArrayEvent > never mutates its input (input is frozen) 2ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > records one snapshot per event and freezes them 5ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > does not alias the caller-provided initial state 0ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > attaches pending line and message to the next emit only 2ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > explicit line/message on emit win over pending values 0ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > reads current values through get/values 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > rejects finish() with a dangling line() or say() 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > rejects emit() after finish() 0ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > does not freeze arrays the caller passed into an event 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > does not freeze or alias objects stored in the snapshot by reference 1ms
+ ✓ tests/engine/tracer.test.ts > ArrayTracer > applies default weights only at playback time (events carry none) 0ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > creates a filled grid with labels 4ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > gridFromCells copies rows and rejects ragged input 2ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > setCell replaces one value and validates bounds 1ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > highlightCell replaces same-style highlights only 1ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > dependency validates cells but leaves state unchanged 0ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > pathCell stores an ordered path; pointer sets and clears 0ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > clear removes highlights and pointers but keeps path and values 0ms
+ ✓ tests/engine/gridReducer.test.ts > applyGridEvent > never mutates a frozen input 0ms
+ ✓ tests/engine/gridReducer.test.ts > GridTracer > records events with snapshots and reads cells 2ms
+ ✓ tests/engine/registry.test.ts > registry > looks up by id and groups by category in canonical order 3ms
+ ✓ tests/engine/registry.test.ts > registry > rejects duplicate ids 1ms
+ ✓ tests/engine/registry.test.ts > registry > runs an algorithm from generated input through the erased registry type 2ms
+ ✓ tests/engine/registry.test.ts > registry > sourceLines drops a single trailing newline only 1ms
+ Test Files  16 passed (16)
+      Tests  168 passed (168)
+   Start at  01:27:03
+   Duration  8.04s (transform 1.35s, setup 3.45s, import 2.49s, tests 5.74s, environment 8.96s)

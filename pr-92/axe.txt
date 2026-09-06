@@ -1,0 +1,12 @@
+light /tree/red-black-tree
+  violations: 0  passes: 30  incomplete: 2
+light /tree/splay-tree
+  violations: 0  passes: 30  incomplete: 2
+light /tree/treap
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/red-black-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/splay-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/treap
+  violations: 0  passes: 30  incomplete: 2

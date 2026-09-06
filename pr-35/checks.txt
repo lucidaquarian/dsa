@@ -1,0 +1,21 @@
+# checks for PR #35 (fix/euler-tours) at 13dad57
+
+$ pnpm lint
+PASS
+
+$ pnpm format:check
+PASS
+
+$ pnpm typecheck
+PASS
+
+$ pnpm test
+PASS
+     Test Files  60 passed (60)
+          Tests  535 passed (535)
+       Start at  06:24:13
+       Duration  50.99s (transform 5.30s, setup 17.75s, import 17.78s, tests 55.43s, environment 45.31s)
+
+$ pnpm build
+PASS
+

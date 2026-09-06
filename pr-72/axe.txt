@@ -1,0 +1,16 @@
+light /maths/sieve-eratosthenes
+  violations: 0  passes: 30  incomplete: 2
+light /maths/segmented-sieve
+  violations: 0  passes: 30  incomplete: 2
+light /maths/trial-division
+  violations: 0  passes: 30  incomplete: 2
+light /maths/miller-rabin
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/sieve-eratosthenes
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/segmented-sieve
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/trial-division
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/miller-rabin
+  violations: 0  passes: 30  incomplete: 2

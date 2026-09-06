@@ -1,0 +1,8 @@
+light /complexity/master-theorem
+  violations: 0  passes: 30  incomplete: 2
+light /complexity/np-completeness
+  violations: 0  passes: 30  incomplete: 2
+dark  /complexity/master-theorem
+  violations: 0  passes: 30  incomplete: 2
+dark  /complexity/np-completeness
+  violations: 0  passes: 30  incomplete: 2

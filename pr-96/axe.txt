@@ -1,0 +1,16 @@
+light /graph/rerooting-dp
+  violations: 0  passes: 30  incomplete: 2
+light /graph/centroid-decomposition
+  violations: 0  passes: 30  incomplete: 2
+light /graph/heavy-light-decomposition
+  violations: 0  passes: 30  incomplete: 2
+light /graph/prufer-code
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/rerooting-dp
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/centroid-decomposition
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/heavy-light-decomposition
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/prufer-code
+  violations: 0  passes: 30  incomplete: 2

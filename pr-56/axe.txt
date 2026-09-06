@@ -1,0 +1,5 @@
+light /linked-list/linked-list-xor
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/linked-list-xor
+  violations: 0  passes: 30  incomplete: 2
+

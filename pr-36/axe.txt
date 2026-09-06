@@ -1,0 +1,13 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 2 routes x light and dark
+
+[light] /graph/bipartite-matching?seed=10
+  no violations
+
+[light] /graph/konig-cover?seed=10
+  no violations
+
+[dark] /graph/bipartite-matching?seed=10
+  no violations
+
+[dark] /graph/konig-cover?seed=10
+  no violations

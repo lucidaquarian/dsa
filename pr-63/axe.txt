@@ -1,0 +1,9 @@
+light /graph/transitive-closure
+  violations: 0  passes: 30  incomplete: 2
+light /graph/graph-transpose
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/transitive-closure
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/graph-transpose
+  violations: 0  passes: 30  incomplete: 2
+

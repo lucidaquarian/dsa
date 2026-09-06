@@ -1,0 +1,72 @@
+
+> algogarden@0.1.0 lint /tmp/wt-hp
+> eslint .
+
+
+> algogarden@0.1.0 typecheck /tmp/wt-hp
+> tsc -p tsconfig.json
+
+
+> algogarden@0.1.0 format:check /tmp/wt-hp
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> algogarden@0.1.0 test /tmp/wt-hp
+> vitest run
+
+
+ RUN  v4.1.11 /tmp/wt-hp
+
+
+ Test Files  83 passed (83)
+      Tests  952 passed (952)
+   Start at  19:56:48
+   Duration  58.03s (transform 8.00s, setup 20.00s, import 22.90s, tests 61.26s, environment 50.28s)
+
+
+> algogarden@0.1.0 build /tmp/wt-hp
+> tsc -p tsconfig.json && vite build
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 1195 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                     0.90 kB │ gzip:   0.56 kB
+dist/assets/jetbrains-mono-greek-400-normal-C190GLew.woff2          4.22 kB
+dist/assets/jetbrains-mono-greek-500-normal-JpySY46c.woff2          4.28 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2       5.32 kB
+dist/assets/jetbrains-mono-cyrillic-500-normal-DmUKJPL_.woff2       5.35 kB
+dist/assets/jetbrains-mono-vietnamese-400-normal-CqNFfHCs.woff      5.37 kB
+dist/assets/jetbrains-mono-vietnamese-500-normal-DNRqzVM1.woff      5.47 kB
+dist/assets/jetbrains-mono-greek-400-normal-B9oWc5Lo.woff           5.66 kB
+dist/assets/jetbrains-mono-greek-500-normal-D7SFKleX.woff           5.72 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff        6.97 kB
+dist/assets/jetbrains-mono-cyrillic-500-normal-DJqRU3vO.woff        7.02 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2      7.33 kB
+dist/assets/jetbrains-mono-latin-ext-500-normal-Cut-4mMH.woff2      7.52 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-fXTG6kC5.woff      10.12 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2            10.25 kB
+dist/assets/jetbrains-mono-latin-ext-500-normal-ckzbgY84.woff      10.33 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2             11.23 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2              18.74 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2                 18.99 kB
+dist/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2         21.16 kB
+dist/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2         21.83 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2          25.96 kB
+dist/assets/jetbrains-mono-latin-400-normal-6-qcROiO.woff          27.49 kB
+dist/assets/jetbrains-mono-latin-500-normal-CJOVTJB7.woff          28.20 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2                 48.25 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2             85.06 kB
+dist/assets/index-BQP_0NVY.css                                     53.49 kB │ gzip:  21.60 kB
+dist/assets/LearnPanel-BPWG6MtO.js                                474.05 kB │ gzip: 155.58 kB
+dist/assets/index-Bpf7mlAW.js                                   1,102.70 kB │ gzip: 328.07 kB
+
+✓ built in 1.35s
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

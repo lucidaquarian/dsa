@@ -1,0 +1,16 @@
+light /greedy/interval-merging
+  violations: 0  passes: 30  incomplete: 2
+light /greedy/meeting-rooms
+  violations: 0  passes: 30  incomplete: 2
+light /greedy/gas-station
+  violations: 0  passes: 30  incomplete: 2
+light /greedy/jump-game
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/interval-merging
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/meeting-rooms
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/gas-station
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/jump-game
+  violations: 0  passes: 30  incomplete: 2

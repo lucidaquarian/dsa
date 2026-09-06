@@ -1,0 +1,28 @@
+# checks for PR #37 (fix/tarjan-colours)
+
+$ pnpm lint
+PASS
+
+$ pnpm format:check
+PASS
+    Checking formatting...
+    All matched files use Prettier code style!
+
+$ pnpm typecheck
+PASS
+
+$ pnpm test
+PASS
+    
+     Test Files  61 passed (61)
+          Tests  548 passed (548)
+       Start at  06:57:56
+       Duration  41.26s (transform 5.47s, setup 12.95s, import 15.50s, tests 46.80s, environment 34.55s)
+    
+
+$ pnpm build
+PASS
+    - Using dynamic import() to code-split the application
+    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+

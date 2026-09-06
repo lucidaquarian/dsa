@@ -1,0 +1,23 @@
+# checks for PR #18 (feature/mst @ bdf803f)
+
+$ pnpm typecheck
+> tsc -p tsconfig.json
+
+
+$ pnpm lint
+> eslint .
+
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+ Test Files  33 passed (33)
+      Tests  279 passed (279)
+
+$ pnpm build
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

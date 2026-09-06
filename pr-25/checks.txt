@@ -1,0 +1,13 @@
+# checks for PR #25 (feature/share-urls @ bbef308)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  43 passed (43)
+      Tests  376 passed (376)
+$ pnpm build
+✓ built in 1.01s

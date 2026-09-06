@@ -1,0 +1,12 @@
+light /dp/longest-common-substring
+  violations: 0  passes: 30  incomplete: 2
+light /dp/shortest-common-supersequence
+  violations: 0  passes: 30  incomplete: 2
+light /dp/longest-palindromic-subsequence
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/longest-common-substring
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/shortest-common-supersequence
+  violations: 0  passes: 30  incomplete: 2
+dark  /dp/longest-palindromic-subsequence
+  violations: 0  passes: 30  incomplete: 2

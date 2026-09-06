@@ -1,0 +1,13 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 2 routes x light and dark
+
+[light] /graph/tree-diameter?seed=3
+  no violations
+
+[light] /graph/lca-binary-lifting?seed=3
+  no violations
+
+[dark] /graph/tree-diameter?seed=3
+  no violations
+
+[dark] /graph/lca-binary-lifting?seed=3
+  no violations

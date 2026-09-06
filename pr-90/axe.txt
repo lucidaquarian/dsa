@@ -1,0 +1,12 @@
+light /tree/segment-tree
+  violations: 0  passes: 30  incomplete: 2
+light /tree/segment-tree-lazy
+  violations: 0  passes: 30  incomplete: 2
+light /tree/fenwick-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/segment-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/segment-tree-lazy
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/fenwick-tree
+  violations: 0  passes: 30  incomplete: 2

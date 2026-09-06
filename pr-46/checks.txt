@@ -1,0 +1,26 @@
+# feature/matrix — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  68 passed (68)
+      Tests  660 passed (660)
+   Start at  10:33:10
+   Duration  49.68s (transform 7.62s, setup 15.96s, import 20.68s, tests 53.88s, environment 41.49s)
+
+
+$ pnpm build
+dist/assets/index-BwgOJySC.js                                   959.97 kB │ gzip: 287.20 kB
+✓ built in 1.44s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-mx/docs/CATALOG_STATUS.md: 77/215 topics covered

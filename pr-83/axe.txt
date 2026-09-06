@@ -1,0 +1,4 @@
+light /graph/dinic
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/dinic
+  violations: 0  passes: 30  incomplete: 2

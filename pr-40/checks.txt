@@ -1,0 +1,28 @@
+# checks for PR #40 (feature/tree-graphs)
+
+$ pnpm lint
+PASS
+
+$ pnpm format:check
+PASS
+    Checking formatting...
+    All matched files use Prettier code style!
+
+$ pnpm typecheck
+PASS
+
+$ pnpm test
+PASS
+    
+     Test Files  62 passed (62)
+          Tests  567 passed (567)
+       Start at  07:38:40
+       Duration  42.18s (transform 6.01s, setup 13.49s, import 16.75s, tests 47.31s, environment 35.08s)
+    
+
+$ pnpm build
+PASS
+    - Using dynamic import() to code-split the application
+    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+

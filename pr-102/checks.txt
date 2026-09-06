@@ -1,0 +1,25 @@
+$ npx eslint .
+  (exit 0)
+
+$ npx prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+
+$ npx tsc --noEmit -p tsconfig.json
+  (exit 0)
+
+$ npx vitest run
+
+ RUN  v4.1.11 /tmp/wt-hf
+
+
+ Test Files  123 passed (123)
+      Tests  1735 passed (1735)
+   Start at  01:35:00
+   Duration  82.49s (transform 13.17s, setup 26.73s, import 36.63s, tests 86.69s, environment 70.06s)
+
+
+$ npx vite build
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

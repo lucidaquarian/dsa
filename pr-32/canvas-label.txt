@@ -1,0 +1,2 @@
+Tarjan at step 40:
+Directed graph with 7 nodes and 10 edges. 4 nodes marked. 2 edges marked. Labels: A d 0 low 0, D d 1 low 1, F d 2 low 1, G d 3 low 1. Pointers: u on D.

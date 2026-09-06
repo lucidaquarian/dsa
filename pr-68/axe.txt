@@ -1,0 +1,12 @@
+light /backtracking/subsets-enumeration
+  violations: 0  passes: 30  incomplete: 2
+light /backtracking/permutations-enumeration
+  violations: 0  passes: 30  incomplete: 2
+light /backtracking/combinations-enumeration
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/subsets-enumeration
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/permutations-enumeration
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/combinations-enumeration
+  violations: 0  passes: 30  incomplete: 2

@@ -1,0 +1,8 @@
+light /bits/bitmask-subsets
+  violations: 0  passes: 30  incomplete: 2
+light /bits/bitset-operations
+  violations: 0  passes: 30  incomplete: 2
+dark  /bits/bitmask-subsets
+  violations: 0  passes: 30  incomplete: 2
+dark  /bits/bitset-operations
+  violations: 0  passes: 30  incomplete: 2

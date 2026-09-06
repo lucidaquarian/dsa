@@ -1,0 +1,20 @@
+light /geometry/orientation-test
+  violations: 0  passes: 30  incomplete: 2
+light /geometry/graham-scan
+  violations: 0  passes: 30  incomplete: 2
+light /geometry/monotone-chain
+  violations: 0  passes: 30  incomplete: 2
+light /geometry/jarvis-march
+  violations: 0  passes: 30  incomplete: 2
+light /geometry/point-in-polygon
+  violations: 0  passes: 30  incomplete: 2
+dark  /geometry/orientation-test
+  violations: 0  passes: 30  incomplete: 2
+dark  /geometry/graham-scan
+  violations: 0  passes: 30  incomplete: 2
+dark  /geometry/monotone-chain
+  violations: 0  passes: 30  incomplete: 2
+dark  /geometry/jarvis-march
+  violations: 0  passes: 30  incomplete: 2
+dark  /geometry/point-in-polygon
+  violations: 0  passes: 30  incomplete: 2

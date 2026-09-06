@@ -1,0 +1,26 @@
+# feature/search-variants — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  69 passed (69)
+      Tests  678 passed (678)
+   Start at  10:56:32
+   Duration  48.32s (transform 6.48s, setup 15.95s, import 18.94s, tests 53.20s, environment 40.88s)
+
+
+$ pnpm build
+dist/assets/index-BgDSnE4L.js                                   970.59 kB │ gzip: 289.76 kB
+✓ built in 1.26s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-sb/docs/CATALOG_STATUS.md: 78/215 topics covered

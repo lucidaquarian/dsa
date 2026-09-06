@@ -1,0 +1,13 @@
+# checks for PR #22 (feature/hashing @ 4209a83)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  39 passed (39)
+      Tests  340 passed (340)
+$ pnpm build
+✓ built in 980ms

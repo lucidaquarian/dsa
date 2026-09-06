@@ -1,0 +1,15 @@
+$ npx vitest run
+ Test Files  113 passed (113)
+      Tests  1440 passed (1440)
+
+$ npx eslint .
+(clean)
+
+$ npx prettier --check .
+All matched files use Prettier code style!
+
+$ npx tsc --noEmit -p tsconfig.json
+(clean)
+
+$ npx vite build
+✓ built

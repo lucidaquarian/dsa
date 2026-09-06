@@ -1,0 +1,9 @@
+light /linked-list/linked-list-doubly
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/linked-list-circular
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/linked-list-doubly
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/linked-list-circular
+  violations: 0  passes: 30  incomplete: 2
+

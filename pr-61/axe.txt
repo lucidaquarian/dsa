@@ -1,0 +1,13 @@
+light /heap/top-k
+  violations: 0  passes: 30  incomplete: 2
+light /heap/k-way-merge
+  violations: 0  passes: 30  incomplete: 2
+light /heap/median-stream
+  violations: 0  passes: 30  incomplete: 2
+dark  /heap/top-k
+  violations: 0  passes: 30  incomplete: 2
+dark  /heap/k-way-merge
+  violations: 0  passes: 30  incomplete: 2
+dark  /heap/median-stream
+  violations: 0  passes: 30  incomplete: 2
+

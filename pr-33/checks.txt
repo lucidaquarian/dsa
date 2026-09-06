@@ -1,0 +1,43 @@
+# checks for PR #33 (feature/graph-tours)
+
+$ pnpm lint
+PASS
+    
+    > algogarden@0.1.0 lint /home/user/dsa
+    > eslint .
+    
+
+$ pnpm format:check
+PASS
+    
+    > algogarden@0.1.0 format:check /home/user/dsa
+    > prettier --check .
+    
+    Checking formatting...
+    All matched files use Prettier code style!
+
+$ pnpm typecheck
+PASS
+    
+    > algogarden@0.1.0 typecheck /home/user/dsa
+    > tsc -p tsconfig.json
+    
+
+$ pnpm test
+PASS
+    
+     Test Files  59 passed (59)
+          Tests  520 passed (520)
+       Start at  04:47:08
+       Duration  41.29s (transform 4.77s, setup 12.96s, import 14.92s, tests 48.96s, environment 34.22s)
+    
+
+$ pnpm build
+PASS
+    [plugin builtin:vite-reporter] 
+    (!) Some chunks are larger than 500 kB after minification. Consider:
+    - Using dynamic import() to code-split the application
+    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+    ✓ built in 1.06s
+

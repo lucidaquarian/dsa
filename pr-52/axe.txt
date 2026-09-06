@@ -1,0 +1,8 @@
+light /sorting/bogo-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/stability-demo
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/bogo-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/stability-demo
+  violations: 0  passes: 30  incomplete: 2

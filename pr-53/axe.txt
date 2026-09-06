@@ -1,0 +1,20 @@
+light /linked-list/list-middle
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/list-nth-from-end
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/floyd-cycle
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/list-merge-two
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/list-merge-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-middle
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-nth-from-end
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/floyd-cycle
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-merge-two
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-merge-sort
+  violations: 0  passes: 30  incomplete: 2

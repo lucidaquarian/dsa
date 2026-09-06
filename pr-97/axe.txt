@@ -1,0 +1,16 @@
+light /graph/two-sat
+  violations: 0  passes: 30  incomplete: 2
+light /graph/biconnected-components
+  violations: 0  passes: 30  incomplete: 2
+light /graph/bron-kerbosch
+  violations: 0  passes: 30  incomplete: 2
+light /graph/min-cost-max-flow
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/two-sat
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/biconnected-components
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/bron-kerbosch
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/min-cost-max-flow
+  violations: 0  passes: 30  incomplete: 2

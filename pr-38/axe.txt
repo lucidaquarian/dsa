@@ -1,0 +1,37 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 6 routes x light and dark
+
+[light] /graph/kosaraju-scc?seed=17
+  no violations
+
+[light] /graph/tarjan-scc?seed=17
+  no violations
+
+[light] /sorting/bubble-sort?seed=3
+  no violations
+
+[light] /graph/dijkstra?seed=3
+  no violations
+
+[light] /string/kmp?seed=3
+  no violations
+
+[light] /graph/min-cut?seed=5
+  no violations
+
+[dark] /graph/kosaraju-scc?seed=17
+  no violations
+
+[dark] /graph/tarjan-scc?seed=17
+  no violations
+
+[dark] /sorting/bubble-sort?seed=3
+  no violations
+
+[dark] /graph/dijkstra?seed=3
+  no violations
+
+[dark] /string/kmp?seed=3
+  no violations
+
+[dark] /graph/min-cut?seed=5
+  no violations

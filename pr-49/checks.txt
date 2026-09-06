@@ -1,0 +1,26 @@
+# feature/gap-sorts — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  71 passed (71)
+      Tests  739 passed (739)
+   Start at  12:16:20
+   Duration  49.51s (transform 7.29s, setup 16.33s, import 19.76s, tests 54.14s, environment 41.95s)
+
+
+$ pnpm build
+dist/assets/index-C9vh8GZP.js                                   991.93 kB │ gzip: 295.63 kB
+✓ built in 1.26s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-gs/docs/CATALOG_STATUS.md: 82/215 topics covered

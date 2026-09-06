@@ -1,0 +1,9 @@
+light /stack-queue/stack-array
+  violations: 0  passes: 30  incomplete: 2
+light /stack-queue/queue-circular
+  violations: 0  passes: 30  incomplete: 2
+dark  /stack-queue/stack-array
+  violations: 0  passes: 30  incomplete: 2
+dark  /stack-queue/queue-circular
+  violations: 0  passes: 30  incomplete: 2
+

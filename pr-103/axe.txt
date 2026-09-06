@@ -1,0 +1,8 @@
+tower-of-hanoi (light): 0 violations
+tower-of-hanoi (dark): 0 violations
+activity-selection (light): 0 violations
+activity-selection (dark): 0 violations
+segment-intersection (light): 0 violations
+segment-intersection (dark): 0 violations
+
+TOTAL: 0 violations across 3 pages in both themes (axe-core 4.13.0).

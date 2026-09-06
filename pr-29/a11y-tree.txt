@@ -1,0 +1,21 @@
+canvas aria-label at step 0:
+  Array of 16 values: 72, 4, 46, 8, 76, 48, 49, 17, 27, 55, 20, 9, 71, 48, 79, 88.
+
+canvas aria-label at step 2:
+  Array of 16 values: 72, 4, 46, 8, 76, 48, 49, 17, 27, 55, 20, 9, 71, 48, 79, 88. unsorted covers indices 0 to 15.
+
+live region after two steps:
+  Step 2 of 277. Pass 1: the unsorted part is indices 0 to 15.
+
+accessibility tree (bubble sort page):
+  a: Skip to content
+  radiogroup: Theme
+  nav: Algorithms
+  main: Bubble sortSortingKeyboard shortcuts: space plays or pauses, left and right arrows step, H
+  h1: Bubble sort
+  status: 
+  img: Array of 16 values: 72, 4, 46, 8, 76, 48, 49, 17, 27, 55, 20, 9, 71, 48, 79, 88. unsorted covers indices 0 to 15.
+  group: Playback controls
+  input: Step
+  status: Step 2 of 277. Pass 1: the unsorted part is indices 0 to 15.
+  input: Values size

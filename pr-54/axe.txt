@@ -1,0 +1,13 @@
+light /linked-list/list-remove-duplicates
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/list-palindrome
+  violations: 0  passes: 30  incomplete: 2
+light /linked-list/list-intersection
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-remove-duplicates
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-palindrome
+  violations: 0  passes: 30  incomplete: 2
+dark  /linked-list/list-intersection
+  violations: 0  passes: 30  incomplete: 2
+

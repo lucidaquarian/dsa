@@ -1,0 +1,39 @@
+$ pnpm typecheck
+
+> algogarden@0.1.0 typecheck /home/user/dsa
+> tsc -p tsconfig.json
+
+(exit 0)
+
+$ pnpm lint
+
+> algogarden@0.1.0 lint /home/user/dsa
+> eslint .
+
+(exit 0)
+
+$ pnpm format:check
+
+> algogarden@0.1.0 format:check /home/user/dsa
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+(exit 0)
+
+$ pnpm test
+
+> algogarden@0.1.0 test /home/user/dsa
+> vitest run
+
+
+ RUN  v4.1.11 /home/user/dsa
+
+
+ Test Files  50 passed (50)
+      Tests  418 passed (418)
+   Start at  21:46:19
+   Duration  26.77s (transform 4.90s, setup 8.69s, import 12.08s, tests 27.47s, environment 22.48s)
+
+(exit 0)
+

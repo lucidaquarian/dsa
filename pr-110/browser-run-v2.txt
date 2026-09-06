@@ -1,0 +1,17 @@
+voice picker options: [
+  'Best voice',
+  'Google US English',
+  'Microsoft Aria Online (Natural)',
+  'eSpeak English'
+]
+voice actually used: Google US English
+spoken text is rewritten for the ear: "There are 16 values. Each pass bubbles the largest unsorted value to the end."
+while narrating: Step 11 of 277
+after Play, button reads: Resume
+engine reports paused: true
+nothing new spoken while held: true
+after Resume, button reads: Stop
+more spoken after resume: true
+animation is paused: true
+space bar also holds it: true
+after choosing by hand: eSpeak English

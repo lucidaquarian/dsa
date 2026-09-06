@@ -1,0 +1,27 @@
+# feature/array-in-place — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  66 passed (66)
+      Tests  615 passed (615)
+   Start at  09:29:46
+   Duration  46.78s (transform 6.79s, setup 14.94s, import 18.62s, tests 51.67s, environment 39.09s)
+
+
+$ pnpm build
+dist/assets/index-C8dKdpaR.js                                   935.66 kB │ gzip: 280.24 kB
+✓ built in 1.75s
+(!) Some chunks are larger than 500 kB after minification. Consider:
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-ip/docs/CATALOG_STATUS.md: 73/215 topics covered

@@ -1,0 +1,12 @@
+light /string/z-algorithm
+  violations: 0  passes: 30  incomplete: 2
+light /string/boyer-moore
+  violations: 0  passes: 30  incomplete: 2
+light /string/manacher
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/z-algorithm
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/boyer-moore
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/manacher
+  violations: 0  passes: 30  incomplete: 2

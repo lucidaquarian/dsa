@@ -1,0 +1,12 @@
+closest-pair (light): 0 violations
+closest-pair (dark): 0 violations
+range-tree (light): 0 violations
+range-tree (dark): 0 violations
+kd-range-query (light): 0 violations
+kd-range-query (dark): 0 violations
+kd-tree (light): 0 violations
+kd-tree (dark): 0 violations
+quad-tree (light): 0 violations
+quad-tree (dark): 0 violations
+
+TOTAL: 0 violations across 5 pages in both themes (axe-core 4.13.0).

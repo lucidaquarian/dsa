@@ -1,0 +1,13 @@
+# checks for PR #23 (feature/strings @ e63bd01)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  40 passed (40)
+      Tests  347 passed (347)
+$ pnpm build
+✓ built in 1.49s

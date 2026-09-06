@@ -1,0 +1,32 @@
+# feature/array-techniques — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  65 passed (65)
+      Tests  591 passed (591)
+   Start at  08:49:11
+   Duration  46.71s (transform 6.29s, setup 14.30s, import 18.02s, tests 53.78s, environment 38.47s)
+
+
+$ pnpm build
+dist/assets/index-PLSSD0PG.js                                   924.00 kB │ gzip: 276.97 kB
+
+✓ built in 1.20s
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-at/docs/CATALOG_STATUS.md: 70/215 topics covered

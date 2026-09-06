@@ -1,0 +1,26 @@
+$ npx eslint .
+  (exit 0)
+
+$ npx prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+
+$ npx tsc --noEmit -p tsconfig.json
+  (exit 0)
+
+$ npx vitest run
+
+ RUN  v4.1.11 /tmp/wt-bt
+
+
+ Test Files  120 passed (120)
+      Tests  1653 passed (1653)
+   Start at  01:13:20
+   Duration  128.63s (transform 16.12s, setup 43.55s, import 52.45s, tests 127.25s, environment 113.17s)
+
+
+$ npx vite build
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

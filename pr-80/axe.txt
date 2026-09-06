@@ -1,0 +1,20 @@
+light /tree/tree-measure
+  violations: 0  passes: 30  incomplete: 2
+light /tree/tree-mirror
+  violations: 0  passes: 30  incomplete: 2
+light /tree/tree-path-sum
+  violations: 0  passes: 30  incomplete: 2
+light /tree/tree-serialise
+  violations: 0  passes: 30  incomplete: 2
+light /tree/avl-insert
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/tree-measure
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/tree-mirror
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/tree-path-sum
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/tree-serialise
+  violations: 0  passes: 30  incomplete: 2
+dark  /tree/avl-insert
+  violations: 0  passes: 30  incomplete: 2

@@ -1,0 +1,16 @@
+light /backtracking/n-queens
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/count-inversions
+  violations: 0  passes: 30  incomplete: 2
+light /maths/karatsuba
+  violations: 0  passes: 30  incomplete: 2
+light /maths/strassen
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/n-queens
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/count-inversions
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/karatsuba
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/strassen
+  violations: 0  passes: 30  incomplete: 2

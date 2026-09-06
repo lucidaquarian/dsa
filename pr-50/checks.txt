@@ -1,0 +1,26 @@
+# feature/distribution-sorts — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  72 passed (72)
+      Tests  771 passed (771)
+   Start at  13:02:06
+   Duration  52.83s (transform 9.20s, setup 16.52s, import 22.94s, tests 57.67s, environment 43.73s)
+
+
+$ pnpm build
+dist/assets/index-Bv8kC77H.js                                   1,005.59 kB │ gzip: 299.51 kB
+✓ built in 1.33s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-ds/docs/CATALOG_STATUS.md: 83/215 topics covered

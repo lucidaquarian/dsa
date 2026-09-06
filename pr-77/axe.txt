@@ -1,0 +1,16 @@
+light /string/suffix-array
+  violations: 0  passes: 30  incomplete: 2
+light /string/lcp-kasai
+  violations: 0  passes: 30  incomplete: 2
+light /string/longest-repeated-substring
+  violations: 0  passes: 30  incomplete: 2
+light /string/palindrome-check
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/suffix-array
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/lcp-kasai
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/longest-repeated-substring
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/palindrome-check
+  violations: 0  passes: 30  incomplete: 2

@@ -1,0 +1,12 @@
+bloom-filter (light): 0 violations
+bloom-filter (dark): 0 violations
+consistent-hashing (light): 0 violations
+consistent-hashing (dark): 0 violations
+cuckoo-hashing (light): 0 violations
+cuckoo-hashing (dark): 0 violations
+lru-cache (light): 0 violations
+lru-cache (dark): 0 violations
+lfu-cache (light): 0 violations
+lfu-cache (dark): 0 violations
+
+TOTAL: 0 violations across 5 pages in both themes (axe-core 4.13.0).

@@ -1,0 +1,26 @@
+# feature/search-shapes — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  70 passed (70)
+      Tests  698 passed (698)
+   Start at  11:31:59
+   Duration  50.27s (transform 7.52s, setup 16.62s, import 20.27s, tests 54.23s, environment 42.68s)
+
+
+$ pnpm build
+dist/assets/index-BI-w191r.js                                   982.44 kB │ gzip: 293.06 kB
+✓ built in 1.60s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-ss/docs/CATALOG_STATUS.md: 81/215 topics covered

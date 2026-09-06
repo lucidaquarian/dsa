@@ -1,0 +1,26 @@
+# feature/hybrid-sorts — check output
+
+$ pnpm lint
+(no output: clean)
+
+$ pnpm typecheck
+(no output: clean)
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm test
+
+ Test Files  73 passed (73)
+      Tests  794 passed (794)
+   Start at  13:26:35
+   Duration  52.61s (transform 8.06s, setup 17.35s, import 21.69s, tests 57.40s, environment 43.92s)
+
+
+$ pnpm build
+dist/assets/index-CwsCo-Ot.js                                   1,013.41 kB │ gzip: 301.76 kB
+✓ built in 1.75s
+
+$ node scripts/catalog-status.mjs
+wrote /tmp/wt-hs/docs/CATALOG_STATUS.md: 84/215 topics covered

@@ -1,0 +1,16 @@
+light /maths/gcd-euclid
+  violations: 0  passes: 30  incomplete: 2
+light /maths/prime-factorisation
+  violations: 0  passes: 30  incomplete: 2
+light /maths/fast-exponentiation
+  violations: 0  passes: 30  incomplete: 2
+light /maths/modular-inverse
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/gcd-euclid
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/prime-factorisation
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/fast-exponentiation
+  violations: 0  passes: 30  incomplete: 2
+dark  /maths/modular-inverse
+  violations: 0  passes: 30  incomplete: 2

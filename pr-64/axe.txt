@@ -1,0 +1,9 @@
+light /graph/spfa
+  violations: 0  passes: 30  incomplete: 2
+light /graph/bidirectional-bfs
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/spfa
+  violations: 0  passes: 30  incomplete: 2
+dark  /graph/bidirectional-bfs
+  violations: 0  passes: 30  incomplete: 2
+

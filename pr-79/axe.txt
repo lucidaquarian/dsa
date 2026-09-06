@@ -1,0 +1,4 @@
+light /string/aho-corasick
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/aho-corasick
+  violations: 0  passes: 30  incomplete: 2

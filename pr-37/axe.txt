@@ -1,0 +1,14 @@
+axe-core 4.13.0, WCAG 2.1 A/AA rules, 2 routes x light and dark
+
+[light] /graph/tarjan-scc?seed=17
+  no violations
+
+[light] /graph/kosaraju-scc?seed=17
+  no violations
+
+[dark] /graph/tarjan-scc?seed=17
+  no violations
+
+[dark] /graph/kosaraju-scc?seed=17
+  serious color-contrast (1): Elements must meet minimum color contrast ratio thresholds
+      .comment Fix any of the following: Element has insufficient color contrast of 3.69 (foreground color: #637777, background color: #121a26, font size: 

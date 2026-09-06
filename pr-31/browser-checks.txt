@@ -1,0 +1,19 @@
+{
+ "before": {
+  "edges": 0,
+  "cx0": "183.5"
+ },
+ "afterDrags": {
+  "edges": 0,
+  "cx0": "315.5",
+  "moved": true
+ },
+ "afterClicks": 1,
+ "afterReload": {
+  "edges": 1,
+  "cx0": "315.5"
+ },
+ "urlKept": true,
+ "focusStroke": "rgb(29, 78, 216) / 3.5px",
+ "errors": []
+}

@@ -1,0 +1,18 @@
+# checks for PR #26 (feature/learn-tab @ 26237dc)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  45 passed (45)
+      Tests  379 passed (379)
+$ pnpm build
+✓ built in 1.25s
+
+$ ls content/*.md | wc -l
+77
+$ word counts (min / max)
+295 398 

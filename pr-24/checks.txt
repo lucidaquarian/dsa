@@ -1,0 +1,13 @@
+# checks for PR #24 (feature/visual-refresh @ a4d6666)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  41 passed (41)
+      Tests  369 passed (369)
+$ pnpm build
+✓ built in 928ms

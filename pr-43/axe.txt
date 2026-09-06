@@ -1,0 +1,12 @@
+light /array/two-pointers
+  violations: 0  passes: 30  incomplete: 2
+light /array/sliding-window
+  violations: 0  passes: 30  incomplete: 2
+light /array/kadane
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/two-pointers
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/sliding-window
+  violations: 0  passes: 30  incomplete: 2
+dark  /array/kadane
+  violations: 0  passes: 30  incomplete: 2

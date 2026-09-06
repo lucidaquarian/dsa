@@ -1,0 +1,12 @@
+hungarian (light): 0 violations
+hungarian (dark): 0 violations
+second-best-mst (light): 0 violations
+second-best-mst (dark): 0 violations
+mst-verification (light): 0 violations
+mst-verification (dark): 0 violations
+yens-k-shortest (light): 0 violations
+yens-k-shortest (dark): 0 violations
+planarity-check (light): 0 violations
+planarity-check (dark): 0 violations
+
+TOTAL: 0 violations across 5 pages in both themes (axe-core ^4.13.0).

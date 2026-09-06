@@ -1,0 +1,13 @@
+# checks after self-review fixes (feature/strings @ ed7a2b5, includes all five PR branches)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  40 passed (40)
+      Tests  367 passed (367)
+$ pnpm build
+✓ built in 1.34s

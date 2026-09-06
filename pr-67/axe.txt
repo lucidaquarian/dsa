@@ -1,0 +1,12 @@
+light /backtracking/recursion-tree
+  violations: 0  passes: 30  incomplete: 2
+light /backtracking/subset-sum-backtracking
+  violations: 0  passes: 30  incomplete: 2
+light /backtracking/partition-equal-subset
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/recursion-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/subset-sum-backtracking
+  violations: 0  passes: 30  incomplete: 2
+dark  /backtracking/partition-equal-subset
+  violations: 0  passes: 30  incomplete: 2

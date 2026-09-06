@@ -1,0 +1,13 @@
+# checks for PR #27 (feature/quiz-mode @ 338a255)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  48 passed (48)
+      Tests  393 passed (393)
+$ pnpm build
+✓ built in 1.17s

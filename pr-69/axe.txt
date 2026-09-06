@@ -1,0 +1,12 @@
+light /greedy/fractional-knapsack
+  violations: 0  passes: 30  incomplete: 2
+light /greedy/coin-change-greedy
+  violations: 0  passes: 30  incomplete: 2
+light /greedy/job-sequencing
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/fractional-knapsack
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/coin-change-greedy
+  violations: 0  passes: 30  incomplete: 2
+dark  /greedy/job-sequencing
+  violations: 0  passes: 30  incomplete: 2

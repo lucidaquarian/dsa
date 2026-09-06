@@ -1,0 +1,8 @@
+light /string/trie
+  violations: 0  passes: 30  incomplete: 2
+light /string/radix-tree
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/trie
+  violations: 0  passes: 30  incomplete: 2
+dark  /string/radix-tree
+  violations: 0  passes: 30  incomplete: 2

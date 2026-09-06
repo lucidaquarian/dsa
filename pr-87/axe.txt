@@ -1,0 +1,8 @@
+light /complexity/amortized-doubling
+  violations: 0  passes: 30  incomplete: 2
+light /complexity/amortized-union-find
+  violations: 0  passes: 30  incomplete: 2
+dark  /complexity/amortized-doubling
+  violations: 0  passes: 30  incomplete: 2
+dark  /complexity/amortized-union-find
+  violations: 0  passes: 30  incomplete: 2

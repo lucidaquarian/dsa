@@ -1,0 +1,13 @@
+# checks for PR #21 (arch/hash-structures @ ec63c09)
+
+$ pnpm typecheck
+
+$ pnpm lint
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  38 passed (38)
+      Tests  328 passed (328)
+$ pnpm build
+✓ built in 944ms

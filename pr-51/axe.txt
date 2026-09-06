@@ -1,0 +1,8 @@
+light /sorting/tim-sort
+  violations: 0  passes: 30  incomplete: 2
+light /sorting/intro-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/tim-sort
+  violations: 0  passes: 30  incomplete: 2
+dark  /sorting/intro-sort
+  violations: 0  passes: 30  incomplete: 2

@@ -1,0 +1,9 @@
+light /heap/d-ary-heap
+  violations: 0  passes: 30  incomplete: 2
+light /heap/indexed-pq
+  violations: 0  passes: 30  incomplete: 2
+dark  /heap/d-ary-heap
+  violations: 0  passes: 30  incomplete: 2
+dark  /heap/indexed-pq
+  violations: 0  passes: 30  incomplete: 2
+
