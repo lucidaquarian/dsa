@@ -341,6 +341,22 @@ export const CURRICULUM: readonly Stage[] = [
     ],
   },
   {
+    id: 'hash-structures',
+    title: 'What else a hash buys',
+    level: 'intermediate',
+    goal: 'Spend a hash on membership, on placement across a fleet, and on a two-read lookup.',
+    prerequisites: ['hashing'],
+    algorithms: ['bloom-filter', 'cuckoo-hashing', 'consistent-hashing'],
+  },
+  {
+    id: 'caches',
+    title: 'Caches, and what they throw away',
+    level: 'intermediate',
+    goal: 'Join a hash map to a list so both "where is it" and "what goes next" cost O(1).',
+    prerequisites: ['hash-structures', 'linked-lists'],
+    algorithms: ['lru-cache', 'lfu-cache'],
+  },
+  {
     id: 'graph-vocabulary',
     title: 'What an edge can be',
     level: 'intermediate',
