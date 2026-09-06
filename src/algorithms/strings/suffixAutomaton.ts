@@ -143,10 +143,12 @@ export const suffixAutomaton = defineAlgorithm({
     const automaton = buildSuffixAutomaton(text);
     const positions = layoutAutomaton(automaton);
     const alphabet = [...new Set(Array.from(text))].sort();
-    // Two characters, not `len` and `link`: a grid column is as narrow as fourteen pixels once
-    // the table is stacked on a phone, and a three-letter heading runs into its neighbour.
-    const columns = ['ln', 'lk', ...alphabet];
-    const rows = Math.max(1, automaton.states.length);
+    // A state per column and a row per thing worth knowing about it, rather than the other way
+    // round. The panel under the drawing is wide and short, and a table of fifteen rows overflows
+    // it on a phone while five rows of fifteen columns fit; two-character row labels also survive
+    // the 22px gutter, which "len" and "link" would not.
+    const rows = ['ln', 'lk', ...alphabet];
+    const stateColumns = Math.max(1, automaton.states.length);
 
     const t = CompositeTracer.of(
       [
@@ -166,10 +168,10 @@ export const suffixAutomaton = defineAlgorithm({
           kind: 'grid',
           title: 'Transition table',
           state: gridFromCells(
-            Array.from({ length: rows }, (): CellValue[] => columns.map(() => null)),
+            rows.map((): CellValue[] => Array.from({ length: stateColumns }, () => null)),
             {
-              rowLabels: Array.from({ length: rows }, (_, i) => String(i)),
-              colLabels: columns,
+              rowLabels: rows,
+              colLabels: Array.from({ length: stateColumns }, (_, i) => String(i)),
             },
           ),
         },
@@ -178,19 +180,17 @@ export const suffixAutomaton = defineAlgorithm({
       { weights: [3, 2], direction: 'column' },
     );
 
-    const column = (key: string): number => Math.max(0, columns.indexOf(key));
+    const row = (key: string): number => Math.max(0, rows.indexOf(key));
     const writeState = (id: number): void => {
       const state = automaton.states[id];
       if (!state) return;
-      t.panels(table({ type: 'setCell', row: id, col: column('ln'), value: state.len }));
+      t.panels(table({ type: 'setCell', row: row('ln'), col: id, value: state.len }));
     };
     const writeLink = (id: number, link: number): void => {
-      t.panels(
-        table({ type: 'setCell', row: id, col: column('lk'), value: link < 0 ? '-' : link }),
-      );
+      t.panels(table({ type: 'setCell', row: row('lk'), col: id, value: link < 0 ? '-' : link }));
     };
     const writeGo = (from: number, c: string, to: number): void => {
-      t.panels(table({ type: 'setCell', row: from, col: column(c), value: to }));
+      t.panels(table({ type: 'setCell', row: row(c), col: from, value: to }));
     };
 
     const result: Record<string, string | number> = {};
@@ -208,8 +208,8 @@ export const suffixAutomaton = defineAlgorithm({
         `The automaton is built one character at a time, left to right. State 0 is the start, ` +
           'and after every character the machine accepts exactly the substrings of the text read ' +
           'so far. A state stands for a set of strings, not a single one: all the strings that ' +
-          'end in the same places. In the table, ln is the length of the longest of them and lk ' +
-          'is the state’s suffix link, drawn beside it as an arrow.',
+          'end in the same places. The table takes a column per state: ln is the length of the ' +
+          'longest string reaching it, lk is its suffix link, and the rest is one row per letter.',
       )
       .auxiliary('automaton', 'map', { ...result });
 

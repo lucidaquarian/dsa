@@ -241,12 +241,12 @@ describe('Suffix trie and suffix tree', () => {
 describe('Suffix automaton', () => {
   /** Reads a string through the drawn transition table, exactly as the picture says to. */
   const runTable = (grid: GridSnapshot, word: string): boolean => {
-    const columns = grid.colLabels ?? [];
+    const rows = grid.rowLabels ?? [];
     let at = 0;
     for (const c of word) {
-      const col = columns.indexOf(c);
-      if (col < 0) return false;
-      const cell = grid.cells[at]?.[col];
+      const row = rows.indexOf(c);
+      if (row < 0) return false;
+      const cell = grid.cells[row]?.[at];
       if (cell === null || cell === undefined || cell === '') return false;
       at = Number(cell);
     }
@@ -295,9 +295,9 @@ describe('Suffix automaton', () => {
     for (const seed of FIVE) {
       const { text, query } = generateAutomatonInput(seed);
       const grid = panel(suffixAutomaton.run({ text, query }), 'table', 'grid');
-      const columns = grid.colLabels ?? [];
-      const lens = grid.cells.map((row) => Number(row[columns.indexOf('ln')]));
-      const links = grid.cells.map((row) => String(row[columns.indexOf('lk')]));
+      const labels = grid.rowLabels ?? [];
+      const lens = (grid.cells[labels.indexOf('ln')] ?? []).map(Number);
+      const links = (grid.cells[labels.indexOf('lk')] ?? []).map(String);
       expect(links[0], text).toBe('-');
       for (let v = 1; v < lens.length; v++) {
         const link = Number(links[v]);
