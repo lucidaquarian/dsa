@@ -14,10 +14,10 @@ describe('fingerprint', () => {
       const meta = registry.byId(id);
       if (!meta) throw new Error(id);
       const parts: string[] = [];
-      for (let seed = 0; seed < 4; seed++) {
+      for (let seed = 0; seed < 16; seed++) {
         const trace = meta.run(meta.generateInput(seed));
         const last = trace.snapshots.at(-1) ?? trace.initial;
-        parts.push(`${trace.events.length}:${JSON.stringify(last)}`);
+        parts.push(`${JSON.stringify(trace.events)}:${JSON.stringify(last)}`);
       }
       let h = 0;
       const text = parts.join('|');

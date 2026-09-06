@@ -402,6 +402,38 @@ describe('Convex hull trick', () => {
     }
   });
 
+  it('keeps exactly the lines that are the lowest somewhere, and discards the rest', () => {
+    // Written from what "on the hull" means rather than from the crossing-point algebra the page
+    // uses: line j survives only if some x exists where it is strictly below every other line.
+    // A line that merely ties at a crossing is below nothing, and has to go.
+    for (let seed = 0; seed < 16; seed++) {
+      const input = generateHull(seed);
+      const shape = hullShape(input);
+      const { dp } = referenceHull(shape);
+      const grid = lastGrid(convexHullTrick.run(input));
+      const discarded = new Set(gridGroup(grid, 'muted').map(([, col]) => col));
+      const count = shape.n - 1;
+      for (let j = 0; j < count; j++) {
+        // A line with a larger slope pins a lower bound on x, a smaller one an upper bound.
+        let lo = Number.NEGATIVE_INFINITY;
+        let hi = Number.POSITIVE_INFINITY;
+        for (let k = 0; k < count; k++) {
+          if (k === j) continue;
+          const slope = (shape.slopes[k] ?? 0) - (shape.slopes[j] ?? 0);
+          const cross = ((dp[j] ?? 0) - (dp[k] ?? 0)) / slope;
+          if (slope > 0) lo = Math.max(lo, cross);
+          else hi = Math.min(hi, cross);
+        }
+        // Every crossing is a ratio of small integers, so distinct ones are far apart in floats.
+        const lowestSomewhere = lo < hi - 1e-9;
+        expect(
+          !discarded.has(j),
+          `seed ${String(seed)}: line ${String(j)} kept=${String(!discarded.has(j))}`,
+        ).toBe(lowestSomewhere);
+      }
+    }
+  });
+
   it('never draws an instance where one line answers everything', () => {
     for (let seed = 0; seed < 16; seed++) {
       const grid = lastGrid(convexHullTrick.run(generateHull(seed)));
