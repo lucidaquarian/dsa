@@ -1,0 +1,441 @@
+import { describe, expect, it } from 'vitest';
+import { convexHullTrick } from '@/algorithms/dp/convexHullTrick';
+import { digitDp } from '@/algorithms/dp/digitDp';
+import { knuthOptimization } from '@/algorithms/dp/knuthOptimization';
+import { treeDiameterDp } from '@/algorithms/dp/treeDiameterDp';
+import { treeIndependentSet } from '@/algorithms/dp/treeIndependentSet';
+import {
+  digitShape,
+  digitSum,
+  generateDigit,
+  referenceCount,
+  type DigitInput,
+} from '@/algorithms/dp/digitInput';
+import {
+  generateDiameterTree,
+  generateMisTree,
+  isIndependent,
+  leafCount,
+  referenceDepthBelow,
+  referenceDiameter,
+  referenceMis,
+  referenceTakeSkip,
+} from '@/algorithms/dp/treeDpInput';
+import {
+  generateHull,
+  generateMerge,
+  hullShape,
+  mergePiles,
+  referenceHull,
+  referenceMerge,
+  type HullInput,
+  type MergeInput,
+} from '@/algorithms/dp/optimisationInput';
+import type { GraphSpec } from '@/engine/reducers/graph';
+import type { CellRef, GraphSnapshot, GridSnapshot, Trace } from '@/engine/trace';
+import { expectValidLineReferences } from './harness';
+
+const lastGrid = (trace: Trace<'grid'>): GridSnapshot =>
+  trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+const lastGraph = (trace: Trace<'graph'>): GraphSnapshot =>
+  trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+const aux = (
+  state: { auxiliary: Record<string, { state: unknown }> },
+  name: string,
+): Record<string, unknown> => (state.auxiliary[name]?.state ?? {}) as Record<string, unknown>;
+const gridGroup = (state: GridSnapshot, style: string): CellRef[] =>
+  state.highlights.find((h) => h.style === style)?.cells ?? [];
+const graphGroup = (state: GraphSnapshot, style: string): string[] =>
+  state.highlights.find((h) => h.style === style)?.ids ?? [];
+
+/* ------------------------------------------------------------------ digit DP */
+
+describe('Digit DP', () => {
+  it('counts what counting one number at a time counts', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateDigit(seed);
+      const got = aux(lastGrid(digitDp.run(input)), 'result');
+      expect(got.answer, `seed ${String(seed)}`).toBe(referenceCount(input.bound, input.maxSum));
+    }
+    // Stated from the arithmetic: 0..20 with digit sum at most 3 keeps 0,1,2,3,10,11,12,20 — 8.
+    expect(referenceCount(20, 3)).toBe(8);
+    expect(aux(lastGrid(digitDp.run({ bound: 20, maxSum: 3 })), 'result').answer).toBe(8);
+  });
+
+  it('ends with every cell of the last row holding a count found by brute force', () => {
+    // The answer can be right while the table is wrong, and the table is what is drawn. Cell
+    // [len][s] claims to hold how many numbers up to N have digit sum exactly s; each one is
+    // checked against a scan over the numbers themselves.
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateDigit(seed);
+      const { bound, maxSum, digits } = digitShape(input);
+      const grid = lastGrid(digitDp.run(input));
+      for (let s = 0; s <= maxSum; s++) {
+        let want = 0;
+        for (let x = 0; x <= bound; x++) if (digitSum(x) === s) want += 1;
+        const cell = grid.cells[digits.length]?.[s] ?? 0;
+        expect(Number(cell) || 0, `seed ${String(seed)} sum ${String(s)}`).toBe(want);
+      }
+    }
+  });
+
+  it('keeps the tight cell on N own prefix, and releases below the first digit', () => {
+    // The tight flag is the technique. It has to sit on the digit sum of N's own prefix at every
+    // row, and it has to let go — at a position other than the first, or the page is only showing
+    // "numbers with fewer digits".
+    for (let seed = 0; seed < 16; seed++) {
+      const input = generateDigit(seed);
+      const { bound, digits } = digitShape(input);
+      const trace = digitDp.run(input);
+      const rowsSeen = new Map<number, number>();
+      for (const event of trace.events) {
+        if (event.type !== 'pointer' || event.name !== 'tight' || event.cell === null) continue;
+        rowsSeen.set(event.cell[0], event.cell[1]);
+      }
+      for (const [row, col] of rowsSeen) {
+        const prefix = Number(String(bound).slice(0, row));
+        expect(col, `seed ${String(seed)} row ${String(row)}`).toBe(
+          row === 0 ? 0 : digitSum(prefix),
+        );
+      }
+      expect(rowsSeen.get(digits.length), `seed ${String(seed)}: tight survives`).toBe(
+        digitSum(bound),
+      );
+      // A release is a dependency drawn out of the tight cell; line 8 is the line that draws it.
+      const releaseRows = new Set(
+        trace.events
+          .filter((e) => e.type === 'dependency' && e.line === 8)
+          .map((e) => (e.type === 'dependency' ? e.target[0] : 0)),
+      );
+      expect(releaseRows.size, `seed ${String(seed)}: releases`).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...releaseRows), `seed ${String(seed)}: a late release`).toBeGreaterThan(1);
+    }
+  });
+
+  it('always draws a bound the cap actually bites into', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input: DigitInput = generateDigit(seed);
+      const got = aux(lastGrid(digitDp.run(input)), 'result');
+      expect(Number(got.answer), `seed ${String(seed)}`).toBeGreaterThan(1);
+      expect(Number(got.answer), `seed ${String(seed)}`).toBeLessThan(input.bound + 1);
+      // Something was thrown away for passing the cap, which is the other half of the lesson.
+      expect(Number(got.dropped), `seed ${String(seed)}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('fills a table far smaller than the range it counts', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateDigit(seed);
+      const trace = digitDp.run(input);
+      const cost = aux(lastGrid(trace), 'cost');
+      // Every step of work writes one cell, and the first cell is the empty prefix rather than a
+      // step, so the tally and the drawing check each other and neither can drift alone.
+      const written = trace.events.filter((e) => e.type === 'setCell').length;
+      expect(cost['table steps'], `seed ${String(seed)}`).toBe(written - 1);
+      expect(cost.numbers, `seed ${String(seed)}`).toBe(input.bound + 1);
+      // Each step writes one cell of a (d + 1) x (S + 1) table, so the work cannot exceed it.
+      const cells = (String(input.bound).length + 1) * (input.maxSum + 1);
+      expect(Number(cost['table steps']), `seed ${String(seed)}`).toBeLessThanOrEqual(cells);
+      expect(Number(cost['table steps']) * 3, `seed ${String(seed)}`).toBeLessThan(input.bound);
+    }
+  });
+});
+
+/* ------------------------------------------------- maximum independent set */
+
+const specOf = (input: unknown): GraphSpec => (input as { graph: GraphSpec }).graph;
+
+describe('Maximum independent set on a tree', () => {
+  it('picks as many nodes as trying every subset picks', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateMisTree(seed);
+      const got = aux(lastGraph(treeIndependentSet.run(input)), 'result');
+      expect(got.picked, `seed ${String(seed)}`).toBe(referenceMis(specOf(input)));
+    }
+  });
+
+  it('reports a set that really is independent and really is that big', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateMisTree(seed);
+      const last = lastGraph(treeIndependentSet.run(input));
+      const chosen = graphGroup(last, 'found');
+      expect(isIndependent(specOf(input), chosen), `seed ${String(seed)}`).toBe(true);
+      expect(chosen.length, `seed ${String(seed)}`).toBe(referenceMis(specOf(input)));
+      expect(aux(last, 'result').picked).toBe(chosen.length);
+      // Every node is either in the set or drawn as left out; none is silently unaccounted for.
+      const dropped = graphGroup(last, 'muted');
+      expect([...chosen, ...dropped].sort()).toEqual(
+        specOf(input)
+          .nodes.map((n) => n.id)
+          .sort(),
+      );
+    }
+  });
+
+  it('carries the take and skip a subtree enumeration finds, at every node', () => {
+    // The root's answer can be right while the numbers underneath are wrong, and those numbers
+    // are what the page draws. Each is checked against enumerating that subtree's subsets.
+    for (let seed = 0; seed < 6; seed++) {
+      const input = generateMisTree(seed);
+      const spec = specOf(input);
+      const root = spec.nodes[0]?.id ?? '';
+      const want = referenceTakeSkip(spec, root);
+      const last = lastGraph(treeIndependentSet.run(input));
+      for (const [id, pair] of want) {
+        const meta = last.nodes[id]?.meta ?? {};
+        expect(meta.t, `seed ${String(seed)} take of ${id}`).toBe(pair.take);
+        expect(meta.s, `seed ${String(seed)} skip of ${id}`).toBe(pair.skip);
+      }
+    }
+  });
+
+  it('never draws a tree whose answer is just the leaves', () => {
+    // A star's largest independent set is its leaves, and the recurrence never weighs anything.
+    for (let seed = 0; seed < 16; seed++) {
+      const spec = specOf(generateMisTree(seed));
+      const size = referenceMis(spec);
+      expect(size, `seed ${String(seed)}`).toBeGreaterThan(leafCount(spec));
+      const last = lastGraph(treeIndependentSet.run(generateMisTree(seed)));
+      const chosen = new Set(graphGroup(last, 'found'));
+      const degree = new Map<string, number>();
+      for (const e of spec.edges) {
+        degree.set(e.from, (degree.get(e.from) ?? 0) + 1);
+        degree.set(e.to, (degree.get(e.to) ?? 0) + 1);
+      }
+      const internal = [...chosen].filter((id) => (degree.get(id) ?? 0) > 1);
+      expect(internal.length, `seed ${String(seed)}: an internal node is chosen`).toBeGreaterThan(
+        0,
+      );
+    }
+  });
+
+  it('visits each node twice rather than enumerating subsets', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateMisTree(seed);
+      const n = specOf(input).nodes.length;
+      const got = aux(lastGraph(treeIndependentSet.run(input)), 'result');
+      expect(got.visits, `seed ${String(seed)}`).toBe(2 * n);
+      expect(got.subsets, `seed ${String(seed)}`).toBe(2 ** n);
+    }
+  });
+});
+
+/* ----------------------------------------------------------- tree diameter */
+
+describe('Tree diameter by DP', () => {
+  it('measures the diameter a search from every node measures', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateDiameterTree(seed);
+      const got = aux(lastGraph(treeDiameterDp.run(input)), 'result');
+      expect(got.diameter, `seed ${String(seed)}`).toBe(referenceDiameter(specOf(input)));
+    }
+  });
+
+  it('carries the depth below each node that a search from that node measures', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input = generateDiameterTree(seed);
+      const spec = specOf(input);
+      const want = referenceDepthBelow(spec, spec.nodes[0]?.id ?? '');
+      const last = lastGraph(treeDiameterDp.run(input));
+      for (const [id, depth] of want)
+        expect(last.nodes[id]?.meta.d, `seed ${String(seed)} depth of ${id}`).toBe(depth);
+    }
+  });
+
+  it('draws a real path of exactly that many edges, with the summit inside it', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = generateDiameterTree(seed);
+      const spec = specOf(input);
+      const last = lastGraph(treeDiameterDp.run(input));
+      const diameter = Number(aux(last, 'result').diameter);
+      const edges = last.edgeHighlights.find((h) => h.style === 'path')?.ids ?? [];
+      expect(edges.length, `seed ${String(seed)}: path length`).toBe(diameter);
+      // Degrees inside the drawn path: two ends of degree one, everything between of degree two.
+      const degree = new Map<string, number>();
+      for (const id of edges) {
+        const edge = last.edges[id];
+        if (!edge) continue;
+        degree.set(edge.from, (degree.get(edge.from) ?? 0) + 1);
+        degree.set(edge.to, (degree.get(edge.to) ?? 0) + 1);
+      }
+      expect(degree.size, `seed ${String(seed)}: path nodes`).toBe(diameter + 1);
+      expect([...degree.values()].filter((d) => d === 1).length).toBe(2);
+      expect([...degree.values()].every((d) => d <= 2)).toBe(true);
+      // The whole point of the recurrence: the summit joins two branches, so it is not an end.
+      const top = String(aux(last, 'result').top);
+      const summit = spec.nodes.find((n) => (n.label ?? n.id) === top)?.id ?? '';
+      expect(degree.get(summit), `seed ${String(seed)}: the summit joins two branches`).toBe(2);
+    }
+  });
+
+  it('costs one visit per node against a sweep from every node', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateDiameterTree(seed);
+      const n = specOf(input).nodes.length;
+      const cost = aux(lastGraph(treeDiameterDp.run(input)), 'cost');
+      expect(cost['one pass'], `seed ${String(seed)}`).toBe(n);
+      expect(cost['every pair'], `seed ${String(seed)}`).toBe(n * n);
+    }
+  });
+});
+
+/* ------------------------------------------------------ Knuth optimization */
+
+describe('Knuth optimization', () => {
+  it('costs what trying every split of every span costs', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateMerge(seed);
+      const got = aux(lastGrid(knuthOptimization.run(input)), 'result');
+      expect(got.cost, `seed ${String(seed)}`).toBe(referenceMerge(mergePiles(input)).cost);
+    }
+    // Stated from the arithmetic: piles 1, 2, 3 merge as (1+2) then 3+3 for 3 + 6 = 9, which
+    // beats 1 + (2+3) at 5 + 6 = 11.
+    expect(referenceMerge([1, 2, 3]).cost).toBe(9);
+    expect(aux(lastGrid(knuthOptimization.run({ piles: [1, 2, 3, 4, 5] })), 'result').cost).toBe(
+      referenceMerge([1, 2, 3, 4, 5]).cost,
+    );
+  });
+
+  it('fills the whole table with the values the unbounded search fills it with', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input: MergeInput = generateMerge(seed);
+      const piles = mergePiles(input);
+      const { dp } = referenceMerge(piles);
+      const grid = lastGrid(knuthOptimization.run(input));
+      for (let i = 0; i < piles.length; i++)
+        for (let j = i; j < piles.length; j++)
+          expect(grid.cells[i]?.[j], `seed ${String(seed)} [${String(i)}][${String(j)}]`).toBe(
+            dp[i]?.[j] ?? 0,
+          );
+    }
+  });
+
+  it('tries exactly the splits the bracket leaves, and no more', () => {
+    // The answers are identical with or without the bound, so the count is the only evidence the
+    // bound did anything. Both numbers come from the full search's own optima, computed here,
+    // never read back out of the page.
+    for (let seed = 0; seed < 16; seed++) {
+      const input = generateMerge(seed);
+      const want = referenceMerge(mergePiles(input));
+      const cost = aux(lastGrid(knuthOptimization.run(input)), 'cost');
+      expect(cost.naive, `seed ${String(seed)}`).toBe(want.naiveSteps);
+      expect(cost.knuth, `seed ${String(seed)}`).toBe(want.knuthSteps);
+      expect(Number(cost.knuth), `seed ${String(seed)}`).toBeLessThan(Number(cost.naive));
+    }
+  });
+
+  it('never draws an instance where the bracket saves nothing worth watching', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const cost = aux(lastGrid(knuthOptimization.run(generateMerge(seed))), 'cost');
+      expect(Number(cost.naive) / Number(cost.knuth), `seed ${String(seed)}`).toBeGreaterThan(1.4);
+    }
+  });
+});
+
+/* ------------------------------------------------------ convex hull trick */
+
+describe('Convex hull trick', () => {
+  it('answers every query with the value the plain loop over every line finds', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const input = generateHull(seed);
+      const shape = hullShape(input);
+      const want = referenceHull(shape);
+      const grid = lastGrid(convexHullTrick.run(input));
+      // The teal cells are the line each query settled on; their values are the dp row.
+      for (const [row, col] of gridGroup(grid, 'path')) {
+        expect(grid.cells[row]?.[col], `seed ${String(seed)} query ${String(row + 1)}`).toBe(
+          want.dp[row + 1] ?? 0,
+        );
+      }
+      expect(aux(grid, 'result')['dp last'], `seed ${String(seed)}`).toBe(
+        want.dp[shape.n - 1] ?? 0,
+      );
+    }
+  });
+
+  it('evaluates far fewer lines than the plain loop, and counts them honestly', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input: HullInput = generateHull(seed);
+      const shape = hullShape(input);
+      const want = referenceHull(shape);
+      const grid = lastGrid(convexHullTrick.run(input));
+      const cost = aux(grid, 'cost');
+      expect(cost.naive, `seed ${String(seed)}`).toBe(want.naiveSteps);
+      // A filled cell is a line evaluated at a query, so the tally cannot claim less than the
+      // drawing shows: the two are checked against each other.
+      let drawn = 0;
+      for (const row of grid.cells) for (const cell of row) if (cell !== null) drawn += 1;
+      expect(cost.hull, `seed ${String(seed)}`).toBe(drawn);
+      // Each query evaluates the line it starts on, and the pointer moves at most once per line
+      // over the whole run, so three per query is a generous ceiling on an amortised O(1).
+      expect(Number(cost.hull), `seed ${String(seed)}`).toBeLessThanOrEqual(3 * shape.n);
+      expect(Number(cost.hull) * 2, `seed ${String(seed)}`).toBeLessThan(want.naiveSteps);
+    }
+  });
+
+  it('only discards lines that are never the lowest at any query', () => {
+    // Dropping a line that could still win would change answers; dropping too few would only
+    // change the count. This checks the rule itself, from the definition of "lowest".
+    for (let seed = 0; seed < 16; seed++) {
+      const input = generateHull(seed);
+      const shape = hullShape(input);
+      const { dp } = referenceHull(shape);
+      const grid = lastGrid(convexHullTrick.run(input));
+      const value = (j: number, x: number) => (dp[j] ?? 0) + (shape.slopes[j] ?? 0) * x;
+      const discarded = new Set(gridGroup(grid, 'muted').map(([, col]) => col));
+      expect(discarded.size, `seed ${String(seed)}: something is discarded`).toBeGreaterThan(0);
+      expect(Number(aux(grid, 'cost').popped)).toBe(discarded.size);
+      for (const j of discarded)
+        for (let i = 1; i < shape.n; i++) {
+          const x = shape.points[i] ?? 0;
+          const mine = value(j, x);
+          const other = Math.min(
+            ...Array.from({ length: shape.n - 1 }, (_, k) => k).map((k) =>
+              k === j ? Number.POSITIVE_INFINITY : value(k, x),
+            ),
+          );
+          expect(
+            other <= mine,
+            `seed ${String(seed)}: line ${String(j)} is never alone at the bottom`,
+          ).toBe(true);
+        }
+    }
+  });
+
+  it('never draws an instance where one line answers everything', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const grid = lastGrid(convexHullTrick.run(generateHull(seed)));
+      const columns = new Set(gridGroup(grid, 'path').map(([, col]) => col));
+      expect(columns.size, `seed ${String(seed)}: the pointer walks`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+/* -------------------------------------------- lines, determinism, narration */
+
+describe('lines, determinism and degenerate shapes', () => {
+  it('is deterministic and refers only to real source lines', () => {
+    const cases: [{ run: (input: never) => Trace; source: { ts: string } }, unknown[]][] = [];
+    for (const seed of [0, 1, 2, 3, 4]) {
+      cases.push([digitDp, [generateDigit(seed)]]);
+      cases.push([treeIndependentSet, [generateMisTree(seed)]]);
+      cases.push([treeDiameterDp, [generateDiameterTree(seed)]]);
+      cases.push([knuthOptimization, [generateMerge(seed)]]);
+      cases.push([convexHullTrick, [generateHull(seed)]]);
+    }
+    // Degenerate shapes, which is where a line reference usually goes wrong.
+    cases.push([digitDp, [{ bound: 10, maxSum: 1 }]]);
+    cases.push([digitDp, [{ bound: 999, maxSum: 1 }]]);
+    cases.push([knuthOptimization, [{ piles: [3, 3, 3, 3, 3] }]]);
+    cases.push([convexHullTrick, [{ slopes: [5, 4, 3, 2, 1], points: [1, 2, 3, 4, 5] }]]);
+    for (const [meta, args] of cases) {
+      const input = args[0] as never;
+      const first = meta.run(input);
+      expect(JSON.stringify(first.events)).toBe(JSON.stringify(meta.run(input).events));
+      expectValidLineReferences(
+        meta as unknown as Parameters<typeof expectValidLineReferences>[0],
+        first,
+      );
+    }
+  });
+});
