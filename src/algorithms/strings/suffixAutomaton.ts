@@ -96,8 +96,10 @@ export function layoutAutomaton(automaton: SuffixAutomaton): Map<number, XY> {
     ids.forEach((id, j) => {
       const len = automaton.states[id]?.len ?? 0;
       const u = len / deepest;
-      const sag = 4 * u * (1 - u) * 0.1;
-      const base = cloned ? 0.84 - sag : 0.18 + sag;
+      const bow = 4 * u * (1 - u);
+      // A pronounced arc, not a straight row: the prefix chain runs the whole width, so a
+      // transition that skips three states would otherwise be drawn over the states it skips.
+      const base = cloned ? 0.88 - bow * 0.16 : 0.16 + bow * 0.34;
       const y = base + (j - (ids.length - 1) / 2) * 0.15;
       out.set(id, { x: 0.07 + u * 0.86, y: Math.min(0.92, Math.max(0.08, y)) });
     });
