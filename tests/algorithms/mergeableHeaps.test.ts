@@ -1,0 +1,422 @@
+import { describe, expect, it } from 'vitest';
+import { binomialHeap } from '@/algorithms/heaps/binomialHeap';
+import { fibonacciHeap } from '@/algorithms/heaps/fibonacciHeap';
+import { pairingHeap } from '@/algorithms/heaps/pairingHeap';
+import type { GraphSnapshot, Trace } from '@/engine/trace';
+import { expectValidLineReferences } from './harness';
+
+const last = (trace: Trace<'graph'>): GraphSnapshot => trace.snapshots.at(-1) ?? trace.initial;
+
+interface Shape {
+  roots: string[];
+  kids: Map<string, string[]>;
+  key: (id: string) => number;
+  size: (id: string) => number;
+  keys: number[];
+}
+
+/** Reads the drawn forest back out of a snapshot: parents, children, and the keys in the labels. */
+function shapeOf(s: GraphSnapshot): Shape {
+  const kids = new Map<string, string[]>();
+  const parent = new Map<string, string>();
+  for (const e of Object.values(s.edges)) {
+    kids.set(e.from, [...(kids.get(e.from) ?? []), e.to]);
+    parent.set(e.to, e.from);
+  }
+  const key = (id: string): number => Number(s.nodes[id]?.label ?? NaN);
+  const size = (id: string): number =>
+    1 + (kids.get(id) ?? []).reduce((total, k) => total + size(k), 0);
+  const roots = Object.keys(s.nodes).filter((id) => !parent.has(id));
+  return { roots, kids, key, size, keys: Object.keys(s.nodes).map(key) };
+}
+
+/** Every child's key is at least its parent's, everywhere in the forest. */
+function expectHeapOrder(s: GraphSnapshot, where: string): void {
+  const { roots, kids, key } = shapeOf(s);
+  const walk = (id: string): void => {
+    for (const k of kids.get(id) ?? []) {
+      expect(key(k), `${where}: ${key(k)} under ${key(id)}`).toBeGreaterThanOrEqual(key(id));
+      walk(k);
+    }
+  };
+  for (const r of roots) walk(r);
+}
+
+/**
+ * No two nodes share a spot in any frame. The three pages compute their own coordinates, and a
+ * subtree that moved to a row already occupied would be drawn on top of what was there.
+ */
+function expectNoOverlap(trace: Trace<'graph'>, id: string): void {
+  for (const [i, s] of [trace.initial, ...trace.snapshots].entries()) {
+    const seen = new Set<string>();
+    for (const node of Object.values(s.nodes)) {
+      expect(node.pos, `${id} frame ${i}: ${node.label} has no position`).not.toBeNull();
+      const at = `${node.pos?.x ?? 0},${node.pos?.y ?? 0}`;
+      expect(seen.has(at), `${id} frame ${i}: two nodes at ${at}`).toBe(false);
+      seen.add(at);
+    }
+  }
+}
+
+/** Every edge joins a node to one exactly one row lower, which is what makes the drawing a tree. */
+function expectOneRowApart(trace: Trace<'graph'>, id: string): void {
+  const steps = new Set<number>();
+  for (const s of [trace.initial, ...trace.snapshots]) {
+    for (const e of Object.values(s.edges)) {
+      const from = s.nodes[e.from]?.pos;
+      const to = s.nodes[e.to]?.pos;
+      if (!from || !to) continue;
+      expect(to.y, `${id}: child drawn above its parent`).toBeGreaterThan(from.y);
+      steps.add(Number((to.y - from.y).toFixed(6)));
+    }
+  }
+  expect(steps.size, `${id}: edges span ${steps.size} different row gaps`).toBeLessThanOrEqual(1);
+}
+
+const popcount = (n: number): number =>
+  n
+    .toString(2)
+    .split('')
+    .filter((b) => b === '1').length;
+
+/** Where binary addition carries, worked out from the two sizes and nothing else. */
+function carryRuns(a: number, b: number): number[] {
+  const runs: number[] = [];
+  let carry = 0;
+  let run = 0;
+  for (let k = 0; k < 16; k++) {
+    const total = ((a >> k) & 1) + ((b >> k) & 1) + carry;
+    carry = total >= 2 ? 1 : 0;
+    if (carry === 1) run += 1;
+    else if (run > 0) {
+      runs.push(run);
+      run = 0;
+    }
+  }
+  if (run > 0) runs.push(run);
+  return runs;
+}
+
+describe('Binomial heap', () => {
+  it('ends as a forest of binomial trees holding every key', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = binomialHeap.generateInput(seed);
+      const s = last(binomialHeap.run(input));
+      const { roots, kids, size, keys } = shapeOf(s);
+      const all = [...input.a, ...input.b].sort((x, y) => x - y);
+      expect(
+        [...keys].sort((x, y) => x - y),
+        `seed ${seed}`,
+      ).toEqual(all);
+      // One tree per set bit of the total, and a tree of order k holds exactly 2^k nodes.
+      expect(roots.length, `seed ${seed}`).toBe(popcount(all.length));
+      const orders = roots.map((r) => (kids.get(r) ?? []).length);
+      expect(new Set(orders).size, `seed ${seed}: repeated order`).toBe(orders.length);
+      for (const r of roots) expect(size(r), `seed ${seed}`).toBe(2 ** (kids.get(r) ?? []).length);
+      // A binomial tree of order k has one child of each order below it.
+      const childOrders = (id: string): number[] =>
+        (kids.get(id) ?? []).map((k) => (kids.get(k) ?? []).length).sort((x, y) => x - y);
+      const check = (id: string): void => {
+        const own = (kids.get(id) ?? []).length;
+        expect(childOrders(id), `seed ${seed}`).toEqual(Array.from({ length: own }, (_, i) => i));
+        for (const k of kids.get(id) ?? []) check(k);
+      };
+      for (const r of roots) check(r);
+      expectHeapOrder(s, `binomial seed ${seed}`);
+    }
+  });
+
+  it('pays one link per carry and one comparison per link, plus the scan for the minimum', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = binomialHeap.generateInput(seed);
+      const s = last(binomialHeap.run(input));
+      const a = input.a.length;
+      const b = input.b.length;
+      const cost = s.auxiliary.cost?.state as Record<string, number> | undefined;
+      // Every link merges two trees into one, so the count follows from the three populations
+      // alone — no part of it is read out of the page.
+      const links = popcount(a) + popcount(b) - popcount(a + b);
+      expect(cost?.links, `seed ${seed}`).toBe(links);
+      expect(cost?.trees, `seed ${seed}`).toBe(popcount(a + b));
+      expect(cost?.compares, `seed ${seed}`).toBe(links + popcount(a + b) - 1);
+    }
+  });
+
+  it('marks the smallest key, and only that one, on the closing frame', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = binomialHeap.generateInput(seed);
+      const s = last(binomialHeap.run(input));
+      const found = s.highlights.filter((h) => h.style === 'found').flatMap((h) => h.ids);
+      expect(found.length, `seed ${seed}`).toBe(1);
+      expect(Number(s.nodes[found[0] ?? '']?.label), `seed ${seed}`).toBe(
+        Math.min(...input.a, ...input.b),
+      );
+      expect(s.highlights.filter((h) => h.style === 'compare').flatMap((h) => h.ids)).toEqual([]);
+    }
+  });
+
+  /** A merge with no carry chain shows the one thing the page is not about: nothing carrying. */
+  it('reaches an addition that carries out of one column and into the next, on every seed', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = binomialHeap.generateInput(seed);
+      const runs = carryRuns(input.a.length, input.b.length);
+      expect(Math.max(0, ...runs), `seed ${seed}: no chained carry`).toBeGreaterThanOrEqual(2);
+      expect(input.a.length + input.b.length, `seed ${seed}`).toBeLessThanOrEqual(14);
+    }
+  });
+
+  it('draws no two nodes in the same place, joins only adjacent rows, and is deterministic', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input = binomialHeap.generateInput(seed);
+      const trace = binomialHeap.run(input);
+      expectNoOverlap(trace, `binomial seed ${seed}`);
+      expectOneRowApart(trace, `binomial seed ${seed}`);
+      expect(binomialHeap.run(input)).toEqual(trace);
+      expectValidLineReferences(binomialHeap, trace);
+    }
+    expectValidLineReferences(binomialHeap, binomialHeap.run({ a: [5], b: [3] }));
+  });
+});
+
+// ---- an independent pairing heap, straight from the definition -------------------------------
+
+interface Ref {
+  key: number;
+  kids: Ref[];
+}
+const refMerge = (a: Ref, b: Ref): Ref => {
+  if (a.key <= b.key) {
+    a.kids.push(b);
+    return a;
+  }
+  b.kids.push(a);
+  return b;
+};
+const refBuild = (values: readonly number[]): Ref | null => {
+  let root: Ref | null = null;
+  for (const key of values) {
+    const node: Ref = { key, kids: [] };
+    root = root === null ? node : refMerge(root, node);
+  }
+  return root;
+};
+const refTwoPass = (kids: Ref[], c: { n: number }): Ref | null => {
+  const paired: Ref[] = [];
+  for (let i = 0; i + 1 < kids.length; i += 2) {
+    const a = kids[i];
+    const b = kids[i + 1];
+    if (a && b) {
+      c.n += 1;
+      paired.push(refMerge(a, b));
+    }
+  }
+  if (kids.length % 2 === 1) {
+    const odd = kids[kids.length - 1];
+    if (odd) paired.push(odd);
+  }
+  let acc = paired.pop() ?? null;
+  while (paired.length > 0) {
+    const here = paired.pop();
+    if (!here || !acc) break;
+    c.n += 1;
+    acc = refMerge(here, acc);
+  }
+  return acc;
+};
+const refOnePass = (kids: Ref[], c: { n: number }): Ref | null => {
+  let acc = kids[0] ?? null;
+  for (let i = 1; i < kids.length; i++) {
+    const here = kids[i];
+    if (!here || !acc) break;
+    c.n += 1;
+    acc = refMerge(acc, here);
+  }
+  return acc;
+};
+const refClone = (n: Ref): Ref => ({ key: n.key, kids: n.kids.map(refClone) });
+const refDrain = (root: Ref, fold: (k: Ref[], c: { n: number }) => Ref | null): number => {
+  const c = { n: 0 };
+  let at: Ref | null = root;
+  while (at !== null) at = fold(at.kids, c);
+  return c.n;
+};
+/** The shape as nested sorted key lists, so two trees can be compared without sharing any code. */
+const refShape = (n: Ref): unknown => [n.key, n.kids.map(refShape).sort()];
+
+describe('Pairing heap', () => {
+  it('leaves exactly the tree an independent two-pass fold leaves', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = pairingHeap.generateInput(seed);
+      const s = last(pairingHeap.run(input));
+      const built = refBuild(input.values);
+      if (!built) throw new Error('empty');
+      const expected = refTwoPass(built.kids, { n: 0 });
+      const { roots, kids, key } = shapeOf(s);
+      expect(roots.length, `seed ${seed}`).toBe(1);
+      const drawn = (id: string): unknown => [key(id), (kids.get(id) ?? []).map(drawn).sort()];
+      expect(JSON.stringify(drawn(roots[0] ?? '')), `seed ${seed}`).toBe(
+        JSON.stringify(expected === null ? null : refShape(expected)),
+      );
+      expectHeapOrder(s, `pairing seed ${seed}`);
+    }
+  });
+
+  it('drops exactly the minimum and keeps every other key', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = pairingHeap.generateInput(seed);
+      const { keys } = shapeOf(last(pairingHeap.run(input)));
+      const expected = [...input.values].sort((a, b) => a - b).slice(1);
+      expect(
+        [...keys].sort((a, b) => a - b),
+        `seed ${seed}`,
+      ).toEqual(expected);
+    }
+  });
+
+  it('charges one comparison per merge, and reports both folds honestly', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = pairingHeap.generateInput(seed);
+      const s = last(pairingHeap.run(input));
+      const cost = s.auxiliary.cost?.state as Record<string, string | number> | undefined;
+      const built = refBuild(input.values);
+      if (!built) throw new Error('empty');
+      const degree = built.kids.length;
+      expect(cost?.inserts, `seed ${seed}`).toBe(input.values.length - 1);
+      // Folding k orphans into one takes k − 1 merges however they are paired up.
+      expect(cost?.['delete-min'], `seed ${seed}`).toBe(degree - 1);
+      const rest = refTwoPass(refClone(built).kids, { n: 0 });
+      if (!rest) throw new Error('empty rest');
+      const two = refDrain(refClone(rest), refTwoPass);
+      const one = refDrain(refClone(rest), refOnePass);
+      expect(cost?.['drain, here'], `seed ${seed}`).toBe(`${two} v ${one}`);
+    }
+  });
+
+  /**
+   * The page's claim about the two folds is a claim about long runs, so the number it puts on
+   * screen for the long run has to be the real one — and it is the number a mutation to either
+   * fold moves, since at nine keys the two are a coin toss.
+   */
+  it('reports a long run where the two-pass fold really is cheaper', () => {
+    const s = last(pairingHeap.run(pairingHeap.generateInput(1)));
+    const cost = s.auxiliary.cost?.state as Record<string, string> | undefined;
+    const long = Object.entries(cost ?? {}).find(([k]) => k.startsWith('drain, 1'));
+    const [two, one] = (long?.[1] ?? '').split(' v ').map(Number);
+    expect(two).toBeGreaterThan(0);
+    expect(one).toBeGreaterThan((two ?? 0) * 2);
+  });
+
+  it('reaches a delete-min with enough orphans for both passes to do something', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = pairingHeap.generateInput(seed);
+      const built = refBuild(input.values);
+      // Two pairings in the first pass and two folds in the second need at least five orphans.
+      expect(built?.kids.length ?? 0, `seed ${seed}`).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('draws no two nodes in the same place, joins only adjacent rows, and is deterministic', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input = pairingHeap.generateInput(seed);
+      const trace = pairingHeap.run(input);
+      expectNoOverlap(trace, `pairing seed ${seed}`);
+      expectOneRowApart(trace, `pairing seed ${seed}`);
+      expect(pairingHeap.run(input)).toEqual(trace);
+      expectValidLineReferences(pairingHeap, trace);
+    }
+    expectValidLineReferences(pairingHeap, pairingHeap.run({ values: [7] }));
+    expectValidLineReferences(pairingHeap, pairingHeap.run({ values: [7, 3] }));
+  });
+});
+
+describe('Fibonacci heap', () => {
+  it('consolidates into one tree per set bit, each of them binomial', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      const trace = fibonacciHeap.run(input);
+      // The frame just before the first decrease-key: the consolidated forest.
+      const at = trace.events.findIndex((e) => e.line === 22 || e.line === 23);
+      const s = trace.snapshots[at - 1] ?? last(trace);
+      const { roots, kids, size } = shapeOf(s);
+      const m = input.values.length - 1;
+      expect(roots.length, `seed ${seed}`).toBe(popcount(m));
+      const orders = roots.map((r) => (kids.get(r) ?? []).length);
+      expect(new Set(orders).size, `seed ${seed}: two roots of one degree`).toBe(orders.length);
+      // Every tree grew from singletons by linking equal degrees, so it is a binomial tree.
+      for (const r of roots) expect(size(r), `seed ${seed}`).toBe(2 ** (kids.get(r) ?? []).length);
+      expectHeapOrder(s, `fibonacci seed ${seed}`);
+    }
+  });
+
+  it('does no linking at insert and exactly the deferred amount at the first extract', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      const s = last(fibonacciHeap.run(input));
+      const cost = s.auxiliary.cost?.state as Record<string, number> | undefined;
+      const m = input.values.length - 1;
+      // Consolidating m singletons leaves one tree per set bit, and every link removes one tree.
+      expect(cost?.['links consolidating'], `seed ${seed}`).toBe(m - popcount(m));
+    }
+  });
+
+  it('cascades a cut on every seed, and never marks a root', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      const trace = fibonacciHeap.run(input);
+      const s = last(trace);
+      const cost = s.auxiliary.cost?.state as Record<string, number> | undefined;
+      expect(cost?.cuts, `seed ${seed}`).toBeGreaterThanOrEqual(2);
+      expect(cost?.cascaded, `seed ${seed}`).toBeGreaterThanOrEqual(1);
+      // A marked node is drawn in the error style; roots are never marked.
+      for (const frame of trace.snapshots) {
+        const marked = frame.highlights.filter((h) => h.style === 'error').flatMap((h) => h.ids);
+        const parented = new Set(Object.values(frame.edges).map((e) => e.to));
+        for (const id of marked) {
+          expect(parented.has(id), `seed ${seed}: a root is marked`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps heap order and every key after the cuts, with the two decreased keys smallest', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      const s = last(fibonacciHeap.run(input));
+      expectHeapOrder(s, `fibonacci seed ${seed}`);
+      const { keys } = shapeOf(s);
+      const original = [...input.values].sort((a, b) => a - b);
+      const smallest = original[1] ?? 0; // the minimum was extracted first
+      const sorted = [...keys].sort((a, b) => a - b);
+      expect(keys.length, `seed ${seed}`).toBe(input.values.length - 1);
+      // Two keys were decreased below everything else; the rest are untouched.
+      expect(sorted.slice(0, 2), `seed ${seed}`).toEqual([smallest - 2, smallest - 1]);
+      const untouched = sorted.slice(2);
+      const expected = original.slice(1).filter((v) => untouched.includes(v));
+      expect(untouched.length, `seed ${seed}`).toBe(input.values.length - 3);
+      expect(expected.length, `seed ${seed}`).toBe(untouched.length);
+    }
+  });
+
+  it('marks the smallest key on the closing frame', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const s = last(fibonacciHeap.run(fibonacciHeap.generateInput(seed)));
+      const found = s.highlights.filter((h) => h.style === 'found').flatMap((h) => h.ids);
+      const { keys } = shapeOf(s);
+      expect(found.length, `seed ${seed}`).toBe(1);
+      expect(Number(s.nodes[found[0] ?? '']?.label), `seed ${seed}`).toBe(Math.min(...keys));
+    }
+  });
+
+  it('draws no two nodes in the same place, joins only adjacent rows, and is deterministic', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      const trace = fibonacciHeap.run(input);
+      expectNoOverlap(trace, `fibonacci seed ${seed}`);
+      expectOneRowApart(trace, `fibonacci seed ${seed}`);
+      expect(fibonacciHeap.run(input)).toEqual(trace);
+      expectValidLineReferences(fibonacciHeap, trace);
+    }
+    expectValidLineReferences(fibonacciHeap, fibonacciHeap.run({ values: [7] }));
+    expectValidLineReferences(fibonacciHeap, fibonacciHeap.run({ values: [7, 3, 9, 1] }));
+  });
+});
