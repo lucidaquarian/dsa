@@ -269,7 +269,7 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Three ways to stop a search tree turning into a list: rules and rotations, rotations on access, and a second random key.',
     prerequisites: ['trees'],
-    algorithms: ['red-black-tree', 'splay-tree', 'treap'],
+    algorithms: ['red-black-tree', 'splay-tree', 'treap', 'cartesian-tree', 'threaded-binary-tree'],
   },
   {
     id: 'multiway-trees',
@@ -293,6 +293,8 @@ export const CURRICULUM: readonly Stage[] = [
       'order-statistics-tree',
       'sqrt-decomposition',
       'mos-algorithm',
+      'interval-tree',
+      'merge-sort-tree',
     ],
   },
   {
@@ -408,6 +410,7 @@ export const CURRICULUM: readonly Stage[] = [
       'subset-sum-backtracking',
       'partition-equal-subset',
       'n-queens',
+      'minimax-alpha-beta',
     ],
   },
   {
