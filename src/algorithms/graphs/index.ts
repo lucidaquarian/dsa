@@ -1,3 +1,8 @@
+import { planarityCheck } from './planarityCheck';
+import { yensKShortest } from './yensKShortest';
+import { mstVerification } from './mstVerification';
+import { secondBestMst } from './secondBestMst';
+import { hungarian } from './hungarian';
 import { centroidDecomposition } from './centroidDecomposition';
 import { heavyLightDecomposition } from './heavyLight';
 import { pruferCode } from './pruferCode';
@@ -106,4 +111,9 @@ export const graphAlgorithms = [
   biconnectedComponents,
   bronKerbosch,
   minCostMaxFlow,
+  hungarian,
+  secondBestMst,
+  mstVerification,
+  yensKShortest,
+  planarityCheck,
 ];

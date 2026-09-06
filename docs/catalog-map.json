@@ -144,14 +144,14 @@
   "A* on grid mazes (Manhattan/Euclidean heuristics, open/closed sets)": ["a-star"],
   "Shortest path in DAG (topological relaxation)": ["dag-shortest-path"],
   "Bidirectional BFS": ["bidirectional-bfs"],
-  "k-shortest paths (Yen's, conceptual)": [],
+  "k-shortest paths (Yen's, conceptual)": ["yens-k-shortest"],
   "Union-find: naive, union by rank/size, path compression (animated forest) ★ (forest sub-view)": [
     "union-find"
   ],
   "Kruskal": ["kruskal"],
   "Prim (PQ-based, and O(V²) dense variant)": ["prim"],
   "Borůvka": ["boruvka"],
-  "Second-best MST, MST verification": [],
+  "Second-best MST, MST verification": ["second-best-mst", "mst-verification"],
   "Strongly connected components: Kosaraju, Tarjan (low-link)": ["kosaraju-scc", "tarjan-scc"],
   "Articulation points and bridges (Tarjan low-link)": ["articulation-points", "bridges"],
   "Biconnected components": ["biconnected-components"],
@@ -163,7 +163,7 @@
   ],
   "Graph coloring (greedy, backtracking m-coloring)": ["greedy-colouring", "m-colouring"],
   "Clique finding (Bron-Kerbosch, small n)": ["bron-kerbosch"],
-  "Planarity check (conceptual only)": [],
+  "Planarity check (conceptual only)": ["planarity-check"],
   "Max flow: Ford-Fulkerson (DFS augmenting paths), Edmonds-Karp (BFS), residual graph view": [
     "ford-fulkerson",
     "edmonds-karp"
@@ -176,7 +176,7 @@
     "hopcroft-karp"
   ],
   "Min-cost max-flow (SPFA-based)": ["min-cost-max-flow"],
-  "Assignment problem / Hungarian algorithm (grid)": [],
+  "Assignment problem / Hungarian algorithm (grid)": ["hungarian"],
   "Tree diameter (double BFS), tree center": ["tree-diameter"],
   "LCA: naive, binary lifting, Euler tour + RMQ": ["lca-binary-lifting"],
   "Rerooting DP on trees": ["rerooting-dp"],

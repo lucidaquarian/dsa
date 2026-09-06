@@ -364,7 +364,7 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'intermediate',
     goal: 'Reverse every edge, count the degrees, and work out what reaches what.',
     prerequisites: ['graph-traversal'],
-    algorithms: ['graph-transpose', 'transitive-closure', 'graph-types'],
+    algorithms: ['graph-transpose', 'transitive-closure', 'graph-types', 'planarity-check'],
   },
   {
     id: 'graph-colouring',
@@ -471,6 +471,7 @@ export const CURRICULUM: readonly Stage[] = [
       'bipartite-matching',
       'hopcroft-karp',
       'konig-cover',
+      'hungarian',
     ],
   },
   {
@@ -540,6 +541,7 @@ export const CURRICULUM: readonly Stage[] = [
       'a-star',
       'floyd-warshall',
       'johnson',
+      'yens-k-shortest',
     ],
   },
   {
@@ -556,7 +558,7 @@ export const CURRICULUM: readonly Stage[] = [
     level: 'advanced',
     goal: 'Track which nodes are already joined, then connect everything as cheaply as possible.',
     prerequisites: ['first-sorts', 'graph-traversal', 'heaps'],
-    algorithms: ['union-find', 'kruskal', 'prim', 'boruvka'],
+    algorithms: ['union-find', 'kruskal', 'prim', 'boruvka', 'second-best-mst', 'mst-verification'],
   },
   {
     id: 'number-theory',
