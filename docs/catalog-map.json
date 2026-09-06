@@ -203,8 +203,8 @@
   "Red-black tree: insert/delete with recoloring and rotations": ["red-black-tree"],
   "Splay tree (splaying on access)": ["splay-tree"],
   "Treap (rotations by priority)": ["treap"],
-  "B-tree ★ (multi-key node renderer), B+ tree": [],
-  "2-3 tree, 2-3-4 tree": [],
+  "B-tree ★ (multi-key node renderer), B+ tree": ["b-tree", "b-plus-tree"],
+  "2-3 tree, 2-3-4 tree": ["two-three-tree", "two-three-four-tree"],
   "Trie: insert, search, prefix, delete, autocomplete; compressed trie / radix tree": [
     "trie",
     "radix-tree"
