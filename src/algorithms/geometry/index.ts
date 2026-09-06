@@ -1,3 +1,4 @@
+import { segmentIntersection } from './segmentIntersection';
 import { grahamScan } from './grahamScan';
 import { jarvisMarch } from './jarvisMarch';
 import { monotoneChain } from './monotoneChain';
@@ -10,4 +11,5 @@ export const geometryAlgorithms = [
   monotoneChain,
   jarvisMarch,
   pointInPolygon,
+  segmentIntersection,
 ];
