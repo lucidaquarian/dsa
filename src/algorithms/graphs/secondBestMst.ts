@@ -21,7 +21,7 @@ const source = `function secondBestMst(g: Graph): number {
 }
 `;
 
-const OPTS = { kinds: ['connected', 'cycle'] as const, presets: ['classic-7'], weighted: true };
+const OPTS = { kinds: ['connected'] as const, presets: ['classic-7'], weighted: true };
 
 export const secondBestMst = defineAlgorithm({
   id: 'second-best-mst',

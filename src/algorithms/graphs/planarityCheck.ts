@@ -304,6 +304,9 @@ export const planarityCheck = defineAlgorithm({
       nodes: V,
       edges: E,
       limit,
+      // The bound that actually applied, when it is the tighter one: showing only 3V - 6 beside
+      // a "not planar" verdict the graph reached under 2V - 4 reads as a contradiction.
+      ...(triangle ? {} : { 'limit if no triangle': tight }),
       reasons: found.length,
     });
     return t.finish();

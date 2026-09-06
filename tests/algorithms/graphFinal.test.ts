@@ -246,6 +246,20 @@ describe('Second-best spanning tree', () => {
     }
   });
 
+  it('never generates a graph with only one swap to consider', () => {
+    // The page loads at a random seed, so every seed has to reach the interesting case. A cycle
+    // graph leaves exactly one edge out and makes "try each of the edges left out" a formality,
+    // which is why that generator kind is not offered here.
+    for (let seed = 0; seed <= 15; seed++) {
+      const aux = numbers(
+        lastOf(secondBestMst.run(secondBestMst.generateInput(seed)) as Trace<'graph'>).auxiliary[
+          'weights'
+        ]?.state,
+      );
+      expect(aux['cycles'], `seed ${seed}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('walks one cycle per left-out edge rather than rebuilding once per tree edge', () => {
     for (const seed of SEEDS) {
       const input = secondBestMst.generateInput(seed);
@@ -273,6 +287,19 @@ describe('MST verification', () => {
         expect((aux.witnesses ?? -1) === 0, `seed ${seed} ${which} verdict`).toBe(minimum);
         expect(aux.cycles, `seed ${seed} ${which}`).toBe(spec.edges.length - spec.nodes.length + 1);
       }
+    }
+  });
+
+  it('generates a depth-first tree that is worth checking', () => {
+    // A verifier whose default input passes shows the one thing it does not need to exist for.
+    // On a cycle graph the depth-first tree is already minimum about one seed in four, which is
+    // why that generator kind is not offered here either.
+    for (let seed = 0; seed <= 15; seed++) {
+      const input: VerifyInput = { ...mstVerification.generateInput(seed), tree: DEPTH_FIRST };
+      const aux = numbers(
+        lastOf(mstVerification.run(input) as Trace<'graph'>).auxiliary['check']?.state,
+      );
+      expect(aux['witnesses'], `seed ${seed} finds a counterexample`).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -339,6 +366,15 @@ describe("Yen's k shortest paths", () => {
       const to = spec.nodes[spec.nodes.length - 1]?.id ?? '';
       const want = everySimplePath(spec, from, to).slice(0, input.k);
       expect(reported, `seed ${seed}`).toEqual(want);
+    }
+  });
+
+  it('finds as many paths as it was asked for on the inputs it generates', () => {
+    for (let seed = 0; seed <= 15; seed++) {
+      const input = yensKShortest.generateInput(seed);
+      const aux = lastOf(yensKShortest.run(input)).auxiliary.paths?.state;
+      const count = Object.keys(typeof aux === 'object' && aux !== null ? aux : {}).length;
+      expect(count, `seed ${seed}`).toBe(input.k);
     }
   });
 

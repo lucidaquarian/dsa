@@ -18,7 +18,7 @@ const source = `function verifyMst(g: Graph, tree: Tree): Edge[] {
 }
 `;
 
-const OPTS = { kinds: ['connected', 'cycle'] as const, presets: ['classic-7'], weighted: true };
+const OPTS = { kinds: ['connected'] as const, presets: ['classic-7'], weighted: true };
 
 export const DEPTH_FIRST = 'Depth-first tree';
 export const KRUSKAL = 'Kruskal tree';
@@ -56,10 +56,21 @@ export const mstVerification = defineAlgorithm({
   tags: ['mst', 'cycle-property', 'checking', 'witness'],
   source: { ts: source },
   inputSchema: schema,
-  generateInput: (seed): VerifyInput => ({
-    ...generateGraphInput(seed, { kinds: [...OPTS.kinds], presets: OPTS.presets, weighted: true }),
-    tree: DEPTH_FIRST,
-  }),
+  generateInput: (seed): VerifyInput => {
+    // The page loads at a random seed and its subject is a tree that fails the check, so a draw
+    // whose depth-first tree happens to be minimum already is redrawn. The step keeps the seed
+    // on the same generator kind, since generateGraphInput picks that by seed alone.
+    const kinds = { kinds: [...OPTS.kinds], presets: OPTS.presets, weighted: true };
+    const step = OPTS.kinds.length + OPTS.presets.length;
+    for (let bump = 0; bump < 24; bump++) {
+      const drawn = generateGraphInput(seed + bump * step, kinds);
+      const spec = { ...drawn.graph, weighted: true, directed: false };
+      if (totalWeight(spec, dfsTree(spec)) > totalWeight(spec, kruskalTree(spec))) {
+        return { ...drawn, tree: DEPTH_FIRST };
+      }
+    }
+    return { ...generateGraphInput(seed, kinds), tree: DEPTH_FIRST };
+  },
   run(input: VerifyInput) {
     const spec = { ...input.graph, weighted: true, directed: false };
     const t = GraphTracer.fromSpec(spec);
