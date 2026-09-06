@@ -2,6 +2,11 @@ import { bPlusTree } from './bPlusTree';
 import { bTree } from './bTree';
 import { twoThreeFourTree } from './twoThreeFourTree';
 import { twoThreeTree } from './twoThreeTree';
+import { cartesianTree } from './cartesianTree';
+import { intervalTree } from './intervalTree';
+import { mergeSortTree } from './mergeSortTree';
+import { minimaxAlphaBeta } from './minimaxAlphaBeta';
+import { threadedTree } from './threadedTree';
 import { orderStatisticsTree } from './orderStatisticsTree';
 import { sparseTable } from './sparseTable';
 import { bstDelete } from './bstDelete';
@@ -46,4 +51,9 @@ export const treeAlgorithms = [
   twoThreeFourTree,
   bTree,
   bPlusTree,
+  cartesianTree,
+  intervalTree,
+  mergeSortTree,
+  threadedTree,
+  minimaxAlphaBeta,
 ];
