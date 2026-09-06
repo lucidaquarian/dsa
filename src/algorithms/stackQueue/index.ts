@@ -1,4 +1,6 @@
 import { balancedBrackets } from './balancedBrackets';
+import { lfuCache } from './lfuCache';
+import { lruCache } from './lruCache';
 import { minStack } from './minStack';
 import { queueTwoStacks } from './queueTwoStacks';
 import { stackTwoQueues } from './stackTwoQueues';
@@ -22,4 +24,6 @@ export const stackQueueAlgorithms = [
   minStack,
   queueTwoStacks,
   stackTwoQueues,
+  lruCache,
+  lfuCache,
 ];

@@ -1,6 +1,9 @@
 import { anagramGroups } from './anagramGroups';
+import { bloomFilter } from './bloomFilter';
 import { hashChaining } from './chaining';
+import { consistentHashing } from './consistentHashing';
 import { hashDivision } from './division';
+import { cuckooHashing } from './cuckooHashing';
 import { doubleHashing } from './doubleHashing';
 import { frequencyCount } from './frequencyCount';
 import { linearProbing } from './linearProbing';
@@ -20,4 +23,7 @@ export const hashingAlgorithms = [
   twoSum,
   anagramGroups,
   frequencyCount,
+  bloomFilter,
+  consistentHashing,
+  cuckooHashing,
 ];

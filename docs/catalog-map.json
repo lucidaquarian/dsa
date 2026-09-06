@@ -87,8 +87,8 @@
   ],
   "Monotonic deque (sliding window maximum)": ["sliding-window-max"],
   "Priority queue (see Heaps)": ["heap-insert", "heap-extract-min", "build-heap"],
-  "LRU cache ★ (hash map + doubly linked list composite renderer)": [],
-  "LFU cache": [],
+  "LRU cache ★ (hash map + doubly linked list composite renderer)": ["lru-cache"],
+  "LFU cache": ["lfu-cache"],
   "Hash functions (division, multiplication, string polynomial hashing)": [
     "hash-division",
     "hash-multiplication",
@@ -105,9 +105,9 @@
     "anagram-groups",
     "frequency-count"
   ],
-  "Bloom filter ★ (bit-array renderer with k hash arrows)": [],
-  "Consistent hashing (ring) ★": [],
-  "Cuckoo hashing": [],
+  "Bloom filter ★ (bit-array renderer with k hash arrows)": ["bloom-filter"],
+  "Consistent hashing (ring) ★": ["consistent-hashing"],
+  "Cuckoo hashing": ["cuckoo-hashing"],
   "Adjacency list, adjacency matrix, edge list — synchronized views": ["feature:graph-editor"],
   "Directed / undirected / weighted / unweighted / multigraph / self-loop": ["edge-kinds"],
   "Graph types: DAG, tree, forest, complete, bipartite, cyclic, disconnected, grid/maze, sparse vs dense": [
