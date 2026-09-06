@@ -295,6 +295,7 @@ export const CURRICULUM: readonly Stage[] = [
       'mos-algorithm',
       'interval-tree',
       'merge-sort-tree',
+      'persistent-segment-tree',
     ],
   },
   {
@@ -591,6 +592,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['union-find', 'kruskal', 'prim', 'boruvka', 'second-best-mst', 'mst-verification'],
   },
   {
+    id: 'memory-and-universes',
+    title: 'Structures shaped by the machine',
+    level: 'advanced',
+    goal: 'Two structures that beat a search tree by giving up generality: one uses the bits of an integer key, the other the shape of memory.',
+    prerequisites: ['range-trees'],
+    algorithms: ['van-emde-boas-tree', 'cache-oblivious-layout'],
+  },
+  {
     id: 'number-theory',
     title: 'Numbers',
     level: 'advanced',
@@ -608,6 +617,7 @@ export const CURRICULUM: readonly Stage[] = [
       'pascals-triangle',
       'catalan-numbers',
       'matrix-exponentiation',
+      'fast-fourier-transform',
     ],
   },
   {

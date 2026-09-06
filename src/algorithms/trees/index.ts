@@ -1,3 +1,6 @@
+import { persistentSegmentTree } from './persistentSegmentTree';
+import { vanEmdeBoas } from './vanEmdeBoas';
+import { cacheLayout } from './cacheLayout';
 import { bPlusTree } from './bPlusTree';
 import { bTree } from './bTree';
 import { twoThreeFourTree } from './twoThreeFourTree';
@@ -56,4 +59,7 @@ export const treeAlgorithms = [
   mergeSortTree,
   threadedTree,
   minimaxAlphaBeta,
+  persistentSegmentTree,
+  vanEmdeBoas,
+  cacheLayout,
 ];
