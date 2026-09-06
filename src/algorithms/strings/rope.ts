@@ -74,7 +74,7 @@ export const rope = defineAlgorithm({
   category: 'string',
   structure: 'tree',
   complexity: {
-    time: { best: 'O(1) concat', average: 'O(log n) index and split', worst: 'O(n) unbalanced' },
+    time: { best: 'O(1) concat', average: 'O(log n) split', worst: 'O(n) unbalanced' },
     space: 'O(n)',
   },
   tags: ['rope', 'string', 'concatenation', 'split', 'persistent'],
@@ -291,36 +291,29 @@ export const rope = defineAlgorithm({
       const node = nodes.get(step.id);
       if (!node) continue;
       const sibling = step.side === 'left' ? node.right : node.left;
-      t.line(step.side === 'left' ? 25 : 28).say(
+      const carried = ropeText(nodes, sibling);
+      const message =
         `Back at the node above: the cut went ${step.side}, so its ${
           step.side === 'left' ? 'right' : 'left'
-        } subtree — "${ropeText(nodes, sibling)}" — is entirely on ${
+        } subtree — "${carried}" — is entirely on ${
           step.side === 'left' ? 'the far side of the cut' : 'the near side of the cut'
-        } and comes along whole. This node itself is replaced by one concatenation.`,
-      );
-      t.deleteNode(step.id);
-      nodes.delete(step.id);
-      if (step.side === 'left') {
-        rightAcc = concat(
-          rightAcc,
-          sibling,
-          25,
-          `One node joins "${ropeText(nodes, rightAcc)}" to "${ropeText(nodes, sibling)}".`,
-        );
-      } else {
-        leftAcc = concat(
-          sibling,
-          leftAcc,
-          28,
-          `One node joins "${ropeText(nodes, sibling)}" to "${ropeText(nodes, leftAcc)}".`,
-        );
-      }
+        } and comes along whole. One concatenation takes its place, joining ` +
+        `"${ropeText(nodes, step.side === 'left' ? rightAcc : sibling)}" to ` +
+        `"${ropeText(nodes, step.side === 'left' ? sibling : leftAcc)}".`;
+      // The replacement is made before the old node goes, so the tree keeps a root while the
+      // seam is rebuilt; deleting first leaves every fragment loose and the drawing shrinks to
+      // the strip along the top for as long as that takes.
+      if (step.side === 'left') rightAcc = concat(rightAcc, sibling, 25, message);
+      else leftAcc = concat(sibling, leftAcc, 28, message);
       created++;
+      t.line(step.side === 'left' ? 25 : 28).deleteNode(step.id);
+      nodes.delete(step.id);
+      if (k === 0 && leftAcc !== null) t.line(17).setRoot(leftAcc);
     }
 
     const leftText = ropeText(nodes, leftAcc);
     const rightText = ropeText(nodes, rightAcc);
-    if (leftAcc !== null) t.line(17).setRoot(leftAcc);
+    if (leftAcc !== null && t.root !== leftAcc) t.line(17).setRoot(leftAcc);
     t.line(17)
       .say(
         `Two ropes: "${leftText}" and "${rightText}". Between them they still hold every leaf ` +

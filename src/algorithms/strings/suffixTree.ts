@@ -135,7 +135,7 @@ export const suffixTree = defineAlgorithm({
   structure: 'graph',
   complexity: {
     time: { best: 'O(n²)', average: 'O(n²)', worst: 'O(n²)' },
-    space: 'O(n) for the tree, O(n²) for the trie',
+    space: 'O(n) tree, O(n²) trie',
   },
   tags: ['suffix-tree', 'suffix-trie', 'compression', 'substring', 'suffix-links'],
   source: { ts: source },

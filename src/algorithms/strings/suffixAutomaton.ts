@@ -74,26 +74,32 @@ interface XY {
 }
 
 /**
- * Left to right by `len`, which is the length of the longest string reaching a state, with the
- * states of one length stacked in a column. A small offset per length keeps three states from
- * lining up: a transition drawn straight through a state between its ends reads as two edges.
+ * Left to right by `len`, the length of the longest string reaching a state, in two rows: the
+ * states each prefix created along the top, and the states that exist only because a class was
+ * split along the bottom. That says something — the top row is the text read left to right and
+ * the bottom row is what the splits cost — and it keeps the two kinds of state apart instead of
+ * piling every singleton column on one line, where a transition spanning three columns is drawn
+ * straight through the state between its ends. Each row sags on a shallow parabola, so no three
+ * states in a row are collinear either.
  */
 export function layoutAutomaton(automaton: SuffixAutomaton): Map<number, XY> {
-  const lens = automaton.states.map((s) => s.len);
-  const deepest = Math.max(1, ...lens);
-  const groups = new Map<number, number[]>();
+  const deepest = Math.max(1, ...automaton.states.map((s) => s.len));
+  const clones = new Set(automaton.clones);
+  const groups = new Map<string, number[]>();
   automaton.states.forEach((state, id) => {
-    groups.set(state.len, [...(groups.get(state.len) ?? []), id]);
+    const key = `${clones.has(id) ? 1 : 0}:${state.len}`;
+    groups.set(key, [...(groups.get(key) ?? []), id]);
   });
   const out = new Map<number, XY>();
-  for (const [len, ids] of groups) {
+  for (const [key, ids] of groups) {
+    const cloned = key.startsWith('1');
     ids.forEach((id, j) => {
-      const nudge = ((len * len) % 7) * 0.016 - 0.048;
-      const y = 0.14 + ((j + 0.5) / ids.length) * 0.72 + nudge;
-      out.set(id, {
-        x: 0.07 + (len / deepest) * 0.86,
-        y: Math.min(0.92, Math.max(0.08, y)),
-      });
+      const len = automaton.states[id]?.len ?? 0;
+      const u = len / deepest;
+      const sag = 4 * u * (1 - u) * 0.1;
+      const base = cloned ? 0.84 - sag : 0.18 + sag;
+      const y = base + (j - (ids.length - 1) / 2) * 0.15;
+      out.set(id, { x: 0.07 + u * 0.86, y: Math.min(0.92, Math.max(0.08, y)) });
     });
   }
   return out;
@@ -164,7 +170,8 @@ export const suffixAutomaton = defineAlgorithm({
           ),
         },
       ],
-      { weights: [3, 2], direction: 'row' },
+      // Column, not row: the DAG is wide and shallow, and half a canvas leaves it a smudge.
+      { weights: [3, 2], direction: 'column' },
     );
 
     const column = (key: string): number => Math.max(0, columns.indexOf(key));
