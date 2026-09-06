@@ -252,11 +252,9 @@ describe('Second-best spanning tree', () => {
     // which is why that generator kind is not offered here.
     for (let seed = 0; seed <= 15; seed++) {
       const aux = numbers(
-        lastOf(secondBestMst.run(secondBestMst.generateInput(seed)) as Trace<'graph'>).auxiliary[
-          'weights'
-        ]?.state,
+        lastOf(secondBestMst.run(secondBestMst.generateInput(seed))).auxiliary.weights?.state,
       );
-      expect(aux['cycles'], `seed ${seed}`).toBeGreaterThanOrEqual(3);
+      expect(aux.cycles, `seed ${seed}`).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -296,10 +294,8 @@ describe('MST verification', () => {
     // why that generator kind is not offered here either.
     for (let seed = 0; seed <= 15; seed++) {
       const input: VerifyInput = { ...mstVerification.generateInput(seed), tree: DEPTH_FIRST };
-      const aux = numbers(
-        lastOf(mstVerification.run(input) as Trace<'graph'>).auxiliary['check']?.state,
-      );
-      expect(aux['witnesses'], `seed ${seed} finds a counterexample`).toBeGreaterThanOrEqual(1);
+      const aux = numbers(lastOf(mstVerification.run(input)).auxiliary.check?.state);
+      expect(aux.witnesses, `seed ${seed} finds a counterexample`).toBeGreaterThanOrEqual(1);
     }
   });
 
