@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 
@@ -6,6 +6,11 @@ describe('App', () => {
   it('renders the home page with the sidebar', () => {
     render(<App initialPath="/" />);
     expect(screen.getByRole('heading', { name: 'AlgoGarden' })).toBeInTheDocument();
+    // Sections start closed, so the sidebar shows headings rather than all 299 pages; opening
+    // one is what puts an algorithm within reach.
+    const sorting = screen.getByRole('button', { name: /^Sorting/ });
+    expect(sorting).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(sorting);
     expect(screen.getByRole('link', { name: 'Bubble sort' })).toBeInTheDocument();
   });
 
