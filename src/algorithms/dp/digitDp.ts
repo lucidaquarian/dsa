@@ -144,6 +144,7 @@ export const digitDp = defineAlgorithm({
           t.setCell(k + 1, sum, value(sum));
           filled.add(`${String(k + 1)}:${String(sum)}`);
           t.highlightCell([...released], 'path');
+          showCost();
         }
 
         const stay: number = at + limit;
@@ -161,6 +162,7 @@ export const digitDp = defineAlgorithm({
           filled.add(`${String(k + 1)}:${String(stay)}`);
           t.highlightCell([[k + 1, stay]], 'active');
           t.pointer('tight', [k + 1, stay]);
+          showCost();
         } else {
           dropped += 1;
           t.line(9)
@@ -199,6 +201,7 @@ export const digitDp = defineAlgorithm({
           .dependency([k + 1, target], sources);
         t.setCell(k + 1, target, value(target));
         filled.add(`${String(k + 1)}:${String(target)}`);
+        showCost();
       }
       for (let from = 0; from < cols; from++) {
         const count = free[from] ?? 0;
@@ -234,7 +237,8 @@ export const digitDp = defineAlgorithm({
           `${tight === null ? '' : `, plus ${String(bound)} itself`}. ` +
           `Adding the row up gives ${plural(answer, 'number')}.`,
       )
-      .highlightCell(earlier, 'sorted');
+      .highlightCell(earlier, 'muted');
+    t.line(16).highlightCell([], 'sorted');
     t.line(16).highlightCell(last, 'found');
     t.highlightCell([], 'active');
     t.pointer('tight', null);
@@ -250,8 +254,8 @@ export const digitDp = defineAlgorithm({
           `${plural(work, 'step')} to fill and never grew past ` +
           `${String(rows)}x${String(cols)} cells, because the only thing it has to remember ` +
           `about a prefix is its digit sum and whether it is still tight. Checking the numbers ` +
-          `one at a time would have taken ${plural(bound + 1, 'pass')}; at N = 10^18 that is the ` +
-          `difference between a table and a lifetime.`,
+          `one at a time would have taken ${plural(bound + 1, 'pass', 'passes')}; at ` +
+          `N = 10^18 that is the difference between a table and a lifetime.`,
       )
       .note('done');
     t.auxiliary('result', 'map', { answer, dropped });
