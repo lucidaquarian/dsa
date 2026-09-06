@@ -296,8 +296,8 @@ describe('Suffix automaton', () => {
       const { text, query } = generateAutomatonInput(seed);
       const grid = panel(suffixAutomaton.run({ text, query }), 'table', 'grid');
       const columns = grid.colLabels ?? [];
-      const lens = grid.cells.map((row) => Number(row[columns.indexOf('len')]));
-      const links = grid.cells.map((row) => String(row[columns.indexOf('link')]));
+      const lens = grid.cells.map((row) => Number(row[columns.indexOf('ln')]));
+      const links = grid.cells.map((row) => String(row[columns.indexOf('lk')]));
       expect(links[0], text).toBe('-');
       for (let v = 1; v < lens.length; v++) {
         const link = Number(links[v]);

@@ -143,7 +143,9 @@ export const suffixAutomaton = defineAlgorithm({
     const automaton = buildSuffixAutomaton(text);
     const positions = layoutAutomaton(automaton);
     const alphabet = [...new Set(Array.from(text))].sort();
-    const columns = ['len', 'link', ...alphabet];
+    // Two characters, not `len` and `link`: a grid column is as narrow as fourteen pixels once
+    // the table is stacked on a phone, and a three-letter heading runs into its neighbour.
+    const columns = ['ln', 'lk', ...alphabet];
     const rows = Math.max(1, automaton.states.length);
 
     const t = CompositeTracer.of(
@@ -180,11 +182,11 @@ export const suffixAutomaton = defineAlgorithm({
     const writeState = (id: number): void => {
       const state = automaton.states[id];
       if (!state) return;
-      t.panels(table({ type: 'setCell', row: id, col: column('len'), value: state.len }));
+      t.panels(table({ type: 'setCell', row: id, col: column('ln'), value: state.len }));
     };
     const writeLink = (id: number, link: number): void => {
       t.panels(
-        table({ type: 'setCell', row: id, col: column('link'), value: link < 0 ? '-' : link }),
+        table({ type: 'setCell', row: id, col: column('lk'), value: link < 0 ? '-' : link }),
       );
     };
     const writeGo = (from: number, c: string, to: number): void => {
@@ -206,7 +208,8 @@ export const suffixAutomaton = defineAlgorithm({
         `The automaton is built one character at a time, left to right. State 0 is the start, ` +
           'and after every character the machine accepts exactly the substrings of the text read ' +
           'so far. A state stands for a set of strings, not a single one: all the strings that ' +
-          'end in the same places. `len` is the longest of them.',
+          'end in the same places. In the table, ln is the length of the longest of them and lk ' +
+          'is the state’s suffix link, drawn beside it as an arrow.',
       )
       .auxiliary('automaton', 'map', { ...result });
 
