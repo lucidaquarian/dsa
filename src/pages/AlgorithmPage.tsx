@@ -3,6 +3,7 @@ import { Canvas } from '@/components/Canvas';
 import { CodePanel } from '@/components/CodePanel';
 import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
+import { NarrateButton, narrationOffered } from '@/components/NarrateButton';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { QuizPanel } from '@/components/QuizPanel';
 import { Scrubber } from '@/components/Scrubber';
@@ -85,6 +86,7 @@ export function AlgorithmPage() {
             >
               Quiz
             </button>
+            {narrationOffered(algorithm.id) && <NarrateButton />}
             <ShareButton />
           </div>
         </header>
