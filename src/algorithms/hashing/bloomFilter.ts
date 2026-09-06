@@ -211,6 +211,7 @@ export const bloomFilter = defineAlgorithm({
           .highlightSlot([zero], 'active');
         return false;
       }
+      const distinct = [...new Set(positions)];
       const culprits = [...new Set(positions.map((p) => owner.get(p) ?? item))];
       if (expectMember) {
         t.line(L.all)
@@ -225,9 +226,9 @@ export const bloomFilter = defineAlgorithm({
       t.line(L.all)
         .say(
           `All ${plural(k, 'bit')} are 1, so the filter answers "possibly present" — but ` +
-            `"${item}" was never added. Bits ${positions.join(', ')} were set by ` +
-            `${culprits.map((c) => `"${c}"`).join(', ')}. That is a false positive: no single ` +
-            'item set them all.',
+            `"${item}" was never added. ${plural(distinct.length, 'bit')} to check, ` +
+            `${distinct.join(', ')}, and ${culprits.map((c) => `"${c}"`).join(', ')} had set ` +
+            'every one of them between them. That is a false positive: no single item set them all.',
         )
         .highlightSlot(positions, 'error');
       t.highlightEntry(

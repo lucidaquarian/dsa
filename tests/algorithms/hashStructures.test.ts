@@ -287,11 +287,11 @@ describe('Cuckoo hashing', () => {
       ).toBe(true);
       expect(said.some((m) => m.includes('New hash functions'))).toBe(true);
       // A cascade, not a single displacement: at least three cells on one chain.
-      const longest = Math.max(
-        0,
-        ...trace.events.flatMap((e) => (e.type === 'pathCell' ? [e.cells.length] : [])),
-      );
-      expect(longest, `seed ${seed} cascade length`).toBeGreaterThanOrEqual(3);
+      const paths = trace.events.flatMap((e) => (e.type === 'pathCell' ? [e.cells.length] : []));
+      expect(Math.max(0, ...paths), `seed ${seed} cascade length`).toBeGreaterThanOrEqual(3);
+      // And drawn as it grows, one cell per hop, rather than appearing whole at the end.
+      const grew = paths.some((n, i) => i > 0 && n >= 2 && n === (paths[i - 1] ?? 0) + 1);
+      expect(grew, `seed ${seed} draws the chain hop by hop`).toBe(true);
     }
     const schemaDefault = { keys: [67, 99, 54, 51, 78, 13, 27, 19, 71], m: 8 };
     const said = messages(cuckooHashing.run(schemaDefault));

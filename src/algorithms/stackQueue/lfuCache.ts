@@ -368,12 +368,13 @@ export const lfuCache = defineAlgorithm({
         evicted.push(victim);
         t.line(L.victim)
           .say(
-            `put(${op.key}, ${v}) and the cache is full. The lowest count is ${lowest}` +
+            `put(${op.key}, ${v}) and the cache is full. The lowest count is ${lowest}, ` +
               (tied.length > 1
-                ? `, and ${tied.join(' and ')} are both on it. The tie goes to the one used ` +
-                  `longest ago, which is ${victim} — the front of the list. Breaking it the other ` +
-                  `way would have evicted ${tied[tied.length - 1] ?? victim} instead.`
-                : `, held by ${victim} alone, so it is the victim.`),
+                ? `shared by ${plural(tied.length, 'key')}: ${tied.join(', ')}. The tie goes to ` +
+                  `the one used longest ago, which is ${victim} — the front of the list. ` +
+                  `Settling it the other way would have evicted ` +
+                  `${tied[tied.length - 1] ?? victim} instead.`
+                : `held by ${victim} alone, so it is the victim.`),
           )
           .panels(
             l({ type: 'highlightNode', ids: [], style: 'found' }),
