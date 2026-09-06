@@ -16,6 +16,7 @@ import {
   planeColLabels,
   planeRowLabels,
   pointOf,
+  rectBorderCells,
   rectCells,
   rectLabel,
   rectsOverlap,
@@ -50,7 +51,7 @@ function inBox(node: Node, w: Rect, out: Point[]): void {
 
 const MAP = 'plane';
 const TREE = 'tree';
-const SIZE = { min: 5, max: 8, default: 7 };
+const SIZE = { min: 5, max: 7, default: 6 };
 /** North-west, north-east, south-west, south-east: the order children are drawn in. */
 const QUADRANTS = ['NW', 'NE', 'SW', 'SE'] as const;
 
@@ -299,7 +300,9 @@ export const quadTree = defineAlgorithm({
           state: createGraphSnapshot({ directed: true, weighted: false, nodes: [], edges: [] }),
         },
       ],
-      { weights: [2, 3] },
+      // Stacked rather than side by side: a quad tree of eight points has a dozen leaves, and
+      // half the width of the canvas puts them closer together than their own diameter.
+      { direction: 'column', weights: [1, 1] },
     );
     const g = (event: EventMap['grid']): PanelEvent => ({ name: MAP, kind: 'grid', event });
     const q = (event: EventMap['graph']): PanelEvent => ({ name: TREE, kind: 'graph', event });
@@ -314,8 +317,8 @@ export const quadTree = defineAlgorithm({
     let testing: CellRef[] = [];
     const paint = (): PanelEvent[] => [
       g({ type: 'highlightCell', cells: dropped, style: 'error' }),
-      g({ type: 'highlightCell', cells: here, style: 'active' }),
       g({ type: 'highlightCell', cells: cuts, style: 'muted' }),
+      g({ type: 'highlightCell', cells: here, style: 'active' }),
       g({ type: 'highlightCell', cells: fresh, style: 'swap' }),
       g({ type: 'highlightCell', cells: windowCells, style: 'path' }),
       g({ type: 'highlightCell', cells: reported, style: 'found' }),
@@ -350,22 +353,36 @@ export const quadTree = defineAlgorithm({
       const region = nodeAt(nodes, index).region;
       return region.x1 - region.x0 + 1;
     };
+    /**
+     * A square is named by its side, or by the point it ends up holding. The tree is built in
+     * silence first, so a leaf's final tenant is known before the node is drawn, and a graph
+     * node's label cannot be changed once it is added.
+     */
+    const labelOf = (index: number): string => {
+      const node = nodeAt(nodes, index);
+      return node.children === null && node.point !== null
+        ? name(node.point)
+        : String(sideOf(index));
+    };
 
     t.line(1)
       .say(
         `${plural(n, 'point')} to store, and one square holding all of them. A quad tree keeps ` +
           'at most one point per square: when a second one arrives, the square splits into four ' +
           'and the two go to different quarters. Where the points crowd, the squares get small. ' +
-          `A node is labelled with the side of its square, and its children are drawn ` +
-          `${QUADRANTS.join(', ')} from left to right.`,
+          `A node is labelled with the side of its square, or with the point that ends up in ` +
+          `it, and its children are drawn ${QUADRANTS.join(', ')} from left to right.`,
       )
-      .panels(q({ type: 'addNode', id: 'q0', label: '', pos: unit('q0') }), ...paint());
+      .panels(q({ type: 'addNode', id: 'q0', label: labelOf(0), pos: unit('q0') }), ...paint());
 
     // ---- insertion -----------------------------------------------------------------------
     let edgeCount = 0;
 
     /** Re-plays the silent build, one point at a time, against the tree drawn so far. */
-    const state = nodes.map(() => ({ split: false, holds: null as number | null }));
+    const state: { split: boolean; holds: number | null }[] = nodes.map(() => ({
+      split: false,
+      holds: null,
+    }));
     const childrenOf = (index: number): [number, number, number, number] => {
       const kids = nodeAt(nodes, index).children;
       if (kids === null) throw new RangeError('A leaf has no children');
@@ -395,7 +412,7 @@ export const quadTree = defineAlgorithm({
             q({
               type: 'addNode',
               id: nodeAt(nodes, child).id,
-              label: String(sideOf(child)),
+              label: labelOf(child),
               pos: unit(nodeAt(nodes, child).id),
             }),
             q({
@@ -405,7 +422,6 @@ export const quadTree = defineAlgorithm({
               to: nodeAt(nodes, child).id,
             }),
           ]),
-          q({ type: 'setNodeMeta', id: node.id, key: 'p', value: null }),
           ...paint(),
         );
       cuts = [...cuts, ...fresh];
@@ -425,10 +441,7 @@ export const quadTree = defineAlgorithm({
               `${name(point)} lands in ${rectLabel(node.region)}, which is empty, so it stops ` +
                 'there.',
             )
-            .panels(
-              q({ type: 'setNodeMeta', id: node.id, key: 'p', value: name(point) }),
-              ...paint(),
-            );
+            .panels(...paint());
           return;
         }
         const held = entry.holds;
@@ -453,16 +466,17 @@ export const quadTree = defineAlgorithm({
       .say(
         `Every point is stored. The square split ${plural(nodes.filter((node) => node.children !== null).length, 'time')}, ` +
           `leaving ${plural(leaves.length, 'square')} of which ${held} hold a point and the rest ` +
-          `are empty, and the deepest is ${deepest} splits down. The picture on the left is the ` +
+          `are empty, and the deepest is ${deepest} splits down. The map above is the ` +
           'tree: small squares where the points crowd together, one big square where they do not.',
       )
       .panels(...paint());
 
     // ---- a box query ---------------------------------------------------------------------
-    windowCells = rectCells(w, span);
+    windowCells = rectBorderCells(w, span);
     t.line(14)
       .say(
-        `Now ask which points lie in the box ${rectLabel(w)}. Testing every point costs ` +
+        `Now ask which points lie in the box ${rectLabel(w)}, outlined in teal. Testing every ` +
+          `point costs ` +
           `${plural(n, 'test')}. The tree answers by throwing away whole quadrants instead.`,
       )
       .panels(...paint());
@@ -550,10 +564,10 @@ export const quadTree = defineAlgorithm({
           `Only ${plural(tested, 'point')} had to be measured against it, not ${n}: ` +
           `${plural(skippedNodes, 'quadrant')} fell outside the box and went whole, and ` +
           `${plural(skippedPoints, 'point')} were settled without a single comparison. That ` +
-          `cost ${plural(visited, 'square')} compared with the box — which on ${n} points is ` +
-          'more arithmetic than simply checking all of them. The structure is not for eight ' +
-          'points. It is for eight thousand, where the count of squares looked at still grows ' +
-          'with the answer and the depth while the scan grows with everything.',
+          `cost ${plural(visited, 'square')} compared with the box, which on ${n} points is more ` +
+          'arithmetic than simply checking all of them. That is the honest shape of it at this ' +
+          'size: the structure is for thousands of points, where the squares looked at still ' +
+          'grow with the answer and the depth while the scan grows with everything.',
       )
       .panels(...paint());
     t.auxiliary('cost', 'map', {

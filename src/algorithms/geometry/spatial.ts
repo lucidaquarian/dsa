@@ -84,6 +84,22 @@ export function rectCells(r: Rect, span: number): CellRef[] {
   return out;
 }
 
+/**
+ * The perimeter of a rectangle. A query window is drawn as an outline rather than a solid
+ * block, so that whatever the search decides about the space inside it — a subtree taken
+ * whole, a slab of the plane kept — stays visible through it.
+ */
+export function rectBorderCells(r: Rect, span: number): CellRef[] {
+  const out: CellRef[] = [];
+  if (rectIsEmpty(r)) return out;
+  for (let y = r.y0; y <= r.y1; y++) {
+    for (let x = r.x0; x <= r.x1; x++) {
+      if (x === r.x0 || x === r.x1 || y === r.y0 || y === r.y1) out.push([rowOf(y, span), x]);
+    }
+  }
+  return out;
+}
+
 /** "x 3..7, y 0..5" — a rectangle in prose, short enough for a narration line. */
 export function rectLabel(r: Rect): string {
   return `x ${r.x0}..${r.x1}, y ${r.y0}..${r.y1}`;

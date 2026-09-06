@@ -18,6 +18,7 @@ import {
   planeColLabels,
   planeRowLabels,
   pointOf,
+  rectBorderCells,
   rectCells,
   rectLabel,
   rectsOverlap,
@@ -185,11 +186,11 @@ export const kdRangeQuery = defineAlgorithm({
     let reported: CellRef[] = [];
     let testing: CellRef[] = [];
     const paint = (): PanelEvent[] => [
-      g({ type: 'highlightCell', cells: windowCells, style: 'path' }),
       g({ type: 'highlightCell', cells: dropped, style: 'error' }),
       g({ type: 'highlightCell', cells: swallowed, style: 'visited' }),
       g({ type: 'highlightCell', cells: lines, style: 'muted' }),
       g({ type: 'highlightCell', cells: here, style: 'active' }),
+      g({ type: 'highlightCell', cells: windowCells, style: 'path' }),
       g({ type: 'highlightCell', cells: reported, style: 'found' }),
       g({ type: 'highlightCell', cells: testing, style: 'compare' }),
     ];
@@ -234,11 +235,11 @@ export const kdRangeQuery = defineAlgorithm({
       )
       .panels(...build, ...paint());
 
-    windowCells = rectCells(w, span);
+    windowCells = rectBorderCells(w, span);
     t.line(15)
       .say(
-        `The window is ${rectLabel(w)}. Testing every point against it costs ${plural(n, 'test')} ` +
-          'and always will. The tree is here to answer with fewer.',
+        `The window is ${rectLabel(w)}, outlined in teal. Testing every point against it costs ` +
+          `${plural(n, 'test')} and always will. The tree is here to answer with fewer.`,
       )
       .panels(...paint());
 

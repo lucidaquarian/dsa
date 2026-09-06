@@ -16,6 +16,7 @@ import {
   planeColLabels,
   planeRowLabels,
   pointOf,
+  rectBorderCells,
   rectCells,
   type Rect,
 } from './spatial';
@@ -257,8 +258,8 @@ export const rangeTree = defineAlgorithm({
     const paint = (): PanelEvent[] => [
       g({ type: 'highlightCell', cells: dropped, style: 'error' }),
       g({ type: 'highlightCell', cells: slabs, style: 'visited' }),
-      g({ type: 'highlightCell', cells: windowCells, style: 'path' }),
       g({ type: 'highlightCell', cells: here, style: 'active' }),
+      g({ type: 'highlightCell', cells: windowCells, style: 'path' }),
       g({ type: 'highlightCell', cells: reported, style: 'found' }),
       g({ type: 'highlightCell', cells: testing, style: 'compare' }),
     ];
@@ -298,13 +299,13 @@ export const rangeTree = defineAlgorithm({
           `Storing each point once per level is what costs O(n log n) space.`,
       )
       .panels(...paint());
-    t.auxiliary('y-list at the root', 'array', root.byY.map(name));
+    t.auxiliary('y at root', 'array', root.byY.map(name));
 
-    windowCells = rectCells(w, span);
+    windowCells = rectBorderCells(w, span);
     t.line(15)
       .say(
-        `The window is x ${w.x0}..${w.x1}, y ${w.y0}..${w.y1}. A scan tests all ` +
-          `${plural(n, 'point')} against it. The tree answers the x half by structure alone.`,
+        `The window is x ${w.x0}..${w.x1}, y ${w.y0}..${w.y1}, outlined in teal. A scan tests ` +
+          `all ${plural(n, 'point')} against it. The tree answers the x half by structure alone.`,
       )
       .panels(...paint());
 
