@@ -23,6 +23,8 @@ import { redBlackTree } from './redBlackTree';
 import { splayTree } from './splayTree';
 import { treap } from './treap';
 import { huffmanTree } from './huffman';
+import { kdTree } from './kdTree';
+import { quadTree } from './quadTree';
 import { segmentTree } from './segmentTree';
 import { segmentTreeLazy } from './segmentTreeLazy';
 import { treeMeasure } from './treeMeasure';
@@ -58,6 +60,8 @@ export const treeAlgorithms = [
   intervalTree,
   mergeSortTree,
   threadedTree,
+  kdTree,
+  quadTree,
   minimaxAlphaBeta,
   persistentSegmentTree,
   vanEmdeBoas,
