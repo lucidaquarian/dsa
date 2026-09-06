@@ -417,10 +417,30 @@ describe('Rope', () => {
     }
   });
 
-  it('copies nothing when the cut lands on a leaf boundary', () => {
-    const stats = lastAux(rope.run({ text: 'stringtrees', at: 3 }), 'rope');
-    expect(Number(stats.copied)).toBe(0);
-    expect(String(stats.reads)).toBe('ingtreesstr');
+  it('copies nothing when the cut lands on a leaf boundary, and still splits there', () => {
+    // The seeded inputs deliberately never land on a boundary, so the comparisons that decide
+    // which way to walk are only ever asked a strict question. These are the cases where the
+    // index equals a subtree's weight exactly, which is where an off-by-one hides.
+    for (const [at, reads, char] of [
+      [3, 'ingtreesstr', 'i'],
+      [6, 'treesstring', 't'],
+      [9, 'esstringtre', 'e'],
+    ] as const) {
+      const stats = lastAux(rope.run({ text: 'stringtrees', at }), 'rope');
+      expect(Number(stats.copied), `at ${String(at)}`).toBe(0);
+      expect(String(stats.reads), `at ${String(at)}`).toBe(reads);
+      expect(String(stats['char at']), `at ${String(at)}`).toBe(`${String(at)} = ${char}`);
+    }
+    // And one index either side of a boundary, so a walk that drifts by one is seen.
+    for (const at of [1, 2, 4, 5, 7, 8, 10]) {
+      const stats = lastAux(rope.run({ text: 'stringtrees', at }), 'rope');
+      expect(String(stats['char at']), `at ${String(at)}`).toBe(
+        `${String(at)} = ${'stringtrees'[at] ?? ''}`,
+      );
+      expect(String(stats.reads), `at ${String(at)}`).toBe(
+        'stringtrees'.slice(at) + 'stringtrees'.slice(0, at),
+      );
+    }
   });
 
   it('is deterministic and refers only to real source lines', () => {

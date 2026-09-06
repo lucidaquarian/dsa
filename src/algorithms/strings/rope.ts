@@ -127,7 +127,7 @@ export const rope = defineAlgorithm({
       const size = (nodes.get(a)?.size ?? 0) + (nodes.get(b)?.size ?? 0);
       nodes.set(id, { id, text: null, left: a, right: b, size });
       t.line(line).say(message);
-      t.createNode(weightOf(nodes, id) === 0 ? 0 : (nodes.get(a)?.size ?? 0), id);
+      t.createNode(nodes.get(a)?.size ?? 0, id);
       t.line(line).setChild(id, 'left', a);
       t.line(line).setChild(id, 'right', b);
       return id;
