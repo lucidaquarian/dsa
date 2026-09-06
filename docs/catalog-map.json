@@ -209,7 +209,11 @@
     "trie",
     "radix-tree"
   ],
-  "Suffix trie / suffix tree (Ukkonen — conceptual/simplified), suffix array + LCP (array renderer)": [],
+  "Suffix trie / suffix tree (Ukkonen — conceptual/simplified), suffix array + LCP (array renderer)": [
+    "suffix-tree",
+    "suffix-array",
+    "lcp-kasai"
+  ],
   "Segment tree: build, point update, range query, lazy propagation": [
     "segment-tree",
     "segment-tree-lazy"
@@ -364,8 +368,8 @@
   "Segment tree with lazy propagation | tree": ["segment-tree-lazy"],
   "Persistent segment tree (conceptual) | tree": ["persistent-segment-tree"],
   "Sqrt decomposition, Mo's algorithm | array": ["sqrt-decomposition", "mos-algorithm"],
-  "Suffix automaton (conceptual) | graph": [],
-  "Rope (string tree) | tree": [],
+  "Suffix automaton (conceptual) | graph": ["suffix-automaton"],
+  "Rope (string tree) | tree": ["rope"],
   "Order-statistics tree | tree": ["order-statistics-tree"],
   "Van Emde Boas tree (conceptual) | tree": ["van-emde-boas-tree"],
   "Quad tree, octree (2D only) | spatial": ["quad-tree"],

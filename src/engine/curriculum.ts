@@ -672,6 +672,9 @@ export const CURRICULUM: readonly Stage[] = [
       'aho-corasick',
       'trie',
       'radix-tree',
+      'suffix-tree',
+      'suffix-automaton',
+      'rope',
     ],
   },
 ];

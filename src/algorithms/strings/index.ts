@@ -1,5 +1,6 @@
 import { ahoCorasick } from './ahoCorasick';
 import { radixTree } from './radixTree';
+import { rope } from './rope';
 import { trie } from './trie';
 import { anagramCheck } from './anagramCheck';
 import { boyerMoore } from './boyerMoore';
@@ -13,6 +14,8 @@ import { rabinKarp } from './rabinKarp';
 import { runLengthEncoding } from './runLength';
 import { stringCompression } from './stringCompression';
 import { suffixArray } from './suffixArray';
+import { suffixAutomaton } from './suffixAutomaton';
+import { suffixTree } from './suffixTree';
 import { zAlgorithm } from './zAlgorithm';
 
 export const stringAlgorithms = [
@@ -32,4 +35,7 @@ export const stringAlgorithms = [
   ahoCorasick,
   trie,
   radixTree,
+  suffixTree,
+  suffixAutomaton,
+  rope,
 ];
