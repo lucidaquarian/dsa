@@ -50,6 +50,8 @@ describe('mobile navigation', () => {
     fireEvent.click(button);
     expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
     expect(nav?.className).not.toContain('hidden');
+    // Sections start closed, so reaching a page from the drawer means opening one first.
+    fireEvent.click(screen.getByRole('button', { name: /Searching/ }));
     fireEvent.click(screen.getByRole('link', { name: 'Binary search' }));
     expect(screen.getByRole('button', { name: 'Browse' })).toHaveAttribute(
       'aria-expanded',
