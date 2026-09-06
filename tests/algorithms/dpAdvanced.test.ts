@@ -155,7 +155,10 @@ describe('Maximum independent set on a tree', () => {
   });
 
   it('reports a set that really is independent and really is that big', () => {
-    for (let seed = 0; seed < 8; seed++) {
+    // Over sixteen seeds rather than the usual handful: a reconstruction that forgets to bar a
+    // chosen node's children only picks an adjacent pair on the tree shapes where it can, and
+    // eight seeds were not enough to draw one.
+    for (let seed = 0; seed < 16; seed++) {
       const input = generateMisTree(seed);
       const last = lastGraph(treeIndependentSet.run(input));
       const chosen = graphGroup(last, 'found');
