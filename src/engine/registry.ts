@@ -40,6 +40,33 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
   complexity: 'Complexity',
 };
 
+/**
+ * One line per category, shown on the home page cards and under the sidebar heading, so a
+ * collapsed section still says what is inside it. Typed against `Category` rather than `string`
+ * so a new category cannot ship without one, which is how the home page came to have seven
+ * blank cards. These name what the section shows rather than listing its pages: the page names
+ * are one click away and the count is already beside the heading.
+ */
+export const CATEGORY_SUMMARIES: Readonly<Record<Category, string>> = {
+  sorting: 'Bars that swap, merge, and settle into order.',
+  searching: 'Narrowing down where a value can be.',
+  array: 'Pointers and windows moving over a sequence.',
+  'linked-list': 'Nodes, pointers, and the links between them.',
+  'stack-queue': 'Last in first out, first in first out.',
+  tree: 'Binary search trees and rotations.',
+  heap: 'The array and the tree, side by side.',
+  graph: 'Traversal, shortest paths, spanning trees.',
+  backtracking: 'Choices made, and unmade when they fail.',
+  greedy: 'The best step now, and when that is enough.',
+  dp: 'Tables that remember every subproblem.',
+  hashing: 'Buckets, probes, and load factors.',
+  string: 'Pattern windows sliding over text.',
+  maths: 'Primes, factors, and modular arithmetic.',
+  bits: 'Working on the binary representation directly.',
+  geometry: 'Points, hulls, and sweeps in the plane.',
+  complexity: 'How cost is described, and why the description helps.',
+};
+
 export type Lang = 'ts' | 'python' | 'java';
 
 /** Displayed source per language. `ts` is required; `line` numbers refer to it. */

@@ -1,20 +1,7 @@
 import { Link } from 'react-router';
 import { registry } from '@/algorithms';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { CATEGORY_LABELS } from '@/engine/registry';
-
-const BLURBS: Record<string, string> = {
-  sorting: 'Bars that swap, merge, and settle into order.',
-  searching: 'Narrowing down where a value can be.',
-  'linked-list': 'Nodes, pointers, and the links between them.',
-  'stack-queue': 'Last in first out, first in first out.',
-  tree: 'Binary search trees and rotations.',
-  heap: 'The array and the tree, side by side.',
-  graph: 'Traversal, shortest paths, spanning trees.',
-  dp: 'Tables that remember every subproblem.',
-  hashing: 'Buckets, probes, and load factors.',
-  string: 'Pattern windows sliding over text.',
-};
+import { CATEGORY_LABELS, CATEGORY_SUMMARIES } from '@/engine/registry';
 
 export function HomePage() {
   useDocumentTitle('AlgoGarden');
@@ -63,7 +50,7 @@ export function HomePage() {
                   {algorithms.length} algorithm{algorithms.length === 1 ? '' : 's'}
                 </span>
               </div>
-              <span className="text-ink-muted text-[13px]">{BLURBS[category] ?? ''}</span>
+              <span className="text-ink-muted text-[13px]">{CATEGORY_SUMMARIES[category]}</span>
             </Link>
           );
         })}
