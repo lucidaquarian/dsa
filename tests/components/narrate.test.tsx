@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { useSessionStore } from '@/store/sessionStore';
@@ -15,6 +15,26 @@ class FakeSpeech {
   private queued: { onend: (() => void) | null; onerror: (() => void) | null }[] = [];
   /** When false, `speak` is accepted but nothing ever begins: a browser with no voice installed. */
   mute = false;
+  /** A browser that accepts `pause()` and carries on talking: Chrome on Linux, some Androids. */
+  ignoresPause = false;
+  paused = false;
+
+  pause(): void {
+    if (!this.ignoresPause) this.paused = true;
+  }
+
+  resume(): void {
+    this.paused = false;
+  }
+
+  getVoices(): { name: string; lang: string; localService: boolean }[] {
+    return this.voices;
+  }
+
+  voices = [
+    { name: 'eSpeak English', lang: 'en-GB', localService: true },
+    { name: 'Google US English', lang: 'en-US', localService: false },
+  ];
 
   speak(utterance: {
     text: string;
@@ -40,6 +60,7 @@ class FakeSpeech {
    */
   cancel(): void {
     this.cancels += 1;
+    this.paused = false;
     const queued = this.queued;
     this.queued = [];
     this.pending = [];
@@ -238,5 +259,138 @@ describe('narrate mode', () => {
     await openNarratedPage();
     // A control that could never do anything is worse than no control.
     expect(screen.queryByRole('button', { name: 'Narrate' })).toBeNull();
+  });
+});
+
+describe('narration and playback are one exclusive mode', () => {
+  it('holds the voice mid-sentence when the animation starts, and does not lose the run', async () => {
+    await openNarratedPage();
+    act(() => {
+      screen.getByRole('button', { name: 'Narrate' }).click();
+    });
+    await waitFor(() => {
+      expect(speech.spoken.length).toBeGreaterThan(0);
+    });
+    const said = speech.spoken.length;
+    const parked = cursor();
+
+    act(() => {
+      useSessionStore.getState().controller.play();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    });
+    // Held, not cancelled: the utterance is still the one that was being spoken.
+    expect(speech.paused).toBe(true);
+    expect(speech.cancels).toBe(1); // the one at the start of the walk, not a second
+    expect(speech.spoken).toHaveLength(said);
+
+    act(() => {
+      screen.getByRole('button', { name: 'Resume' }).click();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+    });
+    expect(speech.paused).toBe(false);
+    // It carried on from the same sentence rather than starting the step again.
+    expect(speech.spoken).toHaveLength(said);
+    expect(cursor()).toBe(parked);
+  });
+
+  it('pauses the animation when narration starts', async () => {
+    await openNarratedPage();
+    const controller = useSessionStore.getState().controller;
+    act(() => {
+      controller.play();
+    });
+    expect(controller.getState().playing).toBe(true);
+    act(() => {
+      screen.getByRole('button', { name: 'Narrate' }).click();
+    });
+    expect(controller.getState().playing).toBe(false);
+  });
+
+  it('holds the voice for the space bar too, not only the Play button', async () => {
+    await openNarratedPage();
+    act(() => {
+      screen.getByRole('button', { name: 'Narrate' }).click();
+    });
+    await waitFor(() => {
+      expect(speech.spoken.length).toBeGreaterThan(0);
+    });
+    // The coupling watches the controller rather than a button, so every way of starting
+    // playback holds the voice — there are five call sites and this is one of the other four.
+    act(() => {
+      fireEvent.keyDown(window, { key: ' ' });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    });
+    expect(speech.paused).toBe(true);
+  });
+
+  it('cancels instead where the browser accepts pause and keeps talking', async () => {
+    // Chrome on Linux and some Android builds ignore pause(). Leaving a voice reading over an
+    // animation would be worse than dropping the run, so the walk is cancelled and the button
+    // goes back to Narrate; the step is re-read from its start on the way back.
+    speech.ignoresPause = true;
+    await openNarratedPage();
+    act(() => {
+      screen.getByRole('button', { name: 'Narrate' }).click();
+    });
+    await waitFor(() => {
+      expect(speech.spoken.length).toBeGreaterThan(0);
+    });
+    act(() => {
+      useSessionStore.getState().controller.play();
+    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('button', { name: 'Narrate' })).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+    expect(speech.cancels).toBeGreaterThan(1);
+  });
+
+  it('does not let the watchdog advance the cursor while the voice is held', async () => {
+    // A pause longer than the spoken-utterance watchdog must not look like a lost `end` event.
+    // Without suspending that timer, a two-minute pause would walk the cursor on in silence.
+    await openNarratedPage();
+    // The fake clock has to be installed *before* the walk starts, or the watchdog is scheduled
+    // on the real one and advancing fake time never reaches it — which is how this test first
+    // passed against a mutation that disabled the suspension entirely.
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        screen.getByRole('button', { name: 'Narrate' }).click();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20);
+      });
+      expect(speech.spoken.length).toBeGreaterThan(0);
+      act(() => {
+        useSessionStore.getState().controller.play();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(speech.paused).toBe(true);
+      // Stop the animation too, so what follows measures the narration watchdog rather than
+      // two minutes of playback running the cursor to the end on its own frame loop.
+      act(() => {
+        useSessionStore.getState().controller.pause();
+      });
+      const parked = cursor();
+      const said = speech.spoken.length;
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+      expect(cursor()).toBe(parked);
+      expect(speech.spoken).toHaveLength(said);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

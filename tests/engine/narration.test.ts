@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { registry } from '@/algorithms';
-import { narrationSteps, stepAfter, stepAt, toUtterances } from '@/engine/narration';
+import { MAX_WORDS, narrationSteps, stepAfter, stepAt, toUtterances } from '@/engine/narration';
 import type { Trace } from '@/engine/trace';
 
 function traceOf(id: string, seed = 3): Trace {
@@ -89,7 +89,7 @@ describe('utterance splitting', () => {
       'screen demonstrates it.';
     const chunks = toUtterances(text);
     expect(chunks.length).toBeGreaterThan(1);
-    for (const chunk of chunks) expect(words(chunk)).toBeLessThanOrEqual(30);
+    for (const chunk of chunks) expect(words(chunk)).toBeLessThanOrEqual(MAX_WORDS);
     // Every word survives the split, in order: a chunker that dropped a clause would still
     // sound fluent and would be saying something the page did not write.
     expect(chunks.join(' ').split(/\s+/)).toEqual(text.split(/\s+/));
@@ -98,21 +98,21 @@ describe('utterance splitting', () => {
   it('splits a single runaway sentence that has no full stop to break on', () => {
     const text = Array.from({ length: 80 }, (_, i) => `word${String(i)}`).join(' ');
     const chunks = toUtterances(text);
-    expect(chunks).toHaveLength(3);
-    for (const chunk of chunks) expect(words(chunk)).toBeLessThanOrEqual(30);
+    expect(chunks).toHaveLength(Math.ceil(80 / MAX_WORDS));
+    for (const chunk of chunks) expect(words(chunk)).toBeLessThanOrEqual(MAX_WORDS);
     expect(chunks.join(' ')).toBe(text);
   });
 
   it('keeps every narration in the catalogue under the utterance cut-off', () => {
     // Chrome stops speaking after about fifteen seconds and fires no event, which would strand
-    // the cursor. At roughly 2.5 words a second, thirty words is twelve seconds.
+    // the cursor. At roughly 2.5 words a second, MAX_WORDS is about fourteen — just inside it.
     let longest = 0;
     for (const algorithm of registry.all) {
       const trace = algorithm.run(algorithm.generateInput(3));
       for (const step of narrationSteps(trace)) {
         for (const chunk of toUtterances(step.text)) {
           longest = Math.max(longest, words(chunk));
-          expect(words(chunk), `${algorithm.id}: ${chunk}`).toBeLessThanOrEqual(30);
+          expect(words(chunk), `${algorithm.id}: ${chunk}`).toBeLessThanOrEqual(MAX_WORDS);
         }
       }
     }

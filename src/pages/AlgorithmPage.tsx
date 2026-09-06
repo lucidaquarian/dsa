@@ -65,7 +65,9 @@ export function AlgorithmPage() {
               jump to the start or the end, and R generates a new random input.
             </p>
             <div
-              className="text-ink-muted hidden items-center gap-3 text-[11px] xl:flex"
+              // The narrate control and its voice picker share this row, so the hints — which are
+              // decoration, and already hidden below xl — give way one breakpoint sooner.
+              className="text-ink-muted hidden items-center gap-3 text-[11px] 2xl:flex"
               aria-hidden="true"
             >
               {KEYS.map(([key, what]) => (

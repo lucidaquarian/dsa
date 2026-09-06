@@ -56,9 +56,14 @@ export function stepAfter(steps: readonly NarrationStep[], cursor: number): Narr
  * Chrome stops speaking after roughly fifteen seconds of a single utterance and fires neither
  * `end` nor `error`, which would strand a voice-driven cursor forever on the longest steps —
  * and the longest narration in the catalogue is 115 words, about three quarters of a minute.
- * Splitting on sentence boundaries keeps every utterance well inside that, and the pauses land
- * where a reader would pause anyway.
+ *
+ * The split is kept as late as possible, because every boundary between utterances restarts the
+ * voice's prosody and inserts a gap: splitting more than necessary is itself a cause of the
+ * clipped, mechanical sound. At roughly 2.5 words a second, thirty-five words is fourteen
+ * seconds, just inside the cut-off, and it leaves about 85% of the catalogue's narrations whole.
  */
+export const MAX_WORDS = 35;
+
 export function toUtterances(text: string): string[] {
   const sentences = text.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [text];
   const out: string[] = [];
@@ -66,9 +71,7 @@ export function toUtterances(text: string): string[] {
   for (const raw of sentences) {
     const sentence = raw.trim();
     if (sentence === '') continue;
-    // Roughly forty words is about sixteen seconds, so chunks stay under the cut-off even when
-    // one sentence is long enough to need splitting on its own.
-    if (current !== '' && wordCount(current) + wordCount(sentence) > 30) {
+    if (current !== '' && wordCount(current) + wordCount(sentence) > MAX_WORDS) {
       out.push(current);
       current = sentence;
     } else {
@@ -83,11 +86,30 @@ function wordCount(s: string): number {
   return s.split(/\s+/).filter(Boolean).length;
 }
 
-/** A single sentence with no full stop to break on is split at commas, then hard at word 30. */
+/**
+ * A single sentence too long to break on a full stop is split at a clause boundary if it has
+ * one, and only otherwise mid-phrase, which is where the voice sounds worst.
+ */
 function splitLongSentence(sentence: string): string[] {
-  if (wordCount(sentence) <= 30) return [sentence];
+  if (wordCount(sentence) <= MAX_WORDS) return [sentence];
+  const clauses = sentence.split(/(?<=[,;:])\s+/);
+  if (clauses.length > 1) {
+    const out: string[] = [];
+    let current = '';
+    for (const clause of clauses) {
+      if (current !== '' && wordCount(current) + wordCount(clause) > MAX_WORDS) {
+        out.push(current);
+        current = clause;
+      } else {
+        current = current === '' ? clause : `${current} ${clause}`;
+      }
+    }
+    if (current !== '') out.push(current);
+    if (out.every((chunk) => wordCount(chunk) <= MAX_WORDS)) return out;
+  }
   const words = sentence.split(/\s+/).filter(Boolean);
   const out: string[] = [];
-  for (let i = 0; i < words.length; i += 30) out.push(words.slice(i, i + 30).join(' '));
+  for (let i = 0; i < words.length; i += MAX_WORDS)
+    out.push(words.slice(i, i + MAX_WORDS).join(' '));
   return out;
 }
