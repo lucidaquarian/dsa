@@ -272,6 +272,14 @@ export const CURRICULUM: readonly Stage[] = [
     algorithms: ['red-black-tree', 'splay-tree', 'treap'],
   },
   {
+    id: 'multiway-trees',
+    title: 'Trees with more than two children',
+    level: 'intermediate',
+    goal: 'Put several keys in one node, and the tree grows at the root instead of at the leaves.',
+    prerequisites: ['balanced-trees'],
+    algorithms: ['two-three-tree', 'two-three-four-tree', 'b-tree', 'b-plus-tree'],
+  },
+  {
     id: 'range-trees',
     title: 'Trees that answer range questions',
     level: 'intermediate',

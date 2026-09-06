@@ -1,3 +1,7 @@
+import { bPlusTree } from './bPlusTree';
+import { bTree } from './bTree';
+import { twoThreeFourTree } from './twoThreeFourTree';
+import { twoThreeTree } from './twoThreeTree';
 import { orderStatisticsTree } from './orderStatisticsTree';
 import { sparseTable } from './sparseTable';
 import { bstDelete } from './bstDelete';
@@ -38,4 +42,8 @@ export const treeAlgorithms = [
   fenwickTree,
   orderStatisticsTree,
   sparseTable,
+  twoThreeTree,
+  twoThreeFourTree,
+  bTree,
+  bPlusTree,
 ];
