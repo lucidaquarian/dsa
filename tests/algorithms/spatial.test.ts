@@ -497,9 +497,13 @@ describe('Closest pair of points', () => {
       const xs = points.map((p) => p.x).sort((a, b) => a - b);
       const line = xs[xs.length >> 1] ?? 0;
       const truth = bruteForceClosest(points);
-      const pair = points
+      const atTheMinimum = points
         .flatMap((a, i) => points.slice(i + 1).map((b) => [a, b] as const))
-        .find(([a, b]) => squared(a, b) === truth.squared);
+        .filter(([a, b]) => squared(a, b) === truth.squared);
+      // One closest pair, not two: with a tie, which of them the page reports depends on the
+      // order it measures in, and the closing narration would be about the wrong one.
+      expect(atTheMinimum.length, `seed ${seed} has a tie for closest`).toBe(1);
+      const pair = atTheMinimum[0];
       expect(pair, `seed ${seed}`).toBeDefined();
       const left = (pair?.[0].x ?? 0) < line;
       const right = (pair?.[1].x ?? 0) < line;
@@ -667,7 +671,9 @@ describe('Quad tree (2D)', () => {
         for (const child of node.children ?? []) walk(child, depth + 1);
       };
       walk(root, 0);
-      expect(Math.max(...depths), `seed ${seed} never subdivides twice`).toBeGreaterThanOrEqual(2);
+      // The generator insists on a quadrant that splits inside a quadrant that splits, so the
+      // page shows subdivision rather than one cut across the middle.
+      expect(Math.max(...depths), `seed ${seed} never subdivides twice`).toBeGreaterThanOrEqual(3);
       const held: number[] = [];
       const gather = (node: RefQuadNode): void => {
         if (node.children === null) {

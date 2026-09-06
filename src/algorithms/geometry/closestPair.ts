@@ -79,13 +79,26 @@ function dividingX(points: readonly Point[]): number {
 }
 
 /**
- * True when the closest pair has one point either side of the top-level dividing line — the
- * case the whole algorithm exists for, and the one a page that never reaches it fails to show.
- * A set whose answer sits inside one half proves nothing that a recursive call could not.
+ * True when there is one closest pair, not several, and it has one point either side of the
+ * top-level dividing line — the case the whole algorithm exists for, and the one a page that
+ * never reaches it fails to show. A set whose answer sits inside one half proves nothing that
+ * a recursive call could not.
+ *
+ * The uniqueness is not fussiness. With two pairs at the same smallest distance, one of them
+ * crossing the line and one not, which the page ends up reporting depends on the order it
+ * happens to measure them in, and the closing narration would then be true of the answer this
+ * method found but not of the answer the definition names.
  */
 export function answerCrossesDivide(points: readonly Point[]): boolean {
   const best = bruteForcePair(points);
   if (!best) return false;
+  let ties = 0;
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      if (squaredDistance(pointOf(points, i), pointOf(points, j)) === best.squared) ties += 1;
+    }
+  }
+  if (ties !== 1) return false;
   const line = dividingX(points);
   const left = pointOf(points, best.a).x < line;
   const right = pointOf(points, best.b).x < line;
@@ -349,7 +362,9 @@ export const closestPair = defineAlgorithm({
         .panels(
           c({ type: 'visit', id }),
           c({ type: 'highlightNode', ids: [], style: 'active' }),
-          ...(answer === null
+          // Only the calls that split: four labels side by side on the bottom row run into
+          // each other on a narrow screen, and each base case says its answer in the narration.
+          ...(answer === null || size <= 3
             ? []
             : [c({ type: 'setNodeMeta', id, key: 'd', value: showDistance(answer.squared) })]),
           ...paint(),
@@ -362,7 +377,12 @@ export const closestPair = defineAlgorithm({
     strip = [];
     divide = [];
     measured = [];
-    const crossed = answer !== null && answerCrossesDivide(points);
+    // Read off the answer this run produced rather than from a second opinion: the top-level
+    // line is the x of the middle point, and the two ends of the pair are either side of it.
+    const topLine = xOf(n >> 1);
+    const crossed =
+      answer !== null &&
+      pointOf(points, answer.a).x < topLine !== pointOf(points, answer.b).x < topLine;
     t.line(3)
       .say(
         `The closest pair is ${name(answer?.a ?? 0)}–${name(answer?.b ?? 0)}, ` +

@@ -14,7 +14,7 @@
 import { createRng } from '@/engine/random';
 import type { InputSchema } from '@/engine/registry';
 import type { CellRef } from '@/engine/trace';
-import { labelFor, type Point } from './points';
+import type { Point } from './points';
 
 /** The plane the k-d tree, range tree and closest-pair pages use: coordinates 0..11. */
 export const PLANE = 12;
@@ -112,11 +112,6 @@ export function squaredDistance(a: Point, b: Point): number {
 /** Two decimals, so "2.24" reads as a length rather than as sixteen digits of float. */
 export function showDistance(squared: number): string {
   return Math.sqrt(squared).toFixed(2);
-}
-
-/** The letters, in the order the pages label their points. */
-export function pointLabels(points: readonly Point[]): string[] {
-  return points.map((_, i) => labelFor(i));
 }
 
 export function pointOf(points: readonly Point[], index: number): Point {
