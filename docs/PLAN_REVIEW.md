@@ -187,6 +187,29 @@ Recommended reorder (renumbered below in §3):
 The "editing one representation updates all" feature is really an editor
 feature, so it moves with the editor.
 
+### 1.12 Resolved: there is no SpatialRenderer, and none is needed
+
+Appendix A of the spec lists a `SpatialRenderer` for geometry, the k-d tree, the
+quad tree and the closest pair. It was never built, and the pages for those rows
+were written without it. Two substitutes carry the whole section between them,
+and both are already in the repo:
+
+- **Points as a graph with fixed positions.** `GraphRenderer` uses a node's
+  `pos` as-is when every node has one, so a point set is a graph whose nodes sit
+  where the points are. The hull pages use this (`geometry/points.ts`).
+- **The grid renderer as a map of the plane.** One cell per lattice site, the
+  point's letter written in the cell it occupies, and every rectangle the
+  algorithm reasons about drawn as a highlighted block of cells. This is what
+  the four index pages use (`geometry/spatial.ts`). It is the only one of the
+  two that can show a *region*, which is the thing a k-d tree, a quad tree and
+  a range query are actually about: a splitting plane is then the boundary
+  between two coloured blocks rather than a claim in the narration, and a query
+  window is drawn as an outline so the decisions taken inside it stay visible.
+
+Anything spatial that has to draw an area belongs on the grid; anything that
+only has to draw points and segments between them belongs on the graph. Do not
+add a renderer for it.
+
 ### 1.11 Minor
 
 - Repo layout names the root `algogarden/`; this repo is `dsa`. The app lives at

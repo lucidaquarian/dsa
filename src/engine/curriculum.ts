@@ -444,7 +444,16 @@ export const CURRICULUM: readonly Stage[] = [
       'jarvis-march',
       'point-in-polygon',
       'segment-intersection',
+      'closest-pair',
     ],
+  },
+  {
+    id: 'spatial-indexes',
+    title: 'Trees that cut up the plane',
+    level: 'intermediate',
+    goal: 'Split space instead of splitting data, so that most of a point set can be dismissed without ever being measured.',
+    prerequisites: ['geometry', 'trees'],
+    algorithms: ['kd-tree', 'kd-range-query', 'range-tree', 'quad-tree'],
   },
   {
     id: 'greedy',
