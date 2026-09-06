@@ -1,3 +1,5 @@
+import { orderStatisticsTree } from './orderStatisticsTree';
+import { sparseTable } from './sparseTable';
 import { bstDelete } from './bstDelete';
 import { bstInsert } from './bstInsert';
 import { bstSearch } from './bstSearch';
@@ -34,4 +36,6 @@ export const treeAlgorithms = [
   segmentTree,
   segmentTreeLazy,
   fenwickTree,
+  orderStatisticsTree,
+  sparseTable,
 ];

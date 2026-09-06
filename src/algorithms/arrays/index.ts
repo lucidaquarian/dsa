@@ -1,3 +1,5 @@
+import { mosAlgorithm } from './mosAlgorithm';
+import { sqrtDecomposition } from './sqrtDecomposition';
 import { differenceArray } from './differenceArray';
 import { dutchFlag } from './dutchFlag';
 import { dynamicArray } from './dynamicArray';
@@ -28,4 +30,6 @@ export const arrayAlgorithms = [
   nextGreaterElement,
   largestRectangle,
   slidingWindowMax,
+  sqrtDecomposition,
+  mosAlgorithm,
 ];
