@@ -238,7 +238,7 @@ export const digitDp = defineAlgorithm({
     t.line(16).highlightCell(last, 'found');
     t.highlightCell([], 'active');
     t.pointer('tight', null);
-    t.line(16)
+    t.line(9)
       .say(
         `The teal spine is where the tight state sat in each row: the digits of ` +
           `${String(bound)} itself, and the one prefix the bound ever constrained.`,
