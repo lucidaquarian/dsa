@@ -201,7 +201,20 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
   const slot = width / n;
   const gap = slot * GAP_RATIO;
   const barWidth = Math.max(2, slot - gap);
-  const max = Math.max(1, ...snapshot.elements.map((e) => Math.abs(e.value)));
+  /**
+   * Bars are measured against a signed span, not a magnitude. Scaling by `Math.abs` drew -17 as
+   * tall as +17, so on Kadane's maximum subarray — a page whose whole point is that a negative
+   * run drags the running total down — the negative values were among the tallest bars on screen.
+   *
+   * Both ends include zero, so an all-positive array gives `low = 0` and a baseline at the foot
+   * of the chart: exactly the layout this had before, to the pixel. Only an array that actually
+   * contains a negative value lifts the baseline and hangs bars below it.
+   */
+  const high = Math.max(0, ...snapshot.elements.map((e) => e.value));
+  const low = Math.min(0, ...snapshot.elements.map((e) => e.value));
+  const span = Math.max(1, high - low);
+  const baseline = barsTop + (high / span) * barsHeight;
+  const hasNegative = low < 0;
   const transient = transientStyles(event);
   const persistent = persistentStyles(snapshot);
   const showValues = barWidth >= 14;
@@ -230,14 +243,25 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
         </div>
       ))}
 
+      {hasNegative && (
+        <div
+          className="absolute left-0 right-0"
+          style={{ top: baseline, height: 1, background: 'var(--color-border-strong)' }}
+          data-testid="zero-line"
+          aria-hidden="true"
+        />
+      )}
+
       {snapshot.elements.map((el, i) => {
         const token: StateToken = transient.get(i) ?? persistent.get(i) ?? 'default';
-        const h = Math.max(3, (Math.abs(el.value) / max) * barsHeight);
+        const h = Math.max(3, (Math.abs(el.value) / span) * barsHeight);
+        // Positive bars rise from the baseline, negative ones hang beneath it.
+        const top = el.value < 0 ? baseline : baseline - h;
         const style: CSSProperties = {
           position: 'absolute',
           left: i * slot + gap / 2,
           width: barWidth,
-          top: barsTop + (barsHeight - h),
+          top,
           height: h,
           background: stateColor(token),
           borderRadius: 3,
@@ -255,7 +279,10 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
             {showValues && (
               <span
                 className="absolute left-0 right-0 text-center text-[11px] tabular-nums"
-                style={{ top: h + 2, color: 'var(--color-ink)' }}
+                // Every label sits in the one row under the chart rather than following its bar
+                // up and down, which would scatter them once a baseline lifts off the floor. It
+                // stays inside the bar so that a swap carries the label along with it.
+                style={{ top: barsTop + barsHeight + 2 - top, color: 'var(--color-ink)' }}
               >
                 {el.value}
               </span>
