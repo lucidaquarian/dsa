@@ -41,27 +41,33 @@ export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
 };
 
 /**
- * One line per category, shown on the home page cards and under the sidebar heading, so a
- * collapsed section still says what is inside it. Typed against `Category` rather than `string`
- * so a new category cannot ship without one, which is how the home page came to have seven
- * blank cards. These name what the section shows rather than listing its pages: the page names
- * are one click away and the count is already beside the heading.
+ * One line per category, shown on the home page cards, at the top of a category page, and as
+ * the description of the sidebar section. Typed against `Category` rather than `string` so a
+ * new category cannot ship without one, which is how the home page came to have seven blank
+ * cards. These name what the section shows rather than listing its pages: the page names are
+ * one click away and the count is already beside the heading.
+ *
+ * A summary has to cover the whole category, not just the pages it opened with. Several of
+ * these had fallen behind what was added later — `maths` said "primes, factors, and modular
+ * arithmetic" while holding Karatsuba, Strassen and the FFT, and `tree` said "binary search
+ * trees and rotations" while holding segment trees, Fenwick trees and B-trees. Widening a
+ * category means revisiting the line here.
  */
 export const CATEGORY_SUMMARIES: Readonly<Record<Category, string>> = {
   sorting: 'Bars that swap, merge, and settle into order.',
   searching: 'Narrowing down where a value can be.',
-  array: 'Pointers and windows moving over a sequence.',
+  array: 'Pointers, windows, prefix sums, and matrices.',
   'linked-list': 'Nodes, pointers, and the links between them.',
-  'stack-queue': 'Last in first out, first in first out.',
-  tree: 'Binary search trees and rotations.',
-  heap: 'The array and the tree, side by side.',
-  graph: 'Traversal, shortest paths, spanning trees.',
+  'stack-queue': 'Last in first out, first in first out, and what builds on them.',
+  tree: 'Search trees, balancing rotations, and range queries.',
+  heap: 'Sift up, sift down, and the heaps built from them.',
+  graph: 'Traversal, shortest paths, flow, and connectivity.',
   backtracking: 'Choices made, and unmade when they fail.',
   greedy: 'The best step now, and when that is enough.',
   dp: 'Tables that remember every subproblem.',
-  hashing: 'Buckets, probes, and load factors.',
-  string: 'Pattern windows sliding over text.',
-  maths: 'Primes, factors, and modular arithmetic.',
+  hashing: 'Hash functions, buckets, probes, and filters.',
+  string: 'Pattern matching, tries, and suffix structures.',
+  maths: 'Primes, modular arithmetic, and fast multiplication.',
   bits: 'Working on the binary representation directly.',
   geometry: 'Points, hulls, and sweeps in the plane.',
   complexity: 'How cost is described, and why the description helps.',

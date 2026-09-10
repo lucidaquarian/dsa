@@ -75,12 +75,52 @@ describe('sidebar sections', () => {
     expect(header('string')).toHaveAccessibleDescription(CATEGORY_SUMMARIES.string);
   });
 
-  it('shows every summary while every section is closed', () => {
+  /**
+   * The summaries used to sit in ink under every heading, open or closed. That repeated, word
+   * for word, the summary already on that category's home page card, and seventeen of them made
+   * the collapsed nav 1414px tall in an 845px viewport — so collapsing every section still did
+   * not fit the list of categories on screen, which is what collapsing them was for.
+   */
+  it('keeps a closed section to one row rather than repeating the card summary in ink', () => {
     render(<App initialPath="/" />);
     const nav = screen.getByRole('navigation', { name: 'Algorithms' });
     for (const { category } of registry.byCategory()) {
-      expect(within(nav).getByText(CATEGORY_SUMMARIES[category])).toBeVisible();
+      // jsdom loads no stylesheet, so `toBeVisible` cannot tell `sr-only` from ink. The class
+      // is the mechanism that hides it, so assert on that rather than on a computed style
+      // this environment does not compute.
+      expect(within(nav).getByText(CATEGORY_SUMMARIES[category]).className).toContain('sr-only');
     }
+  });
+
+  it('still offers the summary of a closed section, by description and on hover', () => {
+    render(<App initialPath="/" />);
+    // Hidden from the layout is not hidden from the reader: the sentence is still the button's
+    // description, and a tooltip for a pointer.
+    expect(header('graph')).toHaveAccessibleDescription(CATEGORY_SUMMARIES.graph);
+    expect(header('graph')).toHaveAttribute('title', CATEGORY_SUMMARIES.graph);
+  });
+
+  it('brings the summary into ink when its own section opens', () => {
+    render(<App initialPath="/" />);
+    fireEvent.click(header('heap'));
+    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    expect(within(nav).getByText(CATEGORY_SUMMARIES.heap).className).not.toContain('sr-only');
+    // Opening one section does not bring back the other sixteen sentences.
+    expect(within(nav).getByText(CATEGORY_SUMMARIES.graph).className).toContain('sr-only');
+  });
+
+  /**
+   * The seventeen section labels were `h2`s, which put them all ahead of the page's only `h1`
+   * in document order: heading navigation started inside the navigation and reached the page
+   * title eighteenth.
+   */
+  it('leaves the heading outline to the page', () => {
+    render(<App initialPath="/" />);
+    const headings = screen.getAllByRole('heading');
+    expect(headings[0]).toHaveAccessibleName('AlgoGarden');
+    expect(headings[0]?.tagName).toBe('H1');
+    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    expect(within(nav).queryAllByRole('heading')).toHaveLength(0);
   });
 
   it('survives storage being unavailable', () => {
