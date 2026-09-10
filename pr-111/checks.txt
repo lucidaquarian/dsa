@@ -1,0 +1,23 @@
+=== npx eslint .
+exit=0
+
+=== npx prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+exit=0
+
+=== npx tsc --noEmit -p tsconfig.json
+exit=0
+
+=== npx vitest run
+ RUN  v4.1.11 /home/user/dsa
+
+
+ Test Files  133 passed (133)
+      Tests  1868 passed (1868)
+   Start at  15:43:20
+   Duration  71.14s (transform 14.13s, setup 21.35s, import 39.52s, tests 74.11s, environment 56.14s)
+
+
+=== npx vite build
+✓ built in 1.63s

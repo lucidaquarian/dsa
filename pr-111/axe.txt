@@ -1,0 +1,8 @@
+kadane (light): 0 violations
+kadane (dark): 0 violations
+gas-station (light): 0 violations
+gas-station (dark): 0 violations
+difference-array (light): 0 violations
+difference-array (dark): 0 violations
+
+TOTAL: 0 violations across 3 pages in both themes (axe-core 4.13.0).
