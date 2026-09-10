@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { createBrowserRouter, createMemoryRouter, RouterProvider } from 'react-router';
 import { Layout } from '@/components/Layout';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
+import { CategoryPage } from '@/pages/CategoryPage';
 import { CurriculumPage } from '@/pages/CurriculumPage';
 import { GraphEditorPage } from '@/pages/GraphEditorPage';
 import { GalleryPage } from '@/pages/GalleryPage';
@@ -18,6 +19,9 @@ export const routes = [
       { path: 'race', Component: RacePage },
       { path: 'curriculum', Component: CurriculumPage },
       { path: 'graph-editor', Component: GraphEditorPage },
+      // Static paths outrank dynamic ones in react-router's ranking, so `/race` and the
+      // rest still match their own routes rather than being read as a category.
+      { path: ':category', Component: CategoryPage },
       { path: ':category/:algorithmId', Component: AlgorithmPage },
     ],
   },
