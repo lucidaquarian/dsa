@@ -93,7 +93,14 @@ export function AlgorithmPage() {
         </div>
         {error && (
           <div className="px-4 py-1 text-xs" style={{ color: 'var(--color-state-error)' }}>
-            {error}
+            {error}{' '}
+            {/* The canvas keeps the last trace that ran rather than emptying on a typo, which
+                would cost you your place. Say so: without this the drawing, the step counter and
+                the transport all belong to an input that is no longer in the box, and nothing on
+                screen admits it. */}
+            <span className="text-ink-muted">
+              Still showing the last input that ran, not the one above.
+            </span>
           </div>
         )}
         <QuizPanel quiz={quiz} />
