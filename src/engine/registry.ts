@@ -73,6 +73,32 @@ export const CATEGORY_SUMMARIES: Readonly<Record<Category, string>> = {
   complexity: 'How cost is described, and why the description helps.',
 };
 
+/**
+ * Three bar heights per category, drawn as the small glyph on its home page card. They carry no
+ * data — seventeen identical white rectangles gave the eye nothing to travel down, and a shape
+ * that differs per card does, whether or not you can read it. Typed against `Category` for the
+ * same reason the summaries are: a new category cannot ship without one.
+ */
+export const CATEGORY_GLYPH: Readonly<Record<Category, [string, string, string]>> = {
+  sorting: ['40%', '100%', '70%'],
+  searching: ['100%', '55%', '30%'],
+  array: ['60%', '60%', '60%'],
+  'linked-list': ['35%', '70%', '100%'],
+  'stack-queue': ['100%', '75%', '50%'],
+  tree: ['50%', '100%', '50%'],
+  heap: ['100%', '65%', '40%'],
+  graph: ['70%', '100%', '85%'],
+  backtracking: ['100%', '60%', '30%'],
+  greedy: ['30%', '60%', '100%'],
+  dp: ['45%', '75%', '100%'],
+  hashing: ['80%', '40%', '80%'],
+  string: ['60%', '100%', '60%'],
+  maths: ['90%', '50%', '70%'],
+  bits: ['100%', '30%', '100%'],
+  geometry: ['55%', '85%', '40%'],
+  complexity: ['30%', '60%', '100%'],
+};
+
 export type Lang = 'ts' | 'python' | 'java';
 
 /** Displayed source per language. `ts` is required; `line` numbers refer to it. */
