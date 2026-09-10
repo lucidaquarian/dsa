@@ -3,6 +3,17 @@ import { registry } from '@/algorithms';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, type Category } from '@/engine/registry';
 import { useOpenSections } from '@/hooks/useOpenSections';
 
+/** The three pages that are not an algorithm. Listed here so the markup stays one loop. */
+const EXPLORE: [string, string][] = [
+  ['/curriculum', 'Curriculum'],
+  ['/race', 'Sorting race'],
+  ['/graph-editor', 'Graph editor'],
+];
+
+const exploreClass = ({ isActive }: { isActive: boolean }): string =>
+  'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] leading-snug transition-colors ' +
+  (isActive ? 'bg-sprout-soft text-sprout-ink font-semibold' : 'text-ink hover:bg-surface-alt');
+
 const linkClass = ({ isActive }: { isActive: boolean }): string =>
   'relative block rounded-md px-2 py-1.5 text-[13px] leading-snug transition-colors ' +
   (isActive
@@ -23,10 +34,12 @@ interface SectionProps {
   category: Category;
   algorithms: { id: string; name: string; category: Category }[];
   open: boolean;
+  /** The section holding the page being viewed, marked so you can see where you are at a glance. */
+  current: boolean;
   onToggle: (category: Category) => void;
 }
 
-function Section({ category, algorithms, open, onToggle }: SectionProps) {
+function Section({ category, algorithms, open, current, onToggle }: SectionProps) {
   const panelId = `section-${category}`;
   const summaryId = `summary-${category}`;
   const summary = CATEGORY_SUMMARIES[category];
@@ -49,19 +62,28 @@ function Section({ category, algorithms, open, onToggle }: SectionProps) {
         onClick={() => {
           onToggle(category);
         }}
-        className="hover:bg-surface-alt flex w-full items-baseline gap-1.5 rounded-md px-2 py-1.5 text-left transition-colors"
+        className={
+          'flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left transition-colors ' +
+          (current ? 'bg-sprout-soft text-sprout-ink' : 'text-ink hover:bg-surface-alt')
+        }
       >
         <svg
           viewBox="0 0 12 12"
           className={
-            'text-ink-muted h-2.5 w-2.5 shrink-0 transition-transform ' + (open ? 'rotate-90' : '')
+            'h-3 w-3 shrink-0 transition-transform ' +
+            (current ? 'text-sprout' : 'text-ink-muted') +
+            (open ? ' rotate-90' : '')
           }
           aria-hidden="true"
         >
           <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.75" />
         </svg>
-        <span className="panel-title">{CATEGORY_LABELS[category]}</span>
-        <span className="text-ink-muted ml-auto text-[10px] tabular-nums">{algorithms.length}</span>
+        <span className="flex-1 truncate text-[13.5px] font-medium">
+          {CATEGORY_LABELS[category]}
+        </span>
+        <span className="bg-surface-alt text-ink-muted shrink-0 rounded-full px-[7px] py-px text-[11px] font-semibold tabular-nums">
+          {algorithms.length}
+        </span>
       </button>
       {/* Shown when the section is open, and read as the button's description either way. It
           used to sit here in ink at all times, which cost more than it bought: on the home page
@@ -96,30 +118,37 @@ export function AlgorithmSidebar() {
   return (
     <nav className="flex flex-col gap-4 px-3 py-4" aria-label="Algorithms">
       <div>
-        <div className="mb-1.5 px-2">
+        <div className="mb-1.5 px-2.5">
           <span className="panel-title">Explore</span>
         </div>
         <ul className="flex flex-col gap-px">
-          <li>
-            <NavLink to="/curriculum" className={linkClass}>
-              Curriculum
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="/race" className={linkClass}>
-              Sorting race
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="/graph-editor" className={linkClass}>
-              Graph editor
-            </NavLink>
-          </li>
+          {EXPLORE.map(([to, label]) => (
+            <li key={to}>
+              <NavLink to={to} className={exploreClass}>
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={
+                        'h-1.5 w-1.5 shrink-0 rounded-full ' +
+                        (isActive ? 'bg-sprout' : 'bg-border-strong')
+                      }
+                      aria-hidden="true"
+                    />
+                    {label}
+                  </>
+                )}
+              </NavLink>
+            </li>
+          ))}
         </ul>
       </div>
       {/* Tighter than the gap above it on purpose: closed, these are seventeen rows of one line
           each, and a 16px gutter between them turned the list into something you had to scroll. */}
       <div className="flex flex-col gap-0.5">
+        <div className="mb-1 flex items-center justify-between px-2.5">
+          <span className="panel-title">Topics</span>
+          <span className="text-ink-muted text-[11px] tabular-nums">{registry.all.length}</span>
+        </div>
         {registry.byCategory().map(({ category, algorithms }) => (
           <Section
             key={category}
@@ -128,6 +157,7 @@ export function AlgorithmSidebar() {
             // The section holding the current page is open whether or not it was opened by hand,
             // so arriving by link or by Share URL never lands you inside a collapsed section.
             open={open.has(category) || category === here}
+            current={category === here}
             onToggle={toggle}
           />
         ))}
