@@ -14,7 +14,9 @@ describe('share encoding', () => {
   it('round-trips seed, step, and JSON inputs including graph specs and unicode strings', () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: 1, max: 999999 }),
+        // From zero: it is an ordinary seed, and excluding it here is how a bug that dropped
+        // `?seed=0` on decode went unnoticed.
+        fc.integer({ min: 0, max: 999999 }),
         fc.integer({ min: 0, max: 5000 }),
         fc.oneof(
           fc.record({ values: fc.array(fc.integer({ min: -99, max: 99 }), { maxLength: 60 }) }),
@@ -39,7 +41,10 @@ describe('share encoding', () => {
     expect(encodeInput(huge)).toBeNull();
     expect(encodeShare({ seed: 3, input: huge })).toBe('seed=3');
     expect(encodeShare({})).toBe('');
-    expect(decodeShare('seed=0&step=-1&input=%%%')).toEqual({});
+    expect(decodeShare('step=-1&input=%%%')).toEqual({});
+    // Zero is a real seed, not a malformed one: dropping it sent the page to a random seed.
+    expect(decodeShare('seed=0')).toEqual({ seed: 0 });
+    expect(encodeShare({ seed: 0 })).toBe('seed=0');
     expect(decodeShare('seed=abc&step=3.5')).toEqual({});
     expect(decodeShare('seed=12345678901')).toEqual({});
     // Any unsigned 32-bit value can come out of randomSeed(), so ten digits must round-trip.

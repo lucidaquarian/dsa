@@ -21,6 +21,14 @@ export const BASE_DELAY_MS = 600;
 export const SPEED_MIN = 0.25;
 export const SPEED_MAX = 8;
 
+/**
+ * Most steps a single frame may consume. Normal playback never comes close: the shortest step is
+ * BASE_DELAY_MS * 0.3 / 8, about 22ms at the fastest speed and lightest event, so a 60Hz frame
+ * covers one step and a badly janked frame two or three. Reaching four means the clock, not the
+ * renderer, jumped — which is what a backgrounded tab does.
+ */
+const MAX_STEPS_PER_FRAME = 4;
+
 /** Default duration multipliers by event type. Events may override with `duration`. */
 export const DEFAULT_WEIGHTS: Readonly<Record<string, number>> = {
   swap: 1.5,
@@ -232,12 +240,23 @@ export class PlaybackController<K extends TracedKind = TracedKind> {
     if (!this.state.playing) return;
     let cursor = this.state.cursor;
     let advanced = false;
+    let steps = 0;
     const ceiling = this.ceiling();
-    while (cursor < ceiling && time - this.stepStart >= this.currentDelayAt(cursor)) {
+    while (
+      cursor < ceiling &&
+      steps < MAX_STEPS_PER_FRAME &&
+      time - this.stepStart >= this.currentDelayAt(cursor)
+    ) {
       this.stepStart += this.currentDelayAt(cursor);
       cursor += 1;
+      steps += 1;
       advanced = true;
     }
+    // Hitting the cap means the clock ran on without us — a hidden tab gets no frames at all, so
+    // the first one back can be many seconds late. Resynchronise instead of replaying the backlog:
+    // the point of the animation is to be watched, and thirty seconds away should not silently
+    // consume fifty steps. Playback simply carries on from here at its normal pace.
+    if (steps === MAX_STEPS_PER_FRAME) this.stepStart = time;
     if (advanced) this.setState({ ...this.state, cursor });
     if (cursor >= ceiling) {
       this.setState({ ...this.state, playing: false });
