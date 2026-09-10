@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Canvas } from '@/components/Canvas';
 import { CanvasLegend } from '@/components/CanvasLegend';
+import { CoachMark } from '@/components/CoachMarks';
 import { CodePanel } from '@/components/CodePanel';
 import { CopyButton } from '@/components/CopyButton';
 import { CurriculumNav } from '@/components/CurriculumNav';
@@ -58,8 +59,10 @@ export function AlgorithmPage() {
   const place = positionInStage(algorithm.id);
 
   return (
-    <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden lg:p-4">
-      <section className="card flex min-h-[560px] flex-1 flex-col overflow-hidden lg:min-h-0">
+    // The pinned transport sits over the page on a phone, so the column ends above it rather
+    // than under it — without the padding the last card is unreachable behind the controls.
+    <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 pb-28 lg:flex-row lg:overflow-hidden lg:p-4 lg:pb-4">
+      <section className="card relative flex min-h-[420px] flex-1 flex-col overflow-hidden lg:min-h-0">
         <header className="border-border flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b px-4 py-3">
           <div className="flex min-w-0 flex-col gap-1">
             {/* Where the page sits, spelled out. The sidebar shows it too, but it is a scroll
@@ -131,14 +134,22 @@ export function AlgorithmPage() {
           </div>
         )}
         <QuizPanel quiz={quiz} />
-        <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2">
+        {/*
+          Pinned to the foot of the screen on a phone. Inside the card it sat wherever the canvas
+          happened to end — halfway up on a short trace, off the bottom on a tall one — and the
+          play button is the one control that has to be under a thumb at all times.
+        */}
+        <footer className="border-border bg-surface-raised fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center gap-3 border-t px-3 py-2 lg:bg-surface-alt/60 lg:static lg:z-auto">
+          <CoachMark step={1} place="above" />
           <PlaybackControls />
           <Scrubber />
           <SpeedSlider />
         </footer>
       </section>
       <div className="flex w-full shrink-0 flex-col gap-3 lg:min-h-0 lg:w-[380px]">
-        <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
+        {/* On a phone the narration reads directly under the drawing it describes, and the code
+            goes below it; on the desktop rail the code is back on top, where the mock has it. */}
+        <div className="card order-2 flex min-h-[220px] flex-1 flex-col overflow-hidden lg:order-1 lg:min-h-0">
           <div className="border-border flex items-center justify-between gap-2 border-b px-2.5 py-2">
             <div
               role="tablist"
@@ -199,7 +210,8 @@ export function AlgorithmPage() {
             )}
           </div>
         </div>
-        <div className="card shrink-0">
+        <div className="card relative order-1 shrink-0 lg:order-2">
+          <CoachMark step={2} place="below" />
           <ExplanationPanel
             algorithm={algorithm}
             event={event}
@@ -209,10 +221,12 @@ export function AlgorithmPage() {
             playing={playing}
           />
         </div>
-        <div className="card shrink-0">
+        <div className="card order-3 shrink-0">
           <InputPanel schema={algorithm.inputSchema} />
         </div>
-        <CurriculumNav algorithmId={algorithm.id} />
+        <div className="order-4">
+          <CurriculumNav algorithmId={algorithm.id} />
+        </div>
       </div>
     </div>
   );

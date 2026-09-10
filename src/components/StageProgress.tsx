@@ -38,7 +38,6 @@ export function StageComplete({
 }) {
   const quiz = quizTotals(progress, stage.algorithms);
   const steps = stepsWatched(progress, stage.algorithms);
-  const next = upNext(stage);
   return (
     <div className="flex flex-col gap-4" data-testid="stage-complete">
       <div className="flex flex-col gap-1">
@@ -60,18 +59,27 @@ export function StageComplete({
         )}
         <Figure label="Steps watched" value={steps.toLocaleString('en-GB')} />
       </div>
-      {next && (
-        <div className="bg-surface-alt flex flex-col gap-2 rounded-xl p-3">
-          <span className="panel-title">Up next</span>
-          <span className="text-[14px] font-semibold">{next.stage.title}</span>
-          <Link
-            to={`/${registry.byId(next.firstId)?.category ?? ''}/${next.firstId}`}
-            className="btn btn-primary w-fit"
-          >
-            Start {registry.byId(next.firstId)?.name ?? 'the next page'} →
-          </Link>
-        </div>
-      )}
+    </div>
+  );
+}
+
+/**
+ * Where to go when a stage is finished. Placed under the list rather than above it: the order
+ * anyone reads is the pages, then their ticks, then what comes after — and a "start the next
+ * one" button above the list you have just finished is asking you to leave before you have
+ * looked at what you did.
+ */
+export function StageNext({ stage }: { stage: Stage }) {
+  const next = upNext(stage);
+  if (!next) return null;
+  const first = registry.byId(next.firstId);
+  return (
+    <div className="bg-surface-alt flex flex-col gap-2 rounded-xl p-3" data-testid="stage-next">
+      <span className="panel-title">Up next</span>
+      <span className="text-[14px] font-semibold">{next.stage.title}</span>
+      <Link to={`/${first?.category ?? ''}/${next.firstId}`} className="btn btn-primary w-fit">
+        Next: {first?.name ?? 'the next page'} →
+      </Link>
     </div>
   );
 }

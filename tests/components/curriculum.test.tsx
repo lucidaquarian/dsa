@@ -159,7 +159,11 @@ describe('a stage that has been watched through', () => {
     const nextStage = CURRICULUM[1];
     const nextId = nextStage?.algorithms[0];
     if (!nextStage || nextId === undefined) throw new Error('expected a second stage');
-    expect(within(done).getByRole('link', { name: /^Start / })).toHaveAttribute(
+    // The way on sits under the list rather than above it: the order anyone reads is the pages,
+    // then their ticks, then what comes after.
+    const upNext = within(stageCard(stage.id)).getByTestId('stage-next');
+    expect(upNext).toHaveTextContent(nextStage.title);
+    expect(within(upNext).getByRole('link', { name: /^Next: / })).toHaveAttribute(
       'href',
       `/${registry.byId(nextId)?.category ?? ''}/${nextId}`,
     );

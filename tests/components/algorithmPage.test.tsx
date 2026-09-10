@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { resetProgress } from '@/engine/progress';
+import { resetCoachMarks } from '@/hooks/useCoachMarks';
 import { createArraySnapshot } from '@/engine/reducers/array';
 import type { ArrayEvent } from '@/engine/trace';
 import { ArrayRenderer } from '@/renderers/ArrayRenderer';
@@ -118,5 +119,50 @@ describe('progress', () => {
     // The sidebar reads the same record back, so the tick is proof it was stored.
     const sorting = screen.getByRole('button', { name: /^Sorting/ });
     expect(within(sorting.parentElement ?? sorting).queryByTestId('watched-tick')).not.toBeNull();
+  });
+});
+
+describe('the first visit', () => {
+  beforeEach(() => {
+    localStorage.removeItem('algogarden.coached');
+    resetCoachMarks();
+  });
+
+  afterEach(() => {
+    localStorage.setItem('algogarden.coached', '1');
+    resetCoachMarks();
+    localStorage.setItem('algogarden.coached', '1');
+  });
+
+  it('teaches two things, in order, and then stops', async () => {
+    await openBubbleSort();
+    expect(screen.getByTestId('coach-mark-1')).toHaveTextContent('Press play, or tap Space');
+    expect(screen.queryByTestId('coach-mark-2')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.queryByTestId('coach-mark-1')).toBeNull();
+    expect(screen.getByTestId('coach-mark-2')).toHaveTextContent('Read along as it runs');
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByTestId('coach-mark-2')).toBeNull();
+  });
+
+  it('never shows them again once dismissed', async () => {
+    await openBubbleSort();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tips' }));
+    expect(screen.queryByTestId('coach-mark-1')).toBeNull();
+    cleanup();
+    await openBubbleSort();
+    expect(screen.queryByTestId('coach-mark-1')).toBeNull();
+  });
+
+  it('stays out of the way when storage cannot remember the dismissal', async () => {
+    // A visitor who cannot be remembered would otherwise be taught the same two things on every
+    // page of the catalogue, which is worse than never being taught them at all.
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage is off');
+    });
+    resetCoachMarks();
+    await openBubbleSort();
+    expect(screen.queryByTestId('coach-mark-1')).toBeNull();
+    getItem.mockRestore();
   });
 });

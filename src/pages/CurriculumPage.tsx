@@ -9,7 +9,7 @@ import {
   curriculumOrder,
   type Stage,
 } from '@/engine/curriculum';
-import { StageComplete, StageCount } from '@/components/StageProgress';
+import { StageComplete, StageCount, StageNext } from '@/components/StageProgress';
 import { countWatched, isWatched, type Progress } from '@/engine/progress';
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -85,6 +85,7 @@ function StageCard({
           </li>
         ))}
       </ol>
+      {complete && <StageNext stage={stage} />}
     </div>
   );
 }

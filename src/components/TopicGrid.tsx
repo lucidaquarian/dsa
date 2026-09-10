@@ -16,28 +16,45 @@ const EYEBROW: Readonly<Record<TopicState, string>> = {
   start: 'Start here',
 };
 
-/** Three bars whose heights differ per topic, so the eye has something to travel down. */
+/**
+ * A sketch of a chart, not a chart. The heights are derived from the topic's own three-bar
+ * glyph so that a topic looks the same wherever it appears, spread over twelve bars for the
+ * featured card because three bars marooned in a 300px box read as a mistake rather than a mark.
+ */
+function sketch(category: Category, count: number): number[] {
+  const base = CATEGORY_GLYPH[category].map((h) => Number.parseInt(h, 10));
+  // A tiny deterministic hash, so a topic's sketch never changes between renders or visits.
+  let seed = 0;
+  for (const ch of category) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
+  return Array.from({ length: count }, (_, i) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    const anchor = base[i % base.length] ?? 60;
+    const jitter = ((seed % 100) / 100 - 0.5) * 44;
+    return Math.max(18, Math.min(100, Math.round(anchor + jitter)));
+  });
+}
+
+const TINT = ['var(--color-sprout)', 'var(--color-accent)', 'var(--color-state-muted)'];
+
+/** Bars whose heights differ per topic, so the eye has something to travel down. */
 function Glyph({ category, size }: { category: Category; size: 'sm' | 'lg' }) {
-  const [b1, b2, b3] = CATEGORY_GLYPH[category];
-  const box = size === 'lg' ? 'h-14 w-full px-6 py-3' : 'h-[34px] w-[34px] p-2';
-  const bar = size === 'lg' ? 'w-2' : 'w-[5px]';
+  const large = size === 'lg';
+  const heights = sketch(category, large ? 12 : 3);
   return (
     <span
-      className={`bg-surface-alt flex shrink-0 items-end justify-center gap-[3px] rounded-[10px] ${box}`}
+      className={
+        'bg-surface-alt flex shrink-0 items-end justify-center rounded-[10px] ' +
+        (large ? 'h-16 w-full gap-[5px] px-4 py-2.5' : 'h-[34px] w-[34px] gap-[3px] p-2')
+      }
       aria-hidden="true"
     >
-      <span
-        className={`${bar} rounded-sm`}
-        style={{ height: b1, background: 'var(--color-sprout)' }}
-      />
-      <span
-        className={`${bar} rounded-sm`}
-        style={{ height: b2, background: 'var(--color-accent)' }}
-      />
-      <span
-        className={`${bar} rounded-sm`}
-        style={{ height: b3, background: 'var(--color-state-muted)' }}
-      />
+      {heights.map((h, i) => (
+        <span
+          key={i}
+          className={'rounded-sm ' + (large ? 'flex-1' : 'w-[5px]')}
+          style={{ height: `${String(h)}%`, background: TINT[i % TINT.length] }}
+        />
+      ))}
     </span>
   );
 }
