@@ -1,0 +1,70 @@
+import { useMemo, useState } from 'react';
+import { NavLink } from 'react-router';
+import { registry } from '@/algorithms';
+import { CATEGORY_LABELS } from '@/engine/registry';
+
+const LIMIT = 30;
+
+/**
+ * A real filter, not a decorative field. The design put a search box at the top of the mobile
+ * sheet; with 299 pages behind seventeen collapsed sections, a box that did nothing would be
+ * worse than no box, so this one matches on the algorithm name and on the name of the category
+ * it sits in — "graph" finds the sixty under Graphs, "sort" finds the sorts and Sorting alike.
+ */
+export function NavSearch({ onNavigate }: { onNavigate: () => void }) {
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const matches = useMemo(() => {
+    if (needle === '') return [];
+    return registry.all
+      .filter(
+        (a) =>
+          a.name.toLowerCase().includes(needle) ||
+          CATEGORY_LABELS[a.category].toLowerCase().includes(needle),
+      )
+      .slice(0, LIMIT);
+  }, [needle]);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="sr-only" htmlFor="nav-search">
+        Search algorithms
+      </label>
+      <input
+        id="nav-search"
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+        }}
+        placeholder={`Search ${String(registry.all.length)} algorithms`}
+        className="bg-surface-alt text-ink placeholder:text-ink-muted w-full rounded-[10px] px-3 py-2.5 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+      />
+      {needle !== '' && (
+        <div role="status" className="text-ink-muted px-1 py-1 text-[11px]">
+          {matches.length === 0
+            ? 'Nothing matches.'
+            : `${String(matches.length)}${matches.length === LIMIT ? '+' : ''} match${matches.length === 1 ? '' : 'es'}`}
+        </div>
+      )}
+      {matches.length > 0 && (
+        <ul className="flex flex-col gap-px">
+          {matches.map((a) => (
+            <li key={a.id}>
+              <NavLink
+                to={`/${a.category}/${a.id}`}
+                onClick={onNavigate}
+                className="text-ink hover:bg-surface-alt flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-2 text-[13.5px] leading-snug"
+              >
+                <span className="truncate">{a.name}</span>
+                <span className="text-ink-muted shrink-0 text-[11px]">
+                  {CATEGORY_LABELS[a.category]}
+                </span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
