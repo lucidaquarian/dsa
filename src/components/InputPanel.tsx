@@ -45,7 +45,15 @@ export function parseIntArray(
   return { values };
 }
 
-function IntArrayInput({ field, value }: { field: IntArrayField; value: number[] }) {
+function IntArrayInput({
+  field,
+  value,
+  editing,
+}: {
+  field: IntArrayField;
+  value: number[];
+  editing: boolean;
+}) {
   const setInput = useSessionStore((s) => s.setInput);
   const input = useSessionStore((s) => s.input);
   const [text, setText] = useState(value.join(', '));
@@ -101,37 +109,54 @@ function IntArrayInput({ field, value }: { field: IntArrayField; value: number[]
         />
         <span className="w-6 text-right tabular-nums">{size}</span>
       </label>
-      <label className="flex flex-col gap-1 text-xs">
-        <span className="text-ink-muted">
-          {field.label}{' '}
-          <span>
-            ({field.range[0]}–{field.range[1]}
-            {field.distinct ? ', distinct' : ''}
-            {field.sorted ? ', ascending' : ''})
+      {/*
+        Closed, the values are a line of text rather than a box you could type in. The panel sits
+        at the foot of the rail under the narration and the code, and a two-row textarea there
+        read as the most important thing in the card by sheer area — on a page whose pitch is the
+        sentence above it. Open, it is exactly the editor it was.
+      */}
+      {editing ? (
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-ink-muted">
+            {field.label}{' '}
+            <span>
+              ({field.range[0]}–{field.range[1]}
+              {field.distinct ? ', distinct' : ''}
+              {field.sorted ? ', ascending' : ''})
+            </span>
           </span>
-        </span>
-        <textarea
-          aria-label={field.label}
-          value={text}
-          rows={2}
-          onChange={(e) => {
-            setText(e.target.value);
-          }}
-          onBlur={apply}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              apply();
-            }
-          }}
-          className="field p-2 font-mono text-xs"
-        />
-        {error && (
-          <span role="alert" style={{ color: 'var(--color-state-error)' }}>
-            {error}
-          </span>
-        )}
-      </label>
+          <textarea
+            aria-label={field.label}
+            value={text}
+            rows={2}
+            // Focused on open, so Edit puts the caret where the button promised it would.
+            autoFocus
+            onChange={(e) => {
+              setText(e.target.value);
+            }}
+            onBlur={apply}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                apply();
+              }
+            }}
+            className="field p-2 font-mono text-xs"
+          />
+          {error && (
+            <span role="alert" style={{ color: 'var(--color-state-error)' }}>
+              {error}
+            </span>
+          )}
+        </label>
+      ) : (
+        <p
+          className="text-ink-muted font-mono text-[11px] leading-relaxed"
+          data-testid="input-values"
+        >
+          {value.join(' ')}
+        </p>
+      )}
     </div>
   );
 }
@@ -336,13 +361,31 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
   const input = useSessionStore((s) => s.input);
   const regenerate = useSessionStore((s) => s.regenerate);
   const record = asRecord(input);
+  const [editing, setEditing] = useState(false);
+  // Only the value list hides behind Edit. A size slider, a graph kind or a select is one row
+  // that says what it does, and putting those behind a button would cost a click for nothing.
+  const hasValues = schema.fields.some((f) => f.kind === 'intArray');
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-2.5 p-3.5">
+      <div className="flex items-center justify-between gap-2">
         <span className="panel-title">Input</span>
-        <button type="button" onClick={regenerate} className="btn" title="New random input (R)">
-          Randomize
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={regenerate} className="btn" title="New random input (R)">
+            Randomize
+          </button>
+          {hasValues && (
+            <button
+              type="button"
+              className="btn"
+              aria-expanded={editing}
+              onClick={() => {
+                setEditing((v) => !v);
+              }}
+            >
+              {editing ? 'Done' : 'Edit'}
+            </button>
+          )}
+        </div>
       </div>
       {schema.fields.map((field) => {
         if (field.kind === 'intArray') {
@@ -350,7 +393,7 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
           const values = Array.isArray(raw)
             ? raw.filter((v): v is number => typeof v === 'number')
             : [];
-          return <IntArrayInput key={field.key} field={field} value={values} />;
+          return <IntArrayInput key={field.key} field={field} value={values} editing={editing} />;
         }
         if (field.kind === 'string') {
           const raw = record[field.key];
