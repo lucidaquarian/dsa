@@ -15,45 +15,50 @@ export function HomePage() {
           Watch data structures and algorithms run step by step, with the code line and a plain
           explanation for every move. Play, pause, scrub, and change the input to see what changes.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        {/* Three tiers rather than four buttons of equal weight. The curriculum is the ordered
+            way through the catalogue, so it leads; one named algorithm is the quick look; the
+            race and the editor are tools you go to on purpose, not ways in. */}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Link to="/curriculum" className="btn btn-primary px-3 py-2 text-[13px]">
+            Follow the curriculum
+          </Link>
           {first && (
-            <Link
-              to={`/${first.category}/${first.id}`}
-              className="btn btn-primary px-3 py-2 text-[13px]"
-            >
+            <Link to={`/${first.category}/${first.id}`} className="btn px-3 py-2 text-[13px]">
               Start with {first.name}
             </Link>
           )}
-          <Link to="/curriculum" className="btn px-3 py-2 text-[13px]">
-            Follow the curriculum
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
+          <Link to="/race" className="text-accent-ink hover:underline underline-offset-2">
+            Race the sorting algorithms →
           </Link>
-          <Link to="/race" className="btn px-3 py-2 text-[13px]">
-            Race the sorting algorithms
-          </Link>
-          <Link to="/graph-editor" className="btn px-3 py-2 text-[13px]">
-            Draw a graph
+          <Link to="/graph-editor" className="text-accent-ink hover:underline underline-offset-2">
+            Draw a graph →
           </Link>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {groups.map(({ category, algorithms }) => {
-          const lead = algorithms[0];
-          return (
-            <Link
-              key={category}
-              to={lead ? `/${lead.category}/${lead.id}` : '/'}
-              className="card hover:border-border-strong flex flex-col gap-1 p-4 transition"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[14px] font-semibold">{CATEGORY_LABELS[category]}</span>
-                <span className="text-ink-muted text-[11px] tabular-nums">
-                  {algorithms.length} algorithm{algorithms.length === 1 ? '' : 's'}
-                </span>
-              </div>
-              <span className="text-ink-muted text-[13px]">{CATEGORY_SUMMARIES[category]}</span>
-            </Link>
-          );
-        })}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {groups.map(({ category, algorithms }) => (
+          <Link
+            key={category}
+            // The category index, not its first algorithm. A card saying "60 algorithms" that
+            // opened exactly one of them — whichever registration order happened to put first —
+            // was making a promise the destination did not keep.
+            to={`/${category}`}
+            className="card hover:border-border-strong flex flex-col gap-1 p-4 transition"
+          >
+            <div className="flex items-center justify-between gap-2">
+              {/* A heading, so the seventeen categories are reachable by heading navigation.
+                  They were spans, which left the main region with a single `h1` and no
+                  structure under it. */}
+              <h2 className="text-[14px] font-semibold">{CATEGORY_LABELS[category]}</h2>
+              <span className="text-ink-muted shrink-0 text-[11px] tabular-nums">
+                {algorithms.length} algorithm{algorithms.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <span className="text-ink-muted text-[13px]">{CATEGORY_SUMMARIES[category]}</span>
+          </Link>
+        ))}
       </div>
     </div>
   );
