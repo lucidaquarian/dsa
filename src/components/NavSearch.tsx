@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { NavLink } from 'react-router';
 import { registry } from '@/algorithms';
 import { CATEGORY_LABELS } from '@/engine/registry';
@@ -11,7 +11,10 @@ const LIMIT = 30;
  * worse than no box, so this one matches on the algorithm name and on the name of the category
  * it sits in — "graph" finds the sixty under Graphs, "sort" finds the sorts and Sorting alike.
  */
-export function NavSearch({ onNavigate }: { onNavigate: () => void }) {
+export function NavSearch({ onNavigate }: { onNavigate?: () => void }) {
+  // The sidebar renders once for the desktop rail and again inside the mobile sheet, so a
+  // literal id would put two of them in the document and point one label at the wrong field.
+  const id = useId();
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const matches = useMemo(() => {
@@ -27,11 +30,11 @@ export function NavSearch({ onNavigate }: { onNavigate: () => void }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="sr-only" htmlFor="nav-search">
+      <label className="sr-only" htmlFor={id}>
         Search algorithms
       </label>
       <input
-        id="nav-search"
+        id={id}
         type="search"
         value={query}
         onChange={(e) => {

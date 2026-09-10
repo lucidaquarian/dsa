@@ -1,7 +1,52 @@
 import { NavLink, useLocation } from 'react-router';
 import { registry } from '@/algorithms';
+import { CURRICULUM } from '@/engine/curriculum';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, type Category } from '@/engine/registry';
 import { useOpenSections } from '@/hooks/useOpenSections';
+import { NavSearch } from './NavSearch';
+
+/**
+ * The stage each algorithm is first read in, by id. Every one of the 299 is in the curriculum,
+ * so an open section can be grouped by stage rather than left as a flat run of names — nineteen
+ * sorts in registration order say nothing about which three to read first.
+ */
+const STAGE_OF = new Map<string, { order: number; title: string }>();
+CURRICULUM.forEach((stage, i) => {
+  for (const id of stage.algorithms) {
+    if (!STAGE_OF.has(id)) STAGE_OF.set(id, { order: i + 1, title: stage.title });
+  }
+});
+
+interface StageGroup {
+  key: string;
+  label: string | null;
+  algorithms: { id: string; name: string; category: Category }[];
+}
+
+/** The category's pages, in curriculum order, under the stage each belongs to. */
+function byStage(algorithms: { id: string; name: string; category: Category }[]): StageGroup[] {
+  const groups = new Map<string, StageGroup>();
+  const order: string[] = [];
+  for (const a of algorithms) {
+    const stage = STAGE_OF.get(a.id);
+    const key = stage ? String(stage.order) : 'rest';
+    if (!groups.has(key)) {
+      // The title alone, no number. The curriculum numbers stages across the whole catalogue,
+      // so Sorting's seven are 1, 18, 19, 20, 21, 22 and 30 — accurate, and unreadable as a
+      // heading. Numbering them locally instead would invent a second, conflicting index for
+      // the same stage, which the page footer and the curriculum page would both contradict.
+      groups.set(key, { key, label: stage?.title ?? null, algorithms: [] });
+      order.push(key);
+    }
+    groups.get(key)?.algorithms.push(a);
+  }
+  return order
+    .sort((x, y) => (x === 'rest' ? 1 : y === 'rest' ? -1 : Number(x) - Number(y)))
+    .flatMap((k) => {
+      const g = groups.get(k);
+      return g ? [g] : [];
+    });
+}
 
 /** The three pages that are not an algorithm. Listed here so the markup stays one loop. */
 const EXPLORE: [string, string][] = [
@@ -15,10 +60,8 @@ const exploreClass = ({ isActive }: { isActive: boolean }): string =>
   (isActive ? 'bg-sprout-soft text-sprout-ink font-semibold' : 'text-ink hover:bg-surface-alt');
 
 const linkClass = ({ isActive }: { isActive: boolean }): string =>
-  'relative block rounded-md px-2 py-1.5 text-[13px] leading-snug transition-colors ' +
-  (isActive
-    ? 'bg-accent-soft text-accent-ink font-medium before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
-    : 'text-ink hover:bg-surface-alt');
+  'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-snug transition-colors ' +
+  (isActive ? 'bg-sprout-soft text-sprout-ink font-semibold' : 'text-ink hover:bg-surface-alt');
 
 /** The category of the page being viewed, read from the path rather than from the store so the
  *  sidebar does not re-render on every playback tick. Two shapes reach here: `/graph` — the
@@ -98,15 +141,37 @@ function Section({ category, algorithms, open, current, onToggle }: SectionProps
       >
         {summary}
       </p>
-      <ul id={panelId} className="mt-1 flex flex-col gap-px" hidden={!open}>
-        {algorithms.map((a) => (
-          <li key={a.id}>
-            <NavLink to={`/${a.category}/${a.id}`} className={linkClass}>
-              {a.name}
-            </NavLink>
-          </li>
+      <div id={panelId} className="mt-1 flex flex-col gap-2 pl-1" hidden={!open}>
+        {byStage(algorithms).map((group) => (
+          <div key={group.key}>
+            {group.label !== null && (
+              <div className="text-ink-muted px-2.5 pb-1 text-[11px] font-semibold">
+                {group.label}
+              </div>
+            )}
+            <ul className="flex flex-col gap-px">
+              {group.algorithms.map((a) => (
+                <li key={a.id}>
+                  <NavLink to={`/${a.category}/${a.id}`} className={linkClass}>
+                    {({ isActive }) => (
+                      <>
+                        <span
+                          className={
+                            'h-1.5 w-1.5 shrink-0 rounded-full ' +
+                            (isActive ? 'bg-sprout' : 'bg-border-strong')
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 flex-1">{a.name}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
@@ -117,6 +182,9 @@ export function AlgorithmSidebar() {
   const here = currentCategory(pathname);
   return (
     <nav className="flex flex-col gap-4 px-3 py-4" aria-label="Algorithms">
+      {/* Also on desktop, not just in the mobile sheet: 299 pages behind seventeen closed
+          sections is 299 pages behind seventeen closed sections at any width. */}
+      <NavSearch />
       <div>
         <div className="mb-1.5 px-2.5">
           <span className="panel-title">Explore</span>

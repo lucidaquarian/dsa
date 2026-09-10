@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
-import { NavSearch } from './NavSearch';
 import { ThemeToggle } from './ThemeToggle';
 
 function Sprout() {
@@ -163,9 +162,6 @@ export function Layout() {
                 if (e.target instanceof HTMLElement && e.target.closest('a')) close();
               }}
             >
-              <div className="px-3 pt-3">
-                <NavSearch onNavigate={close} />
-              </div>
               <AlgorithmSidebar />
             </div>
           </div>
