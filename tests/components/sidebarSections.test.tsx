@@ -139,3 +139,33 @@ describe('sidebar sections', () => {
     }
   });
 });
+
+describe('the search box on a dead end', () => {
+  it('names the nearest page rather than leaving an empty panel', async () => {
+    render(<App initialPath="/" />);
+    fireEvent.change(
+      screen.getAllByRole('searchbox', { name: 'Search algorithms' })[0] as Element,
+      {
+        target: { value: 'dijkstar' },
+      },
+    );
+    expect(await screen.findByText(/Nothing matches “dijkstar”/)).toBeInTheDocument();
+    const list = screen.getByTestId('search-suggestions');
+    expect(within(list).getByRole('link', { name: /Dijkstra/ })).toHaveAttribute(
+      'href',
+      '/graph/dijkstra',
+    );
+  });
+
+  it('says only that nothing matched when nothing is close', () => {
+    render(<App initialPath="/" />);
+    fireEvent.change(
+      screen.getAllByRole('searchbox', { name: 'Search algorithms' })[0] as Element,
+      {
+        target: { value: 'qqqqzzzz' },
+      },
+    );
+    expect(screen.getByText(/^Nothing matches “qqqqzzzz”\.$/)).toBeInTheDocument();
+    expect(screen.queryByTestId('search-suggestions')).toBeNull();
+  });
+});

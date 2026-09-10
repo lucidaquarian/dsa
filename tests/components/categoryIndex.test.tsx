@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { registry } from '@/algorithms';
 import { bubbleSort } from '@/algorithms/sorting/bubbleSort';
 import { PREVIEW_STEP, PREVIEW_VALUES } from '@/components/HomePreview';
+import { recordProgress, resetProgress } from '@/engine/progress';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, sourceLines } from '@/engine/registry';
 
 /**
@@ -80,9 +81,13 @@ describe('the home page', () => {
     const main = screen.getByRole('main');
     const headings = within(main).getAllByRole('heading');
     expect(headings[0]?.tagName).toBe('H1');
-    // Seventeen categories, each its own `h2`, so heading navigation walks the catalogue.
+    // The catalogue is one section now that three topics are featured ahead of the rest, so the
+    // outline is h1, then "Topics", then a heading per category under it — and heading
+    // navigation still walks all seventeen.
     const h2s = headings.filter((h) => h.tagName === 'H2');
-    expect(h2s).toHaveLength(registry.byCategory().length);
+    expect(h2s.map((h) => h.textContent)).toEqual(['Topics']);
+    const h3s = headings.filter((h) => h.tagName === 'H3');
+    expect(h3s).toHaveLength(registry.byCategory().length);
   });
 
   it('gives the hero exactly one button, and it is the named algorithm', () => {
@@ -143,5 +148,44 @@ describe('the home page', () => {
     if (event.type !== 'swap') throw new Error('unreachable');
     const pair = event.indices.map((i) => snapshot.elements[i]?.value ?? 0);
     expect(Math.max(...pair)).toBeGreaterThan(Math.max(...PREVIEW_VALUES) * 0.5);
+  });
+});
+
+describe('the topic grid leads with three', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetProgress();
+  });
+
+  it('gives the featured cards a description and the rest a count', () => {
+    render(<App initialPath="/" />);
+    const main = screen.getByRole('main');
+    const first = registry.byCategory()[0]?.category;
+    if (first === undefined) throw new Error('expected a category');
+    const featured = within(main).getByRole('link', {
+      name: new RegExp(`^Start here.*${CATEGORY_LABELS[first]}`),
+    });
+    expect(featured).toHaveTextContent(CATEGORY_SUMMARIES[first]);
+    expect(featured).toHaveTextContent('0 done');
+    // Everything past the third card is the compact row: a name and a count, no summary.
+    const last = registry.byCategory().at(-1)?.category;
+    if (last === undefined) throw new Error('expected a category');
+    expect(
+      within(main).getByRole('link', { name: new RegExp(CATEGORY_LABELS[last]) }),
+    ).not.toHaveTextContent(CATEGORY_SUMMARIES[last]);
+  });
+
+  it('holds the progress bar back until something has been watched', () => {
+    render(<App initialPath="/" />);
+    expect(screen.queryByRole('progressbar', { name: 'Algorithms watched' })).toBeNull();
+  });
+
+  it('leads with a topic that has been started, and reports it', () => {
+    recordProgress('kmp', 20, 100);
+    render(<App initialPath="/" />);
+    const main = screen.getByRole('main');
+    const cards = within(main).getAllByRole('link', { name: /Carry on|Start here|Finished/ });
+    expect(cards[0]).toHaveTextContent(CATEGORY_LABELS.string);
+    expect(cards[0]).toHaveTextContent('Continue →');
   });
 });
