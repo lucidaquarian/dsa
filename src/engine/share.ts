@@ -74,7 +74,10 @@ export function decodeShare(search: string): ShareState {
   const params = new URLSearchParams(search);
   const out: ShareState = {};
   const seed = nonNegativeInt(params.get('seed'));
-  if (seed !== undefined && seed >= 1 && seed <= MAX_SEED) out.seed = seed;
+  // Zero is an ordinary seed — `randomSeed()` can return it and the generators accept it. Barring
+  // it here made `?seed=0` decode to nothing, so the page fell back to a random seed and then
+  // wrote that back to the address bar, destroying the link it was asked to reproduce.
+  if (seed !== undefined && seed <= MAX_SEED) out.seed = seed;
   const step = nonNegativeInt(params.get('step'));
   if (step !== undefined) out.step = step;
   const input = params.get('input');
