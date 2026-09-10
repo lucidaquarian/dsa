@@ -1,31 +1,34 @@
-import { useParams } from 'react-router';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { Canvas } from '@/components/Canvas';
+import { CanvasLegend } from '@/components/CanvasLegend';
+import { CoachMark } from '@/components/CoachMarks';
 import { CodePanel } from '@/components/CodePanel';
+import { CopyButton } from '@/components/CopyButton';
+import { CurriculumNav } from '@/components/CurriculumNav';
 import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { QuizPanel } from '@/components/QuizPanel';
 import { Scrubber } from '@/components/Scrubber';
 import { ShareButton } from '@/components/ShareButton';
+import { ShortcutsHelp } from '@/components/ShortcutsHelp';
 import { SpeedSlider } from '@/components/SpeedSlider';
-import { lazy, Suspense, useRef, useState } from 'react';
 
 // The markdown stack is only needed once the Learn tab is opened.
 const LearnPanel = lazy(() => import('@/components/LearnPanel'));
+import { positionInStage } from '@/engine/curriculum';
+import { recordQuizScore } from '@/engine/progress';
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
+import { useProgressRecorder } from '@/hooks/useProgress';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useShareUrl } from '@/hooks/useShareUrl';
 import { useSessionStore } from '@/store/sessionStore';
 
-const KEYS: [string, string][] = [
-  ['Space', 'play'],
-  ['← →', 'step'],
-  ['Home / End', 'jump'],
-  ['R', 'random'],
-];
+type Tab = 'code' | 'learn';
 
 export function AlgorithmPage() {
   const { algorithmId = '' } = useParams();
@@ -37,45 +40,70 @@ export function AlgorithmPage() {
   useDocumentTitle(algorithm ? `${algorithm.name} · AlgoGarden` : 'AlgoGarden');
   useShareUrl(algorithmId);
   const quiz = useQuiz();
-  const [tab, setTab] = useState<'code' | 'learn'>('code');
-  const tabRefs = useRef<Record<'code' | 'learn', HTMLButtonElement | null>>({
-    code: null,
-    learn: null,
-  });
+  const [tab, setTab] = useState<Tab>('code');
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ code: null, learn: null });
+
+  // Hooks run for every render, including the loading one, so both of these sit above the early
+  // return and no-op until the trace for this page has actually arrived.
+  useProgressRecorder(algorithm?.id === algorithmId ? algorithmId : '', cursor, total);
+  const { correct, total: answered } = quiz.score;
+  useEffect(() => {
+    if (answered === 0) return;
+    recordQuizScore(algorithmId, correct, answered);
+  }, [algorithmId, correct, answered]);
 
   if (algorithm?.id !== algorithmId) {
     return <div className="p-6 text-sm">{error ?? 'Loading…'}</div>;
   }
   const event = controller.currentEvent();
+  const place = positionInStage(algorithm.id);
 
   return (
-    <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden lg:p-4">
-      <section className="card flex min-h-[560px] flex-1 flex-col overflow-hidden lg:min-h-0">
-        <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[15px] font-semibold tracking-tight">{algorithm.name}</h1>
-            <span className="bg-accent-soft text-accent-ink rounded-full px-2 py-0.5 text-[11px] font-medium">
-              {CATEGORY_LABELS[algorithm.category]}
-            </span>
+    // The pinned transport sits over the page on a phone, so the column ends above it rather
+    // than under it — without the padding the last card is unreachable behind the controls.
+    <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 pb-28 lg:flex-row lg:overflow-hidden lg:p-4 lg:pb-4">
+      <section className="card relative flex min-h-[420px] flex-1 flex-col overflow-hidden lg:min-h-0">
+        <header className="border-border flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b px-4 py-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            {/* Where the page sits, spelled out. The sidebar shows it too, but it is a scroll
+                away on a long topic and gone entirely once the drawer closes on a phone. */}
+            <nav
+              aria-label="Breadcrumb"
+              className="text-ink-muted flex items-center gap-1.5 text-[11.5px]"
+            >
+              <Link to="/" className="hover:text-ink underline-offset-2 hover:underline">
+                Topics
+              </Link>
+              <span aria-hidden="true">›</span>
+              <Link
+                to={`/${algorithm.category}`}
+                className="hover:text-ink underline-offset-2 hover:underline"
+              >
+                {CATEGORY_LABELS[algorithm.category]}
+              </Link>
+            </nav>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[19px] leading-tight font-bold tracking-tight">
+                {algorithm.name}
+              </h1>
+              {place && (
+                <Link
+                  to={`/curriculum#${place.stage.id}`}
+                  title={place.stage.title}
+                  className="bg-sprout-soft text-sprout-ink rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap"
+                >
+                  Stage {place.number} · {place.index} of {place.size}
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
+            {/* The keys work whether or not the panel behind "?" has ever been opened, so the
+                sentence that announces them is always here rather than inside it. */}
             <p className="sr-only">
               Keyboard shortcuts: space plays or pauses, left and right arrows step, Home and End
               jump to the start or the end, and R generates a new random input.
             </p>
-            <div
-              className="text-ink-muted hidden items-center gap-3 text-[11px] xl:flex"
-              aria-hidden="true"
-            >
-              {KEYS.map(([key, what]) => (
-                <span key={key} className="flex items-center gap-1">
-                  <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[10px]">
-                    {key}
-                  </kbd>
-                  {what}
-                </span>
-              ))}
-            </div>
             <button
               type="button"
               className={quiz.enabled ? 'btn btn-primary' : 'btn'}
@@ -86,11 +114,13 @@ export function AlgorithmPage() {
               Quiz
             </button>
             <ShareButton />
+            <ShortcutsHelp />
           </div>
         </header>
         <div className="min-h-0 flex-1">
           <Canvas />
         </div>
+        <CanvasLegend />
         {error && (
           <div className="px-4 py-1 text-xs" style={{ color: 'var(--color-state-error)' }}>
             {error}{' '}
@@ -104,19 +134,27 @@ export function AlgorithmPage() {
           </div>
         )}
         <QuizPanel quiz={quiz} />
-        <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2">
+        {/*
+          Pinned to the foot of the screen on a phone. Inside the card it sat wherever the canvas
+          happened to end — halfway up on a short trace, off the bottom on a tall one — and the
+          play button is the one control that has to be under a thumb at all times.
+        */}
+        <footer className="border-border bg-surface-raised fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center gap-3 border-t px-3 py-2 lg:bg-surface-alt/60 lg:static lg:z-auto">
+          <CoachMark step={1} place="above" />
           <PlaybackControls />
           <Scrubber />
           <SpeedSlider />
         </footer>
       </section>
-      <div className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0">
-        <div className="card flex min-h-[220px] flex-1 flex-col overflow-hidden lg:min-h-0">
-          <div className="border-border flex items-center justify-between border-b px-2 py-1.5">
+      <div className="flex w-full shrink-0 flex-col gap-3 lg:min-h-0 lg:w-[380px]">
+        {/* On a phone the narration reads directly under the drawing it describes, and the code
+            goes below it; on the desktop rail the code is back on top, where the mock has it. */}
+        <div className="card order-2 flex min-h-[220px] flex-1 flex-col overflow-hidden lg:order-1 lg:min-h-0">
+          <div className="border-border flex items-center justify-between gap-2 border-b px-2.5 py-2">
             <div
               role="tablist"
               aria-label="Code or learn"
-              className="flex gap-1"
+              className="bg-surface-alt flex gap-1 rounded-lg p-[3px]"
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
@@ -143,16 +181,18 @@ export function AlgorithmPage() {
                     setTab(t);
                   }}
                   className={
-                    'rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors ' +
-                    (tab === t ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:text-ink')
+                    'rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ' +
+                    (tab === t
+                      ? 'bg-surface-raised text-ink shadow-sm'
+                      : 'text-ink-muted hover:text-ink')
                   }
                 >
                   {t === 'code' ? 'Code' : 'Learn'}
                 </button>
               ))}
             </div>
-            {tab === 'code' && event?.line !== undefined && (
-              <span className="text-ink-muted pr-2 font-mono text-[10px]">line {event.line}</span>
+            {tab === 'code' && (
+              <CopyButton text={algorithm.source.ts} label={`the ${algorithm.name} source`} />
             )}
           </div>
           <div
@@ -170,7 +210,8 @@ export function AlgorithmPage() {
             )}
           </div>
         </div>
-        <div className="card shrink-0">
+        <div className="card relative order-1 shrink-0 lg:order-2">
+          <CoachMark step={2} place="below" />
           <ExplanationPanel
             algorithm={algorithm}
             event={event}
@@ -180,8 +221,11 @@ export function AlgorithmPage() {
             playing={playing}
           />
         </div>
-        <div className="card shrink-0">
+        <div className="card order-3 shrink-0">
           <InputPanel schema={algorithm.inputSchema} />
+        </div>
+        <div className="order-4">
+          <CurriculumNav algorithmId={algorithm.id} />
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { registry } from '@/algorithms';
-import { CURRICULUM, curriculumOrder, nextInCurriculum } from '@/engine/curriculum';
+import { CURRICULUM, curriculumOrder, nextInCurriculum, stageOf } from '@/engine/curriculum';
+import { recordProgress, resetProgress } from '@/engine/progress';
 
 describe('curriculum page', () => {
   it('lists every stage in order under its level, with links to every page', () => {
@@ -63,7 +64,9 @@ describe('curriculum page', () => {
   it('puts each algorithm page in its stage and points at the next page', async () => {
     render(<App initialPath="/sorting/selection-sort?seed=2" />);
     await screen.findByRole('heading', { name: 'Selection sort' });
-    expect(screen.getByRole('link', { name: 'Stage 1: Your first sorts' })).toHaveAttribute(
+    // The header pill carries the page's place in its stage, not the stage's title: "Stage 1"
+    // alone never said how much of it was left, and the title is already the link's tooltip.
+    expect(screen.getByRole('link', { name: 'Stage 1 · 3 of 3' })).toHaveAttribute(
       'href',
       '/curriculum#first-sorts',
     );
@@ -86,7 +89,10 @@ describe('curriculum page', () => {
     const meta = registry.byId(last);
     render(<App initialPath={`/${meta?.category ?? ''}/${last}?seed=2`} />);
     await screen.findByRole('heading', { name: meta?.name ?? '' });
-    expect(screen.getByRole('link', { name: /^Stage \d+: Pattern matching/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Stage \d+ · \d+ of \d+$/ })).toHaveAttribute(
+      'href',
+      `/curriculum#${stageOf(last)?.id ?? ''}`,
+    );
     expect(screen.queryByRole('link', { name: /^Next: / })).not.toBeInTheDocument();
   });
 
@@ -94,5 +100,80 @@ describe('curriculum page', () => {
     render(<App initialPath="/string/kmp?seed=2" />);
     await screen.findByRole('heading', { name: 'Knuth-Morris-Pratt' });
     expect(screen.getByRole('link', { name: /^Next: Z-algorithm/ })).toBeInTheDocument();
+  });
+});
+
+/** The card for a stage, found by the id its anchor link points at. */
+function stageCard(id: string): HTMLElement {
+  const el = document.getElementById(id);
+  if (el === null) throw new Error(`no card rendered for stage ${id}`);
+  return el;
+}
+
+describe('a stage that has been watched through', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetProgress();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    resetProgress();
+  });
+
+  const finishFirstSorts = () => {
+    const stage = CURRICULUM[0];
+    if (!stage) throw new Error('expected a first stage');
+    for (const id of stage.algorithms) recordProgress(id, 40, 40);
+    return stage;
+  };
+
+  it('says nothing about progress before anything has been watched', () => {
+    render(<App initialPath="/curriculum" />);
+    expect(screen.queryByTestId('stage-complete')).toBeNull();
+    expect(screen.queryAllByTestId('stage-count')).toHaveLength(0);
+  });
+
+  it('counts a stage that is part way through', () => {
+    const first = CURRICULUM[0]?.algorithms[0];
+    if (first === undefined) throw new Error('expected a first page');
+    recordProgress(first, 40, 40);
+    render(<App initialPath="/curriculum" />);
+    const card = stageCard(CURRICULUM[0]?.id ?? '');
+    expect(within(card).getByTestId('stage-count')).toHaveTextContent(
+      `1 / ${String(CURRICULUM[0]?.algorithms.length ?? 0)}`,
+    );
+    expect(within(card).queryByTestId('stage-complete')).toBeNull();
+  });
+
+  it('marks the stage complete and points at the one after it', () => {
+    const stage = finishFirstSorts();
+    render(<App initialPath="/curriculum" />);
+    const done = within(stageCard(stage.id)).getByTestId('stage-complete');
+    expect(done).toHaveTextContent('Stage 1 complete');
+    expect(done).toHaveTextContent(
+      `${String(stage.algorithms.length)} / ${String(stage.algorithms.length)}`,
+    );
+    // Steps watched is the sum of how far each page got, not a number invented for the card.
+    expect(done).toHaveTextContent(String(stage.algorithms.length * 40));
+    const nextStage = CURRICULUM[1];
+    const nextId = nextStage?.algorithms[0];
+    if (!nextStage || nextId === undefined) throw new Error('expected a second stage');
+    // The way on sits under the list rather than above it: the order anyone reads is the pages,
+    // then their ticks, then what comes after.
+    const upNext = within(stageCard(stage.id)).getByTestId('stage-next');
+    expect(upNext).toHaveTextContent(nextStage.title);
+    expect(within(upNext).getByRole('link', { name: /^Next: / })).toHaveAttribute(
+      'href',
+      `/${registry.byId(nextId)?.category ?? ''}/${nextId}`,
+    );
+  });
+
+  it('shows a dash rather than a score where no quiz was taken', () => {
+    const stage = finishFirstSorts();
+    render(<App initialPath="/curriculum" />);
+    const done = within(stageCard(stage.id)).getByTestId('stage-complete');
+    expect(done).toHaveTextContent('—');
+    expect(done).not.toHaveTextContent('0 / 0');
   });
 });

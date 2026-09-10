@@ -9,6 +9,10 @@ const VALUE_ROW = 18;
 const POINTER_ROW = 22;
 const AUX_ROW = 44;
 const GAP_RATIO = 0.18;
+/** The strip under the bars that carries a mark against whatever the current step touched. */
+const MARK_ROW = 10;
+/** How many bands the faint horizontal rules cut the chart into. */
+const GRID_BANDS = 4;
 
 function transientStyles(event: RendererProps<'array'>['event']): Map<number, HighlightStyle> {
   const map = new Map<number, HighlightStyle>();
@@ -196,8 +200,10 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
   const barsTop = RANGE_ROW;
   const barsHeight = Math.max(
     24,
-    height - RANGE_ROW - VALUE_ROW - POINTER_ROW - (hasAux ? AUX_ROW : 0),
+    height - RANGE_ROW - MARK_ROW - VALUE_ROW - POINTER_ROW - (hasAux ? AUX_ROW : 0),
   );
+  /** The foot of the chart, which the labels hang from whether or not the zero line is here. */
+  const floor = barsTop + barsHeight;
   const slot = width / n;
   const gap = slot * GAP_RATIO;
   const barWidth = Math.max(2, slot - gap);
@@ -243,6 +249,29 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
         </div>
       ))}
 
+      {/*
+        A floor and four faint rules, drawn behind the bars. Without them the bars float on white
+        and two of similar height cannot be told apart by eye — the whole chart was a default plot
+        with nothing to measure against.
+      */}
+      <div
+        className="absolute left-0 right-0"
+        style={{
+          top: barsTop,
+          height: barsHeight,
+          backgroundImage: 'linear-gradient(to top, var(--color-border) 1px, transparent 1px)',
+          backgroundSize: `100% ${100 / GRID_BANDS}%`,
+        }}
+        data-testid="chart-grid"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute left-0 right-0"
+        style={{ top: floor, height: 1, background: 'var(--color-border-strong)' }}
+        data-testid="chart-floor"
+        aria-hidden="true"
+      />
+
       {hasNegative && (
         <div
           className="absolute left-0 right-0"
@@ -251,6 +280,28 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
           aria-hidden="true"
         />
       )}
+
+      {/*
+        A mark under whatever this step touched. The bar colours say the same thing, but they say
+        it in the same place the persistent colours live: four steps into a run of compares, which
+        blue pair is *this* step's is guesswork. The mark is only ever on the current step.
+      */}
+      {[...transient.entries()].map(([index, token]) => (
+        <div
+          key={`mark-${String(index)}`}
+          className="absolute text-center text-[9px] leading-none"
+          style={{
+            left: index * slot,
+            width: slot,
+            top: floor + 2,
+            color: stateColor(token),
+          }}
+          data-testid="compare-mark"
+          aria-hidden="true"
+        >
+          ▲
+        </div>
+      ))}
 
       {snapshot.elements.map((el, i) => {
         const token: StateToken = transient.get(i) ?? persistent.get(i) ?? 'default';
@@ -264,7 +315,10 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
           top,
           height: h,
           background: stateColor(token),
-          borderRadius: 3,
+          // Rounded at the free end only, so a bar reads as standing on the floor rather than
+          // floating above it. A bar hanging below zero is rounded at the bottom for the same
+          // reason.
+          borderRadius: el.value < 0 ? '0 0 4px 4px' : '4px 4px 0 0',
           transition: 'background-color 150ms, height 200ms, top 200ms',
         };
         return (
@@ -282,7 +336,7 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
                 // Every label sits in the one row under the chart rather than following its bar
                 // up and down, which would scatter them once a baseline lifts off the floor. It
                 // stays inside the bar so that a swap carries the label along with it.
-                style={{ top: barsTop + barsHeight + 2 - top, color: 'var(--color-ink)' }}
+                style={{ top: floor + MARK_ROW + 2 - top, color: 'var(--color-ink)' }}
               >
                 {el.value}
               </span>
@@ -298,7 +352,7 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
           style={{
             left: index * slot,
             width: slot,
-            top: barsTop + barsHeight + VALUE_ROW,
+            top: floor + MARK_ROW + VALUE_ROW,
             color: stateColor('pointer'),
           }}
         >

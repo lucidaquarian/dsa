@@ -711,3 +711,28 @@ export function nextInCurriculum(algorithmId: string): string | undefined {
   const index = order.indexOf(algorithmId);
   return index === -1 ? undefined : order[index + 1];
 }
+
+/** The algorithm before `algorithmId` in reading order, or undefined at the very start. */
+export function prevInCurriculum(algorithmId: string): string | undefined {
+  const order = curriculumOrder();
+  const index = order.indexOf(algorithmId);
+  return index <= 0 ? undefined : order[index - 1];
+}
+
+/**
+ * Where a page sits inside its own stage: the stage's number across the catalogue, and the
+ * page's place in that stage's short list. The header says "Stage 1 · 1 of 6" from this, which
+ * a bare stage title cannot answer — six pages in, the question is how many are left.
+ */
+export function positionInStage(
+  algorithmId: string,
+): { stage: Stage; number: number; index: number; size: number } | undefined {
+  const stage = stageOf(algorithmId);
+  if (!stage) return undefined;
+  return {
+    stage,
+    number: CURRICULUM.indexOf(stage) + 1,
+    index: stage.algorithms.indexOf(algorithmId) + 1,
+    size: stage.algorithms.length,
+  };
+}

@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { registry } from '@/algorithms';
 import { HomePreview } from '@/components/HomePreview';
+import { TopicGrid } from '@/components/TopicGrid';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { CATEGORY_GLYPH, CATEGORY_LABELS, CATEGORY_SUMMARIES } from '@/engine/registry';
 
 export function HomePage() {
   useDocumentTitle('AlgoGarden');
@@ -62,51 +62,7 @@ export function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {groups.map(({ category, algorithms }) => {
-          const [b1, b2, b3] = CATEGORY_GLYPH[category];
-          return (
-            <Link
-              key={category}
-              to={`/${category}`}
-              className="card hover:border-border-strong flex items-start gap-3.5 p-4 transition"
-            >
-              {/* Carries no data. Seventeen identical rectangles gave the eye nothing to travel
-                  down; a shape that differs per card does. */}
-              <span
-                className="bg-surface-alt flex h-10 w-10 shrink-0 items-end justify-center gap-[3px] rounded-[10px] p-2"
-                aria-hidden="true"
-              >
-                <span
-                  className="w-[5px] rounded-sm"
-                  style={{ height: b1, background: 'var(--color-sprout)' }}
-                />
-                <span
-                  className="w-[5px] rounded-sm"
-                  style={{ height: b2, background: 'var(--color-accent)' }}
-                />
-                <span
-                  className="w-[5px] rounded-sm"
-                  style={{ height: b3, background: 'var(--color-state-muted)' }}
-                />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex items-center justify-between gap-2">
-                  <h2 className="text-[15px] font-bold tracking-[-0.01em]">
-                    {CATEGORY_LABELS[category]}
-                  </h2>
-                  <span className="bg-surface-alt text-ink-muted shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums">
-                    {algorithms.length}
-                  </span>
-                </span>
-                <span className="text-ink-muted text-[13px] leading-snug">
-                  {CATEGORY_SUMMARIES[category]}
-                </span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+      <TopicGrid />
     </div>
   );
 }

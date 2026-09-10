@@ -1,7 +1,9 @@
 import { Link, useParams } from 'react-router';
 import { registry } from '@/algorithms';
+import { countWatched, isStarted, isWatched } from '@/engine/progress';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, type Category } from '@/engine/registry';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useProgress } from '@/hooks/useProgress';
 
 function isCategory(value: string): value is Category {
   return Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, value);
@@ -16,6 +18,7 @@ function isCategory(value: string): value is Category {
  */
 export function CategoryPage() {
   const { category = '' } = useParams();
+  const progress = useProgress();
   const label = isCategory(category) ? CATEGORY_LABELS[category] : null;
   useDocumentTitle(label === null ? 'Not found · AlgoGarden' : `${label} · AlgoGarden`);
 
@@ -35,6 +38,10 @@ export function CategoryPage() {
   }
 
   const algorithms = registry.byCategory().find((g) => g.category === category)?.algorithms ?? [];
+  const watched = countWatched(
+    progress,
+    algorithms.map((a) => a.id),
+  );
   return (
     <div className="scroll-thin flex h-full flex-col gap-6 overflow-y-auto p-6 lg:p-10">
       <div className="max-w-2xl">
@@ -46,7 +53,10 @@ export function CategoryPage() {
           {CATEGORY_SUMMARIES[category]}{' '}
           <span className="tabular-nums">
             {algorithms.length} algorithm{algorithms.length === 1 ? '' : 's'}.
-          </span>
+          </span>{' '}
+          {watched > 0 && (
+            <span className="text-sprout-ink font-semibold tabular-nums">{watched} watched.</span>
+          )}
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -54,9 +64,31 @@ export function CategoryPage() {
           <li key={a.id}>
             <Link
               to={`/${a.category}/${a.id}`}
-              className="card hover:border-border-strong block h-full px-3 py-2.5 text-[13px] leading-snug transition"
+              className="card hover:border-border-strong flex h-full items-center gap-2 px-3 py-2.5 text-[13px] leading-snug transition"
             >
-              {a.name}
+              {/* A dot for a page begun and a tick for one finished, so the index answers
+                  "where was I" without opening seventeen sections in the sidebar. */}
+              <span
+                className={
+                  'h-1.5 w-1.5 shrink-0 rounded-full ' +
+                  (isStarted(progress, a.id) ? 'bg-accent' : 'bg-transparent')
+                }
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1">{a.name}</span>
+              {isWatched(progress, a.id) && (
+                <>
+                  <span
+                    className="text-sprout shrink-0 text-[11px] font-bold"
+                    data-testid="watched-tick"
+                    title="Watched to the end"
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                  <span className="sr-only">(watched)</span>
+                </>
+              )}
             </Link>
           </li>
         ))}

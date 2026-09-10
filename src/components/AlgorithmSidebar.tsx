@@ -2,7 +2,9 @@ import { NavLink, useLocation } from 'react-router';
 import { registry } from '@/algorithms';
 import { CURRICULUM } from '@/engine/curriculum';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, type Category } from '@/engine/registry';
+import { countWatched, isWatched, type Progress } from '@/engine/progress';
 import { useOpenSections } from '@/hooks/useOpenSections';
+import { useProgress } from '@/hooks/useProgress';
 import { NavSearch } from './NavSearch';
 
 /**
@@ -21,6 +23,8 @@ interface StageGroup {
   key: string;
   label: string | null;
   algorithms: { id: string; name: string; category: Category }[];
+  /** The same pages as ids, which is what the progress counters take. */
+  ids: string[];
 }
 
 /** The category's pages, in curriculum order, under the stage each belongs to. */
@@ -35,10 +39,12 @@ function byStage(algorithms: { id: string; name: string; category: Category }[])
       // so Sorting's seven are 1, 18, 19, 20, 21, 22 and 30 — accurate, and unreadable as a
       // heading. Numbering them locally instead would invent a second, conflicting index for
       // the same stage, which the page footer and the curriculum page would both contradict.
-      groups.set(key, { key, label: stage?.title ?? null, algorithms: [] });
+      groups.set(key, { key, label: stage?.title ?? null, algorithms: [], ids: [] });
       order.push(key);
     }
-    groups.get(key)?.algorithms.push(a);
+    const group = groups.get(key);
+    group?.algorithms.push(a);
+    group?.ids.push(a.id);
   }
   return order
     .sort((x, y) => (x === 'rest' ? 1 : y === 'rest' ? -1 : Number(x) - Number(y)))
@@ -79,10 +85,11 @@ interface SectionProps {
   open: boolean;
   /** The section holding the page being viewed, marked so you can see where you are at a glance. */
   current: boolean;
+  progress: Progress;
   onToggle: (category: Category) => void;
 }
 
-function Section({ category, algorithms, open, current, onToggle }: SectionProps) {
+function Section({ category, algorithms, open, current, progress, onToggle }: SectionProps) {
   const panelId = `section-${category}`;
   const summaryId = `summary-${category}`;
   const summary = CATEGORY_SUMMARIES[category];
@@ -142,35 +149,64 @@ function Section({ category, algorithms, open, current, onToggle }: SectionProps
         {summary}
       </p>
       <div id={panelId} className="mt-1 flex flex-col gap-2 pl-1" hidden={!open}>
-        {byStage(algorithms).map((group) => (
-          <div key={group.key}>
-            {group.label !== null && (
-              <div className="text-ink-muted px-2.5 pb-1 text-[11px] font-semibold">
-                {group.label}
-              </div>
-            )}
-            <ul className="flex flex-col gap-px">
-              {group.algorithms.map((a) => (
-                <li key={a.id}>
-                  <NavLink to={`/${a.category}/${a.id}`} className={linkClass}>
-                    {({ isActive }) => (
-                      <>
-                        <span
-                          className={
-                            'h-1.5 w-1.5 shrink-0 rounded-full ' +
-                            (isActive ? 'bg-sprout' : 'bg-border-strong')
-                          }
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 flex-1">{a.name}</span>
-                      </>
-                    )}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {byStage(algorithms).map((group) => {
+          const done = countWatched(progress, group.ids);
+          return (
+            <div key={group.key}>
+              {group.label !== null && (
+                <div className="text-ink-muted flex items-baseline justify-between gap-2 px-2.5 pb-1 text-[11px] font-semibold">
+                  <span className="min-w-0 truncate">{group.label}</span>
+                  {/* Only once something in the stage has been watched. A row of "0 / 6" against
+                      every stage on a first visit is a wall of zeroes that says nothing. */}
+                  {done > 0 && (
+                    <span className="text-sprout-ink shrink-0 tabular-nums">
+                      {done} / {group.ids.length}
+                    </span>
+                  )}
+                </div>
+              )}
+              <ul className="flex flex-col gap-px">
+                {group.algorithms.map((a) => {
+                  const watched = isWatched(progress, a.id);
+                  return (
+                    <li key={a.id}>
+                      <NavLink to={`/${a.category}/${a.id}`} className={linkClass}>
+                        {({ isActive }) => (
+                          <>
+                            <span
+                              className={
+                                'h-1.5 w-1.5 shrink-0 rounded-full ' +
+                                (isActive ? 'bg-sprout' : 'bg-border-strong')
+                              }
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">{a.name}</span>
+                            {watched && (
+                              // The glyph is hidden and the meaning goes in the link's own name.
+                              // As an image with a label it became a second `role="img"` on the
+                              // page — and the one that matters is the canvas.
+                              <>
+                                <span
+                                  className="text-sprout shrink-0 text-[11px] font-bold"
+                                  data-testid="watched-tick"
+                                  title="Watched to the end"
+                                  aria-hidden="true"
+                                >
+                                  ✓
+                                </span>
+                                <span className="sr-only">(watched)</span>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -179,6 +215,7 @@ function Section({ category, algorithms, open, current, onToggle }: SectionProps
 export function AlgorithmSidebar() {
   const { pathname } = useLocation();
   const { open, toggle } = useOpenSections();
+  const progress = useProgress();
   const here = currentCategory(pathname);
   return (
     <nav className="flex flex-col gap-4 px-3 py-4" aria-label="Algorithms">
@@ -226,6 +263,7 @@ export function AlgorithmSidebar() {
             // so arriving by link or by Share URL never lands you inside a collapsed section.
             open={open.has(category) || category === here}
             current={category === here}
+            progress={progress}
             onToggle={toggle}
           />
         ))}

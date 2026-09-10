@@ -13,6 +13,10 @@ export interface QuizState {
   answered: { choice: string; correct: boolean } | null;
   score: { correct: number; total: number };
   questionCount: number;
+  /** 1-based place of the question in hand, so the card can say "2 of 5". */
+  index: number;
+  /** How each question went, in order, for the run of dashes above the question. */
+  outcomes: ('correct' | 'wrong' | null)[];
   toggle: () => void;
   answer: (choiceId: string) => void;
   continueAfter: () => void;
@@ -92,6 +96,25 @@ export function useQuiz(): QuizState {
     controller.seek(pending.revealTo);
   }, [controller, pending]);
 
+  const outcomes = useMemo(
+    () =>
+      questions.map((q) => {
+        const given = answers[q.pauseAt];
+        return given === undefined
+          ? null
+          : given.correct
+            ? ('correct' as const)
+            : ('wrong' as const);
+      }),
+    [questions, answers],
+  );
+  // Past the last question there is no "question in hand", so the counter holds at the end of
+  // the run rather than falling back to zero and reading as though nothing had been asked.
+  const index =
+    upcoming === null
+      ? questions.length
+      : questions.findIndex((q) => q.pauseAt === upcoming.pauseAt) + 1;
+
   return {
     enabled,
     pending,
@@ -99,6 +122,8 @@ export function useQuiz(): QuizState {
     answered,
     score,
     questionCount: questions.length,
+    index,
+    outcomes,
     toggle,
     answer,
     continueAfter: advance,

@@ -9,11 +9,23 @@ import {
   curriculumOrder,
   type Stage,
 } from '@/engine/curriculum';
+import { StageComplete, StageCount, StageNext } from '@/components/StageProgress';
+import { countWatched, isWatched, type Progress } from '@/engine/progress';
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useProgress } from '@/hooks/useProgress';
 
-function StageCard({ stage, number }: { stage: Stage; number: number }) {
+function StageCard({
+  stage,
+  number,
+  progress,
+}: {
+  stage: Stage;
+  number: number;
+  progress: Progress;
+}) {
   const algorithms = stage.algorithms.map((id) => registry.byId(id)).filter((a) => a !== undefined);
+  const complete = countWatched(progress, stage.algorithms) === stage.algorithms.length;
   const after = stage.prerequisites
     .map((id) => CURRICULUM.find((s) => s.id === id)?.title)
     .filter((title) => title !== undefined);
@@ -26,10 +38,12 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
         <h3 id={`h-${stage.id}`} className="text-[14px] font-semibold tracking-tight">
           {stage.title}
         </h3>
-        <span className="text-ink-muted ml-auto text-[11px] tabular-nums">
-          {algorithms.length} pages
+        <span className="ml-auto flex items-baseline gap-2">
+          <StageCount stage={stage} progress={progress} />
+          <span className="text-ink-muted text-[11px] tabular-nums">{algorithms.length} pages</span>
         </span>
       </div>
+      {complete && <StageComplete stage={stage} number={number} progress={progress} />}
       <p className="text-ink-muted -mt-1.5 text-[13px] leading-relaxed">{stage.goal}</p>
       {after.length > 0 && (
         <p className="text-ink-muted flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -52,6 +66,18 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
                 {i + 1}
               </span>
               <span className="text-[13px] leading-snug">{a.name}</span>
+              {isWatched(progress, a.id) && (
+                <>
+                  <span
+                    className="text-sprout shrink-0 text-[11px] font-bold"
+                    data-testid="watched-tick"
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                  <span className="sr-only">(watched)</span>
+                </>
+              )}
               <span className="text-ink-muted ml-auto shrink-0 text-[10px]">
                 {CATEGORY_LABELS[a.category]}
               </span>
@@ -59,12 +85,14 @@ function StageCard({ stage, number }: { stage: Stage; number: number }) {
           </li>
         ))}
       </ol>
+      {complete && <StageNext stage={stage} />}
     </div>
   );
 }
 
 export function CurriculumPage() {
   useDocumentTitle('Curriculum · AlgoGarden');
+  const progress = useProgress();
   const { hash } = useLocation();
   // The router leaves fragments alone, so the stage link from an algorithm page has to scroll itself.
   useEffect(() => {
@@ -108,7 +136,12 @@ export function CurriculumPage() {
             </div>
             <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {stages.map((stage) => (
-                <StageCard key={stage.id} stage={stage} number={numbers.get(stage.id) ?? 0} />
+                <StageCard
+                  key={stage.id}
+                  stage={stage}
+                  number={numbers.get(stage.id) ?? 0}
+                  progress={progress}
+                />
               ))}
             </div>
           </section>
