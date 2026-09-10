@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { useSessionStore } from '@/store/sessionStore';
@@ -26,7 +26,9 @@ describe('quiz mode', () => {
     fireEvent.click(first);
     expect(screen.getByTestId('quiz-feedback')).toBeInTheDocument();
     expect(screen.getByTestId('quiz-score')).toHaveTextContent(/Score [01] \/ 1/);
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    // The card names the way forward rather than saying "Continue": on the last question it is
+    // "Finish quiz", and knowing which one you are on is the point of the counter above it.
+    fireEvent.click(screen.getByRole('button', { name: /^(Next question|Finish quiz)$/ }));
     expect(controller.getState().cursor).toBeGreaterThan(limit ?? 0);
     expect(screen.queryByTestId('quiz-feedback')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
@@ -108,5 +110,32 @@ describe('quiz rounds', () => {
     });
     expect(screen.getByTestId('quiz-feedback')).toBeInTheDocument();
     expect(screen.getByTestId('quiz-score')).toHaveTextContent(/Score [01] \/ 1/);
+  });
+});
+
+describe('the quiz card', () => {
+  it('says which question this is, and how each one went', async () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    await screen.findByRole('heading', { name: 'Bubble sort' });
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    const panel = screen.getByTestId('quiz-panel');
+    // One dash per question, none of them answered yet, the first one current.
+    const dashes = panel.querySelectorAll('[data-outcome]');
+    expect(dashes.length).toBeGreaterThan(1);
+    expect(dashes[0]?.getAttribute('data-outcome')).toBe('current');
+    expect(screen.getByTestId('quiz-score')).toHaveTextContent(
+      new RegExp(`^1 of ${String(dashes.length)} · Score 0 / 0$`),
+    );
+  });
+
+  it('letters the choices rather than wrapping them into a ragged row', async () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    await screen.findByRole('heading', { name: 'Bubble sort' });
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const choices = within(screen.getByRole('group', { name: 'Choices' })).getAllByRole('button');
+    expect(choices.length).toBeGreaterThan(1);
+    expect(choices[0]?.textContent?.startsWith('A')).toBe(true);
+    expect(choices[1]?.textContent?.startsWith('B')).toBe(true);
   });
 });
