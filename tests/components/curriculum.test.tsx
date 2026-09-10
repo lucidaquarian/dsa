@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { registry } from '@/algorithms';
-import { CURRICULUM, curriculumOrder, nextInCurriculum } from '@/engine/curriculum';
+import { CURRICULUM, curriculumOrder, nextInCurriculum, stageOf } from '@/engine/curriculum';
 
 describe('curriculum page', () => {
   it('lists every stage in order under its level, with links to every page', () => {
@@ -63,7 +63,9 @@ describe('curriculum page', () => {
   it('puts each algorithm page in its stage and points at the next page', async () => {
     render(<App initialPath="/sorting/selection-sort?seed=2" />);
     await screen.findByRole('heading', { name: 'Selection sort' });
-    expect(screen.getByRole('link', { name: 'Stage 1: Your first sorts' })).toHaveAttribute(
+    // The header pill carries the page's place in its stage, not the stage's title: "Stage 1"
+    // alone never said how much of it was left, and the title is already the link's tooltip.
+    expect(screen.getByRole('link', { name: 'Stage 1 · 3 of 3' })).toHaveAttribute(
       'href',
       '/curriculum#first-sorts',
     );
@@ -86,7 +88,10 @@ describe('curriculum page', () => {
     const meta = registry.byId(last);
     render(<App initialPath={`/${meta?.category ?? ''}/${last}?seed=2`} />);
     await screen.findByRole('heading', { name: meta?.name ?? '' });
-    expect(screen.getByRole('link', { name: /^Stage \d+: Pattern matching/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Stage \d+ · \d+ of \d+$/ })).toHaveAttribute(
+      'href',
+      `/curriculum#${stageOf(last)?.id ?? ''}`,
+    );
     expect(screen.queryByRole('link', { name: /^Next: / })).not.toBeInTheDocument();
   });
 

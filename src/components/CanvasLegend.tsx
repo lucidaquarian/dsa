@@ -1,0 +1,35 @@
+import { useMemo } from 'react';
+import { legendFor } from '@/engine/legend';
+import { useSessionStore } from '@/store/sessionStore';
+import { stateColor } from '@/theme/tokens';
+
+/**
+ * A key for the colours on the canvas, under the drawing.
+ *
+ * Paused — which is most of the time, because stepping is the point — the picture is a field of
+ * coloured shapes with nothing to read them by. The narration explains the current step, not the
+ * scheme, so a bar that went green four steps ago has no caption at all until this row exists.
+ */
+export function CanvasLegend() {
+  const trace = useSessionStore((s) => s.trace);
+  const entries = useMemo(() => (trace ? legendFor(trace) : []), [trace]);
+  if (entries.length === 0) return null;
+  return (
+    <ul
+      className="text-ink-muted flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-2 text-[11.5px]"
+      data-testid="canvas-legend"
+      aria-label="What the colours mean"
+    >
+      {entries.map(({ token, label }) => (
+        <li key={token} className="flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+            style={{ background: stateColor(token) }}
+            aria-hidden="true"
+          />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}

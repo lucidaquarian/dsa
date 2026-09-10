@@ -220,12 +220,23 @@ body {
   .range::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 999px;
-    background: var(--color-border-strong);
+    /* The travelled part of the track is filled in, so how far through a 342-step trace you are
+       is legible from the control itself rather than only from the counter beside it. Callers
+       set --range-fill; unset, it is 0% and the track looks exactly as it did. */
+    background: linear-gradient(
+      to right,
+      var(--color-accent) var(--range-fill, 0%),
+      var(--color-border-strong) var(--range-fill, 0%)
+    );
   }
   .range::-moz-range-track {
     height: 4px;
     border-radius: 999px;
-    background: var(--color-border-strong);
+    background: linear-gradient(
+      to right,
+      var(--color-accent) var(--range-fill, 0%),
+      var(--color-border-strong) var(--range-fill, 0%)
+    );
   }
   .range::-webkit-slider-thumb {
     -webkit-appearance: none;
