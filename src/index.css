@@ -46,6 +46,14 @@
   --color-accent-soft: light-dark(rgba(29, 78, 216, 0.1), rgba(96, 165, 250, 0.16));
   --color-accent-ink: light-dark(#1e40af, #93c5fd);
 
+  /* The sprout green, promoted out of the logo and given a job: the eyebrow that counts the
+     catalogue, the dot on the section you are in, and the "already sorted" bars in the home
+     preview. Blue stays reserved for the one primary action on a page, so the two never
+     compete. Both schemes clear 4.5:1 for `-ink` on `-soft` and for `-soft` text on ground. */
+  --color-sprout: light-dark(#65a30d, #a3e635);
+  --color-sprout-soft: light-dark(#ecfccb, #1a2e05);
+  --color-sprout-ink: light-dark(#4d7c0f, #bef264);
+
   /* Page ground, raised cards, and recessed fields. */
   --color-surface: light-dark(#f5f7fb, #0b1017);
   --color-surface-raised: light-dark(#ffffff, #121a26);

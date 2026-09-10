@@ -117,8 +117,8 @@ describe('sidebar sections', () => {
   it('leaves the heading outline to the page', () => {
     render(<App initialPath="/" />);
     const headings = screen.getAllByRole('heading');
-    expect(headings[0]).toHaveAccessibleName('AlgoGarden');
     expect(headings[0]?.tagName).toBe('H1');
+    expect(headings[0]).toHaveTextContent(/Watch algorithms/);
     const nav = screen.getByRole('navigation', { name: 'Algorithms' });
     expect(within(nav).queryAllByRole('heading')).toHaveLength(0);
   });

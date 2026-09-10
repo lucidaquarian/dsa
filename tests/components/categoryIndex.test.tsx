@@ -2,7 +2,9 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { registry } from '@/algorithms';
-import { CATEGORY_LABELS, CATEGORY_SUMMARIES } from '@/engine/registry';
+import { bubbleSort } from '@/algorithms/sorting/bubbleSort';
+import { PREVIEW_STEP, PREVIEW_VALUES } from '@/components/HomePreview';
+import { CATEGORY_LABELS, CATEGORY_SUMMARIES, sourceLines } from '@/engine/registry';
 
 /**
  * A home page card carries a count — "Graphs, 60 algorithms". It used to open one of the sixty,
@@ -83,17 +85,63 @@ describe('the home page', () => {
     expect(h2s).toHaveLength(registry.byCategory().length);
   });
 
-  it('leads with the curriculum and keeps the tools out of the button row', () => {
+  it('gives the hero exactly one button, and it is the named algorithm', () => {
     render(<App initialPath="/" />);
     const main = screen.getByRole('main');
-    const curriculum = within(main).getByRole('link', { name: /Follow the curriculum/ });
-    const quick = within(main).getByRole('link', { name: /^Start with/ });
-    // One primary, one secondary: four buttons of identical weight said nothing about where
-    // to begin.
-    expect(curriculum.className).toContain('btn-primary');
-    expect(quick.className).not.toContain('btn-primary');
-    expect(within(main).getByRole('link', { name: /Race the sorting/ }).className).not.toContain(
-      'btn',
+    // Four buttons of identical weight said nothing about where to begin. The design review
+    // settled which one wins: the named algorithm you can be inside in one click, with the
+    // curriculum and the two tools as text links beside it.
+    const start = within(main).getByRole('link', { name: /^Start with/ });
+    expect(start.className).toContain('btn-primary');
+    for (const name of [/Follow the curriculum/, /Race the sorters/, /Draw a graph/]) {
+      expect(within(main).getByRole('link', { name }).className).not.toContain('btn');
+    }
+  });
+
+  it('counts the catalogue rather than quoting a number at it', () => {
+    render(<App initialPath="/" />);
+    const main = screen.getByRole('main');
+    // The mock said "329 algorithms"; the catalogue holds 299. Counting it means the eyebrow
+    // cannot go stale the next time a category grows.
+    const total = registry.all.length;
+    expect(
+      within(main).getByText(
+        new RegExp(`${String(total)} ALGORITHMS · ${String(registry.byCategory().length)} TOPICS`),
+      ),
+    ).toBeInTheDocument();
+    expect(total).toBe(registry.byCategory().reduce((sum, g) => sum + g.algorithms.length, 0));
+  });
+
+  it('shows a real trace beside the promise, not a drawing of one', () => {
+    render(<App initialPath="/" />);
+    const preview = screen.getByRole('link', { name: 'Open bubble sort' });
+    // The panel runs the catalogue's own bubble sort, so the code line it highlights has to be
+    // a line of the source the algorithm page displays, and the sentence has to be the one the
+    // engine wrote for that step — not copy invented for a mock.
+    const trace = bubbleSort.run({ values: PREVIEW_VALUES });
+    const event = trace.events[PREVIEW_STEP];
+    if (!event?.line || event.message === undefined) throw new Error('expected a described step');
+    const line = sourceLines(bubbleSort.source.ts)[event.line - 1];
+    if (line === undefined) throw new Error('line out of range');
+    expect(preview).toHaveTextContent(line.trim());
+    expect(preview).toHaveTextContent(event.message);
+    expect(preview).toHaveTextContent(
+      `step ${String(PREVIEW_STEP + 1)} / ${String(trace.events.length)}`,
     );
+  });
+
+  it('picks a step worth showing: something settled, and a readable pair being compared', () => {
+    // The panel is the product's promise in one picture, so the still has to earn its place.
+    // An earlier candidate was perfectly honest and useless — the two bars it highlighted were
+    // the shortest on the chart, so the comparison it was meant to show all but vanished.
+    const trace = bubbleSort.run({ values: PREVIEW_VALUES });
+    const snapshot = trace.snapshots[PREVIEW_STEP];
+    const event = trace.events[PREVIEW_STEP];
+    if (!snapshot || !event) throw new Error('step out of range');
+    expect(snapshot.sorted.length).toBeGreaterThanOrEqual(2);
+    expect(event.type).toBe('swap');
+    if (event.type !== 'swap') throw new Error('unreachable');
+    const pair = event.indices.map((i) => snapshot.elements[i]?.value ?? 0);
+    expect(Math.max(...pair)).toBeGreaterThan(Math.max(...PREVIEW_VALUES) * 0.5);
   });
 });

@@ -10,7 +10,9 @@ describe('accessibility', () => {
     expect(skip).toHaveAttribute('href', '#main');
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'main');
-    expect(within(main).getByRole('heading', { level: 1 })).toHaveTextContent('AlgoGarden');
+    expect(within(main).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Watch algorithms think, one step at a time.',
+    );
     // The skip link comes before the navigation in the tab order.
     const links = screen.getAllByRole('link');
     expect(links[0]).toBe(skip);

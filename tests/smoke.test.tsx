@@ -5,7 +5,7 @@ import { App } from '@/App';
 describe('App', () => {
   it('renders the home page with the sidebar', () => {
     render(<App initialPath="/" />);
-    expect(screen.getByRole('heading', { name: 'AlgoGarden' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Watch algorithms/);
     // Sections start closed, so the sidebar shows headings rather than all 299 pages; opening
     // one is what puts an algorithm within reach.
     const sorting = screen.getByRole('button', { name: /^Sorting/ });
