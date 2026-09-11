@@ -117,12 +117,20 @@ export const palindromePartition = defineAlgorithm({
         }
       const answer = cuts[j] ?? 0;
       const prefix = text.slice(0, j);
+      // `best` is where the last piece starts, so the cut goes *before* it, not after it — and
+      // when the answer is zero there is no cut to describe at all, only a prefix that already
+      // reads the same both ways. The unreachable arm is kept for the type rather than the case:
+      // a single character is a palindrome, so i = j - 1 always improves on infinity.
       t.line(14)
         .say(
           best === -1
             ? `"${prefix}" cannot be cut into palindromes from anywhere yet.`
-            : `"${prefix}" takes ${plural(answer, 'cut')}, cutting after ${String(best)} because ` +
-                `"${text.slice(best, j)}" is a palindrome — which is the cell at [${String(best)}][${String(j - 1)}].`,
+            : answer === 0
+              ? `"${prefix}" reads the same both ways, so it needs no cuts at all — the cell at ` +
+                `[0][${String(j - 1)}] is the one that says so.`
+              : `"${prefix}" takes ${plural(answer, 'cut')}. The last piece is ` +
+                `"${text.slice(best, j)}", so the final cut goes just before ${String(best)} — ` +
+                `and that piece being a palindrome is the cell at [${String(best)}][${String(j - 1)}].`,
         )
         .highlightCell(best === -1 ? [] : [[best, j - 1] as CellRef], 'compare');
     }
