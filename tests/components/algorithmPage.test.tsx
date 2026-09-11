@@ -261,4 +261,15 @@ describe('the legend names every state the page draws', () => {
     expect(within(legend).getByText('Visited')).toBeInTheDocument();
     expect(within(legend).getByTestId('legend-visited-halo')).toBeInTheDocument();
   });
+
+  it('hatches the same swatch on a page that draws rectangles', async () => {
+    // The mark on the canvas follows the shape, so the key has to follow the page: a ringed
+    // swatch over a row of hatched cells would explain a mark that is not on screen.
+    render(<App initialPath="/searching/linear-search?seed=4" />);
+    await screen.findByRole('heading', { name: /Linear search/ });
+    const legend = screen.getByTestId('canvas-legend');
+    expect(within(legend).getByText('Visited')).toBeInTheDocument();
+    expect(within(legend).getByTestId('legend-visited-hatch')).toBeInTheDocument();
+    expect(within(legend).queryByTestId('legend-visited-halo')).toBeNull();
+  });
 });

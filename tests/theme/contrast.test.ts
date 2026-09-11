@@ -311,12 +311,12 @@ const COLLAPSES_UNDER_DICHROMACY: readonly string[] = [
 const HANDLED: Readonly<Record<string, string>> = {
   // The settled cap, inside a bar at its free end. `ArrayRenderer`.
   'sorted/swap': 'ArrayRenderer draws a cap on a settled bar',
-  // The halo, a second concentric ring outside a visited node, on every renderer that draws one
-  // as a node — plus a dash on a visited edge, which has no inside to ring. What actually draws
-  // it is checked by `tests/renderers/secondChannel.test.tsx`, which sweeps the catalogue: this
-  // entry said "GraphRenderer rings a visited node" while eleven tree pages and eight linked
-  // pages drew the same purple with nothing on it.
-  'compare/visited': 'graph, tree and linked nodes wear a ring; a visited edge is dashed',
+  // One mark per shape, across all seven structure kinds: a ring outside a node, a dash along an
+  // edge, a hatch across a rectangle (bar, string cell, table cell, hash slot). What actually
+  // draws it is checked by `tests/renderers/secondChannel.test.tsx`, which sweeps the catalogue —
+  // this entry once said "GraphRenderer rings a visited node" while forty-eight pages in the
+  // other six kinds drew the same purple with nothing on it.
+  'compare/visited': 'a node is ringed, an edge dashed, a rectangle hatched',
 };
 
 describe('state colours under colour blindness', () => {
