@@ -64,8 +64,10 @@ describe('the edges of a page are inputs it can draw', () => {
     .filter((p) => p !== null);
 
   it('covers the array pages of the catalogue', () => {
-    // If this drops, the sweep below is quietly checking less than it reads as checking.
-    expect(pages.length).toBeGreaterThan(30);
+    // If this drops, the sweep below is quietly checking less than it reads as checking. The
+    // floor is the number the catalogue has today, less a little room to move: 30 would have
+    // passed with four fifths of the pages gone.
+    expect(pages.length).toBeGreaterThanOrEqual(130);
   });
 
   it('runs every array page at the edges of its own schema', () => {
@@ -84,8 +86,10 @@ describe('the edges of a page are inputs it can draw', () => {
   });
 
   it('gives back the multiset it was given, wherever the page is a rearrangement', () => {
-    // Only for pages whose final array is a permutation of the input: every sorting page, and
-    // the in-place array techniques. A page that computes something else is not held to it.
+    // Only the sorting pages, because a category is the coarsest thing available to select on
+    // and `arrays` is not one thing: Dutch flag and rotation rearrange, but prefix sums and
+    // Kadane's compute something else entirely and would fail this on the first row. Dutch
+    // flag's own permutation check lives in `arraysInPlace.test.ts`, against a reference.
     const rearrangers = new Set(['sorting']);
     for (const { meta, field } of pages) {
       if (!rearrangers.has(meta.category)) continue;
