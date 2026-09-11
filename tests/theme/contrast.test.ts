@@ -118,3 +118,79 @@ describe('colour tokens', () => {
     expect(contrast(rgbHex(shipped?.style.color ?? ''), raisedLight)).toBeGreaterThanOrEqual(AA);
   });
 });
+
+/**
+ * Perceptual distance in CIE L*a*b*, which is where "these two look alike" lives — contrast
+ * ratio does not answer it, because two colours of the same lightness and different hue have a
+ * ratio of about 1 and are perfectly easy to tell apart.
+ */
+function lab(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? Array.from(h, (c) => c + c).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => channel(parseInt(full.slice(i, i + 2), 16)));
+  const x = (0.4124 * (r ?? 0) + 0.3576 * (g ?? 0) + 0.1805 * (b ?? 0)) / 0.95047;
+  const y = 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+  const z = (0.0193 * (r ?? 0) + 0.1192 * (g ?? 0) + 0.9505 * (b ?? 0)) / 1.08883;
+  const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+}
+
+function deltaE(a: string, b: string): number {
+  const [l1, a1, b1] = lab(a);
+  const [l2, a2, b2] = lab(b);
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+}
+
+/**
+ * `pointer` is excluded: it is drawn as a triangle and a name in text on the surface, never as
+ * a fill beside the others, and the test above already holds it readable there. Every other
+ * token can end up on two shapes side by side.
+ */
+const FILL_TOKENS = STATE_TOKENS.filter((t) => t !== 'pointer');
+
+/**
+ * Far enough apart that two adjacent bars read as two states rather than as one state lit
+ * differently. Set just under the closest pair the palette actually ships — `default` against
+ * `muted`, two greys that deliberately sit near each other because both mean "nothing is
+ * happening here" — so the bar is real but does not demand the palette be spread wider than
+ * its meanings are.
+ */
+const MIN_DELTA_E = 18;
+
+describe('state colours are tellable apart', () => {
+  it('measures a known perceptual distance', () => {
+    expect(deltaE('#ffffff', '#ffffff')).toBeCloseTo(0, 5);
+    // Black to white is the full lightness range.
+    expect(deltaE('#000000', '#ffffff')).toBeCloseTo(100, 0);
+  });
+
+  it('keeps every pair of fills apart, in both schemes', () => {
+    // The defect this guards. Amber meant "a value is being written" long before the design
+    // review asked for swaps in amber too; shipping both would have put one swatch against two
+    // states in the same legend, which is worse than the red it replaced.
+    for (const [scheme, index] of [
+      ['light', 0],
+      ['dark', 1],
+    ] as const) {
+      for (let i = 0; i < FILL_TOKENS.length; i++) {
+        for (let j = i + 1; j < FILL_TOKENS.length; j++) {
+          const one = FILL_TOKENS[i] ?? 'default';
+          const two = FILL_TOKENS[j] ?? 'default';
+          const a = pair(`color-state-${one}`)[index];
+          const b = pair(`color-state-${two}`)[index];
+          expect(deltaE(a, b), `${one} vs ${two} (${scheme})`).toBeGreaterThanOrEqual(MIN_DELTA_E);
+        }
+      }
+    }
+  });
+
+  it('gives a swap its own colour, and leaves red to mean an error', () => {
+    // Named rather than derived: this is the design review's decision, and a later edit that
+    // quietly put swaps back on red should have to delete a test that says why.
+    const [swapLight] = pair('color-state-swap');
+    const [errorLight] = pair('color-state-error');
+    expect(deltaE(swapLight, errorLight)).toBeGreaterThan(40);
+    // Settled bars use the same green the sidebar and the eyebrows use.
+    expect(pair('color-state-sorted')[0]).toBe(pair('color-sprout')[0]);
+  });
+});

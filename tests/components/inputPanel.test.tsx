@@ -118,9 +118,44 @@ describe('InputPanel string and select fields', () => {
   });
 });
 
+/**
+ * The values editor sits behind an Edit button, so every test that types into it opens it
+ * first. The panel is the foot of the algorithm page's rail, under the narration and the code,
+ * and a two-row textarea there read as the loudest thing in the card by sheer area.
+ */
+function openEditor(): HTMLElement {
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  return screen.getByRole('textbox', { name: 'Values' });
+}
+
 describe('InputPanel', () => {
   beforeEach(() => {
     useSessionStore.getState().select('bubble-sort', 1);
+  });
+
+  it('shows the values as text until asked to edit them', () => {
+    render(
+      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
+    );
+    expect(screen.queryByRole('textbox', { name: 'Values' })).toBeNull();
+    const values = asRecord(useSessionStore.getState().input).values;
+    expect(screen.getByTestId('input-values')).toHaveTextContent((values as number[]).join(' '));
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    expect(edit).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(edit);
+    expect(screen.getByRole('textbox', { name: 'Values' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('offers no Edit button where there are no values to edit', () => {
+    // A size slider or a select is one row that says what it does; hiding it would cost a click
+    // for nothing.
+    render(
+      <InputPanel
+        schema={{ fields: [{ kind: 'int', key: 'n', label: 'N', range: [1, 9], default: 4 }] }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
   it('shows an error and keeps the trace when edited values are invalid', () => {
@@ -128,7 +163,7 @@ describe('InputPanel', () => {
     render(
       <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
     );
-    const box = screen.getByRole('textbox', { name: 'Values' });
+    const box = openEditor();
     fireEvent.change(box, { target: { value: '5, 500' } });
     fireEvent.blur(box);
     expect(screen.getByRole('alert')).toHaveTextContent('outside the allowed range');
@@ -139,7 +174,7 @@ describe('InputPanel', () => {
     render(
       <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
     );
-    const box = screen.getByRole('textbox', { name: 'Values' });
+    const box = openEditor();
     fireEvent.change(box, { target: { value: '3, 1, 2' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     const { input, trace } = useSessionStore.getState();
@@ -151,7 +186,7 @@ describe('InputPanel', () => {
     render(
       <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
     );
-    const box = screen.getByRole('textbox', { name: 'Values' });
+    const box = openEditor();
     fireEvent.change(box, { target: { value: '9, 9, 9' } });
     act(() => {
       useSessionStore.getState().regenerate();
@@ -166,7 +201,7 @@ describe('InputPanel', () => {
   it('does not crash when the session input is not an object', () => {
     useSessionStore.setState({ input: null });
     render(<InputPanel schema={{ fields: [field] }} />);
-    const box = screen.getByRole('textbox', { name: 'Values' });
+    const box = openEditor();
     fireEvent.change(box, { target: { value: '4, 2' } });
     fireEvent.blur(box);
     expect(useSessionStore.getState().input).toEqual({ values: [4, 2] });

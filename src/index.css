@@ -13,11 +13,22 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-state-default: light-dark(#64748b, #94a3b8);
-  --color-state-active: light-dark(#f59e0b, #fbbf24);
+  /*
+   * The four a sorting page shows are the design review's: comparing blue, swapping amber,
+   * settled in the sprout green the rest of the product uses for an accent, and untouched a
+   * light enough slate that the coloured bars read against it. Red is left to mean an error
+   * and nothing else — a swap is the algorithm working, not the algorithm going wrong.
+   *
+   * `active` (a value being written) keeps amber's "in flight" sense but takes a darker one:
+   * writing and swapping are both mutations and belong to one family, and the two are far
+   * enough apart to be told apart — see `tests/theme/contrast.test.ts`, which holds every
+   * pair of fills at arm's length so a legend swatch never stands for two states at once.
+   */
+  --color-state-default: light-dark(#94a3b8, #7d8ea6);
+  --color-state-active: light-dark(#b45309, #d97706);
   --color-state-compare: light-dark(#2563eb, #60a5fa);
-  --color-state-swap: light-dark(#dc2626, #f87171);
-  --color-state-sorted: light-dark(#16a34a, #4ade80);
+  --color-state-swap: light-dark(#f59e0b, #fbbf24);
+  --color-state-sorted: light-dark(#65a30d, #a3e635);
   --color-state-visited: light-dark(#9333ea, #c084fc);
   --color-state-path: light-dark(#0d9488, #2dd4bf);
   --color-state-found: light-dark(#15803d, #22c55e);
@@ -29,10 +40,10 @@
    * Ink for text drawn on a state colour. Each pair clears 4.5:1 against its
    * state colour in both schemes; `tests/theme/contrast.test.ts` checks them.
    */
-  --color-state-default-ink: light-dark(#ffffff, #111827);
-  --color-state-active-ink: light-dark(#111827, #111827);
+  --color-state-default-ink: light-dark(#111827, #111827);
+  --color-state-active-ink: light-dark(#ffffff, #111827);
   --color-state-compare-ink: light-dark(#ffffff, #111827);
-  --color-state-swap-ink: light-dark(#ffffff, #111827);
+  --color-state-swap-ink: light-dark(#111827, #111827);
   --color-state-sorted-ink: light-dark(#111827, #111827);
   --color-state-visited-ink: light-dark(#ffffff, #111827);
   --color-state-path-ink: light-dark(#111827, #111827);
