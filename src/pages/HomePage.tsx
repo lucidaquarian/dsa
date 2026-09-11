@@ -48,7 +48,7 @@ export function HomePage() {
                 ['/graph-editor', 'Draw a graph'],
               ] as const
             ).map(([to, label]) => (
-              <Link key={to} to={to} className="underline-offset-4 hover:underline">
+              <Link key={to} to={to} className="tap underline-offset-4 hover:underline">
                 {label}
               </Link>
             ))}

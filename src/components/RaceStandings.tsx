@@ -73,7 +73,7 @@ export function RaceStandings({
               </span>
               <Link
                 to={{ pathname: `/sorting/${lane.id}`, search: laneQuery }}
-                className="truncate underline-offset-2 hover:underline"
+                className="tap truncate underline-offset-2 hover:underline"
               >
                 {lane.name}
               </Link>

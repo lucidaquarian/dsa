@@ -45,7 +45,7 @@ export function CategoryPage() {
   return (
     <div className="scroll-thin flex h-full flex-col gap-6 overflow-y-auto p-6 lg:p-10">
       <div className="max-w-2xl">
-        <Link to="/" className="text-ink-muted hover:text-ink text-[12px]">
+        <Link to="/" className="text-ink-muted hover:text-ink tap text-[12px]">
           ← All categories
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">{CATEGORY_LABELS[category]}</h1>
