@@ -7,14 +7,14 @@ spec, plus the phased build order) before writing code. Follow
 
 ## Git conventions
 
-- Branch names use one of five prefixes: `feature/`, `fix/`, `arch/`, `design/`,
-  `chore/`. Examples: `feature/bubble-sort`, `fix/scrubber-drift`,
-  `arch/trace-engine`, `design/review-v2`, `chore/ci`.
-- `design/` is for work that comes out of a design review: a pass over how
-  existing pages look and read, rather than a new algorithm or a new engine
-  capability. Such a branch may still add code it needs — a design that shows
-  progress needs somewhere to keep progress — but the reason it exists is the
-  review.
+- One branch per pull request, cut from `master` and named for the work it
+  does: `feature/bubble-sort`, `fix/scrubber-drift`, `arch/trace-engine`,
+  `chore/ci`. The prefix is a hint at what kind of change it is, not a
+  taxonomy to be argued over — pick the one that reads best and move on.
+- A branch is finished when its pull request merges. The next piece of work
+  starts on a new branch, never on the merged one: a branch that is reused
+  across half a dozen PRs reads afterwards as one undifferentiated line of
+  history, and its name stops describing what is on it by the second PR.
 - Commits are authored as `lucidaquarian` using the repo-local git identity.
   Do not add co-author, session, or tool trailers, and do not mention AI tools
   in commit messages, PR titles, PR bodies, or code comments.
