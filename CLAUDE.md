@@ -28,6 +28,14 @@ See `docs/SPEC.md` §10. In short: strict TypeScript with no `any`, algorithms
 are deterministic given a seed, snapshots are never mutated after emit,
 renderers get smoke tests only.
 
+## No CI
+
+There is no continuous integration on this repository. `.github/workflows/ci.yml`
+is `workflow_dispatch` only, so nothing runs on a push or a pull request, and
+nothing should be added that does. **The gate is the local run** — `pnpm lint`,
+`pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build` — and every one
+of them passes before a commit is made, not after.
+
 ## Testing
 
 Engine changes ship with full tests. An algorithm ships with **basic tests**:
