@@ -4,6 +4,7 @@ import { PlaybackController } from '@/engine/playback';
 import { randomSeed } from '@/engine/random';
 import type { AlgorithmMeta } from '@/engine/registry';
 import type { Trace } from '@/engine/trace';
+import { validateInput } from '@/engine/validate';
 
 export interface SessionState {
   algorithm: AlgorithmMeta | null;
@@ -22,10 +23,20 @@ export interface SessionState {
   restore: (id: string, seed: number, input?: unknown) => void;
 }
 
+/**
+ * Runs an input, having first asked the algorithm's own schema whether it is one it accepts.
+ *
+ * The check is not belt and braces over the Edit panel, which validates what it types. It is for
+ * the other door: a link carries its input as base64 and `decodeShare` will hand back any JSON
+ * object at all. Unchecked, that reached `run()` — and an array twenty-five times longer than the
+ * schema allows is not a slow page, it is a dead tab (see `engine/validate`).
+ */
 function runSafely(
   algorithm: AlgorithmMeta,
   input: unknown,
 ): { trace: Trace | null; error: string | null } {
+  const invalid = validateInput(algorithm.inputSchema, input);
+  if (invalid !== null) return { trace: null, error: invalid };
   try {
     return { trace: algorithm.run(input), error: null };
   } catch (err) {
@@ -48,7 +59,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return;
     }
     const current = get();
-    if (current.algorithm?.id === id && current.trace) return;
+    // Already showing this page at this seed: nothing to do. The seed used to be ignored
+    // entirely here, so `select(id, 5)` on the page you were already on was a silent no-op and
+    // the argument promised something it did not do.
+    if (current.algorithm?.id === id && current.trace && current.seed === seed) return;
     const input = algorithm.generateInput(seed);
     const { trace, error } = runSafely(algorithm, input);
     if (trace) current.controller.load(trace);
@@ -80,8 +94,26 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return;
     }
     const input = override ?? algorithm.generateInput(seed);
-    const { trace, error } = runSafely(algorithm, input);
-    if (trace) get().controller.load(trace);
-    set({ algorithm, seed, input, trace, error });
+    const first = runSafely(algorithm, input);
+    // A link whose input the page will not accept still opens the page: the seed is in the URL
+    // beside it and reproduces something runnable, which is a better answer than an empty canvas
+    // and a message. The message stays, so it is clear that what is drawn is not what was linked.
+    if (first.trace === null && override !== undefined) {
+      const seeded = algorithm.generateInput(seed);
+      const fallback = runSafely(algorithm, seeded);
+      if (fallback.trace) {
+        get().controller.load(fallback.trace);
+        set({
+          algorithm,
+          seed,
+          input: seeded,
+          trace: fallback.trace,
+          error: `${first.error ?? 'That input could not be used.'} Showing the seeded input instead.`,
+        });
+        return;
+      }
+    }
+    if (first.trace) get().controller.load(first.trace);
+    set({ algorithm, seed, input, trace: first.trace, error: first.error });
   },
 }));
