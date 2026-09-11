@@ -227,9 +227,11 @@ export function GraphEditorPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {/* `btn-on` rather than `btn-primary` on both toggles: Apply is the page's one real
+                action, and three filled accent buttons left nothing to say which was which. */}
             <button
               type="button"
-              className={spec.directed ? 'btn btn-primary' : 'btn'}
+              className={spec.directed ? 'btn btn-on' : 'btn'}
               aria-pressed={spec.directed}
               onClick={() => {
                 replace(setDirected(spec, !spec.directed));
@@ -239,7 +241,7 @@ export function GraphEditorPage() {
             </button>
             <button
               type="button"
-              className={spec.weighted ? 'btn btn-primary' : 'btn'}
+              className={spec.weighted ? 'btn btn-on' : 'btn'}
               aria-pressed={spec.weighted}
               onClick={() => {
                 replace(setWeighted(spec, !spec.weighted));
@@ -326,6 +328,11 @@ export function GraphEditorPage() {
                 setSelected({ kind: 'edge', from: edge.from, to: edge.to });
                 setConnectFrom(null);
               };
+              // The midpoint disc is a control, not a node, and drawn as a permanent circle it
+              // read as one: six nodes and nine edges put fifteen circles on the canvas, nine of
+              // them blank. It shows itself when it has a weight to carry or when the edge is
+              // selected, and otherwise waits for a hover or a focus (see `.edge-handle`).
+              const handle = spec.weighted || active;
               return (
                 <g key={`${edge.from}-${edge.to}`} data-testid="editor-edge">
                   <line
@@ -337,19 +344,41 @@ export function GraphEditorPage() {
                     strokeWidth={active ? 3 : 1.8}
                     markerEnd={spec.directed ? 'url(#editor-arrow)' : undefined}
                   />
+                  {/* The whole edge answers a click, not just the middle of it — otherwise the
+                      only way to reach an edge is a ten-pixel disc you cannot see. */}
+                  <line
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke="transparent"
+                    strokeWidth={14}
+                    className="cursor-pointer"
+                    data-testid="editor-edge-hit"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      select();
+                    }}
+                  />
                   <circle
                     cx={mid.x}
                     cy={mid.y}
                     r={10}
-                    fill="var(--color-surface-raised)"
-                    stroke={active ? stateColor('active') : stateColor('default')}
+                    fill={handle ? 'var(--color-surface-raised)' : 'transparent'}
+                    stroke={
+                      handle
+                        ? active
+                          ? stateColor('active')
+                          : stateColor('default')
+                        : 'transparent'
+                    }
                     strokeWidth={active ? 2.5 : 1.5}
                     tabIndex={0}
                     role="button"
                     aria-label={`Edge ${label(edge.from)} to ${label(edge.to)}${
                       spec.weighted ? `, weight ${edge.weight ?? 1}` : ''
                     }${active ? ', selected' : ''}`}
-                    className="cursor-pointer"
+                    className="edge-handle cursor-pointer"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       select();
