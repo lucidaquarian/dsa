@@ -104,15 +104,23 @@ export function AlgorithmPage() {
               Keyboard shortcuts: space plays or pauses, left and right arrows step, Home and End
               jump to the start or the end, and R generates a new random input.
             </p>
-            <button
-              type="button"
-              className={quiz.enabled ? 'btn btn-primary' : 'btn'}
-              aria-pressed={quiz.enabled}
-              onClick={quiz.toggle}
-              title="Pause before key steps and predict what happens"
-            >
-              Quiz
-            </button>
+            {/* Only where there is something to ask. Two thirds of the catalogue generated no
+                question at all, and the button was unconditional, so on those pages it turned on
+                a panel that read "Score 0 / 0" and never asked anything — a control that does
+                nothing is worse than no control. `btn-on` rather than `btn-primary` for the same
+                reason the race chips and the editor toggles are: it is a toggle, and Next is the
+                page's one real action. */}
+            {quiz.questionCount > 0 && (
+              <button
+                type="button"
+                className={quiz.enabled ? 'btn btn-on' : 'btn'}
+                aria-pressed={quiz.enabled}
+                onClick={quiz.toggle}
+                title="Pause before key steps and predict what happens"
+              >
+                Quiz
+              </button>
+            )}
             <ShareButton />
             <ShortcutsHelp />
           </div>

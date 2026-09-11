@@ -139,3 +139,24 @@ describe('the quiz card', () => {
     expect(choices[1]?.textContent?.startsWith('B')).toBe(true);
   });
 });
+
+/**
+ * The button was unconditional while two thirds of the catalogue generated no question at all,
+ * so on those pages it turned on a panel that read "Score 0 / 0" and never asked anything. A
+ * control that does nothing is worse than no control.
+ */
+describe('the Quiz button is only offered where there is something to ask', () => {
+  it('offers it on a page with questions', async () => {
+    render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    await screen.findByRole('heading', { name: 'Bubble sort' });
+    expect(screen.getByRole('button', { name: 'Quiz' })).toBeInTheDocument();
+  });
+
+  it('leaves it off a page with none', async () => {
+    // A composite page: its panels wrap other structures and no question kind reaches inside
+    // them yet, so there is genuinely nothing to ask.
+    render(<App initialPath="/sorting/bucket-sort?seed=3" />);
+    await screen.findByRole('heading', { name: /Bucket sort/ });
+    expect(screen.queryByRole('button', { name: 'Quiz' })).toBeNull();
+  });
+});
