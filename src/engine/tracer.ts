@@ -55,6 +55,11 @@ import type {
 } from './trace';
 
 /**
+ * The most steps any one run may emit. See `emit` for why there is a ceiling at all.
+ */
+export const MAX_EVENTS = 20000;
+
+/**
  * Owns the canonical state for one structure kind. Every `emit` runs the
  * event through the kind's reducer, freezes the result, and records both.
  * Algorithms read state through the tracer so the trace cannot drift from
@@ -106,6 +111,16 @@ export class Tracer<K extends TracedKind> {
 
   emit(event: TraceEvent<K>): void {
     if (this.finished) throw new Error('Tracer.emit() called after finish()');
+    // A backstop, not a budget. Run at the top of every declared schema size, the largest trace
+    // in the catalogue is bubble sort at 4,438 events, so nothing legitimate comes near this.
+    // What does is an input the schema would have refused: every event carries a whole snapshot,
+    // so the events grow with the square of the input and the memory with its cube, and a page
+    // that would have taken the tab down stops here with something a reader can act on instead.
+    if (this.events.length >= MAX_EVENTS) {
+      throw new Error(
+        `This input is too large to animate: it passed ${String(MAX_EVENTS)} steps. Try a smaller one.`,
+      );
+    }
     // Clone so freezing the recorded event never freezes arrays the algorithm still owns.
     const full: TraceEvent<K> = clone(event);
     if (this.pendingLine !== undefined && full.line === undefined) full.line = this.pendingLine;
