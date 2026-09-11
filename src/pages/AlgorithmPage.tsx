@@ -71,13 +71,13 @@ export function AlgorithmPage() {
               aria-label="Breadcrumb"
               className="text-ink-muted flex items-center gap-1.5 text-[11.5px]"
             >
-              <Link to="/" className="hover:text-ink underline-offset-2 hover:underline">
+              <Link to="/" className="tap hover:text-ink underline-offset-2 hover:underline">
                 Topics
               </Link>
               <span aria-hidden="true">›</span>
               <Link
                 to={`/${algorithm.category}`}
-                className="hover:text-ink underline-offset-2 hover:underline"
+                className="tap hover:text-ink underline-offset-2 hover:underline"
               >
                 {CATEGORY_LABELS[algorithm.category]}
               </Link>
@@ -90,7 +90,7 @@ export function AlgorithmPage() {
                 <Link
                   to={`/curriculum#${place.stage.id}`}
                   title={place.stage.title}
-                  className="bg-sprout-soft text-sprout-ink rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap"
+                  className="bg-sprout-soft text-sprout-ink tap rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap"
                 >
                   Stage {place.number} · {place.index} of {place.size}
                 </Link>

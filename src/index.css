@@ -300,6 +300,48 @@ body {
     box-shadow: 0 0 0 1px var(--color-accent);
   }
 
+  /*
+   * Touch targets. Measured in a browser at 390px with a coarse pointer: the step scrubber — the
+   * main control on the algorithm page — was 20px tall with a 14px thumb, the breadcrumb links
+   * 17px, the race standings 18px, "← All categories" 15px. All under the 24px WCAG 2.2 asks for
+   * and a long way under the 44px a fingertip actually wants. axe passes every one of them, which
+   * is the limit of what a rule can say about a target that is technically spaced far enough from
+   * its neighbours; a finger still misses it.
+   *
+   * None of this applies to a mouse, so the desktop layout is untouched: a 44px scrubber would be
+   * a clumsy control with a pointer, and these links are already easy to hit with one.
+   */
+  @media (pointer: coarse) {
+    .range {
+      height: 44px;
+    }
+    .range::-webkit-slider-thumb {
+      width: 20px;
+      height: 20px;
+      margin-top: -8px;
+    }
+    .range::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+    }
+    /* On a row of text links, where the text's own line box is the whole target. */
+    .tap {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+    }
+    /* The graph editor's edge controls: a 20px disc and a 14px line, both drawn from SVG
+       attributes. `stroke-width` as CSS is universal; `r` as a geometry property is not, and
+       where it is missing the handle keeps the radius its attribute gives it — which is what
+       ships today, so the fallback is the status quo rather than a broken control. */
+    .edge-handle {
+      r: 13px;
+    }
+    .edge-hit {
+      stroke-width: 24px;
+    }
+  }
+
   /* Explainer typography (the Learn tab). */
   .prose-learn {
     font-size: 13.5px;

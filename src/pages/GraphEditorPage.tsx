@@ -353,7 +353,7 @@ export function GraphEditorPage() {
                     y2={b.y}
                     stroke="transparent"
                     strokeWidth={14}
-                    className="cursor-pointer"
+                    className="edge-hit cursor-pointer"
                     data-testid="editor-edge-hit"
                     onPointerDown={(e) => {
                       e.stopPropagation();
