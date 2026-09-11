@@ -32,7 +32,8 @@ export const radixMsd = defineAlgorithm({
   },
   tags: ['non-comparison', 'digits', 'recursive', 'prefix'],
   source: { ts: source },
-  inputSchema: sortInputSchema({ min: 4, max: 16, default: 10 }),
+  // Three digits, as the generator makes: a most-significant-digit pass needs digits to pass.
+  inputSchema: sortInputSchema({ min: 4, max: 16, default: 10 }, [1, 999]),
   generateInput: (seed) => generateSortInput(seed, 10, [1, 999]),
   run(input: SortInput) {
     const values = [...input.values];
