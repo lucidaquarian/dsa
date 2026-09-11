@@ -73,7 +73,12 @@
   --color-border-strong: light-dark(#c9d0dc, #34415a);
   --color-ink: light-dark(#111827, #e6e9ef);
   --color-ink-muted: light-dark(#5c6472, #98a2b3);
-  --color-code-line: light-dark(rgba(245, 158, 11, 0.22), rgba(251, 191, 36, 0.25));
+  /* The tint the active line is marked with. Dark is lighter than it looks it should be:
+     both were thinned to keep the syntax colours readable on top of them. Night Owl's keyword
+     purple was 4.08:1 over the old dark 0.25; VS Light's comment green was 4.35:1 over the old
+     light 0.22. `tests/theme/contrast.test.ts` measures every token of both themes against
+     these, which is how all of that was found — a tinted line had never been checked. */
+  --color-code-line: light-dark(rgba(245, 158, 11, 0.12), rgba(251, 191, 36, 0.18));
 
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
   --radius-card: 12px;
