@@ -103,6 +103,26 @@ describe('colour tokens', () => {
   });
 
   /**
+   * `.btn-on` — the quieter "this toggle is on" that the race's algorithm chips and the graph
+   * editor's view tabs wear. Its background is translucent, so what it composites to is decided
+   * by whatever is underneath, and both of those sit on a card.
+   */
+  it('reads the accent ink on the tint a toggle wears when it is on', () => {
+    const soft = rgbaPair('color-accent-soft');
+    const [inkLight, inkDark] = pair('color-accent-ink');
+    const [raisedLight, raisedDark] = pair('color-surface-raised');
+    const [softLight, softDark] = soft;
+    expect(
+      contrast(inkLight, composite(softLight ?? [], raisedLight ?? '')),
+      'light',
+    ).toBeGreaterThanOrEqual(AA);
+    expect(
+      contrast(inkDark, composite(softDark ?? [], raisedDark ?? '')),
+      'dark',
+    ).toBeGreaterThanOrEqual(AA);
+  });
+
+  /**
    * The syntax theme is a dependency's, so it is not in the CSS the rest of this file
    * reads. Night Owl's own comment colour is 3.69:1 on the panel, which is why CodePanel
    * overrides it; this holds the override at AA and would fail if it were dropped.

@@ -13,6 +13,25 @@ const GAP_RATIO = 0.18;
 const MARK_ROW = 10;
 /** How many bands the faint horizontal rules cut the chart into. */
 const GRID_BANDS = 4;
+/**
+ * Rough width of one character of the 11px label on a region bracket, plus the padding the label
+ * sits in. Deliberately an estimate: measuring text means a layout pass per region per frame, and
+ * the only decision riding on it is whether to draw the label at all.
+ */
+const LABEL_CHAR = 5.8;
+const LABEL_PADDING = 14;
+
+/**
+ * Whether a region's name fits inside its bracket.
+ *
+ * A bracket two slots wide with `sorted prefix` written over it used to wrap the label down the
+ * chart, four words deep, straight across the bars — which is what a race lane looks like, since
+ * every lane is a third of the width the algorithm page draws at. The bracket alone still says
+ * where the region is, so a label that cannot fit is dropped rather than allowed to spill.
+ */
+export function labelFits(name: string, bracketWidth: number): boolean {
+  return bracketWidth >= name.length * LABEL_CHAR + LABEL_PADDING;
+}
 
 function transientStyles(event: RendererProps<'array'>['event']): Map<number, HighlightStyle> {
   const map = new Map<number, HighlightStyle>();
@@ -112,21 +131,32 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
       data-testid="array-renderer"
       data-mode="chars"
     >
-      {Object.entries(snapshot.ranges).map(([name, [from, to]]) => (
-        <div
-          key={name}
-          className="absolute border-t-2 border-l-2 border-r-2 text-[11px] leading-none"
-          style={{
-            left: from * slot + gap / 2,
-            width: (to - from + 1) * slot - gap,
-            top: 4,
-            height: RANGE_ROW - 8,
-            borderColor: stateColor('active'),
-          }}
-        >
-          <span className="text-ink absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
-        </div>
-      ))}
+      {Object.entries(snapshot.ranges).map(([name, [from, to]]) => {
+        const bracket = (to - from + 1) * slot - gap;
+        return (
+          <div
+            key={name}
+            className="absolute border-t-2 border-l-2 border-r-2 text-[11px] leading-none"
+            style={{
+              left: from * slot + gap / 2,
+              width: bracket,
+              top: 4,
+              height: RANGE_ROW - 8,
+              borderColor: stateColor('active'),
+            }}
+            title={name}
+          >
+            {labelFits(name, bracket) && (
+              <span
+                className="text-ink bg-surface absolute -top-0.5 left-1 px-1 whitespace-nowrap"
+                data-testid="range-label"
+              >
+                {name}
+              </span>
+            )}
+          </div>
+        );
+      })}
       {snapshot.elements.map((el, i) =>
         cell(
           el.id,
@@ -233,21 +263,32 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
 
   return (
     <div className="relative select-none" style={{ width, height }} data-testid="array-renderer">
-      {Object.entries(snapshot.ranges).map(([name, [from, to]]) => (
-        <div
-          key={name}
-          className="absolute border-t-2 border-l-2 border-r-2 text-[11px] leading-none"
-          style={{
-            left: from * slot + gap / 2,
-            width: (to - from + 1) * slot - gap,
-            top: 4,
-            height: RANGE_ROW - 8,
-            borderColor: stateColor('active'),
-          }}
-        >
-          <span className="text-ink absolute -top-0.5 left-1 bg-surface px-1">{name}</span>
-        </div>
-      ))}
+      {Object.entries(snapshot.ranges).map(([name, [from, to]]) => {
+        const bracket = (to - from + 1) * slot - gap;
+        return (
+          <div
+            key={name}
+            className="absolute border-t-2 border-l-2 border-r-2 text-[11px] leading-none"
+            style={{
+              left: from * slot + gap / 2,
+              width: bracket,
+              top: 4,
+              height: RANGE_ROW - 8,
+              borderColor: stateColor('active'),
+            }}
+            title={name}
+          >
+            {labelFits(name, bracket) && (
+              <span
+                className="text-ink bg-surface absolute -top-0.5 left-1 px-1 whitespace-nowrap"
+                data-testid="range-label"
+              >
+                {name}
+              </span>
+            )}
+          </div>
+        );
+      })}
 
       {/*
         A floor and four faint rules, drawn behind the bars. Without them the bars float on white

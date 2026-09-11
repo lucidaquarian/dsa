@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
-import { ordinal } from '@/pages/RacePage';
+import { standingsOrder } from '@/components/RaceStandings';
+import { ordinal, type LaneState } from '@/engine/race';
 
 const laneNames = () =>
   screen.getAllByTestId('race-lane').map((el) => within(el).getByRole('heading').textContent);
@@ -59,8 +60,8 @@ describe('race page', () => {
     expect(placesShown).toHaveLength(lanes);
     expect(new Set(placesShown).size).toBe(lanes);
     expect(placesShown).toContain('1st');
-    // The results strip lists the lanes in finishing order, and each lane's badge agrees with it.
-    const order = within(screen.getByTestId('race-results'))
+    // The standings list the lanes in finishing order, and each lane's badge agrees with it.
+    const order = within(screen.getByTestId('race-standings'))
       .getAllByRole('link')
       .map((a) => a.textContent);
     for (const lane of screen.getAllByTestId('race-lane')) {
@@ -68,7 +69,7 @@ describe('race page', () => {
       const badge = within(lane).getByTestId('lane-place').textContent;
       expect(badge).toBe(ordinal(order.indexOf(name) + 1));
     }
-    const strip = screen.getByTestId('race-results').textContent ?? '';
+    const strip = screen.getByTestId('race-standings').textContent ?? '';
     const times = [...strip.matchAll(/(\d+\.\d)s/g)].map((m) => Number(m[1]));
     expect(times).toHaveLength(lanes);
     expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -128,7 +129,7 @@ describe('race page', () => {
       expect.stringMatching(/^1\.2s of \d+\.\ds$/),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    const link = within(screen.getByTestId('race-results')).getByRole('link', {
+    const link = within(screen.getByTestId('race-standings')).getByRole('link', {
       name: 'Bubble sort',
     });
     // Six values are not what the lane page would generate from the seed, so they travel along.
@@ -136,11 +137,11 @@ describe('race page', () => {
       'href',
       expect.stringMatching(/^\/sorting\/bubble-sort\?seed=5&input=/),
     );
-    // R picks a new seed, which restarts the race.
+    // R picks a new seed, which restarts the race: the standings stay, with nobody home.
     fireEvent.keyDown(window, { key: 'R' });
-    expect(screen.queryByTestId('race-results')).not.toBeInTheDocument();
+    expect(screen.getByTestId('standing')).not.toHaveAttribute('data-place');
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    const next = within(screen.getByTestId('race-results')).getByRole('link', {
+    const next = within(screen.getByTestId('race-standings')).getByRole('link', {
       name: 'Bubble sort',
     });
     expect(next.getAttribute('href')).not.toMatch(/seed=5&/);
@@ -149,7 +150,7 @@ describe('race page', () => {
   it('picks a seed when the URL has none and links the default size without an input', () => {
     render(<App initialPath="/race?algos=quick-sort" />);
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    const link = within(screen.getByTestId('race-results')).getByRole('link');
+    const link = within(screen.getByTestId('race-standings')).getByRole('link');
     expect(link).toHaveAttribute(
       'href',
       expect.stringMatching(/^\/sorting\/quick-sort\?seed=\d+$/),
@@ -158,5 +159,74 @@ describe('race page', () => {
 
   it('spells out ordinals', () => {
     expect([1, 2, 3, 4, 5, 6].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '5th', '6th']);
+  });
+});
+
+/**
+ * The results card this replaces sat below thirteen lane cards and appeared only once the last
+ * lane was home, so during the race — the only time the question is live — who was winning was a
+ * matter of reading a percentage off each of thirteen headers and sorting them yourself.
+ */
+describe('the standings', () => {
+  const lane = (
+    id: string,
+    cursor: number,
+    total: number,
+    place: number | null = null,
+    finishTime = 0,
+  ): LaneState => ({
+    id,
+    name: id,
+    cursor,
+    total,
+    stats: { compares: 0, swaps: 0, writes: 0 },
+    finishTime,
+    place,
+  });
+
+  it('puts the lanes that are home first, in the order they got there', () => {
+    const order = standingsOrder([
+      lane('slow', 10, 100),
+      lane('second', 50, 50, 2, 900),
+      lane('first', 30, 30, 1, 400),
+    ]);
+    expect(order.map((l) => l.id)).toEqual(['first', 'second', 'slow']);
+  });
+
+  it('orders the rest by how far they have got, not by how many steps they have taken', () => {
+    // `ahead` has taken fewer steps and is further along: a lane with a shorter trace is closer
+    // to the end at the same cursor, which is the whole reason one of them will win.
+    const order = standingsOrder([lane('behind', 40, 400), lane('ahead', 30, 60)]);
+    expect(order.map((l) => l.id)).toEqual(['ahead', 'behind']);
+  });
+
+  it('leaves lanes level with each other in the order they race in', () => {
+    // Otherwise two lanes neck and neck swap places on every frame of the playback.
+    const order = standingsOrder([lane('a', 10, 100), lane('b', 10, 100), lane('c', 10, 100)]);
+    expect(order.map((l) => l.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('ranks the field while it is still running, with nobody home', () => {
+    render(<App initialPath="/race?seed=5&size=10" />);
+    fireEvent.change(screen.getByRole('slider', { name: 'Race time' }), {
+      target: { value: '1500' },
+    });
+    const rows = screen.getAllByTestId('standing').map((el) => el.textContent ?? '');
+    expect(rows.length).toBeGreaterThan(1);
+    const percents = rows.map((row) => Number(/(\d+)%/.exec(row)?.[1] ?? NaN));
+    expect(percents.some(Number.isNaN)).toBe(false);
+    expect(percents).toEqual([...percents].sort((a, b) => b - a));
+    expect(screen.getByTestId('standings-count')).toHaveTextContent(
+      `0 of ${String(rows.length)} home`,
+    );
+  });
+
+  it('promotes the winner to the top of the list once the race is over', () => {
+    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort,merge-sort" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const rows = screen.getAllByTestId('standing');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveAttribute('data-place', '1');
+    expect(screen.getByTestId('standings-count')).toHaveTextContent('all home');
   });
 });

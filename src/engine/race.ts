@@ -57,6 +57,18 @@ interface Lane {
   rank: number;
 }
 
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'];
+
+/** A finishing position, spelled. */
+export function ordinal(n: number): string {
+  return ORDINALS[n - 1] ?? `${String(n)}th`;
+}
+
+/** A race time, in the one unit the page shows times in. */
+export function seconds(ms: number): string {
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
 const ZERO: LaneStats = { compares: 0, swaps: 0, writes: 0 };
 
 const EMPTY: RaceState = { time: 0, duration: 0, playing: false, speed: 1, lanes: [] };

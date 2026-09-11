@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { racingSorts } from '@/algorithms/sorting';
 import { generateSortInput } from '@/algorithms/sorting/input';
 import { TransportControls } from '@/components/PlaybackControls';
+import { RaceStandings } from '@/components/RaceStandings';
 import { SpeedSelect } from '@/components/SpeedSlider';
-import { decodeRaceConfig, encodeRaceConfig, RACE_SIZE } from '@/engine/race';
+import { decodeRaceConfig, encodeRaceConfig, ordinal, RACE_SIZE, seconds } from '@/engine/race';
 import type { LaneState, RaceConfig, RaceController, RaceEntry } from '@/engine/race';
 import { randomSeed } from '@/engine/random';
 import { encodeShare, sameJson } from '@/engine/share';
@@ -19,7 +20,6 @@ const RACER_IDS = RACERS.map((a) => a.id);
 const LANE_HEIGHT = 200;
 /** Keyboard step of the race-time scrubber: a quarter of a base playback step. */
 const SCRUB_STEP_MS = 150;
-const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'];
 
 const KEYS: [string, string][] = [
   ['Space', 'play'],
@@ -27,14 +27,6 @@ const KEYS: [string, string][] = [
   ['Home / End', 'jump'],
   ['R', 'new input'],
 ];
-
-export function ordinal(n: number): string {
-  return ORDINALS[n - 1] ?? `${n}th`;
-}
-
-function seconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)}s`;
-}
 
 interface LaneCardProps {
   lane: LaneState;
@@ -269,7 +261,7 @@ export function RacePage() {
                   aria-pressed={on}
                   aria-disabled={last || undefined}
                   title={last ? 'At least one algorithm has to race' : undefined}
-                  className={on ? 'btn btn-primary' : 'btn'}
+                  className={on ? 'btn btn-on' : 'btn'}
                   onClick={() => {
                     if (last) return;
                     update({
@@ -351,30 +343,12 @@ export function RacePage() {
           />
         </div>
       </section>
+      <RaceStandings lanes={state.lanes} laneQuery={laneQuery} />
       <div className={`grid gap-3 ${columns}`} data-testid="race-lanes">
         {state.lanes.map((lane, i) => (
           <LaneCard key={lane.id} lane={lane} index={i} controller={controller} />
         ))}
       </div>
-      {over && finished.length > 0 && (
-        <section className="card px-4 py-3 text-[13px]" data-testid="race-results">
-          <span className="panel-title mr-3">Results</span>
-          {standings.map((lane, i) => (
-            <span key={lane.id} className="mr-3 inline-flex items-baseline gap-1">
-              <span className="text-ink-muted tabular-nums">{ordinal(i + 1)}</span>
-              <Link
-                to={{ pathname: `/sorting/${lane.id}`, search: laneQuery }}
-                className="font-medium underline-offset-2 hover:underline"
-              >
-                {lane.name}
-              </Link>
-              <span className="text-ink-muted font-mono text-[11px] tabular-nums">
-                {seconds(lane.finishTime)}
-              </span>
-            </span>
-          ))}
-        </section>
-      )}
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
