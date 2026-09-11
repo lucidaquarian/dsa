@@ -28,6 +28,10 @@ function Sprout() {
   );
 }
 
+/** What a browser puts in the tab order, minus what a `[hidden]` ancestor takes back out. */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Layout() {
   const { setting } = useTheme();
   const [open, setOpen] = useState(false);
@@ -56,6 +60,33 @@ export function Layout() {
       if (e.key === 'Escape') {
         e.stopPropagation();
         close();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      // `aria-modal` tells a screen reader to ignore the rest of the page and does nothing
+      // whatever to the tab order: Shift+Tab off the Close button walked onto the scrim and then
+      // into the page underneath, where twenty-two controls sat behind a dimmed sheet, focusable
+      // and invisible. A sheet that calls itself modal has to hold the keyboard too.
+      const el = sheet.current;
+      if (!el) return;
+      const stops = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (node) => node.closest('[hidden]') === null,
+      );
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = active instanceof Node && el.contains(active);
+      if (!inside) {
+        // Focus got out anyway — the scrim, an extension, a click on the page behind.
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && (active === first || active === el)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -113,9 +144,14 @@ export function Layout() {
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
+          {/* Clickable, never a tab stop: a full-screen button was the first thing Shift+Tab
+              reached from inside the sheet, and a scrim is not a control worth a keystroke.
+              Escape and the Close button are the keyboard's two ways out. */}
           <button
             type="button"
-            aria-label="Close the menu"
+            tabIndex={-1}
+            aria-hidden="true"
+            data-testid="sheet-scrim"
             className="absolute inset-0 h-full w-full"
             style={{ background: 'rgba(15, 23, 42, 0.45)' }}
             onClick={close}
