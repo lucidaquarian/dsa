@@ -55,6 +55,39 @@ describe('Dutch national flag', () => {
   });
 
   /**
+   * The partition ends with `mid` one past `hi` — that is how it knows it is done — so an array
+   * of all lows walks `mid` to `n` and an array of all highs walks `hi` to -1. The tracer
+   * validates the index it is handed, so both threw: `[1,1,1]` raised "Array index 3 out of
+   * bounds (length 3)" and `[3,3,3]` raised index -1. Every one of these is legal under the
+   * page's own schema, on a page labelled "Values (1, 2 or 3)", where typing three of the same
+   * is the obvious first thing to try.
+   */
+  it('survives an array that walks a pointer off either end', () => {
+    for (const values of [
+      [1, 1, 1],
+      [2, 2, 2],
+      [3, 3, 3],
+      [1, 1, 2],
+      [2, 3, 3],
+      [1, 1, 1, 1, 1],
+    ]) {
+      const label = values.join(',');
+      expect(() => dutchFlag.run({ values }), label).not.toThrow();
+      expect(finalValues(dutchFlag.run({ values })), label).toEqual(refFlag(values));
+    }
+  });
+
+  it('shows a pointer only while it is still on the array', () => {
+    // The fix is to stop drawing a pointer that has left, not to stop the pointer leaving.
+    const trace = dutchFlag.run({ values: [1, 1, 1] });
+    const last = trace.snapshots[trace.snapshots.length - 1];
+    for (const [name, index] of Object.entries(last?.pointers ?? {})) {
+      expect(index, `${name} is on the array`).toBeGreaterThanOrEqual(0);
+      expect(index, `${name} is on the array`).toBeLessThan(3);
+    }
+  });
+
+  /**
    * The whole point is one pass, not a sort. A version that sorted would agree on every
    * answer above, so only the number of steps can tell them apart.
    */

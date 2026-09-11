@@ -51,6 +51,16 @@ export const dutchFlag = defineAlgorithm({
     let mid = 0;
     let hi = n - 1;
 
+    /**
+     * A pointer that has walked off the array is shown nowhere rather than at an index that does
+     * not exist. The partition ends with `mid` one past `hi`, which is how it knows it is done —
+     * so on an array of all lows `mid` reaches `n`, and on all highs `hi` reaches -1. The tracer
+     * validates the index it is given, so those two legal inputs threw: `[1,1,1]` raised "Array
+     * index 3 out of bounds (length 3)" and `[3,3,3]` raised index -1. The page is labelled
+     * "Values (1, 2 or 3)" and typing three of the same is the obvious thing to try.
+     */
+    const at = (i: number): number | null => (i >= 0 && i < n ? i : null);
+
     /** Each band as it now stands. A highlight replaces the ids for its style, so all three
      * have to be re-sent whenever a boundary moves. */
     const paint = (): void => {
@@ -91,8 +101,8 @@ export const dutchFlag = defineAlgorithm({
         if (lo !== mid) t.swap(lo, mid);
         lo++;
         mid++;
-        t.pointer('lo', lo);
-        t.pointer('mid', mid);
+        t.pointer('lo', at(lo));
+        t.pointer('mid', at(mid));
       } else if (value === HIGH) {
         t.line(10).say(
           `${String(value)} is a high, so swap it up to the high band. ` +
@@ -100,11 +110,11 @@ export const dutchFlag = defineAlgorithm({
         );
         t.swap(mid, hi);
         hi--;
-        t.pointer('hi', hi);
+        t.pointer('hi', at(hi));
       } else {
         t.line(13).say(`${String(value)} is already in the middle band, so just step past it.`);
         mid++;
-        t.pointer('mid', mid);
+        t.pointer('mid', at(mid));
       }
       paint();
     }
