@@ -142,3 +142,49 @@ describe('storage', () => {
     expect(readProgress()).toEqual({});
   });
 });
+
+/**
+ * The write is debounced by a second, which is right — a write per step froze Safari at ×4 — and
+ * on its own it loses the last second. The last second is the one that matters: finishing a page
+ * is what earns the tick, and closing the tab or hitting back is the likeliest thing to do
+ * straight afterwards.
+ */
+describe('leaving the page', () => {
+  it('writes what the timer has not written yet when the tab is hidden', () => {
+    vi.useFakeTimers();
+    recordProgress('bubble-sort', 342, 342);
+    // Nothing on disk yet: the timer has a second to run.
+    expect(localStorage.getItem(KEY)).toBeNull();
+
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    expect(stored).toMatchObject({ 'bubble-sort': { furthest: 342, total: 342 } });
+  });
+
+  it('writes on pagehide too, which is what the back-forward cache fires', () => {
+    vi.useFakeTimers();
+    recordProgress('merge-sort', 120, 120);
+    expect(localStorage.getItem(KEY)).toBeNull();
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toMatchObject({
+      'merge-sort': { furthest: 120 },
+    });
+  });
+
+  it('does not write twice for one change', () => {
+    // The timer is cancelled when the early write happens, so a page that is hidden and then
+    // comes back does not re-run a flush for a record nothing has touched since.
+    vi.useFakeTimers();
+    recordProgress('quick-sort', 50, 50);
+    window.dispatchEvent(new Event('pagehide'));
+    const first = localStorage.getItem(KEY);
+    localStorage.removeItem(KEY);
+    vi.advanceTimersByTime(5000);
+    expect(localStorage.getItem(KEY), 'the cancelled timer did not fire later').toBeNull();
+    expect(first).not.toBeNull();
+  });
+});
