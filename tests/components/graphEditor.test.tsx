@@ -293,3 +293,49 @@ describe('graph editor', () => {
     expect(toEdgeList(spec)).toBe('');
   });
 });
+
+/**
+ * The midpoint handle is a control, and drawn as a permanent disc it read as a node: the default
+ * graph put fifteen circles on the canvas for six nodes, nine of them blank, and three of those
+ * nine stacked on one point where the edges cross.
+ */
+describe('an edge handle stays out of the drawing until it means something', () => {
+  const handles = () => screen.getAllByRole('button', { name: /^Edge / });
+
+  it('draws nothing at the middle of a plain edge', () => {
+    open(path());
+    for (const handle of handles()) {
+      expect(handle).toHaveAttribute('fill', 'transparent');
+      expect(handle).toHaveAttribute('stroke', 'transparent');
+    }
+  });
+
+  it('draws the disc when it has a weight to carry', () => {
+    open(path(true));
+    for (const handle of handles()) {
+      expect(handle).toHaveAttribute('fill', 'var(--color-surface-raised)');
+      expect(handle).not.toHaveAttribute('stroke', 'transparent');
+    }
+  });
+
+  it('draws the disc on the edge that is selected, and only that one', () => {
+    open(path());
+    const [first, second] = handles();
+    if (!first || !second) throw new Error('missing handles');
+    fireEvent.pointerDown(first);
+    expect(screen.getByTestId('editor-hint')).toHaveTextContent('Edge A–B selected.');
+    expect(first).toHaveAttribute('fill', 'var(--color-surface-raised)');
+    expect(second).toHaveAttribute('fill', 'transparent');
+  });
+
+  it('answers a click anywhere along the edge, not only at its middle', () => {
+    // With the disc gone, a 1.8px line was the whole target, and a click that missed it landed on
+    // the canvas — which makes a node.
+    open(path());
+    const [hit] = screen.getAllByTestId('editor-edge-hit');
+    if (!hit) throw new Error('missing hit target');
+    fireEvent.pointerDown(hit);
+    expect(screen.getByTestId('editor-hint')).toHaveTextContent('Edge A–B selected.');
+    expect(nodes()).toHaveLength(3);
+  });
+});

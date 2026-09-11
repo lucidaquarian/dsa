@@ -238,6 +238,18 @@ body {
     stroke: var(--color-accent);
     stroke-width: 3.5;
   }
+  /* The midpoint handle on an edge in the graph editor. It is a control, and drawn all the time
+     it read as a node: an unweighted graph of six nodes and nine edges put fifteen circles on the
+     canvas. So it stays out of the drawing until it is reached for — the rule above already gives
+     it the accent ring on focus, and this fills it so the ring reads as a disc rather than as a
+     circle with the edge running through it. */
+  .edge-handle:hover,
+  .edge-handle:focus-visible {
+    fill: var(--color-surface-raised);
+  }
+  .edge-handle:hover {
+    stroke: var(--color-border-strong);
+  }
 
   /* Range inputs: the step scrubber and size sliders. */
   .range {
