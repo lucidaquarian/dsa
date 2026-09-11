@@ -194,3 +194,148 @@ describe('state colours are tellable apart', () => {
     expect(pair('color-state-sorted')[0]).toBe(pair('color-sprout')[0]);
   });
 });
+
+/**
+ * Dichromacy simulation, after Viénot, Brettel & Mollon (1999): convert to LMS, flatten the
+ * missing cone's axis onto the other two, convert back. The matrices are an approximation, so
+ * the first test below pins them against behaviour everyone can check — red and green both
+ * become olive for the red-green types, and blue survives all three.
+ */
+const RGB_TO_LMS = [
+  [17.8824, 43.5161, 4.11935],
+  [3.45565, 27.1554, 3.86714],
+  [0.0299566, 0.184309, 1.46709],
+];
+const LMS_TO_RGB = [
+  [0.080944, -0.130504, 0.116721],
+  [-0.0102485, 0.0540194, -0.113615],
+  [-0.000365294, -0.00412163, 0.693513],
+];
+
+const PROJECTIONS = {
+  protanopia: [
+    [0, 2.02344, -2.52581],
+    [0, 1, 0],
+    [0, 0, 1],
+  ],
+  deuteranopia: [
+    [1, 0, 0],
+    [0.494207, 0, 1.24827],
+    [0, 0, 1],
+  ],
+  tritanopia: [
+    [1, 0, 0],
+    [0, 1, 0],
+    [-0.395913, 0.801109, 0],
+  ],
+} as const;
+
+type Vision = keyof typeof PROJECTIONS;
+
+const VISIONS = Object.keys(PROJECTIONS) as Vision[];
+
+function apply(matrix: readonly (readonly number[])[], v: number[]): number[] {
+  return matrix.map((row) => row.reduce((sum, k, i) => sum + k * (v[i] ?? 0), 0));
+}
+
+/** Inverse of `channel`: linear light back to an 8-bit sRGB component. */
+function encode(c: number): number {
+  const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+  return Math.max(0, Math.min(255, Math.round(v * 255)));
+}
+
+function simulate(hex: string, vision: Vision): string {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? Array.from(h, (c) => c + c).join('') : h;
+  const rgb = [0, 2, 4].map((i) => channel(parseInt(full.slice(i, i + 2), 16)));
+  const seen = apply(LMS_TO_RGB, apply(PROJECTIONS[vision], apply(RGB_TO_LMS, rgb)));
+  return `#${seen.map((c) => encode(c).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Pairs that collapse for at least one kind of colour blindness, and are therefore NOT allowed
+ * to rely on colour alone. This is not a list of defects to be recoloured away: ten states do
+ * not fit in the roughly two dimensions dichromacy leaves, and every one of the 45 pairs shares
+ * a legend on some page of the catalogue, so no assignment of ten hues clears them all.
+ *
+ * The list exists so that a *new* collapse has to be noticed and argued for. Anything added here
+ * needs a second, non-colour channel wherever the two can appear together — `sorted` against
+ * `swap` is the one that mattered enough to build: see the cap in `ArrayRenderer`.
+ */
+const COLLAPSES_UNDER_DICHROMACY: readonly string[] = [
+  'active/error',
+  'compare/visited',
+  'sorted/swap',
+  'compare/found',
+  'found/path',
+  'active/sorted',
+  'error/found',
+  'active/found',
+  'default/sorted',
+  'default/path',
+  'compare/path',
+];
+
+describe('state colours under colour blindness', () => {
+  /** Hue angle in L*a*b*, which is where "these are the same colour, differently lit" lives. */
+  const hueOf = (hex: string): number => {
+    const [, a, b] = lab(hex);
+    return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+  };
+
+  it('simulates the three dichromacies the way they are known to behave', () => {
+    // The matrices are an approximation, so pin them against behaviour anyone can check.
+    for (const vision of ['protanopia', 'deuteranopia'] as const) {
+      // Red and green land on one hue line — the red-green axis is gone outright. What is left
+      // is lightness and chroma, which is why the two are still far apart overall, and why
+      // separating a pair by lightness is the only recolouring that ever helps.
+      const red = hueOf(simulate('#ff0000', vision));
+      const green = hueOf(simulate('#00ff00', vision));
+      expect(Math.abs(red - green), `${vision} folds red onto green`).toBeLessThan(2);
+      // Blue is carried by a cone none of these two is missing, so it comes through untouched.
+      expect(simulate('#0000ff', vision)).toBe('#0000ff');
+    }
+    // Tritanopia is the other axis: it leaves red and green as far apart as they started, which
+    // is what proves these are three different simulations rather than one applied three times.
+    expect(
+      Math.abs(hueOf(simulate('#ff0000', 'tritanopia')) - hueOf(simulate('#00ff00', 'tritanopia'))),
+    ).toBeGreaterThan(100);
+    // A grey has no colour to lose, under any of them.
+    for (const vision of VISIONS) {
+      expect(deltaE(simulate('#808080', vision), '#808080'), vision).toBeLessThan(1);
+    }
+  });
+
+  it('allows only the collapses already known about', () => {
+    const found: string[] = [];
+    for (const index of [0, 1] as const) {
+      for (let i = 0; i < FILL_TOKENS.length; i++) {
+        for (let j = i + 1; j < FILL_TOKENS.length; j++) {
+          const one = FILL_TOKENS[i] ?? 'default';
+          const two = FILL_TOKENS[j] ?? 'default';
+          const a = pair(`color-state-${one}`)[index];
+          const b = pair(`color-state-${two}`)[index];
+          const worst = Math.min(...VISIONS.map((v) => deltaE(simulate(a, v), simulate(b, v))));
+          if (worst < MIN_DELTA_E) found.push([one, two].sort().join('/'));
+        }
+      }
+    }
+    // Sorted and de-duplicated so the failure message is the diff and nothing else.
+    expect([...new Set(found)].sort()).toEqual([...COLLAPSES_UNDER_DICHROMACY].sort());
+  });
+
+  it('holds the pair a sorting page turns on, and says how it is held', () => {
+    // Amber against lime is ΔE 46 apart for normal vision and about 6 for a red-green
+    // dichromat: the clearest pair on the page becomes one of the closest. Colour cannot be
+    // what separates them, so `ArrayRenderer` caps a settled bar and `CanvasLegend` caps the
+    // swatch that explains it. If this pair ever does separate under simulation, the cap can be
+    // reconsidered — and this assertion is what will say so.
+    const [swapLight] = pair('color-state-swap');
+    const [sortedLight] = pair('color-state-sorted');
+    expect(deltaE(swapLight, sortedLight)).toBeGreaterThan(40);
+    const worst = Math.min(
+      ...VISIONS.map((v) => deltaE(simulate(swapLight, v), simulate(sortedLight, v))),
+    );
+    expect(worst).toBeLessThan(MIN_DELTA_E);
+  });
+});
