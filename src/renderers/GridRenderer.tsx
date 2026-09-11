@@ -1,5 +1,6 @@
 import type { CellRef, HighlightStyle } from '@/engine/trace';
 import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
+import { VisitedHatch } from './marks';
 import type { RendererProps } from './types';
 
 const LABEL = 28;
@@ -95,6 +96,7 @@ export function GridRenderer({ snapshot, event, width, height }: RendererProps<'
                 transition: 'background-color 150ms',
               }}
             >
+              {token === 'visited' && <VisitedHatch />}
               {value === null ? '' : String(value)}
               {names && (
                 <span

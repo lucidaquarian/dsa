@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import type { HighlightStyle } from '@/engine/trace';
 import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
+import { VisitedHatch } from './marks';
 import type { RendererProps } from './types';
 
 const LABEL_W = 40;
@@ -150,7 +151,7 @@ export function HashTableRenderer({ snapshot, event, width, height }: RendererPr
                   data-slot={i}
                   data-state={shown}
                   data-tombstone={tomb ? 'true' : undefined}
-                  className="border-border flex items-center justify-center border font-mono"
+                  className="border-border relative flex items-center justify-center border font-mono"
                   style={{
                     width: cell,
                     height: cell,
@@ -167,6 +168,7 @@ export function HashTableRenderer({ snapshot, event, width, height }: RendererPr
                         : 'var(--color-ink)',
                   }}
                 >
+                  {shown === 'visited' && <VisitedHatch />}
                   {entry ? (
                     <motion.span layout initial={false} data-testid="entry" data-key={entry.key}>
                       {entryText(entry)}

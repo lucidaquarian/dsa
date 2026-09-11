@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import type { CSSProperties } from 'react';
 import type { HighlightStyle } from '@/engine/trace';
 import { stateColor, stateInk, type StateToken } from '@/theme/tokens';
+import { VisitedHatch } from './marks';
 import type { RendererProps } from './types';
 
 const RANGE_ROW = 22;
@@ -120,6 +121,7 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
           transition: 'background-color 150ms',
         }}
       >
+        {token === 'visited' && <VisitedHatch radius="0.25rem" />}
         {glyph(code)}
       </motion.div>
     );
@@ -396,6 +398,11 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
                 data-testid="settled-cap"
                 aria-hidden="true"
               />
+            )}
+            {/* And a visited bar is hatched — the mark a rectangle takes, the way a node takes
+                the ring. `renderers/marks` says why the mark follows the shape. */}
+            {token === 'visited' && (
+              <VisitedHatch radius={el.value < 0 ? '0 0 4px 4px' : '4px 4px 0 0'} />
             )}
             {showValues && (
               <span
