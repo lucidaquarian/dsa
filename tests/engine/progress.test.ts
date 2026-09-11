@@ -156,11 +156,14 @@ describe('leaving the page', () => {
     // Nothing on disk yet: the timer has a second to run.
     expect(localStorage.getItem(KEY)).toBeNull();
 
+    // Put back afterwards: a document left permanently hidden is a trap for whatever runs next.
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
 
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     expect(stored).toMatchObject({ 'bubble-sort': { furthest: 342, total: 342 } });
+    expect(document.visibilityState, 'restored for whatever runs next').not.toBe('hidden');
   });
 
   it('writes on pagehide too, which is what the back-forward cache fires', () => {

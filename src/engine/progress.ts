@@ -119,20 +119,13 @@ let hideFlushArmed = false;
 function armHideFlush(): void {
   if (hideFlushArmed || typeof document === 'undefined') return;
   hideFlushArmed = true;
-  const onHide = (): void => {
-    if (flushTimer !== null) {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
-    flush();
-  };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') onHide();
+    if (document.visibilityState === 'hidden') flushProgress();
   });
-  window.addEventListener('pagehide', onHide);
+  window.addEventListener('pagehide', flushProgress);
 }
 
-/** Writes anything the timer has not yet written. Exposed for the tests, and for a reset. */
+/** Writes anything the timer has not yet written, and cancels it so nothing writes twice. */
 export function flushProgress(): void {
   if (flushTimer !== null) {
     clearTimeout(flushTimer);
