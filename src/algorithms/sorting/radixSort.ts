@@ -32,7 +32,8 @@ export const radixSort = defineAlgorithm({
   },
   tags: ['non-comparison', 'stable', 'digits', 'linear'],
   source: { ts: source },
-  inputSchema: sortInputSchema({ min: 4, max: 20, default: 12 }),
+  // Three digits, which is what its generator makes and what gives the sort more than one pass.
+  inputSchema: sortInputSchema({ min: 4, max: 20, default: 12 }, [1, 999]),
   generateInput: (seed) => generateSortInput(seed, 12, [1, 999]),
   run(input: SortInput) {
     const values = [...input.values];

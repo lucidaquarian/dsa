@@ -9,6 +9,7 @@ import type {
   StringField,
   GraphField,
 } from '@/engine/registry';
+import { checkIntArray } from '@/engine/validate';
 import { useSessionStore } from '@/store/sessionStore';
 
 /** The session input as a record, or an empty record when it is not an object. */
@@ -16,7 +17,13 @@ export function asRecord(input: unknown): Record<string, unknown> {
   return typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
 }
 
-/** Parses comma/space separated integers against every constraint on the field. */
+/**
+ * Parses comma/space separated integers, then hands the result to the one checker the schema has.
+ *
+ * The constraints used to live here, and nowhere else — which is how a link came to be able to
+ * carry an input twenty-five times larger than this box would accept. Parsing stays here, because
+ * only the box has text to parse; what counts as legal is `engine/validate`'s answer.
+ */
 export function parseIntArray(
   text: string,
   field: IntArrayField,
@@ -25,24 +32,16 @@ export function parseIntArray(
     .split(/[\s,]+/)
     .map((p) => p.trim())
     .filter(Boolean);
-  if (parts.length < field.size.min || parts.length > field.size.max) {
-    return { error: `Enter between ${field.size.min} and ${field.size.max} values.` };
-  }
-  const [lo, hi] = field.range;
+  // Parsed one at a time so the message can name the part that is not a number, which the
+  // checker cannot do: by the time it sees the list, `Number('x')` is already NaN.
   const values: number[] = [];
   for (const p of parts) {
     const n = Number(p);
     if (!Number.isInteger(n)) return { error: `"${p}" is not an integer.` };
-    if (n < lo || n > hi) return { error: `${n} is outside the allowed range ${lo} to ${hi}.` };
     values.push(n);
   }
-  if (field.distinct && new Set(values).size !== values.length) {
-    return { error: 'Values must be distinct.' };
-  }
-  if (field.sorted && values.some((v, i) => i > 0 && v < (values[i - 1] ?? v))) {
-    return { error: 'Values must be in ascending order.' };
-  }
-  return { values };
+  const error = checkIntArray(field, values);
+  return error === null ? { values } : { error };
 }
 
 function IntArrayInput({
