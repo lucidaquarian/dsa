@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { themes } from 'prism-react-renderer';
+import { themes, type PrismTheme } from 'prism-react-renderer';
 import { describe, expect, it } from 'vitest';
-import { CODE_COMMENT_DARK } from '@/components/CodePanel';
+import {
+  CODE_COMMENT_DARK,
+  CODE_OVERRIDES_DARK,
+  CODE_OVERRIDES_LIGHT,
+} from '@/components/CodePanel';
 import { STATE_TOKENS } from '@/theme/tokens';
 
 // Vitest runs from the repository root, and the Tailwind plugin empties `?raw` CSS imports.
@@ -360,5 +364,97 @@ describe('state colours under colour blindness', () => {
       ...VISIONS.map((v) => deltaE(simulate(swapLight, v), simulate(sortedLight, v))),
     );
     expect(worst).toBeLessThan(MIN_DELTA_E);
+  });
+});
+
+/**
+ * The active line is drawn with a tint over the panel, and until this was measured nobody had
+ * checked what the syntax colours do on top of it. Two of them failed: Night Owl's keyword
+ * purple at 4.08:1, and VS Light's number green at 3.90:1. axe found neither on its own — it
+ * only sees the tokens that happen to be on the highlighted line of the page it is looking at.
+ */
+
+/** `--name: light-dark(rgba(r, g, b, a), rgba(...));` → the two colours, as [r,g,b,a]. */
+function rgbaPair(name: string): [number[], number[]] {
+  const re = new RegExp(
+    `--${name}:\\s*light-dark\\(\\s*rgba\\(([^)]+)\\),\\s*rgba\\(([^)]+)\\)`,
+    'i',
+  );
+  const match = re.exec(css);
+  if (!match?.[1] || !match[2]) throw new Error(`no light-dark rgba pair for --${name}`);
+  const parse = (raw: string): number[] => raw.split(',').map((p) => Number(p.trim()));
+  return [parse(match[1]), parse(match[2])];
+}
+
+/** `over` composited under `tint`, which is what the browser paints for a highlighted line. */
+function composite(tint: number[], over: string): string {
+  const a = tint[3] ?? 1;
+  const h = over.replace('#', '');
+  const base = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return `#${base
+    .map((c, i) => Math.round(c * (1 - a) + (tint[i] ?? 0) * a))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+describe('code on the line the playback is pointing at', () => {
+  const schemes = [
+    { name: 'light', index: 0, theme: themes.vsLight, overrides: CODE_OVERRIDES_LIGHT },
+    { name: 'dark', index: 1, theme: themes.nightOwl, overrides: CODE_OVERRIDES_DARK },
+  ] as const;
+
+  /** What a token is actually painted as, after the app's replacements. */
+  const painted = (
+    entry: PrismTheme['styles'][number],
+    overrides: Readonly<Record<string, string>>,
+  ): string => {
+    const hit = Object.keys(overrides).find((type) => entry.types.includes(type));
+    return hit === undefined ? rgbHex(entry.style.color ?? '') : (overrides[hit] ?? '');
+  };
+
+  const backgrounds = (index: 0 | 1): { panel: string; highlight: string } => {
+    const panel = pair('color-surface-raised')[index];
+    return { panel, highlight: composite(rgbaPair('color-code-line')[index], panel) };
+  };
+
+  it('reads every token of both themes, on the panel and on the tinted line', () => {
+    for (const { name, index, theme, overrides } of schemes) {
+      const { panel, highlight } = backgrounds(index);
+      for (const entry of theme.styles) {
+        const colour = painted(entry, overrides);
+        if (!/^#[0-9a-f]{6}$/i.test(colour)) continue;
+        const where = `${name}: ${entry.types.join('/')} ${colour}`;
+        expect(contrast(colour, panel), `${where} on the panel`).toBeGreaterThanOrEqual(AA);
+        expect(contrast(colour, highlight), `${where} on the active line`).toBeGreaterThanOrEqual(
+          AA,
+        );
+      }
+    }
+  });
+
+  it('keeps no override that is not fixing a real failure', () => {
+    // Otherwise a replacement outlives the problem it was for, and the theme drifts away from
+    // what its author intended for no reason anyone can point at.
+    for (const { name, index, theme, overrides } of schemes) {
+      const { panel, highlight } = backgrounds(index);
+      for (const [type, replacement] of Object.entries(overrides)) {
+        const entry = theme.styles.find((e) => e.types.includes(type));
+        expect(entry, `${name}: ${type} is a token the theme actually has`).toBeDefined();
+        const shipped = rgbHex(entry?.style.color ?? '');
+        const worstShipped = Math.min(contrast(shipped, panel), contrast(shipped, highlight));
+        expect(
+          worstShipped,
+          `${name}: ${type} ships at ${shipped} and needs replacing`,
+        ).toBeLessThan(AA);
+        const worstNew = Math.min(contrast(replacement, panel), contrast(replacement, highlight));
+        expect(worstNew, `${name}: ${type} replacement ${replacement}`).toBeGreaterThanOrEqual(AA);
+      }
+    }
+  });
+
+  it('still names the override that started all this', () => {
+    // The oldest of them, kept under its own name; it was the half-fix that showed the tinted
+    // line had never been measured at all.
+    expect(CODE_COMMENT_DARK).toBe(CODE_OVERRIDES_DARK.comment);
   });
 });

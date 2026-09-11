@@ -17,6 +17,10 @@ export function CurriculumNav({ algorithmId }: { algorithmId: string }) {
   if (!prev && !next) return null;
   return (
     <nav className="flex shrink-0 gap-2" aria-label="Curriculum">
+      {/* No placeholder on the first page of the catalogue. One was held open so Next kept its
+          width, greyed out and marked `aria-hidden` — which helps a screen reader and does
+          nothing at all for low vision: axe measured the text at 2.59:1, and it was still on
+          screen, still unreadable. Next spanning the row for one page is the cheaper trade. */}
       {prev ? (
         <Link
           to={`/${prev.category}/${prev.id}`}
@@ -25,16 +29,7 @@ export function CurriculumNav({ algorithmId }: { algorithmId: string }) {
         >
           ← Prev
         </Link>
-      ) : (
-        // Held open so the Next button keeps its width and place on the first page of the
-        // catalogue, rather than stretching across the rail for one page only.
-        <span
-          className="btn text-ink-muted h-10 flex-1 cursor-default justify-center opacity-60"
-          aria-hidden="true"
-        >
-          ← Prev
-        </span>
-      )}
+      ) : null}
       {next && (
         <Link
           to={`/${next.category}/${next.id}`}
