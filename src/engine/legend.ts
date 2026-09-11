@@ -41,12 +41,32 @@ const LABELS: Readonly<Record<StateToken, string>> = {
   pointer: 'Pointer',
 };
 
-/** Event types that colour something without carrying a `style` of their own. */
-const IMPLIED: Readonly<Record<string, StateToken>> = {
-  compare: 'compare',
-  swap: 'swap',
-  set: 'active',
-  markSorted: 'sorted',
+/**
+ * Event types that colour something without carrying a `style` of their own, and the states each
+ * one puts on screen. Taken from what the renderers actually do, not from what the names suggest:
+ * a `visit` shows up twice over, as the node in hand while the step is current and as a member of
+ * the visited set for the rest of the run, so it implies both.
+ *
+ * Missing entries here are invisible: the page draws a state the key never mentions. That is what
+ * happened to every traversal in the catalogue, whose visited nodes went unlisted because only
+ * the four array events were known about.
+ */
+const IMPLIED: Readonly<Record<string, readonly StateToken[]>> = {
+  compare: ['compare'],
+  swap: ['swap'],
+  set: ['active'],
+  markSorted: ['sorted'],
+  visit: ['active', 'visited'],
+  rotate: ['swap'],
+  addNode: ['active'],
+  addEdge: ['active'],
+  setNodeMeta: ['active'],
+  setEdgeWeight: ['active'],
+  createNode: ['active'],
+  setNodeValue: ['active'],
+  setChild: ['active'],
+  link: ['active'],
+  setCell: ['active'],
 };
 
 function isStyled(event: unknown): event is { style: HighlightStyle } {
@@ -63,8 +83,7 @@ function isStyled(event: unknown): event is { style: HighlightStyle } {
 export function legendFor<K extends TracedKind>(trace: Trace<K>): LegendEntry[] {
   const seen = new Set<StateToken>();
   for (const event of trace.events) {
-    const implied = IMPLIED[event.type];
-    if (implied !== undefined) seen.add(implied);
+    for (const token of IMPLIED[event.type] ?? []) seen.add(token);
     // Panels wrap another structure's events one level down, so a composite page would
     // otherwise report no states at all.
     if (event.type === 'panels') {
@@ -74,7 +93,7 @@ export function legendFor<K extends TracedKind>(trace: Trace<K>): LegendEntry[] 
           const nested: unknown = Reflect.get(p as object, 'event');
           if (nested === undefined) continue;
           const t: unknown = Reflect.get(nested as object, 'type');
-          if (typeof t === 'string' && IMPLIED[t] !== undefined) seen.add(IMPLIED[t]);
+          if (typeof t === 'string') for (const token of IMPLIED[t] ?? []) seen.add(token);
           if (isStyled(nested)) seen.add(nested.style);
         }
       }

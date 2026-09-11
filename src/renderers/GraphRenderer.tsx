@@ -294,6 +294,24 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
               animate={{ x: p.x, y: p.y }}
               transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             >
+              {/*
+                A visited node carries a halo as well as a colour.
+                Blue against purple is ΔE 39 apart for normal vision and 2.7 for a deuteranope,
+                who sees one hue — and on a traversal those are the node in hand and the nodes
+                already done, which is the whole story the page is telling. The ring is a second
+                concentric circle with the canvas showing between it and the fill, so what reads
+                is the shape, not the colour it happens to be drawn in. Outside the node rather
+                than inside it, where it would crowd the label at r=16.
+              */}
+              {token === 'visited' && (
+                <circle
+                  r={R + 3}
+                  fill="none"
+                  stroke={stateColor(token)}
+                  strokeWidth={1.5}
+                  data-testid="visited-halo"
+                />
+              )}
               <circle
                 r={R}
                 fill={colored ? stateColor(token) : 'var(--color-surface-alt)'}

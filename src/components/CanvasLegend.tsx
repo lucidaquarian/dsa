@@ -16,15 +16,25 @@ export function CanvasLegend() {
   if (entries.length === 0) return null;
   return (
     <ul
-      className="text-ink-muted flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-2 text-[11.5px]"
+      className="text-ink-muted flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-2.5 text-[11.5px]"
       data-testid="canvas-legend"
       aria-label="What the colours mean"
     >
       {entries.map(({ token, label }) => (
-        <li key={token} className="flex items-center gap-1.5">
+        <li key={token} className="flex items-center gap-2">
           <span
-            className="relative h-2.5 w-2.5 shrink-0 overflow-hidden rounded-[3px]"
-            style={{ background: stateColor(token) }}
+            className="relative h-2.5 w-2.5 shrink-0 rounded-[3px]"
+            style={{
+              background: stateColor(token),
+              // The halo a visited node wears, at swatch size: a ring with the panel showing
+              // through between it and the fill, so the shape survives when the hue does not.
+              boxShadow:
+                token === 'visited'
+                  ? `0 0 0 1.5px var(--color-surface-raised), 0 0 0 3px ${stateColor(token)}`
+                  : undefined,
+              overflow: token === 'visited' ? undefined : 'hidden',
+            }}
+            data-testid={token === 'visited' ? 'legend-visited-halo' : undefined}
             aria-hidden="true"
           >
             {/* The swatch carries whatever mark the renderer draws, or the key explains a

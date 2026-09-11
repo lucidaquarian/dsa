@@ -259,8 +259,9 @@ function simulate(hex: string, vision: Vision): string {
  * a legend on some page of the catalogue, so no assignment of ten hues clears them all.
  *
  * The list exists so that a *new* collapse has to be noticed and argued for. Anything added here
- * needs a second, non-colour channel wherever the two can appear together — `sorted` against
- * `swap` is the one that mattered enough to build: see the cap in `ArrayRenderer`.
+ * needs a second, non-colour channel wherever the two can appear together, and `HANDLED` below
+ * records which ones have one. The two lists say different things and are kept apart on purpose:
+ * this one is the measurement, and stays true whatever the renderers do about it.
  */
 const COLLAPSES_UNDER_DICHROMACY: readonly string[] = [
   'active/error',
@@ -275,6 +276,20 @@ const COLLAPSES_UNDER_DICHROMACY: readonly string[] = [
   'default/path',
   'compare/path',
 ];
+
+/**
+ * Collapses that are answered by a second channel the colour blindness cannot take away, rather
+ * than left to colour. Each entry names where to look.
+ *
+ * Two of eleven. The rest are real and unhandled — a page drawing both halves of one of those
+ * pairs is telling a dichromat less than it is telling everyone else.
+ */
+const HANDLED: Readonly<Record<string, string>> = {
+  // The settled cap, inside a bar at its free end. `ArrayRenderer`.
+  'sorted/swap': 'ArrayRenderer draws a cap on a settled bar',
+  // The halo, a second concentric ring outside a visited node. `GraphRenderer`.
+  'compare/visited': 'GraphRenderer rings a visited node',
+};
 
 describe('state colours under colour blindness', () => {
   /** Hue angle in L*a*b*, which is where "these are the same colour, differently lit" lives. */
@@ -322,6 +337,14 @@ describe('state colours under colour blindness', () => {
     }
     // Sorted and de-duplicated so the failure message is the diff and nothing else.
     expect([...new Set(found)].sort()).toEqual([...COLLAPSES_UNDER_DICHROMACY].sort());
+  });
+
+  it('only claims to have handled pairs that actually collapse', () => {
+    // A handled entry for a pair that reads apart fine would be a second channel nobody needs,
+    // and a sign the palette moved under it.
+    for (const key of Object.keys(HANDLED)) {
+      expect(COLLAPSES_UNDER_DICHROMACY, `${key} is a real collapse`).toContain(key);
+    }
   });
 
   it('holds the pair a sorting page turns on, and says how it is held', () => {

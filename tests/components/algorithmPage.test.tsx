@@ -6,6 +6,11 @@ import { resetCoachMarks } from '@/hooks/useCoachMarks';
 import { createArraySnapshot } from '@/engine/reducers/array';
 import type { ArrayEvent } from '@/engine/trace';
 import { ArrayRenderer } from '@/renderers/ArrayRenderer';
+import { GraphRenderer } from '@/renderers/GraphRenderer';
+import { PRESETS } from '@/algorithms/graphs/generate';
+import { applyGraphEvent, createGraphSnapshot } from '@/engine/reducers/graph';
+import { registry } from '@/algorithms';
+import { legendFor } from '@/engine/legend';
 
 beforeEach(() => {
   localStorage.clear();
@@ -195,5 +200,65 @@ describe('the first visit', () => {
     await openBubbleSort();
     expect(screen.queryByTestId('coach-mark-1')).toBeNull();
     getItem.mockRestore();
+  });
+});
+
+/**
+ * The same defect one structure over. Blue against purple is ΔE 39 for normal vision and 2.7 for
+ * a deuteranope, and on a traversal those two are the node in hand and the nodes already done.
+ * Asserted against the renderer, for the same reason the chart furniture is: the canvas has no
+ * size in jsdom, so the page draws nothing.
+ */
+describe('a visited node wears a halo', () => {
+  const drawGraph = () => {
+    const preset = PRESETS['classic-7'];
+    if (!preset) throw new Error('expected the classic-7 preset');
+    let snapshot = createGraphSnapshot(preset);
+    snapshot = applyGraphEvent(snapshot, { type: 'visit', id: 'n0' });
+    snapshot = applyGraphEvent(snapshot, { type: 'visit', id: 'n1' });
+    render(<GraphRenderer snapshot={snapshot} event={null} width={600} height={400} />);
+  };
+
+  it('rings the nodes a traversal has finished with, and only those', () => {
+    drawGraph();
+    const visited = screen.getAllByTestId('node').filter((n) => n.dataset.state === 'visited');
+    expect(visited).toHaveLength(2);
+    expect(screen.getAllByTestId('visited-halo')).toHaveLength(2);
+  });
+
+  it('rings nothing before anything has been visited', () => {
+    const preset = PRESETS['classic-7'];
+    if (!preset) throw new Error('expected the classic-7 preset');
+    render(
+      <GraphRenderer
+        snapshot={createGraphSnapshot(preset)}
+        event={null}
+        width={600}
+        height={400}
+      />,
+    );
+    expect(screen.queryAllByTestId('visited-halo')).toHaveLength(0);
+  });
+});
+
+describe('the legend names every state the page draws', () => {
+  it('lists visited on a traversal, which it used to leave out', () => {
+    // The defect this guards. A `visit` carries no `style`, and the legend only knew the four
+    // array events, so every traversal in the catalogue drew purple nodes the key never
+    // mentioned — the one thing the legend exists to prevent.
+    const bfs = registry.byId('bfs');
+    expect(bfs, 'the catalogue has a breadth-first search').toBeDefined();
+    if (!bfs) return;
+    const tokens = legendFor(bfs.run(bfs.generateInput(4))).map((e) => e.token);
+    expect(tokens).toContain('visited');
+  });
+
+  it('puts the halo on the swatch that explains it', async () => {
+    // Otherwise the key accounts for purple and leaves the ring round the nodes unexplained.
+    render(<App initialPath="/graph/bfs?seed=4" />);
+    await screen.findByRole('heading', { name: /Breadth-first search/ });
+    const legend = screen.getByTestId('canvas-legend');
+    expect(within(legend).getByText('Visited')).toBeInTheDocument();
+    expect(within(legend).getByTestId('legend-visited-halo')).toBeInTheDocument();
   });
 });
