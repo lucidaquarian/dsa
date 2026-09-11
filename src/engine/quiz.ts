@@ -10,7 +10,7 @@ export interface Question {
   pauseAt: number;
   /** Cursor value that shows the answer once it is revealed. */
   revealTo: number;
-  kind: 'swap' | 'visit' | 'cell' | 'slot';
+  kind: 'swap' | 'visit' | 'cell' | 'slot' | 'pointer' | 'write';
   prompt: string;
   choices: Choice[];
   answer: string;
@@ -252,10 +252,134 @@ function slotQuestion(trace: Trace<'hash'>, index: number): Question | null {
 }
 
 /** Builds the question for `events[index]`, or null when that event is not worth asking about. */
+/**
+ * Where a named pointer lands next.
+ *
+ * Two thirds of the catalogue had no quiz, and the reason was one line further down: a set of
+ * questions whose answers are all the same is dropped, because guessing one label would score
+ * full marks without reading anything. On a search nothing ever swaps, so every comparison
+ * question answered "they stay where they are" and the whole set went. That guard is right. What
+ * was missing was a question with more than one answer on a page that does not swap — and for a
+ * search, a scan or a sliding window, the question the page is actually about is where the
+ * pointer goes.
+ */
+function pointerQuestion(trace: Trace<'array'>, index: number): Question | null {
+  const ev = trace.events[index];
+  if (ev?.type !== 'pointer' || ev.index === null) return null;
+  const pauseAt = pauseBefore(trace, index);
+  const before = snapshotAt(trace, pauseAt);
+  if (before.mode !== 'bars') return null;
+  const n = before.elements.length;
+  if (n < 4) return null;
+  const from = before.pointers[ev.name];
+  // Only a pointer that is already on screen and actually moves: "where does a pointer you have
+  // not seen go" is a guess, and a pointer that stays put is not a question.
+  if (from === undefined || from === ev.index) return null;
+  const target = ev.index;
+  if (target < 0 || target >= n) return null;
+  // Not an index the picture already marks. A page that moves `j` to where `min` is standing has
+  // put the answer on screen, and the catalogue-wide invariant about exactly that is what caught
+  // this on selection sort.
+  const marked = new Set<number>(Object.values(before.pointers));
+  for (const h of before.highlights) for (const i of h.indices) marked.add(i);
+  if (marked.has(target)) return null;
+  // Distractors are the moves the algorithm might plausibly have made: one step on, the far end,
+  // the midpoint of what is left. Spread through the array so they are never adjacent noise.
+  const candidates = [
+    from + 1,
+    from - 1,
+    Math.floor((from + n - 1) / 2),
+    Math.floor(from / 2),
+    n - 1,
+    0,
+  ];
+  const distractors: number[] = [];
+  for (const c of candidates) {
+    if (c < 0 || c >= n || c === target || distractors.includes(c)) continue;
+    distractors.push(c);
+    if (distractors.length === 3) break;
+  }
+  if (distractors.length < 2) return null;
+  const label = (i: number) => `${ev.name} = ${String(i)}`;
+  return {
+    pauseAt,
+    revealTo: index + 1,
+    kind: 'pointer',
+    prompt: `\`${ev.name}\` is at ${String(from)}. Where does it go next?`,
+    choices: shuffleStable(
+      [
+        { id: String(target), label: label(target) },
+        ...distractors.map((d) => ({ id: String(d), label: label(d) })),
+      ],
+      index,
+    ),
+    answer: String(target),
+    explanation: messageFrom(trace, index),
+  };
+}
+
+/**
+ * What value is written into a cell next.
+ *
+ * The other half of the pages with no quiz: a merge, a counting pass or a bucket distribution
+ * never swaps, it writes. `compareQuestion` gives up the moment it meets a `set`, which is
+ * correct for it — the pair it asked about is no longer the pair that moves — and leaves the
+ * whole family unasked.
+ */
+function writeQuestion(trace: Trace<'array'>, index: number): Question | null {
+  const ev = trace.events[index];
+  if (ev?.type !== 'set') return null;
+  const pauseAt = pauseBefore(trace, index);
+  const before = snapshotAt(trace, pauseAt);
+  if (before.mode !== 'bars') return null;
+  const target = ev.value;
+  const current = before.elements[ev.index]?.value;
+  // A write of what is already there teaches nothing, and neither does one whose answer is on
+  // screen as the only candidate.
+  if (current === target) return null;
+  const marked = new Set<number>(Object.values(before.pointers));
+  for (const h of before.highlights) for (const i of h.indices) marked.add(i);
+  if (marked.has(ev.index)) return null;
+  const pool = before.elements.map((e) => e.value).filter((v) => v !== target);
+  if (pool.length < 3) return null;
+  const distractors: number[] = [];
+  for (const v of pick(pool, 6, index)) {
+    if (!distractors.includes(v)) distractors.push(v);
+    if (distractors.length === 3) break;
+  }
+  if (distractors.length < 2) return null;
+  // The id says which namespace the answer is in. A write answers with a *value* and a pointer
+  // question with an *index*, and both are small integers — unprefixed, the catalogue-wide check
+  // that no answer is already on screen read a written value of 1 as index 1 and objected to a
+  // question that revealed nothing.
+  const id = (v: number) => `v${String(v)}`;
+  return {
+    pauseAt,
+    revealTo: index + 1,
+    kind: 'write',
+    prompt: `What value is written into a[${String(ev.index)}] next?`,
+    choices: shuffleStable(
+      [
+        { id: id(target), label: String(target) },
+        ...distractors.map((d) => ({ id: id(d), label: String(d) })),
+      ],
+      index,
+    ),
+    answer: id(target),
+    explanation: messageFrom(trace, index),
+  };
+}
+
 export function questionAt(trace: Trace, index: number): Question | null {
   switch (trace.structure) {
-    case 'array':
-      return compareQuestion(trace as Trace<'array'>, index);
+    case 'array': {
+      const array = trace as Trace<'array'>;
+      return (
+        compareQuestion(array, index) ??
+        writeQuestion(array, index) ??
+        pointerQuestion(array, index)
+      );
+    }
     case 'graph':
       return visitQuestion(
         trace as Trace<'graph'>,
@@ -288,19 +412,32 @@ export function questionAt(trace: Trace, index: number): Question | null {
 
 /**
  * Every askable question in the trace, thinned to at most `max` spread evenly. Questions never
- * overlap, and a set whose answers are all the same is dropped: guessing one label would score
- * full marks without reading anything.
+ * overlap, and a kind whose answers are all the same is dropped: guessing one label would score
+ * full marks on it without reading anything.
  */
 export function buildQuestions(trace: Trace, max = MAX_QUESTIONS): Question[] {
-  const all: Question[] = [];
+  const candidates: Question[] = [];
   for (let i = 0; i < trace.events.length; i++) {
     const q = questionAt(trace, i);
     if (!q) continue;
-    const last = all[all.length - 1];
+    const last = candidates[candidates.length - 1];
     if (last && q.pauseAt <= last.revealTo) continue;
-    all.push(q);
+    candidates.push(q);
   }
-  if (all.length > 1 && new Set(all.map((q) => q.answer)).size === 1) return [];
+  // Guessability is judged per kind, not over the whole set.
+  //
+  // It used to be over the whole set, which was right while there was one kind: a search asked
+  // nothing but "do they swap?", every answer was "keep", and the set was dropped. With three
+  // kinds the same test goes quiet — nine swap questions all answering "keep" plus one pointer
+  // question is a mixed set by that measure, and a learner who answers "keep" to everything still
+  // scores nine out of ten. A kind whose own answers never vary is dropped on its own.
+  const byKind = new Map<Question['kind'], Question[]>();
+  for (const q of candidates) byKind.set(q.kind, [...(byKind.get(q.kind) ?? []), q]);
+  const all = candidates.filter((q) => {
+    const siblings = byKind.get(q.kind) ?? [];
+    return siblings.length < 2 || new Set(siblings.map((s) => s.answer)).size > 1;
+  });
+  if (all.length === 0) return [];
   if (all.length <= max) return all;
   // Take from each answer group in turn so the kept subset stays as mixed as the candidates.
   const groups = new Map<string, Question[]>();
