@@ -67,6 +67,15 @@ const IMPLIED: Readonly<Record<string, readonly StateToken[]>> = {
   setChild: ['active'],
   link: ['active'],
   setCell: ['active'],
+  pathCell: ['path'],
+  // A dependency arrow colours its target and every source it reads from, which is what makes
+  // every dynamic-programming table in the catalogue draw blue cells.
+  dependency: ['active', 'compare'],
+  // Hash pages: a probe run colours the slots it walked and the one it stopped on.
+  probe: ['active', 'compare'],
+  insert: ['active'],
+  setValue: ['active'],
+  remove: ['error'],
 };
 
 function isStyled(event: unknown): event is { style: HighlightStyle } {
