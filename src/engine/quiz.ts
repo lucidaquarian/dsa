@@ -412,19 +412,32 @@ export function questionAt(trace: Trace, index: number): Question | null {
 
 /**
  * Every askable question in the trace, thinned to at most `max` spread evenly. Questions never
- * overlap, and a set whose answers are all the same is dropped: guessing one label would score
- * full marks without reading anything.
+ * overlap, and a kind whose answers are all the same is dropped: guessing one label would score
+ * full marks on it without reading anything.
  */
 export function buildQuestions(trace: Trace, max = MAX_QUESTIONS): Question[] {
-  const all: Question[] = [];
+  const candidates: Question[] = [];
   for (let i = 0; i < trace.events.length; i++) {
     const q = questionAt(trace, i);
     if (!q) continue;
-    const last = all[all.length - 1];
+    const last = candidates[candidates.length - 1];
     if (last && q.pauseAt <= last.revealTo) continue;
-    all.push(q);
+    candidates.push(q);
   }
-  if (all.length > 1 && new Set(all.map((q) => q.answer)).size === 1) return [];
+  // Guessability is judged per kind, not over the whole set.
+  //
+  // It used to be over the whole set, which was right while there was one kind: a search asked
+  // nothing but "do they swap?", every answer was "keep", and the set was dropped. With three
+  // kinds the same test goes quiet — nine swap questions all answering "keep" plus one pointer
+  // question is a mixed set by that measure, and a learner who answers "keep" to everything still
+  // scores nine out of ten. A kind whose own answers never vary is dropped on its own.
+  const byKind = new Map<Question['kind'], Question[]>();
+  for (const q of candidates) byKind.set(q.kind, [...(byKind.get(q.kind) ?? []), q]);
+  const all = candidates.filter((q) => {
+    const siblings = byKind.get(q.kind) ?? [];
+    return siblings.length < 2 || new Set(siblings.map((s) => s.answer)).size > 1;
+  });
+  if (all.length === 0) return [];
   if (all.length <= max) return all;
   // Take from each answer group in turn so the kept subset stays as mixed as the candidates.
   const groups = new Map<string, Question[]>();

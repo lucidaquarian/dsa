@@ -245,3 +245,32 @@ describe('the questions a page that never swaps can still be asked', () => {
     expect(asked).toBeGreaterThanOrEqual(130);
   });
 });
+
+describe('a quiz is not guessable one kind at a time', () => {
+  it('drops a kind whose own answers never vary, and keeps the ones that do', () => {
+    // The whole-set test that used to do this goes quiet once there are three kinds: nine swap
+    // questions all answering "keep" plus one pointer question is a mixed set by that measure,
+    // and answering "keep" to everything still scores nine out of ten.
+    for (const meta of registry.all) {
+      const questions = buildQuestions(meta.run(meta.generateInput(4)));
+      const byKind = new Map<string, string[]>();
+      for (const q of questions) byKind.set(q.kind, [...(byKind.get(q.kind) ?? []), q.answer]);
+      for (const [kind, answers] of byKind) {
+        if (answers.length < 2) continue;
+        expect(
+          new Set(answers).size,
+          `${meta.id}: every ${kind} question answers the same`,
+        ).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it('still asks the searches something, with the stricter rule in place', () => {
+    // The rule could be satisfied by dropping everything, which would undo the point of the work.
+    for (const id of ['binary-search', 'linear-search', 'merge-sort', 'counting-sort']) {
+      const meta = registry.byId(id);
+      if (!meta) throw new Error(id);
+      expect(buildQuestions(meta.run(meta.generateInput(4))).length, id).toBeGreaterThan(0);
+    }
+  });
+});
