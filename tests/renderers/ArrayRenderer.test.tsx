@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { applyArrayEvent, createArraySnapshot } from '@/engine/reducers/array';
-import { ArrayRenderer } from '@/renderers/ArrayRenderer';
+import { ArrayRenderer, labelFits } from '@/renderers/ArrayRenderer';
 
 describe('ArrayRenderer', () => {
   it('renders bars, pointers, ranges, sorted and transient states', () => {
@@ -24,6 +24,35 @@ describe('ArrayRenderer', () => {
     expect(screen.getByText('j')).toBeInTheDocument();
     expect(screen.getByText('unsorted')).toBeInTheDocument();
     expect(screen.getByText('aux')).toBeInTheDocument();
+  });
+
+  /**
+   * A race lane draws the same chart a third the width, and a two-slot bracket with
+   * `sorted prefix` written over it wrapped the label four words deep straight across the bars.
+   */
+  describe('a region label never spills out of its bracket', () => {
+    const withRange = (name: string, width: number) => {
+      let snapshot = createArraySnapshot([5, 1, 4, 2, 8, 3]);
+      snapshot = applyArrayEvent(snapshot, { type: 'range', name, from: 0, to: 1 });
+      render(<ArrayRenderer snapshot={snapshot} event={null} width={width} height={200} />);
+    };
+
+    it('writes the name when the bracket is wide enough for it', () => {
+      withRange('sorted prefix', 900);
+      expect(screen.getByTestId('range-label')).toHaveTextContent('sorted prefix');
+    });
+
+    it('drops the name, not the bracket, when it is not', () => {
+      withRange('sorted prefix', 200);
+      expect(screen.queryByTestId('range-label')).toBeNull();
+      // The bracket still says where the region is, and the name is still reachable on hover.
+      expect(screen.getByTitle('sorted prefix')).toBeInTheDocument();
+    });
+
+    it('measures the name rather than the width alone', () => {
+      expect(labelFits('sorted prefix', 60)).toBe(false);
+      expect(labelFits('gap', 60)).toBe(true);
+    });
   });
 
   it('highlights the target of a set event', () => {
