@@ -29,7 +29,9 @@ const OPTS = {
   presets: ['classic-7'],
   directed: false,
   weighted: false,
-  size: { min: 5, max: 10, default: 8 },
+  // Up to twelve: the generator builds three to five leaves, a three or four node corridor, a
+  // start and a goal, which comes to twelve at its widest. It declared ten.
+  size: { min: 5, max: 12, default: 8 },
 };
 
 export const bidirectionalBfs = defineAlgorithm({
