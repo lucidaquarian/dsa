@@ -57,30 +57,40 @@ export const bitmaskSubsets = defineAlgorithm({
       },
     );
 
-    t.line(3).say(
-      `There are ${String(total)} subsets of ${plural(n, 'item')}, and there are ` +
-        `${String(total)} numbers from 0 to ${String(total - 1)}. That is not a coincidence: a ` +
-        'number has one bit per item, and a subset has one yes-or-no per item, so counting up ' +
-        `enumerates every subset exactly once. ${
-          gray
-            ? 'Gray code visits the same subsets in a different order, chosen so each one differs ' +
-              'from the last by a single item.'
-            : 'Counting order is the simplest, and the price shows up in how much changes between ' +
-              'one subset and the next.'
-        }`,
-    );
+    t.line(3)
+      .say(
+        `There are ${String(total)} subsets of ${plural(n, 'item')}, and there are ` +
+          `${String(total)} numbers from 0 to ${String(total - 1)}. That is not a coincidence: a ` +
+          'number has one bit per item, and a subset has one yes-or-no per item, so counting up ' +
+          `enumerates every subset exactly once. ${
+            gray
+              ? 'Gray code visits the same subsets in a different order, chosen so each one differs ' +
+                'from the last by a single item.'
+              : 'Counting order is the simplest, and the price shows up in how much changes between ' +
+                'one subset and the next.'
+          }`,
+      )
+      // Emitted, not merely set. `line()` and `say()` arm the next event; the first row of the
+      // loop below armed its own before anything had been emitted, so this whole opening — the
+      // sentence that says why counting enumerates subsets at all — was silently discarded, and
+      // the highlight never rested on line 3 either.
+      .note('one number per subset');
 
     let flips = 0;
     let previous: number | null = null;
 
     for (let i = 0; i < total; i++) {
       const mask = gray ? grayCode(i) : i;
-      t.line(4).say(
-        gray
-          ? `Row ${String(i)}: ${String(i)} ^ (${String(i)} >> 1) is ${String(mask)}, so the mask ` +
-              `is ${binary(mask, n)}.`
-          : `Row ${String(i)}: the mask is ${String(i)} itself, which is ${binary(mask, n)}.`,
-      );
+      t.line(4)
+        .say(
+          gray
+            ? `Row ${String(i)}: ${String(i)} ^ (${String(i)} >> 1) is ${String(mask)}, so the mask ` +
+                `is ${binary(mask, n)}.`
+            : `Row ${String(i)}: the mask is ${String(i)} itself, which is ${binary(mask, n)}.`,
+        )
+        // Same again: the bit loop below armed line 7 before this had been emitted, so the row's
+        // own sentence — and the line that computes the mask — went unread.
+        .note(`row ${String(i)}`);
       for (let c = 0; c < n; c++) {
         const bit = (mask >> (n - 1 - c)) & 1;
         t.line(7)

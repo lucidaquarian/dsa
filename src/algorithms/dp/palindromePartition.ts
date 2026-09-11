@@ -44,12 +44,17 @@ export const palindromePartition = defineAlgorithm({
     const yes: CellRef[] = [];
     const no: CellRef[] = [];
 
-    t.line(3).say(
-      `"${text}". Cell [i][j] will say whether the slice from i to j reads the same both ways. ` +
-        `Filling it by increasing length is what makes it cheap: a slice is a palindrome when ` +
-        `its two ends match and the slice inside them already is, which the table has answered ` +
-        `one length earlier.`,
-    );
+    t.line(3)
+      .say(
+        `"${text}". Cell [i][j] will say whether the slice from i to j reads the same both ways. ` +
+          `Filling it by increasing length is what makes it cheap: a slice is a palindrome when ` +
+          `its two ends match and the slice inside them already is, which the table has answered ` +
+          `one length earlier.`,
+      )
+      // Emitted rather than merely armed. `line()` and `say()` set up the next event, and the
+      // first cell of the loop below set up its own before anything had been emitted, so this
+      // opening was discarded unread — and line 3 was never pointed at.
+      .note('the table to fill');
 
     for (let len = 1; len <= n; len++) {
       for (let i = 0; i + len - 1 < n; i++) {
@@ -87,15 +92,41 @@ export const palindromePartition = defineAlgorithm({
     }
 
     // Second pass: the fewest cuts, read off the palindrome table.
+    //
+    // It used to run in silence. The page emitted the table filling, then one summary event, and
+    // the summary said "the second pass walks the string once more, asking at each position which
+    // earlier position it could have been cut at" — describing a walk the animation never showed.
+    // Of sixteen lines of code the highlight only ever sat on two. So the pass narrates itself:
+    // one step per position, pointing at the line doing the work and at the cell it consults.
     const cuts = Array.from({ length: n + 1 }, () => Number.POSITIVE_INFINITY);
     const from = Array.from({ length: n + 1 }, () => 0);
     cuts[0] = -1;
-    for (let j = 1; j <= n; j++)
+    t.line(10)
+      .say(
+        `The table is full. The second pass reads it: \`cuts[j]\` is the fewest cuts the first j ` +
+          `characters need, and every question it asks is a cell already answered above.`,
+      )
+      .note('reading the table');
+    for (let j = 1; j <= n; j++) {
+      let best = -1;
       for (let i = 0; i < j; i++)
         if ((pal[i]?.[j - 1] ?? false) && (cuts[i] ?? 0) + 1 < (cuts[j] ?? 0)) {
           cuts[j] = (cuts[i] ?? 0) + 1;
           from[j] = i;
+          best = i;
         }
+      const answer = cuts[j] ?? 0;
+      const prefix = text.slice(0, j);
+      t.line(14)
+        .say(
+          best === -1
+            ? `"${prefix}" cannot be cut into palindromes from anywhere yet.`
+            : `"${prefix}" takes ${plural(answer, 'cut')}, cutting after ${String(best)} because ` +
+                `"${text.slice(best, j)}" is a palindrome — which is the cell at [${String(best)}][${String(j - 1)}].`,
+        )
+        .highlightCell(best === -1 ? [] : [[best, j - 1] as CellRef], 'compare');
+    }
+    t.highlightCell([], 'compare');
 
     const pieces: string[] = [];
     for (let at = n; at > 0; at = from[at] ?? 0) pieces.unshift(text.slice(from[at] ?? 0, at));
