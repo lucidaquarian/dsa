@@ -99,6 +99,39 @@ function commit(next: Progress): void {
   cached = next;
   for (const l of listeners) l();
   flushTimer ??= setTimeout(flush, FLUSH_MS);
+  armHideFlush();
+}
+
+/**
+ * Write whatever is still waiting when the page goes away.
+ *
+ * The debounce above is right — a write per step froze Safari at ×4 — but on its own it loses
+ * the last second, and the last second is the one that matters: finishing a page is what earns
+ * the tick, and closing the tab or hitting back is the likeliest thing to do straight afterwards.
+ *
+ * `visibilitychange` to hidden rather than `beforeunload`, which iOS does not fire reliably when
+ * an app is backgrounded or a tab is swiped away; `pagehide` as well, for the back-forward cache.
+ * Registered on the first write rather than at import, so a module nobody has written to adds no
+ * listeners, and once only.
+ */
+let hideFlushArmed = false;
+
+function armHideFlush(): void {
+  if (hideFlushArmed || typeof document === 'undefined') return;
+  hideFlushArmed = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushProgress();
+  });
+  window.addEventListener('pagehide', flushProgress);
+}
+
+/** Writes anything the timer has not yet written, and cancels it so nothing writes twice. */
+export function flushProgress(): void {
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  flush();
 }
 
 export function subscribeProgress(listener: () => void): () => void {
