@@ -224,6 +224,22 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
               animate={{ x: p.x, y: p.y }}
               transition={SPRING}
             >
+              {/*
+                The halo a visited node wears, outside the circle rather than inside it, where it
+                would crowd the value. Blue against purple is ΔE 39 for normal vision and 2.7 for
+                a deuteranope, and on a traversal those two are the node in hand and the nodes
+                already done — the pair the page is about. `GraphRenderer` has rung its nodes
+                since the palette work; a tree traversal was still leaning on the hue alone.
+              */}
+              {token === 'visited' && (
+                <circle
+                  r={r + 3}
+                  fill="none"
+                  stroke={stateColor(token)}
+                  strokeWidth={1.5}
+                  data-testid="visited-halo"
+                />
+              )}
               <circle
                 r={r}
                 fill={colored ? stateColor(token) : 'var(--color-surface-alt)'}
