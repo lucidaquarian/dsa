@@ -1,8 +1,10 @@
 name: CI
+# Manual only. Nothing here runs on a push or a pull request: the gate for this
+# repository is the local run — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`,
+# `pnpm test`, `pnpm build` — done before every commit. Start a run by hand from the
+# Actions tab if you ever want one.
 on:
-  push:
-    branches: [master]
-  pull_request:
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest
