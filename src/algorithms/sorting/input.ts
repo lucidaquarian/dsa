@@ -2,7 +2,16 @@ import { createRng } from '@/engine/random';
 import type { IntArrayField, InputSchema } from '@/engine/registry';
 import type { SortInput } from './types';
 
-export function sortInputSchema(overrides: Partial<IntArrayField['size']> = {}): InputSchema {
+/**
+ * The schema a sorting page declares. `range` is a parameter because the radix pages generate
+ * three-digit values — which is the entire point of a radix sort, and what gives it more than one
+ * pass — while declaring `[1, 99]`. The Edit panel refuses anything outside the declared range, so
+ * those two pages offered a box that would not accept the numbers already on screen.
+ */
+export function sortInputSchema(
+  overrides: Partial<IntArrayField['size']> = {},
+  range: [number, number] = [1, 99],
+): InputSchema {
   return {
     fields: [
       {
@@ -10,7 +19,7 @@ export function sortInputSchema(overrides: Partial<IntArrayField['size']> = {}):
         key: 'values',
         label: 'Values',
         size: { min: 2, max: 60, default: 16, ...overrides },
-        range: [1, 99],
+        range,
       },
     ],
   };

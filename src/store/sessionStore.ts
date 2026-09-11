@@ -34,9 +34,17 @@ export interface SessionState {
 function runSafely(
   algorithm: AlgorithmMeta,
   input: unknown,
+  { trusted = false }: { trusted?: boolean } = {},
 ): { trace: Trace | null; error: string | null } {
-  const invalid = validateInput(algorithm.inputSchema, input);
-  if (invalid !== null) return { trace: null, error: invalid };
+  // Only what came from outside is measured against the schema. An input this application
+  // generated is our own code, and if it disagrees with its own schema that is a bug to fail a
+  // test over, not a page to refuse at runtime — three pages did disagree, and validating the
+  // generated input would have taken all three down while the whole suite stayed green.
+  // `tests/algorithms/schemaAgreement.test.ts` is where that disagreement is caught now.
+  if (!trusted) {
+    const invalid = validateInput(algorithm.inputSchema, input);
+    if (invalid !== null) return { trace: null, error: invalid };
+  }
   try {
     return { trace: algorithm.run(input), error: null };
   } catch (err) {
@@ -64,7 +72,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     // the argument promised something it did not do.
     if (current.algorithm?.id === id && current.trace && current.seed === seed) return;
     const input = algorithm.generateInput(seed);
-    const { trace, error } = runSafely(algorithm, input);
+    const { trace, error } = runSafely(algorithm, input, { trusted: true });
     if (trace) current.controller.load(trace);
     set({ algorithm, seed, input, trace, error });
   },
@@ -74,7 +82,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (!algorithm) return;
     const seed = randomSeed();
     const input = algorithm.generateInput(seed);
-    const { trace, error } = runSafely(algorithm, input);
+    const { trace, error } = runSafely(algorithm, input, { trusted: true });
     if (trace) controller.load(trace);
     set({ seed, input, trace, error });
   },
@@ -94,13 +102,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return;
     }
     const input = override ?? algorithm.generateInput(seed);
-    const first = runSafely(algorithm, input);
+    const first = runSafely(algorithm, input, { trusted: override === undefined });
     // A link whose input the page will not accept still opens the page: the seed is in the URL
     // beside it and reproduces something runnable, which is a better answer than an empty canvas
     // and a message. The message stays, so it is clear that what is drawn is not what was linked.
     if (first.trace === null && override !== undefined) {
       const seeded = algorithm.generateInput(seed);
-      const fallback = runSafely(algorithm, seeded);
+      const fallback = runSafely(algorithm, seeded, { trusted: true });
       if (fallback.trace) {
         get().controller.load(fallback.trace);
         set({
