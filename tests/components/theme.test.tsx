@@ -79,9 +79,74 @@ describe('the mobile browse sheet', () => {
     expect(document.activeElement).toBe(browse);
 
     fireEvent.click(browse);
-    fireEvent.click(screen.getByRole('button', { name: 'Close the menu' }));
+    fireEvent.click(screen.getByTestId('sheet-scrim'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(browse);
+  });
+
+  /**
+   * `aria-modal` is a promise to a screen reader and nothing at all to the tab order. Shift+Tab
+   * off the first control in the sheet walked onto the scrim — a full-screen button — and then
+   * into the page underneath, where twenty-two controls sat behind the dim, focusable and
+   * invisible. Measured in a browser; these hold the four edges of the fix.
+   */
+  describe('and it holds the keyboard while it is open', () => {
+    // The same set the trap works from: what a browser tabs to, less anything a `[hidden]`
+    // ancestor takes back out (the sidebar's closed sections).
+    const FOCUSABLE =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const openSheet = (): { sheet: HTMLElement; stops: HTMLElement[] } => {
+      render(<App initialPath="/" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+      const sheet = screen.getByRole('dialog', { name: 'Browse' });
+      const stops = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (node) => node.closest('[hidden]') === null,
+      );
+      expect(stops.length).toBeGreaterThan(2);
+      return { sheet, stops };
+    };
+
+    it('opens with focus inside it', () => {
+      const { sheet } = openSheet();
+      expect(document.activeElement).toBe(sheet);
+    });
+
+    it('sends Shift+Tab from the front round to the back', () => {
+      const { stops } = openSheet();
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) throw new Error('no focusable stops in the sheet');
+      first.focus();
+      fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+      expect(document.activeElement).toBe(last);
+    });
+
+    it('sends Tab from the back round to the front', () => {
+      const { stops } = openSheet();
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) throw new Error('no focusable stops in the sheet');
+      last.focus();
+      fireEvent.keyDown(last, { key: 'Tab' });
+      expect(document.activeElement).toBe(first);
+    });
+
+    it('pulls focus back in if it gets out anyway', () => {
+      const { stops } = openSheet();
+      const first = stops[0];
+      if (!first) throw new Error('no focusable stops in the sheet');
+      const outside = screen.getByRole('button', { name: 'Browse' });
+      outside.focus();
+      fireEvent.keyDown(outside, { key: 'Tab' });
+      expect(document.activeElement).toBe(first);
+    });
+
+    it('keeps the scrim out of the tab order, since it is not a control', () => {
+      openSheet();
+      const scrim = screen.getByTestId('sheet-scrim');
+      expect(scrim).toHaveAttribute('tabindex', '-1');
+      expect(scrim).toHaveAttribute('aria-hidden', 'true');
+    });
   });
 
   it('finds a page by name without opening any section', () => {
