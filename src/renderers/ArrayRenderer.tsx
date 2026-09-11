@@ -330,6 +330,32 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
             data-testid="bar"
             data-state={token}
           >
+            {/*
+              Settled bars carry a cap as well as a colour.
+              Amber and lime are two of the clearest colours apart for normal vision — ΔE 46 —
+              and two of the closest for a red-green dichromat, who sees both as olive at ΔE 6.
+              On a sorting page those are the two states the legend promises you can tell apart,
+              so colour alone cannot be what tells them apart. No recolouring fixes this: ten
+              states do not fit in the roughly two dimensions dichromacy leaves, and every pair
+              of them shares a legend somewhere in the catalogue.
+              The cap sits inside the bar at its free end, so it never collides with the marks
+              under the floor, holds at the six-pixel width a 60-value input gives, and survives
+              being printed in grey.
+            */}
+            {token === 'sorted' && (
+              <span
+                className="absolute right-0 left-0"
+                style={{
+                  [el.value < 0 ? 'bottom' : 'top']: 0,
+                  height: Math.min(4, Math.max(2, h / 8)),
+                  background: stateInk('sorted'),
+                  opacity: 0.5,
+                  borderRadius: el.value < 0 ? '0 0 4px 4px' : '4px 4px 0 0',
+                }}
+                data-testid="settled-cap"
+                aria-hidden="true"
+              />
+            )}
             {showValues && (
               <span
                 className="absolute left-0 right-0 text-center text-[11px] tabular-nums"

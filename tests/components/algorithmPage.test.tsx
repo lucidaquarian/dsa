@@ -77,6 +77,14 @@ describe('the canvas carries its own key', () => {
     expect(within(legend).getByText('Unsorted')).toBeInTheDocument();
     expect(within(legend).queryByText('On the path')).toBeNull();
   });
+
+  it('puts the settled cap on the swatch that explains it', async () => {
+    // Otherwise the key accounts for a colour and leaves the mark on the bars unexplained.
+    await openBubbleSort();
+    expect(
+      within(screen.getByTestId('canvas-legend')).getByTestId('legend-settled-cap'),
+    ).toBeInTheDocument();
+  });
 });
 
 /**
@@ -109,6 +117,29 @@ describe('the chart furniture', () => {
   it('marks nothing when the step is not about any particular index', () => {
     draw({ type: 'note', text: 'starting' });
     expect(screen.queryAllByTestId('compare-mark')).toHaveLength(0);
+  });
+
+  it('caps a settled bar, so colour is not the only thing saying it is settled', () => {
+    // Amber against lime is ΔE 46 for normal vision and about 6 for a red-green dichromat, who
+    // sees both as olive. On a sorting page those are the two states the legend promises you
+    // can tell apart, so the cap is what actually does the telling.
+    const snapshot = createArraySnapshot([5, 2, 9, 1]);
+    render(
+      <ArrayRenderer
+        snapshot={{ ...snapshot, sorted: [2, 3] }}
+        event={null}
+        width={800}
+        height={400}
+      />,
+    );
+    const bars = screen.getAllByTestId('bar');
+    expect(bars.filter((b) => b.dataset.state === 'sorted')).toHaveLength(2);
+    expect(screen.getAllByTestId('settled-cap')).toHaveLength(2);
+  });
+
+  it('caps nothing while nothing has settled', () => {
+    draw(null);
+    expect(screen.queryAllByTestId('settled-cap')).toHaveLength(0);
   });
 });
 

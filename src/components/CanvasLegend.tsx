@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { legendFor } from '@/engine/legend';
 import { useSessionStore } from '@/store/sessionStore';
-import { stateColor } from '@/theme/tokens';
+import { stateColor, stateInk } from '@/theme/tokens';
 
 /**
  * A key for the colours on the canvas, under the drawing.
@@ -23,10 +23,20 @@ export function CanvasLegend() {
       {entries.map(({ token, label }) => (
         <li key={token} className="flex items-center gap-1.5">
           <span
-            className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+            className="relative h-2.5 w-2.5 shrink-0 overflow-hidden rounded-[3px]"
             style={{ background: stateColor(token) }}
             aria-hidden="true"
-          />
+          >
+            {/* The swatch carries whatever mark the renderer draws, or the key explains a
+                colour and leaves the cap on the bars unaccounted for. */}
+            {token === 'sorted' && (
+              <span
+                className="absolute inset-x-0 top-0 h-[3px]"
+                style={{ background: stateInk('sorted'), opacity: 0.5 }}
+                data-testid="legend-settled-cap"
+              />
+            )}
+          </span>
           {label}
         </li>
       ))}
