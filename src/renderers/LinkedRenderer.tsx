@@ -234,6 +234,17 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
               transition: 'background-color 150ms, border-color 150ms',
             }}
           >
+            {/* The same halo a visited node wears on a graph and a tree, drawn on a box: a ring
+                outside the border with the ground showing through between them, so the shape
+                survives when the hue does not. */}
+            {token === 'visited' && (
+              <span
+                className="pointer-events-none absolute -inset-[3px] rounded-lg"
+                style={{ boxShadow: `0 0 0 1.5px ${stateColor(token)}` }}
+                data-testid="visited-halo"
+                aria-hidden="true"
+              />
+            )}
             {String(node?.value ?? '')}
             {names && (
               <span

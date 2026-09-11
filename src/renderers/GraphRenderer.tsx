@@ -189,6 +189,8 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
                   fill="none"
                   stroke={stateColor(token)}
                   strokeWidth={token === 'default' ? 1.5 : 3}
+                  strokeDasharray={token === 'visited' ? '7 4' : undefined}
+                  data-testid={token === 'visited' ? 'visited-dash' : undefined}
                   markerEnd={snapshot.directed ? `url(#garrow-${token})` : undefined}
                 />
                 {snapshot.weighted && e.weight !== null && (
@@ -238,12 +240,18 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
           const my = (a.y + b.y) / 2 + sy;
           return (
             <g key={e.id} data-testid="edge" data-edge-id={e.id} data-state={token}>
+              {/* A visited edge is dashed as well as purple. The ring a visited node wears is a
+                  shape for a node and means nothing on a line, and `compare` against `visited` is
+                  one colour to a deuteranope — on the multiway trees, where the spine of the walk
+                  is drawn in it, that is the edge the page is about. */}
               <motion.line
                 initial={false}
                 animate={{ x1, y1, x2, y2 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 30 }}
                 stroke={stateColor(token)}
                 strokeWidth={token === 'default' ? 1.5 : 3}
+                strokeDasharray={token === 'visited' ? '7 4' : undefined}
+                data-testid={token === 'visited' ? 'visited-dash' : undefined}
                 markerEnd={snapshot.directed ? `url(#garrow-${token})` : undefined}
               />
               {snapshot.weighted && e.weight !== null && (
