@@ -153,18 +153,26 @@ export const indexedPq = defineAlgorithm({
       return moves;
     };
 
-    t.line(3).say(
-      'A plain heap can find its smallest key but cannot find a particular item, so lowering ' +
-        'one item’s priority means scanning the whole heap for it — O(n), which is exactly the ' +
-        'cost the heap was chosen to avoid. Dijkstra and Prim do this on nearly every edge.',
-    );
+    // Both of these are emitted rather than merely armed: each was overwritten by the next
+    // thing to arm a step, so the two sentences that say what an indexed priority queue is for
+    // were never read.
+    t.line(3)
+      .say(
+        'A plain heap can find its smallest key but cannot find a particular item, so lowering ' +
+          'one item’s priority means scanning the whole heap for it — O(n), which is exactly ' +
+          'the cost the heap was chosen to avoid. Dijkstra and Prim do this on nearly every ' +
+          'edge.',
+      )
+      .note('the problem');
 
-    t.line(4).say(
-      'The fix is a second array running the other way: where[id] says which slot holds that ' +
-        'item. It is the inverse of the heap array, and every swap has to update both or it ' +
-        'starts lying — a stale index sends a later lookup to the wrong slot, and nothing about ' +
-        'the heap itself looks wrong.',
-    );
+    t.line(4)
+      .say(
+        'The fix is a second array running the other way: where[id] says which slot holds that ' +
+          'item. It is the inverse of the heap array, and every swap has to update both or it ' +
+          'starts lying — a stale index sends a later lookup to the wrong slot, and nothing ' +
+          'about the heap itself looks wrong.',
+      )
+      .note('the index that fixes it');
 
     for (let id = 0; id < n; id++) {
       heap.push(id);

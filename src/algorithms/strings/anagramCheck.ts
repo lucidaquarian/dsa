@@ -61,12 +61,16 @@ export const anagramCheck = defineAlgorithm({
       return t.finish();
     }
 
-    t.line(3).say(
-      'Two words are anagrams when they use the same letters the same number of times. Counting ' +
-        'is enough: add one for every letter of the first word, take one away for every letter of ' +
-        'the second, and the answer is whether anything is left over. Sorting both words also ' +
-        'works, and costs a log factor this does not.',
-    );
+    t.line(3)
+      .say(
+        'Two words are anagrams when they use the same letters the same number of times. ' +
+          'Counting is enough: add one for every letter of the first word, take one away for ' +
+          'every letter of the second, and the answer is whether anything is left over. Sorting ' +
+          'both words also works, and costs a log factor this does not.',
+      )
+      // Emitted, not merely armed: the first letter read arms its own step before anything has
+      // been emitted, so this opening was discarded unread.
+      .note('count, do not sort');
 
     const counts = letters.map(() => 0);
     const tally = letters.map(() => 0);

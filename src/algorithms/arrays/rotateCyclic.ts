@@ -78,9 +78,11 @@ export const rotateCyclic = defineAlgorithm({
       for (;;) {
         const from = (at + k) % n;
         if (from === start) {
-          t.line(8).say(
-            `The next hop would land back on ${String(start)}, so the cycle is closed.`,
-          );
+          t.line(8)
+            .say(`The next hop would land back on ${String(start)}, so the cycle is closed.`)
+            // Emitted, not merely armed: the loop breaks here, so nothing else in this cycle
+            // would carry the sentence that says why it stopped.
+            .note('cycle closed');
           break;
         }
         t.line(9)

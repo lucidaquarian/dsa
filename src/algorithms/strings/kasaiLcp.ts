@@ -80,12 +80,16 @@ export const kasaiLcp = defineAlgorithm({
       colLabels: ['suffix', 'lcp'],
     });
 
-    t.line(4).say(
-      'The suffixes are already sorted, so any two that share a prefix are neighbours. lcp[r] is ' +
-        'how much suffix r and the one below it share. Working them out one pair at a time would ' +
-        'be quadratic; Kasai gets all of them in one pass by walking the suffixes in the order ' +
-        'they appear in the text rather than in sorted order.',
-    );
+    t.line(4)
+      .say(
+        'The suffixes are already sorted, so any two that share a prefix are neighbours. lcp[r] ' +
+          'is how much suffix r and the one below it share. Working them out one pair at a time ' +
+          'would be quadratic; Kasai gets all of them in one pass by walking the suffixes in ' +
+          'the order they appear in the text rather than in sorted order.',
+      )
+      // Emitted, not merely armed: the first step arms its own sentence before anything has
+      // been emitted, so this opening was discarded unread.
+      .note('one pass, not one pair at a time');
 
     const { lcp, steps, comparisons } = kasaiLcpArray(text, sa);
 
@@ -125,12 +129,16 @@ export const kasaiLcp = defineAlgorithm({
       t.setCell(step.rank, 1, step.lcp);
 
       if (step.lcp > 0) {
-        t.line(11).say(
-          `Moving to suffix ${String(step.start + 1)} drops the first character of both, so their ` +
-            `shared prefix can lose at most one: carry ${String(step.lcp - 1)} into the next ` +
-            'round. That bound is why the total work is linear — the carried value falls by one ' +
-            'per step and rises only when a comparison succeeds.',
-        );
+        t.line(11)
+          .say(
+            `Moving to suffix ${String(step.start + 1)} drops the first character of both, so ` +
+              `their shared prefix can lose at most one: carry ${String(step.lcp - 1)} into the ` +
+              'next round. That bound is why the total work is linear — the carried value ' +
+              'falls by one per step and rises only when a comparison succeeds.',
+          )
+          // Emitted, not merely armed: the next step arms its own sentence, so the one
+          // explaining why the whole pass is linear was thrown away on every round.
+          .note('carry it forward');
       }
     }
 

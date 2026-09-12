@@ -101,12 +101,16 @@ export const rope = defineAlgorithm({
 
     // Leaves first: a rope stores the text in pieces, and every operation from here on moves
     // pieces about rather than characters.
-    t.line(1).say(
-      `A rope keeps the string in pieces at the leaves of a binary tree. Here "${text}" is cut ` +
-        `into ${plural(pieces.length, 'piece')}. Each internal node stores one number, the ` +
-        'weight: how many characters sit in its left subtree. Nothing stores the whole string, ' +
-        'and no operation below ever needs it.',
-    );
+    t.line(1)
+      .say(
+        `A rope keeps the string in pieces at the leaves of a binary tree. Here "${text}" is ` +
+          `cut into ${plural(pieces.length, 'piece')}. Each internal node stores one number, ` +
+          'the weight: how many characters sit in its left subtree. Nothing stores the whole ' +
+          'string, and no operation below ever needs it.',
+      )
+      // Emitted, not merely armed: the first leaf arms its own sentence before anything has
+      // been emitted, so this opening — what a rope is — was discarded unread.
+      .note('pieces at the leaves');
     const leafIds: string[] = [];
     for (const [k, piece] of pieces.entries()) {
       const id = fresh();

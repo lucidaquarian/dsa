@@ -85,11 +85,15 @@ export const countingSort = defineAlgorithm({
     }
 
     const out = Array.from({ length: n }, () => 0);
-    t.line(8).say(
-      'Place each value using its count. Working backwards is what keeps this stable: the ' +
-        'last equal value goes to the last free slot, so equal values keep their original ' +
-        'order.',
-    );
+    t.line(8)
+      .say(
+        'Place each value using its count. Working backwards is what keeps this stable: the ' +
+          'last equal value goes to the last free slot, so equal values keep their original ' +
+          'order.',
+      )
+      // Emitted, not merely armed: the placing loop arms its own step before anything has been
+      // emitted, so the sentence explaining why it runs backwards was never read.
+      .note('placing, back to front');
     for (let i = n - 1; i >= 0; i--) {
       const v = values[i] ?? 0;
       count[slot(v)] = (count[slot(v)] ?? 0) - 1;

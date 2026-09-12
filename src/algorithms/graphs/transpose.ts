@@ -74,17 +74,23 @@ export const graphTranspose = defineAlgorithm({
     const g = (event: EventMap['graph']): PanelEvent => ({ name: GRAPH, kind: 'graph', event });
     const m = (event: EventMap['grid']): PanelEvent => ({ name: TABLE, kind: 'grid', event });
 
-    t.line(2).say(
-      'The transpose reverses every edge and changes nothing else — same nodes, same count of ' +
-        'edges, every arrow turned round. It answers questions the original cannot: "who points ' +
-        'at me?" is a walk through the transpose, and running a search on it explores a node’s ' +
-        'ancestors rather than its descendants.',
-    );
-    t.line(8).say(
-      `Before reversing, count the degrees. Out-degree is how many edges leave a node, ` +
-        `in-degree how many arrive. Across the whole graph both sums equal the number of edges, ` +
-        `because every edge is counted once at each end.`,
-    );
+    // Both emitted rather than merely armed: each was overwritten by the next thing to arm a
+    // step, so neither opening sentence was ever read.
+    t.line(2)
+      .say(
+        'The transpose reverses every edge and changes nothing else — same nodes, same count ' +
+          'of edges, every arrow turned round. It answers questions the original cannot: "who ' +
+          'points at me?" is a walk through the transpose, and running a search on it explores ' +
+          'a node’s ancestors rather than its descendants.',
+      )
+      .note('every arrow turned round');
+    t.line(8)
+      .say(
+        `Before reversing, count the degrees. Out-degree is how many edges leave a node, ` +
+          `in-degree how many arrive. Across the whole graph both sums equal the number of ` +
+          `edges, because every edge is counted once at each end.`,
+      )
+      .note('degrees first');
 
     let reversed = 0;
     // createGraphSnapshot names edges by their position in the spec, so the id is the index.

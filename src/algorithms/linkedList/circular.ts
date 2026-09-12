@@ -41,11 +41,15 @@ export const listCircular = defineAlgorithm({
       return t.finish();
     }
 
-    t.line(2).say(
-      'The last node points back at the first, so following next never runs out. That removes ' +
-        'the null a singly linked list ends on, and with it the usual way of knowing when to ' +
-        'stop — so the stopping test has to become "am I back where I started?" instead.',
-    );
+    t.line(2)
+      .say(
+        'The last node points back at the first, so following next never runs out. That removes ' +
+          'the null a singly linked list ends on, and with it the usual way of knowing when to ' +
+          'stop — so the stopping test has to become "am I back where I started?" instead.',
+      )
+      // Emitted, not merely armed: the walk below arms its own step before anything has been
+      // emitted, so this opening was discarded unread.
+      .note('no end to run out of');
 
     let cur: string = start;
     let steps = 0;
@@ -59,13 +63,18 @@ export const listCircular = defineAlgorithm({
       if (next === null) break;
       cur = next;
       steps++;
-      t.line(6).say(
-        cur === start
-          ? `Following next from the last node lands back on ${String(t.value(cur))}, the ` +
-              'node we began at. That is the signal to stop — and why the loop tests at the ' +
-              'bottom, since testing at the top would stop before visiting anything.'
-          : `On to ${String(t.value(cur))}.`,
-      );
+      t.line(6)
+        .say(
+          cur === start
+            ? `Following next from the last node lands back on ${String(t.value(cur))}, the ` +
+                'node we began at. That is the signal to stop — and why the loop tests at the ' +
+                'bottom, since testing at the top would stop before visiting anything.'
+            : `On to ${String(t.value(cur))}.`,
+        )
+        // Emitted, not merely armed. This is the step that matters most on this page — the one
+        // where following next lands back on the start — and it was thrown away every lap:
+        // either the next visit armed over it, or the loop ended with it still pending.
+        .note(cur === start ? 'back where we began' : 'follow next');
     } while (cur !== start);
 
     t.auxiliary('round', 'map', { visited: plural(steps, 'node'), 'stopped on': 'the start' });

@@ -88,9 +88,11 @@ export const bitMaskOps = defineAlgorithm({
       .highlightCell([[0, target]], 'compare');
 
     if (position === 0) {
-      t.line(2).say(
-        'The mask is 1 << 0, which is just 1: it already sits in the rightmost column.',
-      );
+      t.line(2)
+        .say('The mask is 1 << 0, which is just 1: it already sits in the rightmost column.')
+        // Emitted, not merely armed, and with the same highlight the shifting branch ends on:
+        // there are no shifts to carry this sentence, so it was discarded unread.
+        .highlightCell([[maskRow, target]], 'found');
     } else {
       for (let shift = 1; shift <= position; shift++) {
         const from = WIDTH - shift;

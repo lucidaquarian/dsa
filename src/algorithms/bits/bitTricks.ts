@@ -150,7 +150,12 @@ export const bitTricks = defineAlgorithm({
           first = false;
         }
         if (first) {
-          t.line(line).say(`${message} Here no column changes: the two rows already agree.`);
+          // Emitted, not merely armed: this is the branch where no cell is written, so without
+          // a step of its own the sentence explaining the non-event was discarded unread — and
+          // on two equal numbers that is every step the swap makes.
+          t.line(line)
+            .say(`${message} Here no column changes: the two rows already agree.`)
+            .note('no column changes');
         }
       };
 

@@ -36,12 +36,16 @@ export const runLengthEncoding = defineAlgorithm({
       return t.finish();
     }
 
-    t.line(2).say(
-      'Run-length encoding replaces each stretch of one repeated character with a count and the ' +
-        'character. It is the simplest compression there is, and the first thing to understand ' +
-        'about it is when it fails: a run of one becomes two characters, so text without ' +
-        'repetition comes out longer than it went in.',
-    );
+    t.line(2)
+      .say(
+        'Run-length encoding replaces each stretch of one repeated character with a count and ' +
+          'the character. It is the simplest compression there is, and the first thing to ' +
+          'understand about it is when it fails: a run of one becomes two characters, so text ' +
+          'without repetition comes out longer than it went in.',
+      )
+      // Emitted, not merely armed: the first run arms its own step before anything has been
+      // emitted, so the sentence that says when this scheme fails was discarded unread.
+      .note('when it fails');
 
     let out = '';
     let i = 0;
