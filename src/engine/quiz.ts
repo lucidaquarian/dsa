@@ -1,4 +1,12 @@
-import type { CellRef, HighlightStyle, SnapshotMap, Trace, TraceEvent, TracedKind } from './trace';
+import type {
+  CellRef,
+  HighlightStyle,
+  Panel,
+  SnapshotMap,
+  Trace,
+  TraceEvent,
+  TracedKind,
+} from './trace';
 
 export interface Choice {
   id: string;
@@ -206,7 +214,20 @@ function cellQuestion(trace: Trace<'grid'>, index: number): Question | null {
   if (pointed) return null;
   if (shown.cells[ev.row]?.[ev.col] === ev.value) return null;
   const v = ev.value;
-  const candidates = [v - 1, v + 1, v - 2, v + 2, v * 2, Math.floor(v / 2), v + 3].filter(
+  // Distractors are other values the page is actually working with, before arithmetic neighbours.
+  //
+  // A table being *computed* is well served by v±1: a reader who worked the recurrence out gets
+  // it, one who guessed does not. A table being *filled with values from somewhere else* is not.
+  // Bucket sort, asked "what goes into cell (0, 0)?", offered 20, 21, 22 and 23 for an answer of
+  // 22 — every one of them a value that could plausibly be in that bucket, which makes it a
+  // coin toss rather than a question about distribution. Values already on the board are the
+  // honest alternatives there, and are no worse on a computed table.
+  const onBoard: number[] = [];
+  for (const row of shown.cells) {
+    for (const cell of row) if (typeof cell === 'number' && cell !== v) onBoard.push(cell);
+  }
+  const near = [v - 1, v + 1, v - 2, v + 2, v * 2, Math.floor(v / 2), v + 3];
+  const candidates = [...onBoard.reverse(), ...near].filter(
     (x) => x !== v && x >= 0 && Number.isFinite(x),
   );
   const distractors = [...new Set(candidates)].slice(0, 3);
@@ -544,15 +565,108 @@ export function questionAt(trace: Trace, index: number): Question | null {
 }
 
 /**
+ * The panels a composite page is made of, asked about one at a time.
+ *
+ * A composite trace is a batch of other structures' events — bucket sort is an array beside a
+ * grid, a heap is an array beside a tree — and `questionAt` returned null for the lot, so 38
+ * pages had no quiz however good the question would have been. The structures inside are
+ * exactly the ones every other kind of question already understands; what was missing was a way
+ * to hand one of them to those builders.
+ *
+ * So each panel is projected into a trace of its own — its inner events, and the panel's state
+ * after each step, both of which the composite trace already records — and the ordinary builders
+ * run against that. The cursors come back in panel space and are mapped to composite ones, so
+ * playback still pauses where the reader is.
+ */
+interface Projection<K extends TracedKind> {
+  trace: Trace<K>;
+  /** Composite event index each projected event came from. */
+  at: number[];
+  title: string;
+}
+
+function projectPanel<K extends TracedKind>(
+  trace: Trace<'composite'>,
+  name: string,
+): Projection<K> | null {
+  const panelAt = (snapshot: SnapshotMap['composite']): Panel | undefined =>
+    snapshot.panels.find((p) => p.name === name);
+  const first = panelAt(trace.initial);
+  if (!first) return null;
+  const events: TraceEvent<K>[] = [];
+  const snapshots: SnapshotMap[K][] = [];
+  const at: number[] = [];
+  for (let i = 0; i < trace.events.length; i++) {
+    const step = trace.events[i];
+    if (step?.type !== 'panels') continue;
+    const mine = step.events.filter((e) => e.name === name);
+    if (mine.length === 0) continue;
+    const state = panelAt(trace.snapshots[i] ?? trace.initial)?.state;
+    if (state === undefined) continue;
+    // A step that moves this panel more than once has only one snapshot to show for it, so the
+    // in-between states do not exist to ask about. It becomes an opaque step: the builders read
+    // it as presentation and decline rather than guess what happened inside it.
+    const only = mine.length === 1 ? mine[0]?.event : undefined;
+    const event = (only ?? { type: 'note', text: '' }) as TraceEvent<K>;
+    events.push({ ...event, message: step.message, line: step.line });
+    snapshots.push(state as SnapshotMap[K]);
+    at.push(i);
+  }
+  if (events.length === 0) return null;
+  return {
+    trace: {
+      structure: first.kind as K,
+      initial: first.state as SnapshotMap[K],
+      events,
+      snapshots,
+    },
+    at,
+    title: first.title,
+  };
+}
+
+/** Panel cursor to composite cursor: after projected event k is after the composite step it came from. */
+const compositeCursor = (at: number[], cursor: number): number =>
+  cursor === 0 ? 0 : (at[cursor - 1] ?? 0) + 1;
+
+function compositeQuestions(trace: Trace<'composite'>): Question[] {
+  const out: Question[] = [];
+  for (const panel of trace.initial.panels) {
+    const projection = projectPanel(trace, panel.name);
+    if (!projection) continue;
+    const { trace: inner, at, title } = projection;
+    for (let i = 0; i < inner.events.length; i++) {
+      const q = questionAt(inner, i);
+      if (!q) continue;
+      out.push({
+        ...q,
+        pauseAt: compositeCursor(at, q.pauseAt),
+        revealTo: compositeCursor(at, q.revealTo),
+        // Which panel is being asked about: two of them are often the same structure, and
+        // "what goes into cell (2, 1)?" has two answers on a page with two grids.
+        prompt: `${title} — ${q.prompt}`,
+      });
+    }
+  }
+  return out.sort((a, b) => a.pauseAt - b.pauseAt);
+}
+
+/**
  * Every askable question in the trace, thinned to at most `max` spread evenly. Questions never
  * overlap, and a kind whose answers are all the same is dropped: guessing one label would score
  * full marks on it without reading anything.
  */
 export function buildQuestions(trace: Trace, max = MAX_QUESTIONS): Question[] {
   const candidates: Question[] = [];
-  for (let i = 0; i < trace.events.length; i++) {
-    const q = questionAt(trace, i);
-    if (!q) continue;
+  const asked =
+    trace.structure === 'composite'
+      ? compositeQuestions(trace as Trace<'composite'>)
+      : trace.events.map((_, i) => questionAt(trace, i));
+  for (const q of asked) {
+    // Nothing has happened at cursor 0, so there is no next step to predict: whatever the reader
+    // answers there, they are answering from the starting picture alone. 64 questions across the
+    // catalogue were being asked before the page had moved.
+    if (!q || q.pauseAt < 1) continue;
     const last = candidates[candidates.length - 1];
     if (last && q.pauseAt <= last.revealTo) continue;
     candidates.push(q);

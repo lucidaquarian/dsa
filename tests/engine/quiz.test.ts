@@ -60,8 +60,11 @@ describe('quiz questions', () => {
     }
   });
 
-  it('asks nothing on composite traces, thins long traces evenly, and finds the next question', () => {
-    expect(buildQuestions(run('heap-sort'))).toEqual([]);
+  it('thins long traces evenly, and finds the next question', () => {
+    // This used to open by asserting a composite trace asks nothing, which was true of every one
+    // of them and is now true of none: each panel is projected into a trace of its own and the
+    // ordinary builders run against it, so heap sort asks about the array beside its tree.
+    expect(buildQuestions(run('heap-sort')).length).toBeGreaterThan(0);
     const trace = run('bubble-sort', 7);
     const all = buildQuestions(trace, Infinity);
     const thinned = buildQuestions(trace, 4);
@@ -71,6 +74,20 @@ describe('quiz questions', () => {
     expect(questionAt(trace, trace.events.length)).toBeNull();
   });
 });
+
+/**
+ * An event read structurally rather than by kind. The sweeps below look across every structure
+ * at once — and into the panels of a composite page — where the union of event types is wide
+ * enough that narrowing it says less than reading the fields does.
+ */
+interface LooseEvent {
+  type: string;
+  style?: string;
+  ids?: string[];
+  cells?: [number, number][];
+  indices?: [number, number];
+  value?: number;
+}
 
 /** Anything the algorithm has pointed at, highlighted, or already visited is on screen. */
 function revealedIds(snapshot: unknown): Set<string> {
@@ -96,6 +113,24 @@ function revealedIds(snapshot: unknown): Set<string> {
   return out;
 }
 
+/**
+ * What the reader can see when the question is asked.
+ *
+ * A composite snapshot has no highlights of its own — its panels do — so reading it at the top
+ * level finds nothing and the sweep below passes by checking nothing at all on 38 pages. The
+ * panel is picked by the title the prompt names, not by merging all of them: two panels of the
+ * same structure share id spaces, and a node called `n3` in the tree says nothing about the
+ * array's `n3`.
+ */
+function shownWhenAsked(trace: Trace, prompt: string, pauseAt: number): Set<string> {
+  const snapshot = pauseAt === 0 ? trace.initial : (trace.snapshots[pauseAt - 1] ?? trace.initial);
+  if (trace.structure !== 'composite') return revealedIds(snapshot);
+  const panels = (snapshot as { panels: { title: string; state: unknown }[] }).panels;
+  const named = panels.find((p) => prompt.startsWith(`${p.title} — `));
+  if (!named) throw new Error(`no panel named in: ${prompt}`);
+  return revealedIds(named.state);
+}
+
 describe('review follow-ups', () => {
   it('never asks a question whose answer is already pointed at or highlighted on screen', () => {
     for (const meta of registry.all) {
@@ -103,11 +138,10 @@ describe('review follow-ups', () => {
         const trace = meta.run(meta.generateInput(seed));
         for (const q of buildQuestions(trace)) {
           if (q.kind === 'swap' || q.kind === 'cell') continue;
-          const shown =
-            q.pauseAt === 0 ? trace.initial : (trace.snapshots[q.pauseAt - 1] ?? trace.initial);
-          expect(revealedIds(shown), `${meta.id} seed ${seed} at ${q.pauseAt}`).not.toContain(
-            q.answer,
-          );
+          expect(
+            shownWhenAsked(trace, q.prompt, q.pauseAt),
+            `${meta.id} seed ${seed} at ${q.pauseAt}`,
+          ).not.toContain(q.answer);
         }
       }
     }
@@ -243,7 +277,8 @@ describe('the questions a page that never swaps can still be asked', () => {
 
   it('keeps the catalogue-wide count from sliding back', () => {
     // 103 pages of 299 could be asked anything before the pointer and write kinds, 132 after
-    // them, and 188 with the two "what does it look at next" kinds. The number is a floor, not a
+    // them, 188 with the two "what does it look at next" kinds, and 204 once each panel of a
+    // composite page became a trace the builders could read. The number is a floor, not a
     // target: the 111 still unasked are the 38 composite pages, whose panels wrap other
     // structures and which no question reaches inside yet, and pages that neither write nor mark
     // a single thing the reader could be asked to predict — a page that highlights a pair is
@@ -252,7 +287,7 @@ describe('the questions a page that never swaps can still be asked', () => {
     for (const meta of registry.all) {
       if (buildQuestions(meta.run(meta.generateInput(4)), 4).length > 0) asked++;
     }
-    expect(asked).toBeGreaterThanOrEqual(185);
+    expect(asked).toBeGreaterThanOrEqual(200);
   });
 });
 
@@ -317,16 +352,26 @@ describe('the questions a page that never visits can still be asked', () => {
         const trace = meta.run(meta.generateInput(seed));
         for (const q of buildQuestions(trace)) {
           if (q.kind !== 'mark' && q.kind !== 'cellMark') continue;
-          const next = trace.events.slice(q.pauseAt).find((e) => {
-            if (!IN_HAND.has((e as { style?: string }).style ?? '')) return false;
-            if (e.type === 'highlightNode') return e.ids.length === 1;
-            return e.type === 'highlightCell' && e.cells.length === 1;
+          // A composite page keeps its real events inside `panels`, one batch per step, so the
+          // sweep has to look in there or it silently checks nothing at all on 38 pages.
+          const flat = trace.events
+            .slice(q.pauseAt)
+            .flatMap((e): LooseEvent[] =>
+              e.type === 'panels'
+                ? e.events.map((inner) => inner.event as LooseEvent)
+                : [e as LooseEvent],
+            );
+          const next = flat.find((e) => {
+            if (!IN_HAND.has(e.style ?? '')) return false;
+            if (e.type === 'highlightNode') return e.ids?.length === 1;
+            return e.type === 'highlightCell' && e.cells?.length === 1;
           });
+          const cell = next?.cells?.[0];
           const answered =
             next?.type === 'highlightNode'
-              ? next.ids[0]
-              : next?.type === 'highlightCell' && next.cells[0]
-                ? `(${String(next.cells[0][0])}, ${String(next.cells[0][1])})`
+              ? next.ids?.[0]
+              : cell
+                ? `(${String(cell[0])}, ${String(cell[1])})`
                 : undefined;
           expect(answered, `${meta.id} seed ${String(seed)} at ${String(q.pauseAt)}`).toBe(
             q.answer,
@@ -341,6 +386,102 @@ describe('the questions a page that never visits can still be asked', () => {
     // the backtracking grids. A page from each, so a regression says which family went quiet.
     for (const id of ['avl-insert', 'two-three-tree', 'segment-tree', 'sudoku-solver']) {
       expect(buildQuestions(run(id)).length, id).toBeGreaterThan(0);
+    }
+  });
+});
+
+/**
+ * Composite pages, which had no quiz at all.
+ *
+ * A composite trace is a batch of other structures' events — bucket sort is an array beside a
+ * grid, a heap is an array beside a tree — and the dispatch returned null for the lot, so 38
+ * pages were unasked however good the question would have been. Each panel is projected into a
+ * trace of its own now and the ordinary builders run against it, which is why these tests check
+ * the answer against the *panel* the prompt names rather than against the composite step.
+ */
+describe('the panels of a composite page', () => {
+  /** Inner events belonging to one panel, in order, from `pauseAt` onwards. */
+  function panelEvents(trace: Trace, title: string, from: number): LooseEvent[] {
+    const panels = (trace.initial as { panels: { name: string; title: string }[] }).panels;
+    const panel = panels.find((p) => p.title === title);
+    if (!panel) throw new Error(`no panel titled ${title}`);
+    return trace.events
+      .slice(from)
+      .flatMap((e) => (e.type === 'panels' ? e.events : []))
+      .filter((e) => e.name === panel.name)
+      .map((e) => e.event as LooseEvent);
+  }
+
+  /** The panel title a prompt names, which is how a reader knows which half to look at. */
+  function titleOf(trace: Trace, prompt: string): string {
+    const panels = (trace.initial as { panels: { title: string }[] }).panels;
+    const named = panels.find((p) => prompt.startsWith(`${p.title} — `));
+    if (!named) throw new Error(`no panel named in: ${prompt}`);
+    return named.title;
+  }
+
+  it('names the panel it is asking about', () => {
+    // Two panels are often the same structure — two arrays, two grids — so "what goes into cell
+    // (2, 1)?" has two answers on the page unless the question says which half it means.
+    for (const meta of registry.all) {
+      const trace = meta.run(meta.generateInput(4));
+      if (trace.structure !== 'composite') continue;
+      for (const q of buildQuestions(trace)) {
+        expect(() => titleOf(trace, q.prompt), `${meta.id}: ${q.prompt}`).not.toThrow();
+      }
+    }
+  });
+
+  it('answers a composite question from what that panel does next', () => {
+    // Heap insert asks about the array beside the tree; bucket sort about the grid beside it.
+    const heap = run('heap-insert');
+    const swaps = buildQuestions(heap).filter((q) => q.kind === 'swap');
+    expect(swaps.length, 'heap-insert asks about its array').toBeGreaterThan(0);
+    for (const q of swaps) {
+      const pair = /a\[(\d+)\] = \d+ and a\[(\d+)\]/.exec(q.prompt);
+      const [x, y] = [Number(pair?.[1]), Number(pair?.[2])];
+      let actually = 'keep';
+      for (const e of panelEvents(heap, titleOf(heap, q.prompt), q.pauseAt)) {
+        if (e.type === 'compare') break;
+        if (e.type === 'swap' && e.indices) {
+          const [a, b] = e.indices;
+          actually = (a === x && b === y) || (a === y && b === x) ? 'swap' : 'other';
+          break;
+        }
+      }
+      expect(actually, `heap-insert at ${String(q.pauseAt)}`).toBe(q.answer);
+    }
+
+    const bucket = run('bucket-sort');
+    const cells = buildQuestions(bucket).filter((q) => q.kind === 'cell');
+    expect(cells.length, 'bucket-sort asks about its buckets').toBeGreaterThan(0);
+    for (const q of cells) {
+      const written = panelEvents(bucket, titleOf(bucket, q.prompt), q.pauseAt).find(
+        (e) => e.type === 'setCell',
+      );
+      expect(String(written?.value), `bucket-sort at ${String(q.pauseAt)}`).toBe(q.answer);
+    }
+  });
+
+  it('keeps the composite pages that can be asked something from sliding back', () => {
+    // 0 of 38 before this; 20 after. The rest move more than one thing per step in the panel
+    // being asked about, which leaves no in-between state to ask about.
+    let asked = 0;
+    for (const meta of registry.all) {
+      const trace = meta.run(meta.generateInput(4));
+      if (trace.structure === 'composite' && buildQuestions(trace).length > 0) asked++;
+    }
+    expect(asked).toBeGreaterThanOrEqual(18);
+  });
+
+  it('never asks before the page has moved', () => {
+    // Nothing has happened at cursor 0, so there is no next step to predict: whatever a reader
+    // answers there, they answer from the starting picture alone. 64 questions across the
+    // catalogue were being asked that way, composite and not.
+    for (const meta of registry.all) {
+      for (const q of buildQuestions(meta.run(meta.generateInput(4)))) {
+        expect(q.pauseAt, `${meta.id}: ${q.prompt}`).toBeGreaterThanOrEqual(1);
+      }
     }
   });
 });
