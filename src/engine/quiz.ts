@@ -1,4 +1,4 @@
-import type { SnapshotMap, Trace, TracedKind } from './trace';
+import type { CellRef, HighlightStyle, SnapshotMap, Trace, TraceEvent, TracedKind } from './trace';
 
 export interface Choice {
   id: string;
@@ -10,7 +10,7 @@ export interface Question {
   pauseAt: number;
   /** Cursor value that shows the answer once it is revealed. */
   revealTo: number;
-  kind: 'swap' | 'visit' | 'cell' | 'slot' | 'pointer' | 'write';
+  kind: 'swap' | 'visit' | 'cell' | 'slot' | 'pointer' | 'write' | 'mark' | 'cellMark';
   prompt: string;
   choices: Choice[];
   answer: string;
@@ -251,6 +251,137 @@ function slotQuestion(trace: Trace<'hash'>, index: number): Question | null {
   };
 }
 
+/**
+ * Which node the algorithm looks at next.
+ *
+ * `visit` is the only thing the node structures were ever asked about, and 91 of them never call
+ * it: a B-tree, an AVL rotation, a trie insert, a graph colouring all say what they are doing
+ * with `highlightNode`, because they are not traversals — nothing is "visited", a node is worked
+ * on. So the question those pages are actually about went unasked, and the whole family had no
+ * quiz at all.
+ *
+ * Only the styles that mean "this is the one in hand" count: `sorted`, `visited` and `muted` mark
+ * what is already settled, and asking about those is asking a reader to predict bookkeeping.
+ */
+const IN_HAND = new Set<HighlightStyle>(['active', 'compare', 'swap', 'found']);
+
+/**
+ * True when something else is taken in hand between the pause and the step being asked about.
+ *
+ * The pause point rewinds past the announcement that would give the answer away, and that rewind
+ * can cross another highlight — so the reader, told to predict what is looked at next, would
+ * watch a *different* node light up first and be marked wrong for being right. Found by checking
+ * each answer against the trace rather than against the question that produced it.
+ */
+function marksSomethingElse(
+  trace: Trace,
+  from: number,
+  to: number,
+  isTarget: (event: TraceEvent<TracedKind>) => boolean,
+): boolean {
+  for (let k = from; k < to; k++) {
+    const e = trace.events[k];
+    if (!e) continue;
+    if ((e.type === 'highlightNode' || e.type === 'highlightCell') && IN_HAND.has(e.style)) {
+      // Marking the same thing again is the announcement, not a different answer.
+      if (!isTarget(e)) return true;
+    }
+  }
+  return false;
+}
+
+function markQuestion<K extends 'graph' | 'tree' | 'linked'>(
+  trace: Trace<K>,
+  index: number,
+  labelOf: (s: SnapshotMap[K], id: string) => string | null,
+  idsOf: (s: SnapshotMap[K]) => string[],
+): Question | null {
+  const ev = trace.events[index];
+  if (ev?.type !== 'highlightNode' || !IN_HAND.has(ev.style)) return null;
+  // One node, or the question has more than one answer.
+  if (ev.ids.length !== 1) return null;
+  const id = ev.ids[0];
+  if (id === undefined) return null;
+  const pauseAt = pauseBefore(trace, index);
+  const sameNode = (e: TraceEvent<TracedKind>): boolean =>
+    e.type === 'highlightNode' && e.ids.length === 1 && e.ids[0] === id;
+  if (marksSomethingElse(trace, pauseAt, index, sameNode)) return null;
+  const shown = snapshotAt(trace, pauseAt);
+  if (nodeRevealed(shown, id)) return null;
+  const correct = labelOf(shown, id);
+  if (correct === null) return null;
+  // A node the picture already marks is not a question, and neither is one the reader cannot see
+  // yet: both are how a "predict the next step" quiz turns into a guess.
+  const marked = new Set<string>(Object.values(shown.pointers));
+  for (const h of shown.highlights) for (const other of h.ids) marked.add(other);
+  const others = idsOf(shown).filter((other) => other !== id && !marked.has(other));
+  const distractors = pick(others, 3, index)
+    .map((other) => ({ id: other, label: labelOf(shown, other) ?? other }))
+    .filter((c, k, arr) => c.label !== correct && arr.findIndex((d) => d.label === c.label) === k);
+  if (distractors.length < 2) return null;
+  return {
+    pauseAt,
+    revealTo: index + 1,
+    kind: 'mark',
+    prompt: 'Which node does it work on next?',
+    choices: shuffleStable([{ id, label: correct }, ...distractors], index),
+    answer: id,
+    explanation: messageFrom(trace, pauseAt),
+  };
+}
+
+/**
+ * Which cell the algorithm looks at next.
+ *
+ * The grid twin of the above, and it exists for the same reason: `setCell` is what `cellQuestion`
+ * asks about, and a page that reads a table rather than filling one — a spiral walk, a matrix
+ * search, a flood fill's frontier — never writes a cell it could be asked to predict.
+ */
+function cellMarkQuestion(trace: Trace<'grid'>, index: number): Question | null {
+  const ev = trace.events[index];
+  if (ev?.type !== 'highlightCell' || !IN_HAND.has(ev.style)) return null;
+  if (ev.cells.length !== 1) return null;
+  const target = ev.cells[0];
+  if (target === undefined) return null;
+  const pauseAt = pauseBefore(trace, index);
+  const sameCell = (e: TraceEvent<TracedKind>): boolean =>
+    e.type === 'highlightCell' &&
+    e.cells.length === 1 &&
+    e.cells[0]?.[0] === target[0] &&
+    e.cells[0]?.[1] === target[1];
+  if (marksSomethingElse(trace, pauseAt, index, sameCell)) return null;
+  const shown = snapshotAt(trace, pauseAt);
+  if (shown.rows < 2 || shown.cols < 2) return null;
+  const same = (a: CellRef, b: CellRef): boolean => a[0] === b[0] && a[1] === b[1];
+  const marked: CellRef[] = [...Object.values(shown.pointers)];
+  for (const h of shown.highlights) marked.push(...h.cells);
+  marked.push(...shown.path);
+  if (marked.some((c) => same(c, target))) return null;
+  const every: CellRef[] = [];
+  for (let r = 0; r < shown.rows; r++) {
+    for (let c = 0; c < shown.cols; c++) {
+      const cell: CellRef = [r, c];
+      if (same(cell, target) || marked.some((m) => same(m, cell))) continue;
+      every.push(cell);
+    }
+  }
+  const distractors = pick(every, 3, index);
+  if (distractors.length < 2) return null;
+  const name = ([r, c]: CellRef): string => `(${String(r)}, ${String(c)})`;
+  return {
+    pauseAt,
+    revealTo: index + 1,
+    kind: 'cellMark',
+    prompt: 'Which cell does it look at next?',
+    choices: shuffleStable(
+      [target, ...distractors].map((cell) => ({ id: name(cell), label: name(cell) })),
+      index,
+    ),
+    answer: name(target),
+    explanation: messageFrom(trace, pauseAt),
+  };
+}
+
 /** Builds the question for `events[index]`, or null when that event is not worth asking about. */
 /**
  * Where a named pointer lands next.
@@ -380,29 +511,31 @@ export function questionAt(trace: Trace, index: number): Question | null {
         pointerQuestion(array, index)
       );
     }
-    case 'graph':
-      return visitQuestion(
-        trace as Trace<'graph'>,
-        index,
-        (s, id) => s.nodes[id]?.label ?? null,
-        (s) => Object.keys(s.nodes),
-      );
-    case 'tree':
-      return visitQuestion(
-        trace as Trace<'tree'>,
-        index,
-        (s, id) => (s.nodes[id] ? String(s.nodes[id].value) : null),
-        (s) => Object.keys(s.nodes),
-      );
-    case 'linked':
-      return visitQuestion(
-        trace as Trace<'linked'>,
-        index,
-        (s, id) => (s.nodes[id] ? String(s.nodes[id].value) : null),
-        (s) => Object.keys(s.nodes),
-      );
-    case 'grid':
-      return cellQuestion(trace as Trace<'grid'>, index);
+    case 'graph': {
+      const graph = trace as Trace<'graph'>;
+      const label = (s: SnapshotMap['graph'], id: string): string | null =>
+        s.nodes[id]?.label ?? null;
+      const ids = (s: SnapshotMap['graph']): string[] => Object.keys(s.nodes);
+      return visitQuestion(graph, index, label, ids) ?? markQuestion(graph, index, label, ids);
+    }
+    case 'tree': {
+      const tree = trace as Trace<'tree'>;
+      const label = (s: SnapshotMap['tree'], id: string): string | null =>
+        s.nodes[id] ? String(s.nodes[id].value) : null;
+      const ids = (s: SnapshotMap['tree']): string[] => Object.keys(s.nodes);
+      return visitQuestion(tree, index, label, ids) ?? markQuestion(tree, index, label, ids);
+    }
+    case 'linked': {
+      const linked = trace as Trace<'linked'>;
+      const label = (s: SnapshotMap['linked'], id: string): string | null =>
+        s.nodes[id] ? String(s.nodes[id].value) : null;
+      const ids = (s: SnapshotMap['linked']): string[] => Object.keys(s.nodes);
+      return visitQuestion(linked, index, label, ids) ?? markQuestion(linked, index, label, ids);
+    }
+    case 'grid': {
+      const grid = trace as Trace<'grid'>;
+      return cellQuestion(grid, index) ?? cellMarkQuestion(grid, index);
+    }
     case 'hash':
       return slotQuestion(trace as Trace<'hash'>, index);
     case 'composite':

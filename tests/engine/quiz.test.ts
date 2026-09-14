@@ -84,6 +84,13 @@ function revealedIds(snapshot: unknown): Set<string> {
   for (const h of s.highlights ?? []) {
     for (const id of h.ids ?? []) out.add(id);
     for (const slot of h.slots ?? []) out.add(String(slot));
+    // A grid answer is named `(r, c)`, which is how a cell question has to be written down for
+    // the reader. Without this the sweep below compares `(0, 1)` against `0,1` and passes by
+    // never matching anything — the quiet way a catalogue-wide invariant stops invariant.
+    for (const cell of h.cells ?? []) out.add(`(${String(cell[0])}, ${String(cell[1])})`);
+  }
+  for (const v of Object.values(s.pointers ?? {})) {
+    if (Array.isArray(v) && v.length === 2) out.add(`(${String(v[0])}, ${String(v[1])})`);
   }
   for (const id of s.visited ?? []) out.add(id);
   return out;
@@ -235,14 +242,106 @@ describe('the questions a page that never swaps can still be asked', () => {
   });
 
   it('keeps the catalogue-wide count from sliding back', () => {
-    // 103 pages of 299 could be asked anything before this; 132 can now. The number is a floor,
-    // not a target — graph and composite pages want question kinds of their own, and those 95
-    // pages are the rest of the work.
+    // 103 pages of 299 could be asked anything before the pointer and write kinds, 132 after
+    // them, and 188 with the two "what does it look at next" kinds. The number is a floor, not a
+    // target: the 111 still unasked are the 38 composite pages, whose panels wrap other
+    // structures and which no question reaches inside yet, and pages that neither write nor mark
+    // a single thing the reader could be asked to predict — a page that highlights a pair is
+    // asking about the pair, and that is a question of its own.
     let asked = 0;
     for (const meta of registry.all) {
       if (buildQuestions(meta.run(meta.generateInput(4)), 4).length > 0) asked++;
     }
-    expect(asked).toBeGreaterThanOrEqual(130);
+    expect(asked).toBeGreaterThanOrEqual(185);
+  });
+});
+
+/**
+ * The question the node and grid pages are actually about.
+ *
+ * `visit` was the only event the node structures were ever asked about, and 91 of them never
+ * call it — a B-tree insert, an AVL rotation, a splay, a Huffman build are not traversals, so
+ * they say what they are doing with `highlightNode` and were asked nothing at all. The grid twin
+ * is a page that reads a table rather than filling one: `cellQuestion` needs a `setCell`, and a
+ * search, a sieve or a word hunt never writes the cell it is looking at.
+ */
+describe('the questions a page that never visits can still be asked', () => {
+  /** Styles that mean "this is the one in hand", mirrored from the engine on purpose. */
+  const IN_HAND = new Set(['active', 'compare', 'swap', 'found']);
+
+  it('answers a mark question with the node actually worked on next', () => {
+    for (const id of ['bst-search', 'b-tree', 'red-black-tree', 'huffman-tree', 'floyd-cycle']) {
+      const trace = run(id);
+      const asked = buildQuestions(trace).filter((q) => q.kind === 'mark');
+      expect(asked.length, `${id} asks a mark question`).toBeGreaterThan(0);
+      for (const q of asked) {
+        // Read forward from the pause point for the next single node taken in hand: that node,
+        // and nothing else, is the answer a reader watching the animation would see.
+        const next = trace.events
+          .slice(q.pauseAt)
+          .find((e) => e.type === 'highlightNode' && IN_HAND.has(e.style) && e.ids.length === 1) as
+          { ids: string[] } | undefined;
+        expect(next?.ids[0], `${id} at ${String(q.pauseAt)}`).toBe(q.answer);
+        expect(q.choices.map((c) => c.id)).toContain(q.answer);
+        expect(new Set(q.choices.map((c) => c.label)).size).toBe(q.choices.length);
+      }
+    }
+  });
+
+  it('answers a cell-mark question with the cell actually looked at next', () => {
+    for (const id of ['word-search', 'sudoku-solver', 'sieve-eratosthenes', 'bitmask-subsets']) {
+      const trace = run(id);
+      const asked = buildQuestions(trace).filter((q) => q.kind === 'cellMark');
+      expect(asked.length, `${id} asks a cell-mark question`).toBeGreaterThan(0);
+      for (const q of asked) {
+        const next = trace.events
+          .slice(q.pauseAt)
+          .find(
+            (e) => e.type === 'highlightCell' && IN_HAND.has(e.style) && e.cells.length === 1,
+          ) as { cells: [number, number][] } | undefined;
+        const cell = next?.cells[0];
+        expect(cell, `${id} at ${String(q.pauseAt)}`).toBeDefined();
+        expect(`(${String(cell?.[0])}, ${String(cell?.[1])})`, id).toBe(q.answer);
+      }
+    }
+  });
+
+  it('never asks about a step with something else taken in hand first', () => {
+    // Catalogue-wide, because the failure is not visible on the pages one would pick by hand: a
+    // pause point rewinds past the announcement that would give the answer away, and that rewind
+    // can cross a highlight of something else — so a reader asked to predict what is looked at
+    // next watches a different cell light up first and is marked wrong for being right. Found on
+    // `lis-quadratic`, which compares two cells at a time.
+    for (const meta of registry.all) {
+      for (const seed of [1, 4]) {
+        const trace = meta.run(meta.generateInput(seed));
+        for (const q of buildQuestions(trace)) {
+          if (q.kind !== 'mark' && q.kind !== 'cellMark') continue;
+          const next = trace.events.slice(q.pauseAt).find((e) => {
+            if (!IN_HAND.has((e as { style?: string }).style ?? '')) return false;
+            if (e.type === 'highlightNode') return e.ids.length === 1;
+            return e.type === 'highlightCell' && e.cells.length === 1;
+          });
+          const answered =
+            next?.type === 'highlightNode'
+              ? next.ids[0]
+              : next?.type === 'highlightCell' && next.cells[0]
+                ? `(${String(next.cells[0][0])}, ${String(next.cells[0][1])})`
+                : undefined;
+          expect(answered, `${meta.id} seed ${String(seed)} at ${String(q.pauseAt)}`).toBe(
+            q.answer,
+          );
+        }
+      }
+    }
+  });
+
+  it('asks the tree and grid families something, which they could not be asked before', () => {
+    // Whole families had no quiz at all: every balanced tree, every multiway tree, the sieves,
+    // the backtracking grids. A page from each, so a regression says which family went quiet.
+    for (const id of ['avl-insert', 'two-three-tree', 'segment-tree', 'sudoku-solver']) {
+      expect(buildQuestions(run(id)).length, id).toBeGreaterThan(0);
+    }
   });
 });
 
