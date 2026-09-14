@@ -39,11 +39,15 @@ export const listDoubly = defineAlgorithm({
     const at = Math.min(Math.max(input.index, 0), n - 1);
     const target = chain[at];
 
-    t.line(9).say(
-      'Every node in a doubly linked list holds a second reference, to the node before it. ' +
-        'That costs a pointer per node and buys two things: the list can be walked backwards, ' +
-        'and a node already in hand can be removed without finding its predecessor first.',
-    );
+    t.line(9)
+      .say(
+        'Every node in a doubly linked list holds a second reference, to the node before it. ' +
+          'That costs a pointer per node and buys two things: the list can be walked backwards, ' +
+          'and a node already in hand can be removed without finding its predecessor first.',
+      )
+      // Emitted, not merely armed: the backwards walk arms its own step before anything has
+      // been emitted, so this opening was discarded unread.
+      .note('a pointer each way');
 
     // Walking backwards, which a singly linked list cannot do at all.
     const backwards: string[] = [];

@@ -63,28 +63,39 @@ export const matrixSpiral = defineAlgorithm({
       t.auxiliary('visited', 'map', { read: out.length, of: rows * cols, last: t.cell(r, c) });
     };
 
-    t.line(2).say(
-      `Four boundaries close in: a top, a bottom, a left and a right. Each pass reads one edge ` +
-        'and pulls that boundary in by one, so the walk spirals inwards without ever needing to ' +
-        'remember which cells it has already seen.',
-    );
+    t.line(2)
+      .say(
+        `Four boundaries close in: a top, a bottom, a left and a right. Each pass reads one edge ` +
+          'and pulls that boundary in by one, so the walk spirals inwards without ever needing to ' +
+          'remember which cells it has already seen.',
+      )
+      // Emitted, not merely armed: the first pass arms its own sentence before anything has been
+      // emitted, so this opening would be discarded unread.
+      .note('four boundaries');
 
+    // Each pass says what it is about to read, and that sentence rides on the first cell it
+    // reads — so a pass with nothing left to read must not announce one. The displayed source
+    // needs only two guards, because there an empty `for` simply does nothing; here an empty
+    // pass would leave a sentence armed and never shown. Hence a guard on both dimensions
+    // before every pass, which is also the honest thing to narrate.
     while (top <= bottom && left <= right) {
       t.line(6).say(`Read row ${String(top)} from left to right.`);
       for (let c = left; c <= right; c++) take(top, c);
       top++;
 
-      t.line(8).say(`Now the right column, ${String(right)}, downwards.`);
-      for (let r = top; r <= bottom; r++) take(r, right);
+      if (top <= bottom) {
+        t.line(8).say(`Now the right column, ${String(right)}, downwards.`);
+        for (let r = top; r <= bottom; r++) take(r, right);
+      }
       right--;
 
-      if (top <= bottom) {
+      if (top <= bottom && left <= right) {
         t.line(11).say(`Back along row ${String(bottom)}, right to left.`);
         for (let c = right; c >= left; c--) take(bottom, c);
       }
       bottom--;
 
-      if (left <= right) {
+      if (left <= right && top <= bottom) {
         t.line(14).say(`And up column ${String(left)}.`);
         for (let r = bottom; r >= top; r--) take(r, left);
       }

@@ -355,7 +355,10 @@ export const pairingHeap = defineAlgorithm({
         `${keyOf.get(acc) ?? 0} is the new root, and the heap is ${plural(height(acc), 'level')} deep. ` +
           `The delete-min cost ${plural(compares, 'comparison')} — one per merge, and there is one ` +
           'merge per orphan bar the first, whichever order you fold them in.',
-      );
+      )
+      // Emitted, not merely armed: the closing comparison below arms its own step, so this
+      // sentence — the one that gives the answer — was discarded unread.
+      .note('the new root');
     f.t
       .line(L.pass2)
       .say(

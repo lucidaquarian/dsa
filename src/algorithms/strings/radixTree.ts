@@ -259,9 +259,11 @@ export const radixTree = defineAlgorithm({
             }, so it has to stay.`,
           );
           t.highlightNode([...chain.map(nodeId)], 'compare');
-          t.line(5).say(
-            `The ${plural(chain.length - 1, 'node')} before it carried no decision, so the whole ` +
-              `run collapses into one edge labelled "${label}".`,
+          // Armed without a line of its own: the removals below arm line 5 anyway, and arming
+          // it twice would have thrown this sentence away.
+          t.say(
+            `The ${plural(chain.length - 1, 'node')} before it carried no decision, so the ` +
+              `whole run collapses into one edge labelled "${label}".`,
           );
           for (const step of chain) t.line(5).removeNode(nodeId(step));
           t.line(8).addNode(nodeId(to), label, childPos);

@@ -53,11 +53,15 @@ export const wordBreak = defineAlgorithm({
       return out;
     };
 
-    t.line(3).say(
-      `"${text}" against ${plural(dict.size, 'word')}: ${[...dict].join(', ')}. A prefix can be ` +
-        `cut up if some dictionary word ends it and the prefix before that word can be cut up ` +
-        `too. The empty prefix can, trivially, which is what starts the whole thing off.`,
-    );
+    t.line(3)
+      .say(
+        `"${text}" against ${plural(dict.size, 'word')}: ${[...dict].join(', ')}. A prefix can ` +
+          `be cut up if some dictionary word ends it and the prefix before that word can be cut ` +
+          `up too. The empty prefix can, trivially, which is what starts the whole thing off.`,
+      )
+      // Emitted, not merely armed: the first question the table asks arms its own step before
+      // anything has been emitted, so this opening was discarded unread.
+      .note('what the table means');
 
     for (let end = 1; end <= n; end++) {
       let found: string | null = null;

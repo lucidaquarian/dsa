@@ -131,11 +131,15 @@ export const daryHeap = defineAlgorithm({
     };
 
     const lastParent = Math.floor((n - 2) / d);
-    t.line(5).say(
-      `Building the heap works the same way: sift down every node that has children, from the ` +
-        `last one backwards. With ${String(d)} children each, only indices 0 to ` +
-        `${String(lastParent)} have any — the rest are leaves and are already heaps of one.`,
-    );
+    t.line(5)
+      .say(
+        `Building the heap works the same way: sift down every node that has children, from ` +
+          `the last one backwards. With ${String(d)} children each, only indices 0 to ` +
+          `${String(lastParent)} have any — the rest are leaves and are already heaps of one.`,
+      )
+      // Emitted, not merely armed: the first sift-down arms its own step before anything has
+      // been emitted, so this sentence was discarded unread.
+      .note('build from the last parent back');
 
     for (let i = lastParent; i >= 0; i--) siftDown(i);
 

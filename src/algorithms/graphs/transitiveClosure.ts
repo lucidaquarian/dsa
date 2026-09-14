@@ -82,17 +82,23 @@ export const transitiveClosure = defineAlgorithm({
       return cells;
     };
 
-    t.line(2).say(
-      'Which nodes can reach which, by any path at all. Running a search from every node ' +
-        'answers it in O(V·(V + E)). Warshall’s algorithm is the same triple loop as ' +
-        'Floyd-Warshall with the arithmetic thrown away: there are no distances to add and ' +
-        'compare, only "is there a route", so plus becomes and, and less-than becomes or.',
-    );
-    t.line(3).say(
-      'Start from the direct edges, and set the diagonal: every node reaches itself by going ' +
-        'nowhere. That is not a special case bolted on — it is what makes a path of length ' +
-        'zero count, and without it a node with no self-loop would be unreachable from itself.',
-    );
+    // Both emitted rather than merely armed: each was overwritten by the next thing to arm a
+    // step, so neither opening sentence was ever read.
+    t.line(2)
+      .say(
+        'Which nodes can reach which, by any path at all. Running a search from every node ' +
+          'answers it in O(V·(V + E)). Warshall’s algorithm is the same triple loop as ' +
+          'Floyd-Warshall with the arithmetic thrown away: there are no distances to add and ' +
+          'compare, only "is there a route", so plus becomes and, and less-than becomes or.',
+      )
+      .note('reachability, not distance');
+    t.line(3)
+      .say(
+        'Start from the direct edges, and set the diagonal: every node reaches itself by going ' +
+          'nowhere. That is not a special case bolted on — it is what makes a path of length ' +
+          'zero count, and without it a node with no self-loop would be unreachable from itself.',
+      )
+      .note('the diagonal');
 
     let added = 0;
     for (let k = 0; k < n; k++) {
