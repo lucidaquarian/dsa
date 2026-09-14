@@ -77,11 +77,16 @@ export const listXor = defineAlgorithm({
       ),
     );
 
-    t.line(2).say(
-      'XOR is its own inverse: a ⊕ b ⊕ b is a again. So a node reached from one neighbour can ' +
-        'give up the other — XOR the stored word with the address you just came from, and what ' +
-        'falls out is where to go next. Knowing one neighbour is the price of knowing the other.',
-    );
+    t.line(2)
+      .say(
+        'XOR is its own inverse: a ⊕ b ⊕ b is a again. So a node reached from one neighbour ' +
+          'can give up the other — XOR the stored word with the address you just came from, ' +
+          'and what falls out is where to go next. Knowing one neighbour is the price of ' +
+          'knowing the other.',
+      )
+      // Emitted, not merely armed: the walk arms its own step before anything has been emitted,
+      // so the sentence the whole page rests on was discarded unread.
+      .note('its own inverse');
 
     let prev = 0;
     let cur = 0;

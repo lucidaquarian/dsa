@@ -92,3 +92,46 @@ describe('ArrayTracer', () => {
     expect(trace.events[1]?.duration).toBeUndefined();
   });
 });
+
+/**
+ * A step that is armed and never emitted.
+ *
+ * `line()` and `say()` set up the *next* event rather than emitting one, so arming twice with no
+ * event in between used to throw the first away without a sound. That is how 25 pages came to
+ * drop sentences their authors had written — openings that explain what the page is about,
+ * mostly, because an opening is armed and then the first step of the loop arms its own.
+ * `finish()` has always refused a step left pending at the end; this is the same rule in the
+ * middle of a run.
+ */
+describe('a step armed twice', () => {
+  it('refuses a second line while one is still pending', () => {
+    const t = ArrayTracer.fromValues([1, 2]);
+    t.line(3);
+    expect(() => t.line(4)).toThrow(/line 3 still pending/);
+  });
+
+  it('refuses a second sentence while one is still pending', () => {
+    const t = ArrayTracer.fromValues([1, 2]);
+    t.say('the first thing');
+    expect(() => t.say('the second thing')).toThrow(/"the first thing" was never/);
+  });
+
+  it('allows the same pair again once something has been emitted', () => {
+    const t = ArrayTracer.fromValues([1, 2]);
+    t.line(3).say('comparing').compare(0, 1);
+    t.line(3).say('comparing again').compare(0, 1);
+    const trace = t.finish();
+    expect(trace.events.map((e) => e.message)).toEqual(['comparing', 'comparing again']);
+    expect(trace.events.map((e) => e.line)).toEqual([3, 3]);
+  });
+
+  it('lets a sentence be armed on its own, for a step that arms the line itself', () => {
+    // How a loop body that sets its own line carries an opening sentence into its first step.
+    const t = ArrayTracer.fromValues([1, 2]);
+    t.say('the opening');
+    t.line(7).compare(0, 1);
+    const trace = t.finish();
+    expect(trace.events[0]?.message).toBe('the opening');
+    expect(trace.events[0]?.line).toBe(7);
+  });
+});

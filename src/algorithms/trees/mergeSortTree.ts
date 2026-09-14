@@ -113,8 +113,10 @@ export const mergeSortTree = defineAlgorithm({
         }
       }
       merged.forEach((value, k) => {
+        // Armed without a line of its own: the write below arms line 6 anyway, and arming it
+        // twice would have thrown the first one away.
         if (k === 0) {
-          t.line(6).say(
+          t.say(
             `Merge the sorted halves ${span(lo, mid)} and ${span(mid + 1, hi)} into ` +
               `${span(lo, hi)}: one pass over both, no comparisons wasted.`,
           );

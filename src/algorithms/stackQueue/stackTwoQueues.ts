@@ -116,12 +116,17 @@ export const stackTwoQueues = defineAlgorithm({
       ];
     };
 
-    t.line(4).say(
-      'A queue hands back its oldest value and a stack wants its newest, so the simulation has ' +
-        'to reach past everything else to get at it. Pushing is easy: join the back of the ' +
-        'queue. Popping is where the cost is. The two queues take turns being the main one, ' +
-        'which is why they are labelled A and B rather than by the role they happen to hold.',
-    );
+    t.line(4)
+      .say(
+        'A queue hands back its oldest value and a stack wants its newest, so the simulation ' +
+          'has to reach past everything else to get at it. Pushing is easy: join the back of ' +
+          'the queue. Popping is where the cost is. The two queues take turns being the main ' +
+          'one, which is why they are labelled A and B rather than by the role they happen to ' +
+          'hold.',
+      )
+      // Emitted, not merely armed: the first operation arms its own step before anything has
+      // been emitted, so this opening was discarded unread.
+      .note('two queues, one stack');
 
     for (const op of ops) {
       if (op.name === 'push' && op.value !== undefined) {
@@ -144,11 +149,15 @@ export const stackTwoQueues = defineAlgorithm({
       const heightBefore = main.length;
       let movedThisPop = 0;
       if (main.length > 1) {
-        t.line(8).say(
-          `pop() has to reach the value at the back, and a queue only gives up its front. So ` +
-            `move the other ${plural(main.length - 1, 'value')} across to the spare queue, one ` +
-            'at a time, until the one we want is the only thing left.',
-        );
+        t.line(8)
+          .say(
+            `pop() has to reach the value at the back, and a queue only gives up its front. ` +
+              `So move the other ${plural(main.length - 1, 'value')} across to the spare ` +
+              'queue, one at a time, until the one we want is the only thing left.',
+          )
+          // Emitted, not merely armed: the first value moving across arms its own step, so the
+          // sentence explaining why a pop costs a whole pass was never read.
+          .note('reach past the rest');
       }
       while (main.length > 1) {
         const moved = main.shift();

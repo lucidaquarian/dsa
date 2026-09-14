@@ -40,11 +40,15 @@ export const matrixRotate = defineAlgorithm({
       return t.finish();
     }
 
-    t.line(2).say(
-      `Turning the matrix a quarter turn clockwise sends row r to column n−1−r. Working out ` +
-        'where each cell lands and moving it there directly means chasing four-cell cycles. ' +
-        'Two simpler passes do the same job: reflect, then reverse.',
-    );
+    t.line(2)
+      .say(
+        `Turning the matrix a quarter turn clockwise sends row r to column n−1−r. Working out ` +
+          'where each cell lands and moving it there directly means chasing four-cell cycles. ' +
+          'Two simpler passes do the same job: reflect, then reverse.',
+      )
+      // Emitted, not merely armed: the reflection below arms its own step before anything has
+      // been emitted, so this opening was discarded unread.
+      .note('two passes, not one');
 
     t.line(3)
       .say(

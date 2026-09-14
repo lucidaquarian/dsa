@@ -234,11 +234,13 @@ export const suffixTree = defineAlgorithm({
             }.`,
           );
           t.highlightNode([...chain.map(nodeId)], 'compare');
-          t.line(18).say(
-            `The ${plural(chain.length - 1, 'node')} before it carried no decision, so the whole ` +
-              `run collapses into one edge labelled "${label}". Nothing about which strings the ` +
-              'structure holds has changed; the spelling has moved off the nodes and onto the ' +
-              'step between them.',
+          // Armed without a line of its own: the removals below arm line 18 anyway, and arming
+          // it twice would have thrown this sentence away.
+          t.say(
+            `The ${plural(chain.length - 1, 'node')} before it carried no decision, so the ` +
+              `whole run collapses into one edge labelled "${label}". Nothing about which ` +
+              'strings the structure holds has changed; the spelling has moved off the nodes ' +
+              'and onto the step between them.',
           );
           for (const step of chain) t.line(18).removeNode(nodeId(step));
           t.line(18).addNode(nodeId(to), drawnLabel(label), childPos);
@@ -283,12 +285,16 @@ export const suffixTree = defineAlgorithm({
     // construction is linear: the page builds the tree the slow way and says so.
     if (links.size > 0) {
       const drawn: string[] = [];
-      t.line(23).say(
-        'One thing is missing, and it is the thing that makes the fast construction possible. ' +
-          'For a branch point spelling xα there is always another branch point spelling α — the ' +
-          'same string with its first character dropped — and the arrow between them is a suffix ' +
-          'link.',
-      );
+      t.line(23)
+        .say(
+          'One thing is missing, and it is the thing that makes the fast construction possible. ' +
+            'For a branch point spelling xα there is always another branch point spelling α — ' +
+            'the same string with its first character dropped — and the arrow between them is a ' +
+            'suffix link.',
+        )
+        // Emitted, not merely armed: the first link drawn arms its own sentence, so this was
+        // discarded unread.
+        .note('what a suffix link is');
       for (const [from, to] of [...links].sort()) {
         drawn.push(linkId(from));
         t.line(25).say(
@@ -299,14 +305,19 @@ export const suffixTree = defineAlgorithm({
         t.addEdge(linkId(from), nodeId(from), nodeId(to));
         t.line(25).highlightEdge([...drawn], 'path');
       }
-      t.line(23).say(
-        `Ukkonen's algorithm builds the tree left to right, one character at a time, and follows ` +
-          'these links to move from one suffix to the next instead of walking down from the ' +
-          'root each time; with a few more rules about when an edge splits, that makes the whole ' +
-          'construction linear in the length of the text. This page did not do that. It built ' +
-          `every suffix into a trie — ${plural(trie.size - 1, 'node')}, quadratic in the text — ` +
-          'and then compressed it. The result is the same tree; the cost is not.',
-      );
+      t.line(23)
+        .say(
+          `Ukkonen's algorithm builds the tree left to right, one character at a time, and ` +
+            'follows these links to move from one suffix to the next instead of walking down ' +
+            'from the root each time; with a few more rules about when an edge splits, that ' +
+            'makes the whole construction linear in the length of the text. This page did not ' +
+            `do that. It built every suffix into a trie — ${plural(trie.size - 1, 'node')}, ` +
+            'quadratic in the text — and then compressed it. The result is the same tree; the ' +
+            'cost is not.',
+        )
+        // Emitted, not merely armed: nothing follows inside this block, so the page's own
+        // admission of how it built the tree went unread.
+        .note('the honest cost');
     }
 
     // The search. A suffix tree answers "is this a substring", and a query that ends part way
@@ -400,7 +411,9 @@ export const suffixTree = defineAlgorithm({
       );
     } else {
       t.line(39).highlightNode([], 'found');
-      t.line(39).say(
+      // Armed without a line of its own: the summary below arms line 39 anyway, and arming it
+      // twice would have thrown this sentence away.
+      t.say(
         `"${query}" is not a substring of "${raw}": ${landing.kind === 'miss' ? landing.why : ''}. ` +
           `The walk settled it in ${plural(query.length, 'character')} or fewer, without ` +
           'touching the text again.',

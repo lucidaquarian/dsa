@@ -75,7 +75,11 @@ export const shuntingYard = defineAlgorithm({
         continue;
       }
       if (tok === ')') {
-        t.line(7).say('A closing bracket: unload the stack down to the matching opener.');
+        t.line(7)
+          .say('A closing bracket: unload the stack down to the matching opener.')
+          // Emitted, not merely armed: each operator coming off arms its own step, and an empty
+          // pair of brackets unloads nothing at all, so this sentence never survived to be read.
+          .note('unload to the opener');
         let top = t.at('top');
         while (top !== null && String(t.value(top)) !== '(') {
           const popped = String(t.value(top));

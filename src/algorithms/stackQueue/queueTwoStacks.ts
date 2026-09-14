@@ -80,12 +80,16 @@ export const queueTwoStacks = defineAlgorithm({
     const outTop = (): string | null =>
       outbox.length === 0 ? null : `o${String(outbox.length - 1)}`;
 
-    t.line(3).say(
-      'A stack reverses what goes through it, so two of them put the order back. Arrivals go ' +
-        'onto the inbox. Departures come off the outbox, which is filled by tipping the whole ' +
-        'inbox into it — and that single tip is what turns last-in-first-out into ' +
-        'first-in-first-out.',
-    );
+    t.line(3)
+      .say(
+        'A stack reverses what goes through it, so two of them put the order back. Arrivals go ' +
+          'onto the inbox. Departures come off the outbox, which is filled by tipping the whole ' +
+          'inbox into it — and that single tip is what turns last-in-first-out into ' +
+          'first-in-first-out.',
+      )
+      // Emitted, not merely armed: the first operation arms its own step before anything has
+      // been emitted, so this opening was discarded unread.
+      .note('two stacks, one queue');
 
     for (const op of ops) {
       if (op.name === 'enqueue' && op.value !== undefined) {
@@ -111,11 +115,15 @@ export const queueTwoStacks = defineAlgorithm({
       }
 
       if (outbox.length === 0) {
-        t.line(8).say(
-          `The outbox is empty, so tip the inbox into it: ${plural(inbox.length, 'value')} to ` +
-            'move. Popping them off the inbox and pushing them on to the outbox reverses them, ' +
-            'which puts the oldest on top where a dequeue can reach it.',
-        );
+        t.line(8)
+          .say(
+            `The outbox is empty, so tip the inbox into it: ${plural(inbox.length, 'value')} ` +
+              'to move. Popping them off the inbox and pushing them on to the outbox reverses ' +
+              'them, which puts the oldest on top where a dequeue can reach it.',
+          )
+          // Emitted, not merely armed: the first value moving across arms its own step, so the
+          // sentence explaining why the tip happens at all was never read.
+          .note('tip the inbox across');
         while (inbox.length > 0) {
           const value = inbox.pop() ?? 0;
           const from = `i${String(inbox.length)}`;

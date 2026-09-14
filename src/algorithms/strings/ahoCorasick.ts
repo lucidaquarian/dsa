@@ -196,11 +196,15 @@ export const ahoCorasick = defineAlgorithm({
       return t.finish();
     }
 
-    t.line(2).say(
-      `Searching for ${plural(patterns.length, 'pattern')} at once. Running a single-pattern ` +
-        'search once per pattern would read the text once per pattern; this reads it once in ' +
-        'total, by building every pattern into one trie and walking that trie along the text.',
-    );
+    t.line(2)
+      .say(
+        `Searching for ${plural(patterns.length, 'pattern')} at once. Running a single-pattern ` +
+          'search once per pattern would read the text once per pattern; this reads it once in ' +
+          'total, by building every pattern into one trie and walking that trie along the text.',
+      )
+      // Emitted, not merely armed: the first node inserted arms its own step, so this opening
+      // was discarded unread — and so were the two below it, each at the head of a phase.
+      .note('one pass for every pattern');
 
     // Phase one: the trie, one branch per pattern, shared wherever the spellings agree.
     const drawn = new Set<string>(['']);
@@ -250,12 +254,14 @@ export const ahoCorasick = defineAlgorithm({
 
     // Phase two: failure links, breadth-first, so a node's target is settled before its children.
     const { fail, out, order } = buildFailures(nodes);
-    t.line(8).say(
-      'A failure link answers the question the walk asks on a mismatch: given that the last few ' +
-        'characters spelled out this node, and the next character does not continue it, what is ' +
-        'the longest suffix of what we have that is still a live prefix of some pattern? Links ' +
-        'that point back at the root are the default and are left undrawn.',
-    );
+    t.line(8)
+      .say(
+        'A failure link answers the question the walk asks on a mismatch: given that the last ' +
+          'few characters spelled out this node, and the next character does not continue it, ' +
+          'what is the longest suffix of what we have that is still a live prefix of some ' +
+          'pattern? Links that point back at the root are the default and are left undrawn.',
+      )
+      .note('what a failure link is for');
 
     const failEdges: string[] = [];
     for (const path of order) {
@@ -295,11 +301,13 @@ export const ahoCorasick = defineAlgorithm({
     const matches: { end: number; pattern: string }[] = [];
     const matched: number[] = [];
 
-    t.line(20).say(
-      'Now one pass along the text. The trie holds the position: each character either steps ' +
-        'deeper, or falls back along a failure link until a step exists. The text pointer never ' +
-        'goes backwards.',
-    );
+    t.line(20)
+      .say(
+        'Now one pass along the text. The trie holds the position: each character either steps ' +
+          'deeper, or falls back along a failure link until a step exists. The text pointer ' +
+          'never goes backwards.',
+      )
+      .note('one pass along the text');
 
     for (let i = 0; i < text.length; i++) {
       const c = text[i] ?? '';

@@ -90,11 +90,15 @@ export const timSort = defineAlgorithm({
 
       if (j - i < MIN_RUN && j < n) {
         const to = Math.min(n, i + MIN_RUN);
-        t.line(8).say(
-          `Only ${String(j - i)} long, which is under the minimum of ${String(MIN_RUN)}. Extend ` +
-            `it to ${String(to - i)} with insertion sort — cheap, because the front of it is ` +
-            'already sorted.',
-        );
+        t.line(8)
+          .say(
+            `Only ${String(j - i)} long, which is under the minimum of ${String(MIN_RUN)}. ` +
+              `Extend it to ${String(to - i)} with insertion sort — cheap, because the front ` +
+              'of it is already sorted.',
+          )
+          // Emitted, not merely armed: an element already in place moves nothing, so the
+          // insertion pass below can emit nothing at all and take this sentence down with it.
+          .note('extending the run');
         for (let k = j; k < to; k++) {
           const v = t.get(k);
           let m = k;

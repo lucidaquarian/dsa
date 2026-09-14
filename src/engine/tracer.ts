@@ -88,14 +88,33 @@ export class Tracer<K extends TracedKind> {
     this.current = this.initial;
   }
 
-  /** Sets the source line for the next emitted event. */
+  /**
+   * Sets the source line for the next emitted event.
+   *
+   * Arming twice without an event in between is an authoring mistake, and it used to be a silent
+   * one: the first line was simply forgotten, so a highlight the author placed never appeared.
+   * Across the catalogue that had swallowed 63 sites. `finish()` has always refused a step left
+   * pending at the end; this is the same rule applied in the middle of a run.
+   */
   line(n: number): this {
+    if (this.pendingLine !== undefined) {
+      throw new Error(
+        `Tracer.line(${String(n)}) called with line ${String(this.pendingLine)} still pending: ` +
+          'the earlier step was never emitted. Emit it, or do not arm it.',
+      );
+    }
     this.pendingLine = n;
     return this;
   }
 
-  /** Sets the narration for the next emitted event. */
+  /** Sets the narration for the next emitted event. See `line` for why arming twice throws. */
   say(message: string): this {
+    if (this.pendingMessage !== undefined) {
+      throw new Error(
+        `Tracer.say() called with a sentence still pending: "${this.pendingMessage}" was never ` +
+          'emitted. Emit it, or do not arm it.',
+      );
+    }
     this.pendingMessage = message;
     return this;
   }
