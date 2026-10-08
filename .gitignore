@@ -5,3 +5,6 @@ coverage
 *.local
 .DS_Store
 evidence
+
+# Scratch probes: a throwaway test written to read a trace back, never committed.
+tests/tmp-*.test.ts
