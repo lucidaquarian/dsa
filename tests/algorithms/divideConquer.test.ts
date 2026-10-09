@@ -484,6 +484,46 @@ describe('Strassen matrix multiplication', () => {
     expect(combined).toBe(7);
   });
 
+  it("describes each product's factors as the table beside it writes them", () => {
+    // Four of the seven multiply a combination by a plain entry (M2 = (c+d)·e, M3 = a·(f−h),
+    // M4 = d·(g−e), M5 = (a+b)·h), so a sentence claiming both factors are combinations is
+    // false on those four and contradicts the two factor cells the same step writes.
+    const trace = strassen.run({ values: [1, 2, 3, 4, 5, 6, 7, 8] });
+    const said = trace.events.map((e) => e.message ?? '').filter((m) => /^M\d = /.test(m));
+    expect(said).toHaveLength(7);
+    const factorsOf = (i: number): [string, string] => {
+      const message = said[i] ?? '';
+      const read = /^M\d = \((.+?)\) \u00d7 \((.+?)\) =/.exec(message);
+      if (!read) throw new Error(`M${i + 1} does not read out its factors: ${message}`);
+      return [read[1] ?? '', read[2] ?? ''];
+    };
+    const combination = (text: string): boolean => /[+-]/.test(text);
+
+    // The four with a bare entry: the sentence names that entry and never claims otherwise.
+    for (const [i, bare] of [
+      [1, 'e'],
+      [2, 'a'],
+      [3, 'd'],
+      [4, 'h'],
+    ] as const) {
+      const [l, r] = factorsOf(i);
+      expect([l, r], `M${i + 1}`).toContain(bare);
+      expect(combination(l) && combination(r), `M${i + 1}`).toBe(false);
+      expect(said[i], `M${i + 1}`).not.toMatch(/both (factors )?are combinations/i);
+      expect(said[i], `M${i + 1}`).toContain(`the single entry ${bare},`);
+    }
+
+    // The three that really do multiply two combinations say so.
+    for (const i of [0, 5, 6]) {
+      const [l, r] = factorsOf(i);
+      expect(combination(l) && combination(r), `M${i + 1}`).toBe(true);
+      expect(said[i], `M${i + 1}`).toContain('Both factors are combinations of entries.');
+    }
+
+    // The one claim all seven can carry: none of them is a plain pairing of two entries.
+    for (const message of said) expect(message).toContain('None of the seven pairs one entry of A');
+  });
+
   it('keeps every cell short enough for the renderer to draw it', () => {
     const snapshot = lastOf(strassen.run(strassen.generateInput(2)));
     for (const p of snapshot.panels) {

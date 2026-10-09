@@ -183,6 +183,27 @@ describe('P, NP, and what a reduction buys', () => {
     }
   });
 
+  it('says which way the missing reduction runs, rather than denying both ways', () => {
+    // 2SAT and 2COL are in P, so they are in NP, so Cook-Levin already maps them into SAT --
+    // the step two paragraphs earlier on this very page. Only the reverse is unknown. A sentence
+    // that calls the easy problems unreachable in either direction contradicts the page itself
+    // and teaches the reader that reductions cannot run from easy problems to hard ones.
+    const trace = npCompleteness.run({ focus: FOCUSES[0] ?? '' });
+    const easy = PROBLEMS.filter((p) => p.easy).map((p) => p.id);
+    const step = trace.events.find(
+      (e) =>
+        e.type === 'highlightNode' &&
+        e.style === 'compare' &&
+        easy.every((id) => e.ids.includes(id)),
+    );
+    const said = step?.message ?? '';
+    expect(said, 'the step that presents the two easy problems').not.toBe('');
+    expect(said).toContain('from an NP-complete problem into');
+    expect(said).not.toMatch(/either direction/i);
+    // And it must still grant that the easy direction is available, not merely stay silent.
+    expect(said).toMatch(/Cook and Levin already rewrite them as satisfiability/);
+  });
+
   it('keeps every label inside what a graph node can hold', () => {
     for (const p of PROBLEMS) expect(p.label.length, p.name).toBeLessThanOrEqual(4);
   });

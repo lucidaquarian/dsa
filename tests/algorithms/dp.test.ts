@@ -109,7 +109,8 @@ describe('Fibonacci', () => {
     expect([best, average, worst]).toEqual(['O(φⁿ)', 'O(φⁿ)', 'O(φⁿ)']);
     // And the quoted rate is the one the page's own call count follows: doubling n multiplies the
     // calls by about φ² ≈ 2.6, not by 2² = 4.
-    const calls = (n: number) => result(lastComposite(fibRecursive.run({ n }))).calls;
+    const calls = (n: number): number =>
+      Number(result(lastComposite(fibRecursive.run({ n }))).calls ?? 0);
     const ratio = calls(14) / calls(7);
     expect(ratio).toBeGreaterThan(Math.pow(1.618, 7) * 0.9);
     expect(ratio).toBeLessThan(Math.pow(1.618, 7) * 1.1);

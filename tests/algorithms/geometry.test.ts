@@ -533,6 +533,57 @@ describe('Point in polygon', () => {
     }
   });
 
+  it('explains a corner on the ray the way the half-open test actually counts it', () => {
+    // How many of corner i's two edges the height test marks as spanning the ray through q.
+    // A corner on the ray is seen by an edge only when that edge's other end is strictly above
+    // it, so a dip touching the ray is seen twice and a peak touching it not at all.
+    const timesCounted = (vertices: readonly Point[], i: number, q: Point): number => {
+      const n = vertices.length;
+      const v = pointAt(vertices, i);
+      return [pointAt(vertices, (i + n - 1) % n), pointAt(vertices, (i + 1) % n)].filter(
+        (other) => v.y > q.y !== other.y > q.y,
+      ).length;
+    };
+    const multiplicities = (shape: string): Set<number> => {
+      const { vertices, queries } = polygonOf({ shape });
+      const out = new Set<number>();
+      queries.forEach((q) => {
+        vertices.forEach((v, i) => {
+          if (v.y === q.y) out.add(timesCounted(vertices, i, q));
+        });
+      });
+      return out;
+    };
+    // The two shapes the page ships that contradict "counted by exactly one edge": the comb's
+    // notch tip D is counted by both its edges, the chevron's peaks A and C by neither.
+    expect(multiplicities('comb').has(2)).toBe(true);
+    expect(multiplicities('chevron').has(0)).toBe(true);
+
+    const explanation = messages(pointInPolygon.run({ shape: 'comb' })).find((m) =>
+      m.includes('deliberately lopsided'),
+    );
+    expect(explanation).toBeDefined();
+    expect(explanation).toContain('counted once');
+    expect(explanation).toContain('counted twice');
+    expect(explanation).toContain('not counted at all');
+    // Parity is what survives the double count, and the page has to say so rather than deny
+    // that the double count happens.
+    expect(explanation).toContain('even');
+    expect(explanation).not.toMatch(/never by both|exactly one of its two edges/);
+
+    // And the run really does count the comb's corner D twice: both of its edges meet the ray
+    // at x = 6, both to the right of q0 at (3, 4), taking the tally from 1 to 3.
+    const comb = messages(pointInPolygon.run({ shape: 'comb' }));
+    const counted = comb.filter((m) => m.startsWith('That is to the right of q0, so it counts'));
+    expect(comb.filter((m) => m.includes('meets the ray at x = 6.'))).toHaveLength(2);
+    expect(counted.at(-1)).toContain('3 crossings so far');
+    // The chevron's q1 sits level with corner A, and no edge counts it at all.
+    expect(messages(pointInPolygon.run({ shape: 'chevron' }))).toContain(
+      '0 crossings in total — even, so q1 is outside. The ray ends where it started, outside, ' +
+        'so it must have come back out of everything it went into.',
+    );
+  });
+
   it('takes the ray down again and leaves every query point on the canvas', () => {
     const { queries } = polygonOf({ shape: 'comb' });
     const snapshot = last(pointInPolygon.run({ shape: 'comb' }));

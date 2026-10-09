@@ -6,7 +6,7 @@ export interface Problem {
   label: string;
   name: string;
   pos: { x: number; y: number };
-  /** True for the two easy cousins, which no reduction ever reaches. */
+  /** True for the two easy cousins: no reduction drawn here runs into them. */
   easy?: boolean;
 }
 
