@@ -153,10 +153,11 @@ describe('the Quiz button is only offered where there is something to ask', () =
   });
 
   it('leaves it off a page with none', async () => {
-    // A composite page: its panels wrap other structures and no question kind reaches inside
-    // them yet, so there is genuinely nothing to ask.
-    render(<App initialPath="/sorting/bucket-sort?seed=3" />);
-    await screen.findByRole('heading', { name: /Bucket sort/ });
+    // Bucket sort used to stand here, as a composite page nothing reached inside. It has a quiz
+    // now. Kadane's does not: it highlights a running window and never writes, marks or moves a
+    // pointer anywhere a reader could be asked to predict — so there is genuinely nothing to ask.
+    render(<App initialPath="/array/kadane?seed=3" />);
+    await screen.findByRole('heading', { name: /Kadane/ });
     expect(screen.queryByRole('button', { name: 'Quiz' })).toBeNull();
   });
 });
