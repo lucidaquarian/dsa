@@ -1,0 +1,54 @@
+#!/bin/sh
+# This repository's history carries no tool attribution: no co-author or session
+# trailers, and no assistant named in a message. The rule is in CLAUDE.md under
+# "Git conventions"; this hook is what makes it hold when a fresh checkout has
+# forgotten its local git identity, which is the way it has been broken before.
+#
+# `git commit --no-verify` skips it, as it skips every hook. Husky runs it under
+# `sh -e`, so a command that finds nothing has to say so without failing.
+
+message_file="$1"
+
+# What the message itself says, with git's own additions dropped: comment lines,
+# and the diff that `git commit -v` appends below the scissors line.
+message=$(sed -e '/^# ------------------------ >8 /,$d' -e '/^#/d' "$message_file")
+
+# The repository's own instruction file is named in messages legitimately. The
+# word on its own is not, so take the filename out before looking for it.
+scanned=$(printf '%s' "$message" | sed -e 's/CLAUDE\.md//g')
+
+# The lines that break the rule, so the message names them rather than the
+# patterns that caught them.
+found=$(printf '%s\n' "$scanned" | grep -e 'Co-[Aa]uthored-[Bb]y' \
+  -e '^[A-Za-z-]*[Ss]ession:' \
+  -e '[Cc]laude' \
+  -e '[Aa]nthropic' \
+  -e 'claude\.ai' \
+  -e 'claude\.com' \
+  -e '🤖' \
+  -e '[Cc]opilot' \
+  -e '[Cc]hat[Gg]PT' || true)
+
+if [ -n "$found" ]; then
+  printf '\n  The commit message carries a reference this repository does not keep:\n\n' >&2
+  printf '%s\n' "$found" | sed -e 's/^/    /' >&2
+  printf '\n  Describe the change itself. Drop any trailer that credits a tool or\n' >&2
+  printf '  links a session, then commit again. See CLAUDE.md, "Git conventions".\n\n' >&2
+  exit 1
+fi
+
+# The same rule applied to who the commit says wrote it. A checkout that lost its
+# local identity falls back to whatever the environment supplies, which has put a
+# tool's name and address on commits here before.
+ident=$(git var GIT_AUTHOR_IDENT)
+author=$(printf '%s' "$ident" | sed -e 's/> .*/>/')
+for pattern in '[Cc]laude' '[Aa]nthropic' '[Cc]opilot' 'noreply@openai'; do
+  if printf '%s\n' "$author" | grep -q "$pattern"; then
+    printf '\n  The commit would be authored %s.\n\n' "$author" >&2
+    printf '  Commits here are authored as lucidaquarian. Set the identity for this\n' >&2
+    printf '  checkout and commit again:\n\n' >&2
+    printf '    git config --local user.name lucidaquarian\n' >&2
+    printf '    git config --local user.email 9973418+lucidaquarian@users.noreply.github.com\n\n' >&2
+    exit 1
+  fi
+done
