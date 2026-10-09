@@ -18,6 +18,9 @@ spec, plus the phased build order) before writing code. Follow
 - Commits are authored as `lucidaquarian` using the repo-local git identity.
   Do not add co-author, session, or tool trailers, and do not mention AI tools
   in commit messages, PR titles, PR bodies, or code comments.
+  The `commit-msg` hook in `.husky/` enforces both halves of that, because a
+  fresh checkout that has lost its local identity has broken it before: it
+  refuses a message carrying such a trailer and a commit a tool would sign.
 - Commit messages follow conventional commits: `feat(sorting): add heap sort`,
   `fix(playback): clamp seek`, `docs: ...`, `chore: ...`, `test: ...`.
 - Do not create pull requests unless asked.
