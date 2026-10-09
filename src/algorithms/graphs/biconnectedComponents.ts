@@ -217,7 +217,8 @@ export const biconnectedComponents = defineAlgorithm({
     t.line(25)
       .say(
         shared.length === 0
-          ? `No node is in more than one block, so this graph is one block and has no cut vertex.`
+          ? `No node is in more than one block, so no node here is a cut vertex: a node ` +
+              `separates the graph exactly when two blocks meet at it.`
           : `${shared.map((id) => t.label(id)).join(', ')} sit in more than one block. That is ` +
               `the same list as the articulation points: a node is a cut vertex exactly when the ` +
               `blocks meet at it, because losing it separates them.`,

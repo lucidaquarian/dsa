@@ -15,6 +15,10 @@ const result = (trace: Trace<'graph'>): Record<string, unknown> => {
   return typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
 };
 
+/** Everything the trace says, in order, for assertions about the page's teaching voice. */
+const messages = (trace: Trace<'graph'>): string[] =>
+  trace.events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+
 const names = (trace: Trace<'graph'>, panel: string): string[] => {
   const state = last(trace).auxiliary[panel]?.state;
   return Array.isArray(state) ? state.map((v) => String(v)) : [];
@@ -241,5 +245,54 @@ describe('Hopcroft-Karp', () => {
     const snapshot = last(hopcroftKarp.run({ graph: seeded(3) }));
     for (const node of Object.values(snapshot.nodes))
       expect(node.meta.layer ?? null, `${node.label} kept a layer`).toBeNull();
+  });
+
+  /**
+   * The sweep's `goal` counts layers of left nodes, not edges. A path spanning k layers
+   * crosses an unmatched and a matched edge per layer and then one last unmatched edge, so
+   * it is 2k - 1 edges long. Narrating `goal` as the length halves it: these two graphs
+   * print paths of 3 and 9 edges, which the bug reported as 2 and 5.
+   */
+  it('narrates the real edge count of the paths it claims', () => {
+    const cases: [GraphSpec, string, string][] = [
+      [bipartite(1, 8, { density: 0 }), 'the path is 3 edges long', 'disjoint path of 3 edges,'],
+      [bipartite(8, 10, { density: 0 }), 'the path is 9 edges long', 'disjoint path of 9 edges,'],
+    ];
+    for (const [spec, discovery, summary] of cases) {
+      const said = messages(hopcroftKarp.run({ graph: spec }));
+      expect(
+        said.some((m) => m.includes(discovery)),
+        discovery,
+      ).toBe(true);
+      expect(
+        said.some((m) => m.includes(summary)),
+        summary,
+      ).toBe(true);
+    }
+  });
+
+  /**
+   * The length the page prints is checked against the walk it narrated rather than against
+   * any internal count: a path of L edges is taken in (L + 1) / 2 steps, one for the free
+   * right node at the end and one for each matched edge stepped back over. L must also be
+   * odd, as an augmenting path's always is.
+   */
+  it('prints lengths that match the walks it narrates, and never an even one', () => {
+    for (let seed = 1; seed <= 10; seed++)
+      for (const n of [8, 10, 12]) {
+        const said = messages(hopcroftKarp.run({ graph: bipartite(seed, n, { density: 0 }) }));
+        let steps = 0;
+        for (const m of said) {
+          if (/^[A-Z] (?:takes the free|moved along)/.test(m)) steps++;
+          const claimed = /^Phase \d+ claimed (\d+) disjoint paths? of (\d+) edge/.exec(m);
+          if (claimed === null) continue;
+          const paths = Number(claimed[1] ?? '');
+          const edges = Number(claimed[2] ?? '');
+          const where = `seed ${String(seed)}/${String(n)}: ${m}`;
+          expect(edges % 2, where).toBe(1);
+          if (paths > 0) expect(steps, where).toBe(paths * ((edges + 1) / 2));
+          steps = 0;
+        }
+      }
   });
 });

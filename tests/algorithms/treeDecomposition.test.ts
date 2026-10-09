@@ -454,6 +454,9 @@ describe('Heavy-light decomposition', () => {
 describe('Prüfer code', () => {
   const LABELS = 'ABCDEFGHIJ';
 
+  type Predicate = (...args: unknown[]) => boolean;
+  type Finder = (this: unknown[], keep: Predicate) => unknown;
+
   const specFrom = (n: number, pairs: [number, number][]): GraphSpec => ({
     directed: false,
     weighted: false,
@@ -567,6 +570,49 @@ describe('Prüfer code', () => {
       [1, 4],
     ]);
     expect(codeOf(pruferCode.run({ graph: star }))).toEqual(['B', 'B', 'B']);
+  });
+
+  /**
+   * The header used to read O(V log V) for all three cases, which would need a heap or an ordered
+   * set over the leaves. The page has neither: both the code it shows and the code it runs find
+   * the smallest leaf by looking at every node, once in the encoder and again in the decoder. The
+   * nodes examined are counted here rather than argued about, since a quoted growth rate nobody
+   * measures drifts away from the code printed beside it.
+   */
+  it('quotes the cost of the scan it shows, not of a heap it has not got', () => {
+    const { best, average, worst } = pruferCode.complexity.time;
+    expect([best, average, worst]).toEqual(['O(V²)', 'O(V²)', 'O(V²)']);
+    // The only leaf-hunting primitive the page has is Array.prototype.find, so wrapping it counts
+    // the nodes examined. Doubling V multiplies a quadratic count by about four; V log V would
+    // little more than double it, and that is the claim being ruled out.
+    const scanned = (n: number): number => {
+      // Taken through `unknown` because the overloads of `find` do not describe a wrapper of it.
+      const real = Array.prototype.find as unknown as Finder;
+      let examined = 0;
+      Reflect.set(Array.prototype, 'find', function (this: unknown[], keep: Predicate): unknown {
+        return real.call(this, (...args: unknown[]) => {
+          examined += 1;
+          return keep(...args);
+        });
+      });
+      try {
+        pruferCode.run({ graph: tree(3, n) });
+      } finally {
+        Reflect.set(Array.prototype, 'find', real);
+      }
+      return examined;
+    };
+    const sizes = [8, 16, 32, 64];
+    const counts = sizes.map(scanned);
+    for (let i = 1; i < counts.length; i++) {
+      const ratio = (counts[i] ?? 0) / (counts[i - 1] ?? 1);
+      expect(
+        ratio,
+        `${sizes[i - 1]} to ${sizes[i]} nodes multiplied the scan by ${ratio}`,
+      ).toBeGreaterThan(3.2);
+    }
+    // The counterfactual, in the code the reader is shown: no ordered structure anywhere in it.
+    expect(pruferCode.source.ts).not.toMatch(/heap|priority|sort/i);
   });
 
   it('keeps the catalogue invariants', () => {
