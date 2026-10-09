@@ -29,6 +29,10 @@ function naiveMatches(text: string, pattern: string): number[] {
   return out;
 }
 
+/** Every sentence the page gives the reader, in order. */
+const narration = (trace: Trace): string[] =>
+  trace.events.map((event) => event.message).filter((text): text is string => text !== undefined);
+
 const reported = (value: unknown): number[] =>
   String(value) === 'none'
     ? []
@@ -74,6 +78,24 @@ describe('Z-algorithm', () => {
         false,
       );
     }
+  });
+
+  it('finds a separator even when the text has used every obvious candidate', () => {
+    // The Text field takes any characters, so a text can contain all of the punctuation the page
+    // would reach for first. Falling back to one of them anyway puts the separator inside the
+    // text: z[i] then runs past the pattern's length at an occurrence the separator follows, the
+    // z[i] = m test misses it, and the page silently drops a match while still telling the reader
+    // that nothing can run across the join.
+    const input = { text: '$|~@!ab#ab', pattern: 'ab' };
+    const trace = zAlgorithm.run(input);
+    const stats = lastAux(trace, 'search');
+    const separator = String(stats.separator);
+    expect(separator).toHaveLength(1);
+    expect(`${input.text}${input.pattern}`.includes(separator)).toBe(false);
+
+    expect(naiveMatches(input.text, input.pattern)).toEqual([5, 8]);
+    expect(reported(stats.matches)).toEqual(naiveMatches(input.text, input.pattern));
+    expect(narration(trace).at(-1)).toContain('text index 5, 8');
   });
 
   it('reads each character a bounded number of times', () => {

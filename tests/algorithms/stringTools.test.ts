@@ -127,6 +127,51 @@ describe('Run-length encoding', () => {
     }
   });
 
+  it('costs a run at the length of the string it actually writes', () => {
+    // A run goes in as its count in decimal followed by the character, so "12a" is three
+    // characters, not two. Calling every run two characters made the page contradict itself
+    // inside one trace: the step claimed a saving of 10 where the closing sentence said 9.
+    const step = runLengthEncoding
+      .run({ text: 'aaaaaaaaaaaa' })
+      .events.find((event) => event.line === 6)?.message;
+    expect(step).toContain('That is written "12a": 3 characters where there were 12');
+    expect(step).toContain('a saving of 9 characters');
+    expect(step).not.toContain('two characters');
+  });
+
+  it('adds up: the per-run savings make the total the page closes with', () => {
+    // The per-run sentence and the closing sentence are computed from different things, and the
+    // only way a reader can trust either is if stepping through the runs lands on the total.
+    const statedSaving = (message: string): number => {
+      if (message.includes('breaks even')) return 0;
+      // A run of one is written as two characters, so it costs exactly one.
+      if (message.includes('costs more than it saves')) return -1;
+      const match = /a saving of (\d+) character/.exec(message);
+      expect(match, message).not.toBeNull();
+      return Number(match?.[1] ?? NaN);
+    };
+    // Runs either side of ten, where the count stops fitting in one digit, up to the longest
+    // run the input length allows.
+    for (const text of [
+      'aaabbbccccd',
+      'aaaaaaaaa',
+      'aaaaaaaaaa',
+      'aaaaaaaaaaaa',
+      'abcdefg',
+      'aabb',
+      'aaaaaaaaaaaaaaaaaaaa',
+    ]) {
+      const trace = runLengthEncoding.run({ text });
+      const perRun = trace.events
+        .filter((event) => event.line === 6)
+        .map((event) => statedSaving(event.message ?? ''));
+      expect(
+        perRun.reduce((sum, saving) => sum + saving, 0),
+        text,
+      ).toBe(Number(lastAux(trace, 'encoding')['characters saved']));
+    }
+  });
+
   it('counts the runs it drew', () => {
     for (const seed of SEEDS) {
       const { text } = generateRunsInput(seed);
