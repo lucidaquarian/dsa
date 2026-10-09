@@ -5,6 +5,8 @@ import { bellmanFord } from '@/algorithms/graphs/bellmanFord';
 import { bfsShortestPath } from '@/algorithms/graphs/bfsShortestPath';
 import { dagShortestPath, topoOrder } from '@/algorithms/graphs/dagShortestPath';
 import { dijkstra } from '@/algorithms/graphs/dijkstra';
+import { johnson } from '@/algorithms/graphs/johnson';
+import { spfa } from '@/algorithms/graphs/spfa';
 import {
   generateGraph,
   gridGraph,
@@ -14,6 +16,7 @@ import {
 import { zeroOneBfs } from '@/algorithms/graphs/zeroOneBfs';
 import { createGraphSnapshot, neighbors, nodeIds, type GraphSpec } from '@/engine/reducers/graph';
 import type { GraphSnapshot, Trace } from '@/engine/trace';
+import { checkGraph } from '@/engine/validate';
 import { expectValidLineReferences } from './harness';
 
 const last = (trace: Trace<'graph'>): GraphSnapshot =>
@@ -313,6 +316,115 @@ describe('A* costs one per step, and says so', () => {
       const want = seen.get(target);
       if (want === undefined) continue; // the maze walled the target off; the page says so instead
       expect(g, `seed ${String(seed)}: g at the target`).toBe(want);
+    }
+  });
+});
+
+/**
+ * Four pages that compute the same thing, checked against one reference and against each other.
+ *
+ * Each has its own test against its own reference on its own generated graphs. What none of them
+ * had was agreement: `docs/TEST_BACKLOG.md` has listed cross-algorithm agreement as deferred since
+ * the shortest-path work landed. It is the check that catches one page drifting away from the
+ * family while still looking right on its own terms.
+ *
+ * The graph is directed, non-negative, and inside every one of these pages' declared schemas —
+ * which is the point. Three of the four declare `directed: true` and would read an undirected
+ * graph as a directed one; holding them to a graph none of them accepts would be testing the
+ * wrong thing. `checkGraph` in `engine/validate` is what keeps such a graph away from them.
+ *
+ * Each page publishes its answer somewhere different, and the test reads each where it actually
+ * is rather than where a table would be convenient: Dijkstra and Bellman-Ford fill an auxiliary
+ * map, SPFA writes the distance onto the node itself, and Johnson prints one row per source.
+ */
+describe('the shortest-path family agrees with one reference', () => {
+  const NODES = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const WEIGHTED: [string, string, number][] = [
+    ['a', 'b', 4],
+    ['a', 'c', 2],
+    ['c', 'b', 1],
+    ['b', 'd', 5],
+    ['c', 'd', 8],
+    ['c', 'e', 9],
+    ['d', 'e', 2],
+    ['d', 'f', 6],
+    ['e', 'f', 3],
+  ];
+  const spec: GraphSpec = {
+    directed: true,
+    weighted: true,
+    nodes: NODES.map((id, i) => ({
+      id,
+      label: id,
+      pos: { x: (i % 3) / 2, y: Math.floor(i / 3) / 2 },
+    })),
+    edges: WEIGHTED.map(([from, to, weight]) => ({ from, to, weight })),
+  };
+
+  /** Dijkstra written out here, so the pages are checked against something and not against each other. */
+  function reference(source: string): Map<string, number> {
+    const dist = new Map<string, number>([[source, 0]]);
+    const done = new Set<string>();
+    for (;;) {
+      let best: string | null = null;
+      for (const [id, d] of dist) {
+        if (!done.has(id) && (best === null || d < (dist.get(best) ?? 0))) best = id;
+      }
+      if (best === null) break;
+      done.add(best);
+      for (const [from, to, weight] of WEIGHTED) {
+        if (from !== best) continue;
+        const next = (dist.get(best) ?? 0) + weight;
+        if (!dist.has(to) || next < (dist.get(to) ?? 0)) dist.set(to, next);
+      }
+    }
+    return dist;
+  }
+
+  const runOn = (meta: typeof dijkstra): Trace<'graph'> => {
+    const base = meta.generateInput(4);
+    return meta.run({ ...base, graph: spec });
+  };
+
+  it('is a graph every one of these pages accepts', () => {
+    // If this falls, the agreement below is being measured on an input one of them would refuse,
+    // and whatever it then answers is not the page's claim.
+    for (const meta of [dijkstra, bellmanFord, spfa, johnson]) {
+      const field = meta.inputSchema.fields.find((f) => f.kind === 'graph');
+      expect(field, `${meta.id} takes a graph`).toBeDefined();
+      if (field?.kind !== 'graph') continue;
+      expect(checkGraph(field, spec), meta.id).toBeNull();
+    }
+  });
+
+  it('agrees on the distances from the same source', () => {
+    const want = reference('a');
+    expect(Object.fromEntries(want)).toEqual({ a: 0, b: 3, c: 2, d: 8, e: 10, f: 13 });
+
+    for (const meta of [dijkstra, bellmanFord]) {
+      const table = last(runOn(meta)).auxiliary.distances?.state;
+      expect(table, `${meta.id} publishes a distance table`).toBeTruthy();
+      const got = table as Record<string, number | string>;
+      for (const n of NODES) {
+        expect(got[n], `${meta.id} at ${n}`).toBe(want.get(n));
+      }
+    }
+
+    // SPFA shows the distance on the node rather than in a table.
+    const nodes = last(runOn(spfa)).nodes;
+    for (const n of NODES) {
+      expect(Number(nodes[n]?.meta.d), `spfa at ${n}`).toBe(want.get(n));
+    }
+  });
+
+  it('and Johnson agrees on the row for that source, having reweighted and run Dijkstra', () => {
+    const rows = last(runOn(johnson)).auxiliary.distances?.state;
+    expect(Array.isArray(rows), 'Johnson prints a row per source').toBe(true);
+    const want = reference('a');
+    const row = (rows as string[]).find((r) => r.startsWith('a:'));
+    expect(row, "Johnson prints a row for 'a'").toBeDefined();
+    for (const n of NODES) {
+      expect(row, `${n} in Johnson's row for a`).toContain(`${n}=${String(want.get(n))}`);
     }
   });
 });

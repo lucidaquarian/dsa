@@ -1,6 +1,6 @@
 # AlgoGarden — Animated Data Structures & Algorithms Visualizer
 
-> Implementation spec for Claude Code. Read this entire file before writing code. Work phase by phase; do not skip ahead. Confirm each phase's acceptance criteria before starting the next.
+> Implementation spec. Read this entire file before writing code. Work phase by phase; do not skip ahead. Confirm each phase's acceptance criteria before starting the next.
 
 ## 1. Goal
 
@@ -380,7 +380,7 @@ Nothing else should need to change. If adding an algorithm requires touching a r
 - Multi-language code panels (Python, Java) — later; design `source` as `Record<language, string>` from the start so it's cheap to add.
 - Accounts, progress tracking, backend.
 
-## 12. First tasks for Claude Code
+## 12. First tasks
 
 1. Scaffold the repo per §4 with pnpm, Vite, React, TS strict, Tailwind, Vitest, ESLint, Prettier.
 2. Implement `engine/trace.ts` and `engine/playback.ts` with tests.

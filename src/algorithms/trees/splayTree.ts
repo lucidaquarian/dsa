@@ -47,7 +47,7 @@ export const splayTree = defineAlgorithm({
     time: { best: 'O(1)', average: 'O(log n)', worst: 'O(n)' },
     space: 'O(1)',
   },
-  tags: ['splay', 'self-adjusting', 'rotations', 'amortised'],
+  tags: ['splay', 'self-adjusting', 'rotations', 'amortised', 'binary-search-tree'],
   source: { ts: source },
   inputSchema: splaySchema,
   generateInput: (seed) => generateSplayInput(seed),
