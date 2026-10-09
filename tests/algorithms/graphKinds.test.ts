@@ -293,6 +293,56 @@ describe('What shape is this graph?', () => {
     }
   });
 
+  /** The narration on line 8 of the displayed source — the tree/forest/DAG verdict. */
+  const shapeSentence = (trace: Trace): string => {
+    for (const event of trace.events)
+      if (event.line === 8 && typeof event.message === 'string') return event.message;
+    return '';
+  };
+
+  it('calls a connected DAG a DAG rather than a forest', () => {
+    // seed 2 is the dag generator at n = 8, which spans the nodes and then adds arcs, so it is
+    // acyclic, weakly connected and well past n - 1 arcs — the one case where "not a tree" and
+    // "in pieces" come apart. Calling it a forest contradicted line 4 in the same run.
+    const input = generateGraphInput(2, {
+      kinds: KINDS as never,
+      size: { min: 4, max: 12, default: 8 },
+    });
+    expect(input.graphKind).toBe('dag');
+    expect(input.graph.edges.length).toBeGreaterThan(input.graph.nodes.length - 1);
+    const trace = graphTypes.run(input);
+    const shape = shapeSentence(trace);
+    expect(shape).not.toContain('forest');
+    expect(shape).not.toContain('not one piece');
+    expect(shape).toContain('DAG');
+    expect(String(aux(trace, 'verdict').tree)).not.toContain('forest');
+    // Whatever it says, it must not disagree with the connectivity step above it.
+    const pieces = trace.events.filter(
+      (event) => typeof event.message === 'string' && event.message.includes('one piece'),
+    );
+    expect(pieces).not.toHaveLength(0);
+    for (const event of pieces) expect(String(event.message)).not.toContain('not one piece');
+  });
+
+  it('keeps the forest wording for a graph that really is several trees', () => {
+    // Two disjoint paths: acyclic, in pieces, undirected — a forest, and the only shape the
+    // forest sentence belongs to.
+    const forest: GraphSpec = {
+      directed: false,
+      weighted: false,
+      nodes: ['n0', 'n1', 'n2', 'n3', 'n4'].map((id) => ({ id })),
+      edges: [
+        { from: 'n0', to: 'n1' },
+        { from: 'n2', to: 'n3' },
+        { from: 'n3', to: 'n4' },
+      ],
+    };
+    const trace = graphTypes.run({ graph: forest });
+    expect(classify(forest)).toMatchObject({ connected: false, acyclic: true, tree: false });
+    expect(shapeSentence(trace)).toContain('forest');
+    expect(String(aux(trace, 'verdict').tree)).toContain('forest');
+  });
+
   it('reports density against the number of edges a complete graph would have', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const input = generateGraphInput(seed, {

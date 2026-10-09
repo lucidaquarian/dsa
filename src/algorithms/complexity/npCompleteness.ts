@@ -102,11 +102,15 @@ export const npCompleteness = defineAlgorithm({
     const easy = PROBLEMS.filter((p) => p.easy);
     t.line(6)
       .say(
-        `${plural(easy.length, 'problem')} at the bottom have no arrow into them, and that ` +
-          `absence is the whole of it. Two literals per clause instead of three, two colours ` +
-          `instead of three: both fall into P, solvable outright. The line between P and ` +
-          `NP-complete is not where intuition puts it, and nobody has found a reduction across it ` +
-          `in either direction.`,
+        `${plural(easy.length, 'problem')} at the bottom have no arrow into them, and the ` +
+          `direction of the missing arrow is the point. Two literals per clause instead of ` +
+          `three, two colours instead of three: both fall into P, solvable outright. Mapping ` +
+          `them upwards is easy and proves nothing — they are in NP, so Cook and Levin already ` +
+          `rewrite them as satisfiability, and by hand a clause (a ∨ b) becomes ` +
+          `(a ∨ b ∨ z) ∧ (a ∨ b ∨ ¬z) with the answer unchanged. What nobody has found is a ` +
+          `reduction the other way, from an NP-complete problem into ${named('2sat')} or ` +
+          `${named('2col')}, and that is exactly what it would take to collapse the two classes ` +
+          `into one.`,
       )
       .highlightNode(
         easy.map((p) => p.id),

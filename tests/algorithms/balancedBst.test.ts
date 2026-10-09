@@ -331,6 +331,50 @@ describe('Splay tree', () => {
     }
   });
 
+  it('does not promise that the whole access path ends up nearer the root', () => {
+    // 1..7 is a right chain, so the first access passes every node in the tree. Splaying folds
+    // that path, but it does not lift all of it: 1 was the root and comes out two levels down,
+    // and 2 stays where it was. A closing sentence that credited every node it passed with a
+    // shallower place would teach the reader something the algorithm does not do, so the page
+    // has to claim the halving instead.
+    const trace = splayTree.run({ values: [1, 2, 3, 4, 5, 6, 7], key: 7 });
+    const depths = (
+      s: TreeSnapshot,
+      id: string | null = s.root,
+      depth = 0,
+      out = new Map<number, number>(),
+    ): Map<number, number> => {
+      if (id === null) return out;
+      const node = s.nodes[id];
+      if (!node) throw new Error(`unknown node ${id}`);
+      out.set(Number(node.value), depth);
+      depths(s, node.left, depth + 1, out);
+      depths(s, node.right, depth + 1, out);
+      return out;
+    };
+    const before = depths(trace.initial);
+    const after = depths(finalSnapshot(trace));
+    expect(before.get(1), '1 starts as the root').toBe(0);
+    expect(after.get(1), '1 ends up below the key that was splayed').toBe(2);
+    expect(after.get(2), '2 is no nearer the root than it was').toBe(before.get(2));
+    const said = trace.events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+    const closing = said[said.length - 1] ?? '';
+    expect(closing, 'the false claim is back').not.toMatch(/every node it passed is nearer/);
+    expect(closing).toContain('does not lift every node on the path');
+    expect(closing).toContain('roughly half its depth');
+  });
+
+  it('names the node it splayed, not the key, when the key is not in the tree', () => {
+    // Searching 7 in 5 - 3 - 8 fails at 8, so 8 is what the first access splays. Saying the
+    // access left 7 at the root would put a key in the tree that was never inserted.
+    const said = splayTree
+      .run({ values: [5, 3, 8], key: 7 })
+      .events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+    const closing = said[said.length - 1] ?? '';
+    expect(closing).toContain('splayed 8 to the root');
+    expect(closing).not.toContain('7 to the root');
+  });
+
   it('uses zig-zag when the path bends, and a zig at the top', () => {
     // 10 - 2 - 6: 6 is the right child of a left child, so the first step is a zig-zag.
     const bend = splayTree.run({ values: [10, 2, 6], key: 6 });

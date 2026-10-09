@@ -42,7 +42,9 @@ export const pruferCode = defineAlgorithm({
   category: 'graph',
   structure: 'graph',
   complexity: {
-    time: { best: 'O(V log V)', average: 'O(V log V)', worst: 'O(V log V)' },
+    // Each of the V − 2 steps hunts the smallest leaf by scanning the whole node list, in the
+    // encoder and again in the decoder; a heap would make it O(V log V), a pointer walk O(V).
+    time: { best: 'O(V²)', average: 'O(V²)', worst: 'O(V²)' },
     space: 'O(V)',
   },
   tags: ['tree', 'bijection', 'encoding', 'cayley', 'labelled-trees'],

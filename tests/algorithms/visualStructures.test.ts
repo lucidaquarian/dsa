@@ -189,6 +189,44 @@ describe('Activity selection', () => {
       expect(aux['shortest first']).toBe(greedyPick('shortest first', list).length);
     }
   });
+
+  it('narrates each pick against the time the room was free from, not against itself', () => {
+    // `item.start >= free` is the whole of the rule, so an acceptance sentence that compares a
+    // start against itself shows the reader a comparison that can never fail. Both numbers are
+    // checked against a finish time tracked here from the picks the page announces.
+    const considered = /^([A-Z]) runs (\d+)\u2013(\d+)\. The room is free from (\d+)\.$/;
+    const accepted = /^(\d+) is not before (\d+), so take ([A-Z])\. Free again from (\d+)\.$/;
+    let withSlack = 0;
+    for (const seed of SEEDS) {
+      const trace = activitySelection.run(activitySelection.generateInput(seed));
+      let free = 0;
+      let picks = 0;
+      let pending: Interval | undefined;
+      for (const event of trace.events) {
+        const message = event.message;
+        if (message === undefined) continue;
+        const asked = considered.exec(message);
+        if (asked !== null) {
+          pending = { id: asked[1] ?? '', start: Number(asked[2]), end: Number(asked[3]) };
+          expect(Number(asked[4]), `seed ${seed}: ${message}`).toBe(free);
+          continue;
+        }
+        const took = accepted.exec(message);
+        if (took === null) continue;
+        expect(took[3], `seed ${seed}: ${message}`).toBe(pending?.id);
+        expect(Number(took[1]), `seed ${seed}: ${message}`).toBe(pending?.start);
+        expect(Number(took[2]), `seed ${seed}: ${message}`).toBe(free);
+        expect(Number(took[4]), `seed ${seed}: ${message}`).toBe(pending?.end);
+        if ((pending?.start ?? 0) > free) withSlack++;
+        free = pending?.end ?? free;
+        picks++;
+      }
+      expect(picks, `seed ${seed} took nothing`).toBeGreaterThan(0);
+    }
+    // A pick that starts exactly when the room frees up reads the same either way, so the
+    // seeds have to include ones that leave the room idle for an hour or two first.
+    expect(withSlack, 'no pick is announced with the room already idle').toBeGreaterThan(0);
+  });
 });
 
 // ---------------------------------------------------------------------------

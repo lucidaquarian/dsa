@@ -153,6 +153,22 @@ const COMBINE: { line: number; cell: CellRef; text: string; terms: [number, numb
 
 const cellOf = (index: number): CellRef => [index < 2 ? 0 : 1, index % 2];
 
+/** A factor written with a sign is a sum or difference of entries; a bare one is a single entry. */
+const isCombination = (text: string): boolean => /[+-]/.test(text);
+
+/**
+ * How a product's two factors are shaped. Four of the seven multiply a combination by a plain
+ * entry, so the sentence has to read the row it is writing rather than claim one shape for all
+ * seven and contradict the table beside it.
+ */
+function shapeOf(product: Product): string {
+  const leftIsSum = isCombination(product.leftText);
+  const rightIsSum = isCombination(product.rightText);
+  if (leftIsSum && rightIsSum) return 'Both factors are combinations of entries.';
+  const bare = leftIsSum ? product.rightText : product.leftText;
+  return `One factor is the single entry ${bare}, the other a combination.`;
+}
+
 /** The eight products the definition asks for, in the order the narration reads them out. */
 function multiply(v: readonly number[]): number[] {
   return [
@@ -249,9 +265,10 @@ export const strassen = defineAlgorithm({
       values.push(value);
       t.line(product.line)
         .say(
-          `M${i + 1} = (${product.leftText}) × (${product.rightText}) = ${value}. Neither factor ` +
-            'is an entry of A or B on its own; both are combinations, which is why seven of ' +
-            'these can carry what eight plain products carry.',
+          `M${i + 1} = (${product.leftText}) × (${product.rightText}) = ${value}. ` +
+            `${shapeOf(product)} None of the seven pairs one entry of A with one entry of B ` +
+            'the way the obvious method does, and that is what lets seven of them carry what ' +
+            'eight plain products carry.',
         )
         .panels(
           rows({ type: 'setCell', row: i, col: 0, value: product.leftText }),

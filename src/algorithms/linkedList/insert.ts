@@ -5,7 +5,7 @@ import type { ListInsertInput } from './types';
 
 const source = `function insert(list: LinkedList, value: number, position: 'head' | 'tail' | 'index', index = 0): void {
   const node = new Node(value);
-  if (position === 'head' || list.head === null) {
+  if (position === 'head' || (position === 'index' && index === 0) || list.head === null) {
     node.next = list.head;
     list.head = node;
     if (list.tail === null) list.tail = node;
@@ -37,6 +37,8 @@ export const listInsert = defineAlgorithm({
   run(input: ListInsertInput) {
     const t = LinkedTracer.fromValues(input.values);
     const { value } = input;
+    // Index 0 is the head case: the walk below starts at the head and so can never stop before
+    // it. The displayed guard folds the same two cases together.
     const position = input.position === 'index' && input.index === 0 ? 'head' : input.position;
     const node = t.createNode(value);
     t.line(2)
@@ -48,7 +50,9 @@ export const listInsert = defineAlgorithm({
         .say(
           head === null
             ? 'The list is empty, so the new node becomes the head.'
-            : 'Insert at the head.',
+            : input.position === 'index'
+              ? 'Index 0 sits in front of every existing node, so this is the head case.'
+              : 'Insert at the head.',
         )
         .note('head case');
       t.line(4)

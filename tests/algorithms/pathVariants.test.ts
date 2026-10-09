@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bidirectionalBfs } from '@/algorithms/graphs/bidirectionalBfs';
 import { startNode, targetNode, type GraphInput } from '@/algorithms/graphs/input';
 import { spfa } from '@/algorithms/graphs/spfa';
+import { sourceLines } from '@/engine/registry';
 import type { GraphSnapshot, Trace } from '@/engine/trace';
 
 const last = (trace: Trace<'graph'>): GraphSnapshot => trace.snapshots.at(-1) ?? trace.initial;
@@ -253,6 +254,53 @@ describe('the smaller-frontier rule', () => {
       const search = aux(bidirectionalBfs.run(bidirectionalBfs.generateInput(seed)), 'search');
       expect(Number(search.distance), `seed ${seed}`).toBeGreaterThanOrEqual(4);
     }
+  });
+});
+
+describe('the code shown beside bidirectional BFS', () => {
+  /**
+   * The side panel is the page's claim about what the animation is doing, so it has to be the
+   * same algorithm. It was not. The displayed code declared `seenFront` and `seenBack` and then
+   * never wrote to either, so its meeting test `seenBack.has(v) && seenFront.has(u)` could only
+   * fire when the start and the goal were already neighbours; nothing guarded what went onto the
+   * next frontier, so the search kept re-adding nodes it had just expanded and the loop never
+   * ended on any graph this page generates; and it returned a count of layers where the
+   * narration beside it adds up two half-distances. Each of those is pinned below, read off the
+   * displayed text and off the line each narrated step points at — a reader following the panel
+   * must be following the run.
+   */
+  const shown = bidirectionalBfs.source.ts;
+  const lines = sourceLines(shown);
+
+  /** The displayed line that the step narrated with `phrase` says it is executing. */
+  const lineBehind = (phrase: string): string => {
+    const trace = bidirectionalBfs.run(bidirectionalBfs.generateInput(1));
+    const event = trace.events.find((e) => (e.message ?? '').includes(phrase));
+    expect(event, `no step is narrated with "${phrase}"`).toBeDefined();
+    return lines[(event?.line ?? 0) - 1] ?? '';
+  };
+
+  it('records each node as it is reached, so a frontier cannot re-expand one', () => {
+    expect(shown).toContain('if (!seenFront.has(v)) {');
+    expect(shown).toContain('seenFront.set(v, d + 1);');
+  });
+
+  it('tests the meeting against the far side alone', () => {
+    const line = lineBehind('has already been reached from the other end');
+    expect(line).toContain('seenBack.has(v)');
+    expect(line).not.toContain('seenFront.has(u)');
+  });
+
+  it('returns the two half-distances the narration adds up, not a count of layers', () => {
+    expect(lineBehind('has already been reached from the other end')).toContain(
+      'return d + 1 + (seenBack.get(v) ?? 0)',
+    );
+    expect(shown).not.toContain('steps');
+  });
+
+  it('points each narrated step at the line that performs it', () => {
+    expect(lineBehind('frontier has grown larger')).toContain('front.length > back.length');
+    expect(lineBehind('Expand ')).toContain('for (const u of front)');
   });
 });
 

@@ -118,7 +118,7 @@ export const mstVerification = defineAlgorithm({
         witnesses.push({ add: f.id, drop: heavy.id, saving: heavy.weight - f.weight });
         t.line(8)
           .say(
-            `The cycle's heaviest edge is ${edgeLabel(t, heavy.id)}, dearer than ` +
+            `The heaviest tree edge on that cycle is ${edgeLabel(t, heavy.id)}, dearer than ` +
               `${edgeLabel(t, f.id)}. Swapping them saves ${String(heavy.weight - f.weight)}, ` +
               `so this tree is not minimum — and that pair is the proof.`,
           )
@@ -126,8 +126,9 @@ export const mstVerification = defineAlgorithm({
       } else {
         t.line(7)
           .say(
-            `The cycle's heaviest edge is ${edgeLabel(t, heavy.id)}, no dearer than ` +
-              `${edgeLabel(t, f.id)}. Nothing to gain here.`,
+            `The heaviest tree edge on that cycle is ${edgeLabel(t, heavy.id)}, no dearer than ` +
+              `${edgeLabel(t, f.id)}, which therefore is itself a heaviest edge of the cycle. ` +
+              `Nothing to gain by swapping it in.`,
           )
           .highlightEdge([heavy.id], 'swap');
       }
@@ -146,7 +147,7 @@ export const mstVerification = defineAlgorithm({
     if (witnesses.length === 0) {
       t.line(10)
         .say(
-          `Every left-out edge is at least as heavy as the heaviest edge on the cycle it ` +
+          `Every left-out edge is at least as heavy as every tree edge on the cycle it ` +
             `closes. By the cycle property no single swap improves the tree, and for spanning ` +
             `trees that is enough: this one weighs ${String(weight)} and is minimum.`,
         )

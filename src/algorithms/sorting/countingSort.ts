@@ -75,7 +75,8 @@ export const countingSort = defineAlgorithm({
     t.line(6)
       .say(
         'Now add each tally to the one before it. Each entry becomes the number of values at ' +
-          'or below it — which is exactly where the last of those values belongs in the output.',
+          'or below it, which is one place past where the last of those values belongs — so ' +
+          'the placing loop steps a counter down before it writes.',
       )
       .highlight([], 'compare');
     for (let i = 1; i < k; i++) {

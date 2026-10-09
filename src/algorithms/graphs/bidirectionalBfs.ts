@@ -6,19 +6,26 @@ import { createRng } from '@/engine/random';
 import { graphSchema, startNode, targetNode, type GraphInput } from './input';
 
 const source = `function bidirectionalBfs(g: Graph, s: Node, t: Node): number {
-  let front = new Set([s]), back = new Set([t]);
-  const seenFront = new Map([[s, 0]]), seenBack = new Map([[t, 0]]);
-  let steps = 0;
-  while (front.size > 0 && back.size > 0) {
-    if (front.size > back.size) [front, back] = [back, front];  // expand the smaller
-    const next = new Set<Node>();
-    for (const u of front)
+  if (s === t) return 0;
+  let front = [s], back = [t];
+  let seenFront = new Map([[s, 0]]), seenBack = new Map([[t, 0]]);
+  while (front.length > 0 && back.length > 0) {
+    if (front.length > back.length) {                   // expand the smaller side
+      [front, back] = [back, front];
+      [seenFront, seenBack] = [seenBack, seenFront];
+    }
+    const next: Node[] = [];
+    for (const u of front) {
+      const d = seenFront.get(u) ?? 0;
       for (const v of g.neighbours(u)) {
-        if (seenBack.has(v) && seenFront.has(u)) return steps + 1;  // the two met
-        next.add(v);
+        if (seenBack.has(v)) return d + 1 + (seenBack.get(v) ?? 0);  // the two met
+        if (!seenFront.has(v)) {
+          seenFront.set(v, d + 1);
+          next.push(v);
+        }
       }
+    }
     front = next;
-    steps++;
   }
   return -1;
 }
@@ -107,7 +114,7 @@ export const bidirectionalBfs = defineAlgorithm({
 
     t.pointer('start', s);
     t.pointer('goal', goal);
-    t.line(2).say(
+    t.line(3).say(
       `One search from ${t.label(s)} outwards reaches everything within d steps, which is ` +
         'roughly b^d nodes for a branching factor b. Two searches, one from each end, each only ' +
         'have to reach halfway — so together they touch about 2·b^(d/2) nodes instead. For a ' +
@@ -116,7 +123,7 @@ export const bidirectionalBfs = defineAlgorithm({
     );
 
     if (s === goal) {
-      t.line(6)
+      t.line(2)
         .say('Start and goal are the same node; the distance is 0.')
         .highlightNode([s], 'found');
       t.auxiliary('search', 'map', { distance: 0, expanded: 0 });
@@ -156,14 +163,14 @@ export const bidirectionalBfs = defineAlgorithm({
       const next: string[] = [];
       for (const u of frontA) {
         expanded++;
-        t.line(8)
+        t.line(11)
           .say(`Expand ${t.label(u)}, on the ${labelA} frontier.`)
           .highlightNode([u], 'active');
         for (const nb of t.neighbors(u)) {
           if (distB.has(nb.to)) {
             meeting = nb.to;
             answer = (distA.get(u) ?? 0) + 1 + (distB.get(nb.to) ?? 0);
-            t.line(9)
+            t.line(14)
               .say(
                 `${t.label(nb.to)} has already been reached from the other end. The two searches ` +
                   `have met, and the path length is ${String(distA.get(u) ?? 0)} + 1 + ` +
@@ -186,13 +193,13 @@ export const bidirectionalBfs = defineAlgorithm({
 
     t.highlightNode([], 'active');
     if (meeting === null) {
-      t.line(15)
+      t.line(23)
         .say('One frontier ran out with the two never touching, so no path joins them.')
         .auxiliary('search', 'map', { distance: -1, expanded });
       return t.finish();
     }
 
-    t.line(9)
+    t.line(14)
       .say(
         `They met at ${t.label(meeting)}, ${plural(answer, 'step')} apart. ` +
           `${plural(expanded, 'node')} had to be expanded to find it; a single search from one ` +

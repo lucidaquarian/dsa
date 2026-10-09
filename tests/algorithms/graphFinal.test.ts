@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { costMatrix, generateAssignment } from '@/algorithms/graphs/assignmentInput';
 import { generateGraph } from '@/algorithms/graphs/generate';
 import { hungarian } from '@/algorithms/graphs/hungarian';
-import { dfsTree, kruskalTree, specEdges, totalWeight } from '@/algorithms/graphs/mstExtra';
+import {
+  dfsTree,
+  kruskalTree,
+  specEdges,
+  totalWeight,
+  treePath,
+} from '@/algorithms/graphs/mstExtra';
 import {
   DEPTH_FIRST,
   KRUSKAL,
@@ -320,6 +326,54 @@ describe('MST verification', () => {
       lastOf(mstVerification.run({ graph: spec, tree: KRUSKAL })).auxiliary.check?.state,
     );
     expect(aux.witnesses).toBe(0);
+  });
+
+  it('names the heaviest tree edge on the cycle rather than crowning it the cycle maximum', () => {
+    // The cycle a left-out edge closes is its tree path plus the edge itself, so when the check
+    // passes — the left-out edge being the heavier of the two — it is that edge, not the tree
+    // edge the page points at, that is heaviest on the cycle. Calling the tree edge the cycle's
+    // heaviest contradicts the weights quoted in the same breath, and hides the cycle property:
+    // a left-out edge may stay out precisely because it is a heaviest edge of its own cycle.
+    const edgeText = (spec: GraphSpec, id: string): string => {
+      const e = spec.edges[Number(id.slice(1))];
+      const labelOf = (node: string): string =>
+        spec.nodes.find((n) => n.id === node)?.label ?? node;
+      return e === undefined
+        ? id
+        : `${labelOf(e.from)}–${labelOf(e.to)} (${String(e.weight ?? 1)})`;
+    };
+    const said = (input: VerifyInput): string[] =>
+      mstVerification
+        .run(input)
+        .events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+
+    // The audited case: C–F (7) closes the cycle C – D – F, whose tree edges top out at D–F (3).
+    expect(said({ ...mstVerification.generateInput(1), tree: KRUSKAL })).toContain(
+      'The heaviest tree edge on that cycle is D–F (3), no dearer than C–F (7), which therefore ' +
+        'is itself a heaviest edge of the cycle. Nothing to gain by swapping it in.',
+    );
+
+    for (const seed of SEEDS) {
+      const base = mstVerification.generateInput(seed);
+      for (const which of [DEPTH_FIRST, KRUSKAL]) {
+        const input: VerifyInput = { ...base, tree: which };
+        const spec = undirected(input);
+        const tree = which === KRUSKAL ? kruskalTree(spec) : dfsTree(spec);
+        const inTree = new Set(tree);
+        const messages = said(input);
+        for (const f of specEdges(spec).filter((e) => !inTree.has(e.id))) {
+          const path = treePath(spec, tree, f.from, f.to);
+          if (!path) continue;
+          const where = `seed ${seed} ${which} ${edgeText(spec, f.id)}`;
+          const verdict = messages.find((m) => m.includes(`dearer than ${edgeText(spec, f.id)}`));
+          expect(verdict, where).toBeDefined();
+          expect(verdict ?? '', where).toContain(
+            `The heaviest tree edge on that cycle is ${edgeText(spec, path.heaviest.id)}`,
+          );
+        }
+        expect(messages.join('\n'), `seed ${seed} ${which}`).not.toMatch(/cycle's heaviest edge/);
+      }
+    }
   });
 });
 

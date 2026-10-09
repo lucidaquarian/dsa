@@ -114,8 +114,12 @@ export const pointInPolygon = defineAlgorithm({
             }${
               explain
                 ? ` A corner sits exactly on the ray, and the height test is deliberately ` +
-                  `lopsided — strictly above on one side, at or below on the other — so that ` +
-                  `corner is counted by one of its two edges and never by both.`
+                  `lopsided — strictly above on one side, at or below on the other — so an edge ` +
+                  `notices the corner only when its other end climbs above the ray. A corner the ` +
+                  `boundary passes straight through is counted once; a corner where the boundary ` +
+                  `turns back upwards is counted twice, and one where it turns back downwards is ` +
+                  `not counted at all. Two and zero are both even, so only a genuine crossing ` +
+                  `shifts the parity.`
                 : ''
             }`,
           )

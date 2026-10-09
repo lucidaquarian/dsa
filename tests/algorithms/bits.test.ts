@@ -264,6 +264,46 @@ describe('Set, clear, toggle and check a bit', () => {
     }
   });
 
+  it('never says a column was copied down while it draws a different bit there', () => {
+    // `check` is the trap. Its mask holds 0 in every column but the target, and AND's neutral
+    // element is 1, not 0, so those columns are wiped rather than carried through. A sentence
+    // promising the bit was copied straight down, emitted on the step that draws a 0 over it,
+    // teaches the operator backwards.
+    for (const action of ACTIONS) {
+      for (const position of [0, 3, 7]) {
+        for (const n of [0, 180, 255]) {
+          const where = `${action} bit ${String(position)} of ${String(n)}`;
+          const trace = bitMaskOps.run({ n, position, action });
+          const outRow = action === 'clear' ? 3 : 2;
+          const target = WIDTH - 1 - position;
+          let narration = '';
+          let drawn = 0;
+          for (const event of trace.events) {
+            if (typeof event.message === 'string') narration = event.message;
+            if (event.type !== 'setCell' || event.row !== outRow) continue;
+            drawn++;
+            const nBit = (n >> (WIDTH - 1 - event.col)) & 1;
+            if (narration.includes('copied straight down')) {
+              expect(Number(event.value), `${where}: claimed a copy, drew something else`).toBe(
+                nBit,
+              );
+            }
+            if (action === 'check' && event.col !== target) {
+              expect(narration, `${where} column ${String(event.col)}`).toMatch(/discarded|wiped/);
+            }
+          }
+          expect(drawn, `${where}: the result row was never filled in`).toBe(WIDTH);
+        }
+      }
+    }
+  });
+
+  it('opens a check by saying the other columns go, not that they survive', () => {
+    const opening = bitMaskOps.run({ n: 180, position: 3, action: 'check' }).events[0]?.message;
+    expect(opening).not.toMatch(/leaves? the other seven exactly as they were/);
+    expect(opening).toMatch(/throws the other seven away/);
+  });
+
   it('picks a position whose bit actually moves for set and clear', () => {
     // Setting a bit already set changes nothing, and the page would show a no-op.
     for (const seed of SEEDS) {
