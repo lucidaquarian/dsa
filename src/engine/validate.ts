@@ -1,4 +1,4 @@
-import type { InputSchema, IntArrayField } from './registry';
+import type { GraphField, InputSchema, IntArrayField } from './registry';
 
 /**
  * Whether an input is one the algorithm's own schema says is legal.
@@ -54,6 +54,76 @@ export function checkIntArray(field: IntArrayField, value: unknown): string | nu
 }
 
 /**
+ * Every constraint a `graph` field declares, checked in one place.
+ *
+ * The size check was here first, because size is what makes a trace enormous. Shape turned out to
+ * matter as much: three pages compute a silently wrong answer when handed a graph their own field
+ * says they never take. `bellman-ford`, `spfa` and `johnson` declare `directed: true` and relax
+ * each edge one way, which is correct for a directed graph; handed an undirected one they report
+ * the directed distances with no sign that anything is wrong. Measured against a reference
+ * Dijkstra on one such graph, they answered 8, 10 and 13 where the truth was 1, 3 and 6.
+ *
+ * An unweighted graph on a weighted page is a different matter and is allowed: the reducer and the
+ * tracer both default a missing weight to 1, so such a graph animates correctly as hop counts, and
+ * `dag-shortest-path` ships exactly that as one of its own presets. What is refused here is what
+ * produces a wrong answer, not what merely differs from the field's default.
+ *
+ * The editor and the generator already refuse a self-loop and a repeated pair, so `neighbours()`
+ * and `edgeBetween()` are written for a simple graph throughout the catalogue. This is the third
+ * door, and it has to refuse what the other two do.
+ */
+export function checkGraph(field: GraphField, value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return `${field.label} is not a graph.`;
+  const nodes: unknown = Reflect.get(value, 'nodes');
+  const edges: unknown = Reflect.get(value, 'edges');
+  if (Array.isArray(nodes) && nodes.length > field.size.max) {
+    return `${field.label} takes at most ${String(field.size.max)} nodes.`;
+  }
+  const directed: unknown = Reflect.get(value, 'directed');
+  if (
+    field.directed !== undefined &&
+    typeof directed === 'boolean' &&
+    directed !== field.directed
+  ) {
+    return field.directed
+      ? `${field.label} must be directed on this page.`
+      : `${field.label} must be undirected on this page.`;
+  }
+  if (!Array.isArray(edges)) return null;
+  const ids = new Set<string>(
+    Array.isArray(nodes)
+      ? nodes
+          .map((n) =>
+            typeof n === 'object' && n !== null ? String(Reflect.get(n, 'id') ?? '') : '',
+          )
+          .filter((id) => id !== '')
+      : [],
+  );
+  const seen = new Set<string>();
+  for (const edge of edges) {
+    if (typeof edge !== 'object' || edge === null) return `${field.label} has a malformed edge.`;
+    const from = String(Reflect.get(edge, 'from') ?? '');
+    const to = String(Reflect.get(edge, 'to') ?? '');
+    if (ids.size > 0 && (!ids.has(from) || !ids.has(to))) {
+      return `${field.label} has an edge between nodes it does not contain.`;
+    }
+    // A simple graph, the way both the editor and the generator build one: a loop would count
+    // once in `neighbours()` where the convention says twice, and a repeated pair would make
+    // `edgeBetween()` answer with whichever copy came first.
+    if (from === to) return `${field.label} cannot link a node to itself.`;
+    const key = directed === true ? `${from}>${to}` : [from, to].sort().join('~');
+    if (seen.has(key)) return `${field.label} has the same pair of nodes joined twice.`;
+    seen.add(key);
+    const weight: unknown = Reflect.get(edge, 'weight');
+    const range = field.weightRange;
+    if (range && typeof weight === 'number' && (weight < range[0] || weight > range[1])) {
+      return `${field.label} has a weight outside ${String(range[0])} to ${String(range[1])}.`;
+    }
+  }
+  return null;
+}
+
+/**
  * The first way `input` breaks the schema, or null if it keeps to it.
  *
  * Deliberately forgiving about shape and strict about size. A field the input does not mention is
@@ -98,13 +168,8 @@ export function validateInput(schema: InputSchema, input: unknown): string | nul
         break;
       }
       case 'graph': {
-        // A graph travels as a spec object rather than as a field value; its own reducer rejects
-        // a malformed one. What matters here is the size, which is what makes a trace enormous.
-        if (typeof value !== 'object' || value === null) return `${field.label} is not a graph.`;
-        const nodes: unknown = Reflect.get(value, 'nodes');
-        if (Array.isArray(nodes) && nodes.length > field.size.max) {
-          return `${field.label} takes at most ${String(field.size.max)} nodes.`;
-        }
+        const wrong = checkGraph(field, value);
+        if (wrong !== null) return wrong;
         break;
       }
     }

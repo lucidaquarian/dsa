@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '@/algorithms';
 import { encodeInput, MAX_INPUT_CHARS } from '@/engine/share';
 import { MAX_EVENTS } from '@/engine/tracer';
-import { validateInput } from '@/engine/validate';
-import type { InputSchema } from '@/engine/registry';
+import { checkGraph, validateInput } from '@/engine/validate';
+import type { GraphField, InputSchema } from '@/engine/registry';
 
 /**
  * The Edit panel always checked what it typed. A link never checked anything: `decodeShare`
@@ -88,5 +88,154 @@ describe('the link that could take the tab down', () => {
     // sort at 4,438 events, run at the top of its own declared size.
     expect(MAX_EVENTS).toBeGreaterThan(4438 * 2);
     expect(MAX_EVENTS).toBeLessThan(49555);
+  });
+});
+
+/**
+ * A `graph` field's shape, not only its size.
+ *
+ * Size was checked here from the start, because size is what makes a trace enormous. Shape is the
+ * half that was missing, and it is the one that produces a wrong answer rather than a slow one:
+ * `bellman-ford`, `spfa` and `johnson` declare `directed: true` and relax every edge one way,
+ * which is right for a directed graph and silently wrong for an undirected one — they publish the
+ * directed distances with nothing to say the graph was not the graph they were handed.
+ */
+describe('a graph is measured against what its field declares', () => {
+  const field = (over: Partial<GraphField> = {}): GraphField => ({
+    kind: 'graph',
+    key: 'graph',
+    label: 'Graph',
+    kinds: ['connected'],
+    size: { min: 3, max: 6, default: 4 },
+    ...over,
+  });
+
+  const graph = (over: Record<string, unknown> = {}) => ({
+    directed: false,
+    weighted: false,
+    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    edges: [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'c' },
+    ],
+    ...over,
+  });
+
+  it('accepts a graph that keeps to the field', () => {
+    expect(checkGraph(field(), graph())).toBeNull();
+    expect(checkGraph(field({ directed: false }), graph())).toBeNull();
+    // A field that declares nothing about direction or weight constrains neither.
+    expect(checkGraph(field(), graph({ directed: true, weighted: true }))).toBeNull();
+  });
+
+  it('refuses something that is not a graph at all', () => {
+    expect(checkGraph(field(), null)).toMatch(/is not a graph/);
+    expect(checkGraph(field(), 7)).toMatch(/is not a graph/);
+    expect(checkGraph(field(), graph({ edges: [1] }))).toMatch(/malformed edge/);
+  });
+
+  it('still refuses more nodes than the page can draw', () => {
+    const nodes = Array.from({ length: 7 }, (_, i) => ({ id: `n${String(i)}` }));
+    expect(checkGraph(field(), graph({ nodes, edges: [] }))).toMatch(/at most 6 nodes/);
+  });
+
+  it('refuses a direction the page does not take', () => {
+    expect(checkGraph(field({ directed: true }), graph({ directed: false }))).toMatch(
+      /must be directed/,
+    );
+    expect(checkGraph(field({ directed: false }), graph({ directed: true }))).toMatch(
+      /must be undirected/,
+    );
+  });
+
+  /**
+   * Deliberately not refused. Both the reducer and the tracer default a missing weight to 1, so an
+   * unweighted graph on a weighted page animates correctly as hop counts — and `dag-shortest-path`
+   * ships one as a preset, which is how the first draft of this check was found to be too strict.
+   */
+  it('allows an unweighted graph on a weighted page, because the weight defaults to one', () => {
+    expect(checkGraph(field({ weighted: true }), graph({ weighted: false }))).toBeNull();
+  });
+
+  it('refuses a weight outside the declared range', () => {
+    const f = field({ weighted: true, weightRange: [1, 9] });
+    const g = (w: number) => graph({ weighted: true, edges: [{ from: 'a', to: 'b', weight: w }] });
+    expect(checkGraph(f, g(5))).toBeNull();
+    expect(checkGraph(f, g(10))).toMatch(/outside 1 to 9/);
+    expect(checkGraph(f, g(-1))).toMatch(/outside 1 to 9/);
+  });
+
+  /**
+   * The editor and the generator both build a simple graph, so every page's `neighbors()` and
+   * `edgeBetween()` are written for one. A loop would be counted once where the convention says
+   * twice, and a repeated pair would make `edgeBetween()` answer with whichever copy came first.
+   */
+  it('refuses a self-loop and a pair joined twice', () => {
+    expect(checkGraph(field(), graph({ edges: [{ from: 'a', to: 'a' }] }))).toMatch(
+      /cannot link a node to itself/,
+    );
+    expect(
+      checkGraph(
+        field(),
+        graph({
+          edges: [
+            { from: 'a', to: 'b' },
+            { from: 'b', to: 'a' },
+          ],
+        }),
+      ),
+    ).toMatch(/joined twice/);
+    // Directed, those two are different edges and both are allowed.
+    expect(
+      checkGraph(
+        field({ directed: true }),
+        graph({
+          directed: true,
+          edges: [
+            { from: 'a', to: 'b' },
+            { from: 'b', to: 'a' },
+          ],
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it('refuses an edge to a node the graph does not contain', () => {
+    expect(checkGraph(field(), graph({ edges: [{ from: 'a', to: 'z' }] }))).toMatch(
+      /does not contain/,
+    );
+  });
+
+  it('is the check `validateInput` runs for a graph field', () => {
+    // Two doors, one checker. If these drift, a link can carry what the panel refuses.
+    const schemaWithGraph: InputSchema = { fields: [field({ directed: true })] };
+    expect(validateInput(schemaWithGraph, { graph: graph({ directed: false }) })).toMatch(
+      /must be directed/,
+    );
+    expect(validateInput(schemaWithGraph, { graph: graph({ directed: true }) })).toBeNull();
+    // A field the input does not mention stays not an error, as it was before.
+    expect(validateInput(schemaWithGraph, {})).toBeNull();
+  });
+
+  it('holds every page in the catalogue to its own graph field', () => {
+    // The generator is the other door, and it has to pass the checker it shares with the panel.
+    const offenders: string[] = [];
+    let checked = 0;
+    for (const meta of registry.all) {
+      const f = meta.inputSchema.fields.find((x) => x.kind === 'graph');
+      if (f?.kind !== 'graph') continue;
+      for (const seed of [1, 4, 9]) {
+        const input = meta.generateInput(seed) as Record<string, unknown>;
+        const value = input[f.key];
+        if (value === undefined) continue;
+        checked++;
+        const wrong = checkGraph(f, value);
+        if (wrong !== null) offenders.push(`${meta.id} seed ${String(seed)}: ${wrong}`);
+      }
+    }
+    expect(offenders.sort()).toEqual([]);
+    // 55 pages take a graph, over three seeds each. If this falls the sweep is checking fewer
+    // pages than it reads as checking.
+    expect(checked).toBeGreaterThanOrEqual(150);
   });
 });
