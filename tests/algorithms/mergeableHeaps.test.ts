@@ -233,6 +233,40 @@ const refOnePass = (kids: Ref[], c: { n: number }): Ref | null => {
   }
   return acc;
 };
+/** The first pass on its own: children paired left to right, with any odd one carried over. */
+const refPairUp = (kids: Ref[]): Ref[] => {
+  const paired: Ref[] = [];
+  for (let i = 0; i + 1 < kids.length; i += 2) {
+    const a = kids[i];
+    const b = kids[i + 1];
+    if (a && b) paired.push(refMerge(a, b));
+  }
+  if (kids.length % 2 === 1) {
+    const odd = kids[kids.length - 1];
+    if (odd) paired.push(odd);
+  }
+  return paired;
+};
+/** The second pass from either end, which is the only thing that differs between the two folds. */
+const refFold = (paired: Ref[], from: 'right' | 'left'): Ref | null => {
+  if (from === 'left') {
+    let acc = paired[0] ?? null;
+    for (let i = 1; i < paired.length; i++) {
+      const here = paired[i];
+      if (!here || !acc) break;
+      acc = refMerge(acc, here);
+    }
+    return acc;
+  }
+  let acc = paired[paired.length - 1] ?? null;
+  for (let i = paired.length - 2; i >= 0; i--) {
+    const here = paired[i];
+    if (!here || !acc) break;
+    acc = refMerge(here, acc);
+  }
+  return acc;
+};
+const refDepth = (n: Ref): number => 1 + Math.max(0, ...n.kids.map(refDepth));
 const refClone = (n: Ref): Ref => ({ key: n.key, kids: n.kids.map(refClone) });
 const refDrain = (root: Ref, fold: (k: Ref[], c: { n: number }) => Ref | null): number => {
   const c = { n: 0 };
@@ -290,6 +324,44 @@ describe('Pairing heap', () => {
       const one = refDrain(refClone(rest), refOnePass);
       expect(cost?.['drain, here'], `seed ${seed}`).toBe(`${two} v ${one}`);
     }
+  });
+
+  /**
+   * The second pass was credited with the shape: folding from the right "is what keeps the
+   * survivor shallow — folding left to right would thread them onto a path instead". The two
+   * directions are mirror images, so neither can be the cause: each threads the trees onto a path
+   * exactly when the paired keys run against it. On seed 9 the page's own right-to-left fold is
+   * the deeper of the two.
+   *
+   * Nor is depth what the pairing buys — it adds a level per pair, and over these sixteen seeds
+   * the two-pass survivor averages 3.56 levels against the one-pass sweep's 3.06. What the pairing
+   * buys is width: a child row half as long, so the next delete-min folds half as many trees. The
+   * single sweep never shortens the row, which is why it pays for the whole row again every time.
+   */
+  it('credits the pairing pass, not the fold direction, for the shape left behind', () => {
+    const deeper: number[] = [];
+    for (let seed = 0; seed < 16; seed++) {
+      const input = pairingHeap.generateInput(seed);
+      const built = refBuild(input.values);
+      if (!built) throw new Error('empty');
+      const right = refFold(refPairUp(refClone(built).kids), 'right');
+      const left = refFold(refPairUp(refClone(built).kids), 'left');
+      if (!right || !left) throw new Error('nothing to fold');
+      // Both directions hand back the same key; only the shape behind it differs.
+      expect(right.key, `seed ${seed}`).toBe(left.key);
+      if (refDepth(right) > refDepth(left)) deeper.push(seed);
+      const said = pairingHeap
+        .run(input)
+        .events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+      const secondPass = said.find((m) => m.includes('Second pass')) ?? '';
+      // The attribution has to be the halved row, not the depth: the pairing adds a level per
+      // pair, so crediting it with a shallow survivor is the same mistake one step along.
+      expect(secondPass, `seed ${seed}`).toContain('a child row half as long');
+      expect(secondPass, `seed ${seed}`).not.toMatch(/shallow/i);
+    }
+    // Were the direction what kept the survivor shallow, the fold the page performs could never be
+    // the deeper of the two on an input the reader can load.
+    expect(deeper, 'no seed where folding from the right leaves the deeper survivor').toContain(9);
   });
 
   /**
@@ -356,6 +428,41 @@ describe('Fibonacci heap', () => {
       const m = input.values.length - 1;
       // Consolidating m singletons leaves one tree per set bit, and every link removes one tree.
       expect(cost?.['links consolidating'], `seed ${seed}`).toBe(m - popcount(m));
+    }
+  });
+
+  /**
+   * The closing sentence said a plain binary heap "would have finished in fewer comparisons than
+   * the 8 spent here" — and that count was the links plus one per root in the final scan, which on
+   * this workload comes to n - 1 whatever the keys are. No structure finds the minimum of n keys in
+   * fewer than n - 1 comparisons, so the claim was impossible; it also undercounted the page's own
+   * cost, since the comparison each insert makes against the leader was never in the total.
+   */
+  it('reports the comparisons it really makes, and claims no rival below the n - 1 floor', () => {
+    for (let seed = 0; seed < 16; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      const trace = fibonacciHeap.run(input);
+      const n = input.values.length;
+      const m = n - 1; // the singletons left in the root list once the minimum is out
+      const cost = last(trace).auxiliary.cost?.state as Record<string, number> | undefined;
+      // Recounted from the populations alone: every link drops one tree, and a scan of k roots
+      // costs k - 1 comparisons because the first root is the incumbent, not a candidate.
+      const links = m - popcount(m);
+      const scan = popcount(m) - 1;
+      expect(cost?.['comparisons at extract'], `seed ${seed}`).toBe(links + scan);
+      expect(cost?.['comparisons at insert'], `seed ${seed}`).toBe(n - 1);
+      for (const said of trace.events.flatMap((e) =>
+        e.message === undefined ? [] : [e.message],
+      )) {
+        expect(
+          /binary heap[^.]*fewer comparison|fewer comparison[^.]*binary heap/.test(said),
+          `seed ${seed}: ${said}`,
+        ).toBe(false);
+        // A sentence may put another structure ahead, but not below the floor for finding a
+        // minimum of n keys — which is where every count this page can print already sits.
+        const beaten = /fewer comparisons than the (\d+)/.exec(said);
+        expect(Number(beaten?.[1] ?? Infinity), `seed ${seed}: ${said}`).toBeGreaterThan(n - 1);
+      }
     }
   });
 

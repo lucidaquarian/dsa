@@ -320,7 +320,9 @@ export const fibonacciHeap = defineAlgorithm({
       return f.t.finish();
     }
     minId = firstRoot;
-    for (const r of roots) {
+    // The first root is the incumbent, not a comparison: a scan of k roots costs k - 1, which is
+    // the count the binomial heap page charges for the same scan.
+    for (const r of roots.slice(1)) {
       compares += 1;
       if (node(heap, r).key < node(heap, minId).key) minId = r;
     }
@@ -448,18 +450,25 @@ export const fibonacciHeap = defineAlgorithm({
         cascaded,
         'marks set': marks,
       });
+    // What each insert spent on the minimum pointer: every key but the first compared itself with
+    // the leader, and that is the whole comparison cost of the n cheap inserts.
+    const atInsert = Math.max(0, n - 1);
     f.t
       .line(L.consolidateCall)
       .say(
-        `On ${plural(n, 'key')} none of this is faster. The linking that was skipped at insert was ` +
-          `paid in full at the first extract, the marks cost a bit per node, and a plain binary heap ` +
-          `would have finished in fewer comparisons than the ${compares} spent here. The bound only ` +
-          'repays when decrease-key runs far more often than extract-min — Dijkstra on a dense graph ' +
-          'is the case it was invented for — and it is an amortised bound, so no single operation on ' +
-          'screen demonstrates it.',
+        `On ${plural(n, 'key')} none of this is faster. The linking skipped at insert was paid in ` +
+          `full at the first extract — ${plural(links, 'link')} and a scan of the roots left behind, ` +
+          `${plural(compares, 'comparison')} in all, on top of the ${atInsert} the inserts spent ` +
+          'keeping the minimum pointer. Every node also carries a parent pointer and a mark bit, and ' +
+          'the root list regrows with every cut, where a binary heap is one array and no pointers at ' +
+          'all. At this size the constants decide, and they decide against the Fibonacci heap. The ' +
+          'bound only repays when decrease-key runs far more often than extract-min — Dijkstra on a ' +
+          'dense graph is the case it was invented for — and it is an amortised bound, so no single ' +
+          'operation on screen demonstrates it.',
       )
       .auxiliary('cost', 'map', {
-        'comparisons here': compares,
+        'comparisons at insert': atInsert,
+        'comparisons at extract': compares,
         'links consolidating': links,
         cuts,
         cascaded,

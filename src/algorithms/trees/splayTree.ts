@@ -174,17 +174,36 @@ export const splayTree = defineAlgorithm({
     };
 
     const first = access(input.key, 'First');
+    /** Whatever the first access left on top, which is not the key itself when the key is absent. */
+    const firstTop = t.root === null ? null : val(t.root);
     t.line(19)
       .say(
         `That access cost ${plural(first, 'comparison')}, and it rebuilt the tree on the way back up. Now ask for ${input.key} again.`,
       )
       .auxiliary('cost', 'map', { key: input.key, first });
     const again = access(input.key, 'Second');
-    t.line(19)
-      .say(
-        `${plural(again, 'comparison')} this time instead of ${first}: the previous access left ${input.key} at the top, and every node it passed is nearer the root too.`,
-      )
-      .auxiliary('cost', 'map', { key: input.key, first, again });
+    /**
+     * A splay guarantees two things only: the node it worked on reaches the root, and the path it
+     * climbed is folded to roughly half its depth. It does not leave every node on that path
+     * nearer the root — the old root is pushed below the splayed node — so the closing sentence
+     * claims the halving rather than a per-node improvement.
+     */
+    const closing = (): string => {
+      if (firstTop === null)
+        return 'Both accesses walked an empty tree, so neither had anything to splay.';
+      if (first === 1)
+        return (
+          `Still ${plural(again, 'comparison')}: ${firstTop} was already at the root, ` +
+          'so the first access had no path to fold.'
+        );
+      return (
+        `${plural(again, 'comparison')} this time instead of ${first}: the previous access ` +
+        `splayed ${firstTop} to the root. Splaying does not lift every node on the path — the ` +
+        'one that was the root finishes beneath the node that was splayed — it folds the path ' +
+        'to roughly half its depth, and that halving is what keeps the amortised cost logarithmic.'
+      );
+    };
+    t.line(19).say(closing()).auxiliary('cost', 'map', { key: input.key, first, again });
     if (t.root !== null) t.pointer('key', t.root);
     return t.finish();
   },

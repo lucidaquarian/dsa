@@ -311,8 +311,13 @@ export const pairingHeap = defineAlgorithm({
       .line(L.acc)
       .say(
         `The first pass left ${plural(paired.length, 'tree')}. Second pass, right to left: fold them ` +
-          'into one, starting from the rightmost. Folding from the right is what keeps the survivor ' +
-          'shallow — folding left to right would thread them onto a path instead.',
+          'into one, starting from the rightmost. The direction is convenience rather than ' +
+          'cleverness — the classic implementation pairs forwards along the sibling list and folds ' +
+          'on the way back — and the two directions are mirror images: either one threads the trees ' +
+          'onto a path when the keys run against it. What the pairing above bought is a child row ' +
+          'half as long, so the next delete-min has half as many trees to fold. The fold compared ' +
+          'at the end skips the pairing and sweeps the children in one left-to-right pass, which ' +
+          'never shortens the row at all.',
       );
     let acc = paired[paired.length - 1] ?? '';
     f.mark([acc], 'found');
