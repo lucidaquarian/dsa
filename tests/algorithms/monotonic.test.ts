@@ -19,6 +19,10 @@ const list = (trace: Trace<'array'>, name: string): unknown[] => {
   return Array.isArray(state) ? state : [];
 };
 
+/** Every sentence a page puts on screen, in order. */
+const messages = (trace: Trace<'array'>): string[] =>
+  trace.events.flatMap((event) => (event.message === undefined ? [] : [event.message]));
+
 /** The O(n²) definition: scan right for the first larger value. */
 const bruteNextGreater = (a: readonly number[]): (number | string)[] =>
   a.map((v, i) => {
@@ -82,6 +86,49 @@ describe('Next greater element', () => {
 
   it('treats an equal value as not greater', () => {
     expect(list(nextGreaterElement.run({ values: [2, 2, 3] }), 'answers')).toEqual([3, 3, '—']);
+  });
+
+  /**
+   * The pops run while the top is strictly smaller, so an equal value is left standing and the
+   * waiting stack is non-increasing, never strictly decreasing. The page called it decreasing and
+   * printed the stack joined with `>`, which on three of its own default seeds — seed 1 among
+   * them — showed the reader `20 > 20` and called that a decrease. The chain has to hold for the
+   * values it names, and the claim about the order has to be the non-strict one.
+   */
+  it('prints a waiting stack that holds, and never calls it decreasing', () => {
+    let ties = 0;
+    // Seed 1 and seed 4 of the page's own generator, plus the smallest input that stacks a pair.
+    for (const values of [
+      [13, 1, 11, 20, 6, 13, 15, 9, 20, 10],
+      [19, 7, 5, 2, 5, 11, 2, 20, 13, 14],
+      [5, 5, 3],
+    ]) {
+      for (const message of messages(nextGreaterElement.run({ values }))) {
+        expect(message, message).not.toMatch(/decreasing|larger still/);
+        const chain = /reads (.*?) from the bottom up/.exec(message)?.[1];
+        if (chain === undefined) continue;
+        expect(chain, message).not.toMatch(/>/);
+        const read = chain.split(' ≥ ').map(Number);
+        read.forEach((v, k) => {
+          if (k === 0) return;
+          const below = read[k - 1] ?? 0;
+          expect(below, chain).toBeGreaterThanOrEqual(v);
+          if (below === v) ties++;
+        });
+      }
+    }
+    expect(ties, 'no equal pair was ever stacked, so nothing was pinned').toBeGreaterThan(0);
+  });
+
+  /** With equal values stacked, what sits under the top is equal to it, not larger than it. */
+  it('does not claim the values under the top are strictly larger', () => {
+    const said = messages(nextGreaterElement.run({ values: [5, 5, 3] }));
+    expect(said.filter((m) => m.includes('on top of the stack')).at(-1)).toContain(
+      'everything under it is at least as large',
+    );
+    expect(said.filter((m) => m.includes('waits in turn')).at(-1)).toContain(
+      'an equal value is not a greater one',
+    );
   });
 });
 

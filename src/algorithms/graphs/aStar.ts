@@ -13,8 +13,8 @@ const source = `function aStar(graph: Graph, s: Node, t: Node): Node[] {
     if (u === t) return reconstruct(parent, t);
     if (closed.has(u)) continue;
     closed.add(u);
-    for (const { to: v, weight } of graph.edges(u)) {
-      const ng = g.get(u)! + weight;
+    for (const v of graph.neighbours(u)) {
+      const ng = g.get(u)! + 1;              // one step on the grid, so every move costs 1
       if (ng < (g.get(v) ?? Infinity)) {
         g.set(v, ng);
         parent.set(v, u);

@@ -6,7 +6,7 @@ import { generateHeights, heightsSchema } from './monotonicInput';
 
 const source = `function nextGreater(a: number[]): number[] {
   const answer = new Array(a.length).fill(-1);
-  const stack: number[] = [];                 // indices, values decreasing downwards
+  const stack: number[] = [];                 // indices, values never increasing upwards
   for (let i = 0; i < a.length; i++) {
     while (stack.length > 0 && a[stack[stack.length - 1]] < a[i]) {
       answer[stack.pop()] = a[i];             // a[i] is the first larger value to its right
@@ -46,7 +46,8 @@ export const nextGreaterElement = defineAlgorithm({
       'For each value, the first larger one to its right. Comparing every pair costs O(n²), and ' +
         'most of that work is wasted: once a value has been beaten it can never be the answer ' +
         'for anything further along. So keep only the values still waiting for something bigger ' +
-        '— they are necessarily in decreasing order, and that is the whole invariant.',
+        '— read from the bottom up they never increase, since anything a new value beats is ' +
+        'settled on the spot, and that is the whole invariant.',
     );
     show();
 
@@ -62,7 +63,8 @@ export const nextGreaterElement = defineAlgorithm({
         if (t.get(top) >= value) {
           t.line(5).say(
             `${String(t.get(top))} on top of the stack is not smaller than ${String(value)}, so ` +
-              'it is still waiting, and everything under it is larger still. Nothing more to do.',
+              'it is still waiting, and everything under it is at least as large. Nothing more ' +
+              'to do.',
           );
           show();
           break;
@@ -80,11 +82,15 @@ export const nextGreaterElement = defineAlgorithm({
       }
 
       stack.push(i);
+      const waiting = stack.map((j) => t.get(j));
+      /** The pops run on a strict `<`, so the stack never increases but may hold equal values. */
+      const tied = waiting.some((v, k) => k > 0 && v === waiting[k - 1]);
       t.line(8)
         .say(
-          `${String(value)} now waits in turn. The stack reads ` +
-            `${stack.map((j) => String(t.get(j))).join(' > ')} from the bottom up, which is ` +
-            'decreasing — it has to be, or the smaller one would already have been settled.',
+          `${String(value)} now waits in turn. The stack reads ${waiting.join(' ≥ ')} from the ` +
+            'bottom up, which never increases: anything strictly smaller was settled on the spot ' +
+            'by the value that beat it.' +
+            (tied ? ' Equal values both stay, since an equal value is not a greater one.' : ''),
         )
         .note('push');
       show();

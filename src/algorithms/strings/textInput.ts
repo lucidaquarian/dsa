@@ -65,10 +65,23 @@ export function generatePalindromeInput(seed: number, maxLength = 16): TextInput
   return { text: 'abaxabaxabb'.slice(0, maxLength) };
 }
 
-/** A separator that appears in neither string, so no prefix match can reach across it. */
+/**
+ * A separator that appears in neither string, so no prefix match can reach across it. The short
+ * list is only a preference for characters that read well beside the text; once the input has
+ * used all of them any other absent character serves, and falling back to one the input does use
+ * would let a match run across the join and report an occurrence that is not there.
+ */
 export function separatorFor(...strings: string[]): string {
-  const joined = strings.join('');
-  return ['#', '$', '|', '~', '@', '!'].find((c) => !joined.includes(c)) ?? '#';
+  const used = new Set(Array.from(strings.join('')));
+  const preferred = ['#', '$', '|', '~', '@', '!'].find((c) => !used.has(c));
+  if (preferred !== undefined) return preferred;
+  // Printable ASCII has 94 characters and the input fields cap the joined string far below that,
+  // so this loop always finds one; NUL afterwards is unreachable, and absent either way.
+  for (let code = 0x21; code <= 0x7e; code++) {
+    const candidate = String.fromCodePoint(code);
+    if (!used.has(candidate)) return candidate;
+  }
+  return '\u0000';
 }
 
 /** Twelve characters: enough suffixes to need several rounds, few enough to draw them all. */

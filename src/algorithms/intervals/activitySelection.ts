@@ -82,11 +82,14 @@ export const activitySelection = defineAlgorithm({
         )
         .highlightCell(cellsOf(item), 'compare');
       if (item.start >= free) {
+        // The sentence reports the test that was just passed, so it needs the finish time the
+        // room was free from before this activity claimed it.
+        const wasFree = free;
         taken.push(item);
         free = item.end;
         t.line(8)
           .say(
-            `${String(item.start)} is not before ${String(free - item.end + item.start)}, so take ${item.id}. Free again from ${String(free)}.`,
+            `${String(item.start)} is not before ${String(wasFree)}, so take ${item.id}. Free again from ${String(free)}.`,
           )
           .highlightCell(taken.flatMap(cellsOf), 'found');
       } else {

@@ -266,3 +266,53 @@ describe('seeded inputs honour each algorithm weight range', () => {
       for (const w of weights(dijkstra.generateInput(sd).graph)) expect(w).toBeGreaterThan(0);
   });
 });
+
+/**
+ * What the code panel says a step costs.
+ *
+ * The displayed listing used to relax with `g.get(u)! + weight`, and this page has no weights:
+ * it builds its graph with `weighted: false`, draws no weight on any edge, and adds 1 per step.
+ * A reader following the code looked for a number that was not on the canvas. The listing says
+ * `+ 1` now, and these hold it to that.
+ */
+describe('A* costs one per step, and says so', () => {
+  it('shows no weight in its listing, and has none in its graph', () => {
+    expect(aStar.source.ts).not.toContain('weight');
+    for (let seed = 1; seed <= 8; seed++) {
+      const trace = aStar.run(aStar.generateInput(seed));
+      for (const edge of Object.values(trace.initial.edges)) {
+        expect(edge.weight, `seed ${String(seed)}`).toBeNull();
+      }
+    }
+  });
+
+  it('reaches the target at its unit-cost distance, which is what makes `+ 1` true', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const input = aStar.generateInput(seed);
+      const spec = input.graph;
+      const start = spec.nodes[0]?.id;
+      const target = spec.nodes[spec.nodes.length - 1]?.id;
+      if (start === undefined || target === undefined) continue;
+
+      // The oracle: breadth-first search over the same graph, where every edge costs 1.
+      const snapshot = createGraphSnapshot(spec);
+      const seen = new Map<string, number>([[start, 0]]);
+      const queue = [start];
+      while (queue.length > 0) {
+        const u = queue.shift();
+        if (u === undefined) break;
+        for (const { to } of neighbors(snapshot, u)) {
+          if (seen.has(to)) continue;
+          seen.set(to, (seen.get(u) ?? 0) + 1);
+          queue.push(to);
+        }
+      }
+
+      const trace = aStar.run(input);
+      const g = last(trace).nodes[target]?.meta.g;
+      const want = seen.get(target);
+      if (want === undefined) continue; // the maze walled the target off; the page says so instead
+      expect(g, `seed ${String(seed)}: g at the target`).toBe(want);
+    }
+  });
+});

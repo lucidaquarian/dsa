@@ -117,9 +117,10 @@ export const wordSearch = defineAlgorithm({
       used.delete(key(r, c));
       t.line(15)
         .say(
-          `No neighbour of (${String(r)}, ${String(c)}) carries ${String(word[i + 1])}, so this ` +
-            `${String(letter)} cannot be letter ${String(i + 1)}. Give the cell back — another ` +
-            'path may still need it.',
+          `Every neighbour of (${String(r)}, ${String(c)}) has been followed as far as it goes ` +
+            `and none of them spells the rest of ${word}, so this ${String(letter)} cannot be ` +
+            `letter ${String(i + 1)} of this path. Give the cell back — another path may still ` +
+            'need it.',
         )
         .pathCell(claimed.map(([pr, pc]) => [pr, pc]));
       t.highlightCell([[r, c]], 'error');

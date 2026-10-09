@@ -244,6 +244,13 @@ function labelEdges(spec: GraphSpec): { nodes: string[]; edges: [string, string]
 
 const edgeKey = (a: string, b: string): string => [a, b].sort().join('|');
 
+/** The last thing the page says to the reader, once the search and the summary are done. */
+function closingSentence(trace: Trace<'graph'>): string {
+  for (const event of [...trace.events].reverse())
+    if (event.message !== undefined) return event.message;
+  return '';
+}
+
 /** The blocks the page reports, each as a list of label pairs. */
 function reportedBlocks(trace: Trace<'graph'>): [string, string][][] {
   const state = auxState(trace, 'blocks');
@@ -322,6 +329,41 @@ describe('Biconnected components', () => {
         expect(node.meta.b, `seed ${String(seed)}: ${node.label}`).toBe(inBlocks);
       }
     }
+  });
+
+  it('reads the shared nodes off the blocks without claiming the graph is a single block', () => {
+    // Blocks that share no node mean no cut vertex, but they do not mean there is only one
+    // block: the disconnected seeds finish with two or three blocks that meet nowhere. The
+    // closing sentence has to say the first without asserting the second.
+    const singular = /\b(?:is|are|as) (?:one|a single) block\b/;
+    const counts = new Set<number>();
+    for (const seed of [...SEEDS, 8, 13, 18, 23]) {
+      const input = biconnectedComponents.generateInput(seed);
+      const graph = labelEdges(input.graph);
+      const trace = biconnectedComponents.run(input);
+      const blocks = reportedBlocks(trace);
+      const closing = closingSentence(trace);
+      counts.add(blocks.length);
+
+      const cuts = refCutVertices(graph.nodes, graph.edges);
+      if (cuts.length > 0) {
+        expect(closing, `seed ${String(seed)} should name its cut vertices`).toContain(
+          `${cuts.join(', ')} sit in more than one block`,
+        );
+        continue;
+      }
+      expect(closing, `seed ${String(seed)}: ${closing}`).toMatch(/\bno\b.*\bcut vertex\b/i);
+      if (blocks.length > 1)
+        expect(
+          closing,
+          `seed ${String(seed)} reported ${String(blocks.length)} blocks: ${closing}`,
+        ).not.toMatch(singular);
+    }
+    expect(
+      [...counts].some((n) => n > 1),
+      'no seed here has several blocks',
+    ).toBe(true);
+    expect(counts.has(1), 'no seed here is a single block').toBe(true);
   });
 });
 

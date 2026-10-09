@@ -208,20 +208,42 @@ export const graphTypes = defineAlgorithm({
     const tree = connected && acyclic && e === n - 1;
     const complete = e === full && full > 0;
     const dense = e > full / 2;
-    verdict.tree = tree ? 'yes' : acyclic ? 'no — a forest, not one tree' : 'no';
+    /**
+     * Acyclic-but-not-a-tree has two different causes and only one of them is a forest. An
+     * undirected graph that is in pieces is a tree per piece; a DAG can be in one piece and still
+     * carry more arcs than a tree, because an arc only closes a cycle when the arrows agree.
+     */
+    const shape = (): string => {
+      if (tree)
+        return (
+          `Connected, no cycle, and exactly one edge fewer than it has nodes: this is a tree. ` +
+          `Any two of those three imply the third, which is why a tree is so often defined by ` +
+          `whichever two are easiest to check.`
+        );
+      if (!acyclic) return `There is a cycle, so it is neither a tree nor a forest.`;
+      if (!connected)
+        return directed
+          ? `No arrow closes a cycle, but the walk did not reach everything: several DAGs drawn ` +
+              `together, not one tree.`
+          : `No cycle but not one piece, so this is a forest: a tree per component.`;
+      // Connected and acyclic with the wrong edge count is something only arrows can manage: an
+      // undirected graph needs n - 1 edges to join up and any edge beyond that closes a cycle.
+      return (
+        `Every node was reached and no arrow closes a cycle, but a tree on ${plural(n, 'node')} ` +
+        `has ${plural(n - 1, 'edge')} and this has ${String(e)}: the spare arcs do close loops, ` +
+        `just not ones the arrows let you walk round. A DAG in one piece, then, not a tree.`
+      );
+    };
+    verdict.tree = tree
+      ? 'yes'
+      : !acyclic
+        ? 'no'
+        : directed
+          ? 'no — a DAG, not a tree'
+          : 'no — a forest, not one tree';
     verdict.complete = complete ? 'yes' : 'no';
     verdict.density = full === 0 ? '—' : `${((e / full) * 100).toFixed(0)}% of ${String(full)}`;
-    t.line(8)
-      .say(
-        tree
-          ? `Connected, no cycle, and exactly one edge fewer than it has nodes: this is a tree. ` +
-              `Any two of those three imply the third, which is why a tree is so often defined by ` +
-              `whichever two are easiest to check.`
-          : acyclic
-            ? `No cycle but not one piece, so this is a forest: a tree per component.`
-            : `There is a cycle, so it is neither a tree nor a forest.`,
-      )
-      .highlightNode([], 'found');
+    t.line(8).say(shape()).highlightNode([], 'found');
     say();
     t.line(10)
       .say(

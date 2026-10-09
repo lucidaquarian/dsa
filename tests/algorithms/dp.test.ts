@@ -99,6 +99,23 @@ describe('Fibonacci', () => {
     expect(s.cells[0]).toEqual(Array.from({ length: 11 }, (_, i) => refFib(i)));
   });
 
+  /**
+   * The header used to read best O(2ⁿ), average O(φⁿ), worst O(2ⁿ) — an average that beats the
+   * best, which cannot happen. The call count is fixed by n (the test above pins it at exactly
+   * 2·F(n+1) − 1), so all three cases are the same case, and that count is Θ(φⁿ).
+   */
+  it('quotes one growth rate for all three cases, because there is only one', () => {
+    const { best, average, worst } = fibRecursive.complexity.time;
+    expect([best, average, worst]).toEqual(['O(φⁿ)', 'O(φⁿ)', 'O(φⁿ)']);
+    // And the quoted rate is the one the page's own call count follows: doubling n multiplies the
+    // calls by about φ² ≈ 2.6, not by 2² = 4.
+    const calls = (n: number): number =>
+      Number(result(lastComposite(fibRecursive.run({ n }))).calls ?? 0);
+    const ratio = calls(14) / calls(7);
+    expect(ratio).toBeGreaterThan(Math.pow(1.618, 7) * 0.9);
+    expect(ratio).toBeLessThan(Math.pow(1.618, 7) * 1.1);
+  });
+
   it('the memo tree records a hit for every subproblem above the leaves exactly once', () => {
     const s = lastComposite(fibMemo.run({ n: 8 }));
     const treePanel = s.panels.find((p) => p.kind === 'tree');

@@ -48,6 +48,32 @@ describe('Hash functions', () => {
     expect(last(trace).buckets[0]?.map((e) => e.key)).toEqual(['7', '14', '21']);
   });
 
+  it('division names what a prime m cannot separate, which is a residue class', () => {
+    // The verdict said a prime m means "keys sharing a factor with m still spread out", which is
+    // backwards: the only keys sharing a factor with a prime m are its multiples, and those all
+    // land in bucket 0. The first rewrite said "only multiples of m land together", which is also
+    // wrong — division hashing collides on a residue class, and 5, 16 and 27 are not multiples of
+    // anything. Both cases are asserted here, because the sentence has to cover both.
+    const verdict = (keys: number[], m: number): string => {
+      const trace = hashDivision.run({ keys, m });
+      return trace.events[trace.events.length - 1]?.message ?? '';
+    };
+
+    const multiples = hashDivision.run({ keys: [11, 22, 33, 5, 7], m: 11 });
+    expect(last(multiples).buckets[0]?.map((e) => e.key)).toEqual(['11', '22', '33']);
+    expect(verdict([11, 22, 33, 5, 7], 11)).toContain('longest chain 3');
+
+    // Three keys, none a multiple of 11, all of them 5 mod 11: the same collapse, away from 0.
+    const residue = hashDivision.run({ keys: [5, 16, 27], m: 11 });
+    expect(last(residue).buckets[5]?.map((e) => e.key)).toEqual(['5', '16', '27']);
+
+    for (const text of [verdict([11, 22, 33, 5, 7], 11), verdict([5, 16, 27], 11)]) {
+      expect(text).toContain('differ by a multiple of 11');
+      expect(text).not.toMatch(/sharing a factor with m still spread/);
+      expect(text).not.toMatch(/Only multiples of 11 land together/);
+    }
+  });
+
   it('multiplication places every key at floor(m · frac(key · A))', () => {
     fc.assert(
       fc.property(keysInput, (input) => {

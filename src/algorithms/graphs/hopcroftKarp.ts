@@ -8,7 +8,7 @@ const source = `function hopcroftKarp(g: Graph, left: Node[]): Map<Node, Node> {
   for (;;) {
     const layer = new Map<Node, number>(), queue = [];
     for (const u of left) if (!isHeld(match, u)) { layer.set(u, 0); queue.push(u); }
-    let goal = Infinity;                             // the length the shortest paths turn out to be
+    let goal = Infinity;                             // layers the shortest paths span: 2*goal - 1 edges
     while (queue.length > 0) {
       const u = queue.shift();
       if (layer.get(u) >= goal) continue;            // no point going past the shortest
@@ -104,10 +104,15 @@ export const hopcroftKarp = defineAlgorithm({
           if (holder === undefined) {
             if (goal === Infinity) {
               goal = depth + 1;
+              // `goal` counts layers of left nodes, not edges: each layer crossed is an
+              // unmatched edge plus the matched edge stepped back over, so 2*goal - 1 edges.
+              const edgesOut = 2 * goal - 1;
               t.line(12)
                 .say(
-                  `${name(v)} is free and ${String(goal)} step${goal === 1 ? '' : 's'} out, so ` +
-                    'every augmenting path this phase will be that long.',
+                  `${name(v)} is free, reached from layer ${String(depth)}: each layer crossed ` +
+                    'costs an unmatched edge and a matched one, so with this last unmatched ' +
+                    `edge the path is ${String(edgesOut)} edge${edgesOut === 1 ? '' : 's'} ` +
+                    'long — always odd. Every augmenting path this phase will be that long.',
                 )
                 .highlightEdge([edgeId], 'compare');
             }
@@ -171,10 +176,12 @@ export const hopcroftKarp = defineAlgorithm({
       for (const u of freeLeft()) {
         if (claim(u, 0)) found++;
       }
+      const pathEdges = 2 * goal - 1;
       t.line(20)
         .say(
           `Phase ${String(phase)} claimed ${String(found)} disjoint path${found === 1 ? '' : 's'} ` +
-            `of length ${String(goal)}, taking the matching to ${String(match.size)}.`,
+            `of ${String(pathEdges)} edge${pathEdges === 1 ? '' : 's'}` +
+            `${found === 1 ? '' : ' each'}, taking the matching to ${String(match.size)}.`,
         )
         .highlightEdge(matchEdges(t, match), 'found');
       show(phase, found);

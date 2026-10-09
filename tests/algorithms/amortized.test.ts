@@ -88,6 +88,84 @@ describe('Amortised cost of a growing array', () => {
     expect(solvent({ pushes: 12, growth: 'add one', capacity: 1 })).toBe(false);
   });
 
+  const closing = (input: AmortizedInput): string => {
+    const said = amortizedDoubling
+      .run(input)
+      .events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+    return said[said.length - 1] ?? '';
+  };
+
+  it('closes on what the run did, not on which growth rule was picked', () => {
+    // The closing sentence was hard-coded on the growth rule, so "add one" always announced the
+    // triangle and a bank gone negative. With room to spare neither need happen: 4 pushes into
+    // room for 4 resize nothing, and 6 pushes into room for 4 end 3 in credit. Every pair here is
+    // reachable from the controls, and the sentence has to agree with the bars and the bank.
+    for (let pushes = 4; pushes <= 24; pushes++)
+      for (const capacity of [1, 2, 3, 4]) {
+        const input: AmortizedInput = { pushes, growth: 'add one', capacity };
+        const where = `${String(pushes)}/${String(capacity)}`;
+        const costs = bars(input);
+        const ledger = aux(lastArray(amortizedDoubling.run(input)), 'per push') as Record<
+          string,
+          unknown
+        >;
+        const text = closing(input);
+        expect(text.includes('bank went negative'), `${where} bank`).toBe(
+          ledger['went negative'] === 'yes',
+        );
+        // 1 + 2 + … + n only from capacity 1; any spare room at the start makes the first few
+        // pushes cost 1 and the costs no longer a triangle.
+        expect(text.includes('1 + 2 + … + n'), `${where} triangle`).toBe(
+          costs.every((cost, i) => cost === i + 1),
+        );
+        expect(text.includes('still climbing'), `${where} climbing`).toBe(
+          costs.some((cost) => cost > 1),
+        );
+      }
+  });
+
+  it('names the real jump and the real top bar, and the run really does climb by one', () => {
+    // The clause that had to be rewritten twice. "Every push costs one more than the push before
+    // it" was false at the jump itself: the first push to find the store full goes from 1 to
+    // capacity + 1, which is a jump of capacity, not of one. The sentence now names that push, so
+    // both numbers it quotes have to be the numbers on the canvas.
+    for (let pushes = 4; pushes <= 24; pushes++)
+      for (const capacity of [1, 2, 3, 4]) {
+        const input: AmortizedInput = { pushes, growth: 'add one', capacity };
+        const costs = bars(input);
+        const where = `${String(pushes)}/${String(capacity)}`;
+        const first = costs.findIndex((cost) => cost > 1);
+        if (first < 0) continue; // never resized; the no-resize branch covers that run
+        const text = closing(input);
+        expect(costs[first], `${where}: the jump is capacity + 1`).toBe(capacity + 1);
+        expect(text, `${where}: names the jump`).toContain(`costs ${String(capacity + 1)}`);
+        if (capacity > 1) {
+          expect(text, `${where}: names the top bar`).toContain(
+            `up to ${String(costs[costs.length - 1])} on the last one`,
+          );
+        }
+        // And from the jump onwards it really is one more each time, which is what makes the
+        // closing clause true rather than nearly true.
+        for (let i = first + 1; i < costs.length; i++) {
+          expect(costs[i], `${where}: cost ${String(i)} is one more than the last`).toBe(
+            (costs[i - 1] ?? 0) + 1,
+          );
+        }
+      }
+  });
+
+  it('says nothing about either growth rule when the store never fills', () => {
+    // The one run in the schema that resizes nothing. Doubling and adding one cost the same here,
+    // so the page has no business claiming anything about the one it was handed.
+    for (const growth of ['add one', 'double']) {
+      const text = closing({ pushes: 4, growth, capacity: 4 });
+      expect(text, growth).toContain('the store never filled');
+      expect(text, growth).toContain('cannot tell doubling and adding one apart');
+      expect(text, growth).not.toContain('went negative');
+      expect(text, growth).not.toContain('1 + 2 + … + n');
+    }
+  });
+
   it('spikes exactly at the resizes and nowhere else', () => {
     // The picture the page exists for: rare tall bars among cheap ones. A spike is a bar above 1,
     // and under doubling from capacity 1 they land at pushes 2, 3, 5, 9, 17 — one past each power

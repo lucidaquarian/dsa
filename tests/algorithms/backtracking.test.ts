@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ratInMaze } from '@/algorithms/backtracking/ratInMaze';
 import { sudokuSolver } from '@/algorithms/backtracking/sudoku';
 import { wordSearch } from '@/algorithms/backtracking/wordSearch';
-import { parseLetters, parseMaze, parseSudoku } from '@/algorithms/backtracking/input';
+import { MOVES, parseLetters, parseMaze, parseSudoku } from '@/algorithms/backtracking/input';
 import type { CellRef, GridSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -146,6 +146,34 @@ function existsByBruteForce(letters: string[][], word: string): boolean {
   return false;
 }
 
+/** The displayed line the retreat narration sits on: `used[r][c] = false`, the cell handed back. */
+const RETREAT_LINE = 15;
+
+const key = (r: number, c: number): string => `${String(r)},${String(c)}`;
+
+/**
+ * Can `word` from index `i` be spelled starting at (r, c) without reusing a claimed cell? This is
+ * the claim the retreat narration makes about every neighbour, so the test can check it directly.
+ */
+function spellsOnwards(
+  letters: string[][],
+  word: string,
+  r: number,
+  c: number,
+  i: number,
+  claimed: Set<string>,
+): boolean {
+  const rows = letters.length;
+  const cols = letters[0]?.length ?? 0;
+  if (r < 0 || c < 0 || r >= rows || c >= cols) return false;
+  if (claimed.has(key(r, c)) || letters[r]?.[c] !== word[i]) return false;
+  if (i === word.length - 1) return true;
+  claimed.add(key(r, c));
+  const ok = MOVES.some(([dr, dc]) => spellsOnwards(letters, word, r + dr, c + dc, i + 1, claimed));
+  claimed.delete(key(r, c));
+  return ok;
+}
+
 describe('Word search', () => {
   it('agrees with an exhaustive search that tries the directions in another order', () => {
     for (const seed of SEEDS) {
@@ -186,6 +214,49 @@ describe('Word search', () => {
     const trace = wordSearch.run({ grid: 'ABC/DEF/GHI', word: 'ZZZ' });
     expect(aux(trace, 'result').found).toBe(false);
     expect(last(trace).path).toEqual([]);
+  });
+
+  it('gives the true reason for each retreat: no continuation, not a missing neighbour', () => {
+    // Seed 1's grid, written out so the case cannot drift with the generator. The retreat from
+    // (2, 4) used to be blamed on no neighbour carrying D, while two of them hold one.
+    const inputs = [
+      { grid: 'EDOOME/DWDMEA/WODAAD/ADMWDD/EMDMMO/MOEDED', word: 'MEADOW' },
+      ...SEEDS.map((seed) => wordsFor(seed)),
+    ];
+    for (const input of inputs) {
+      const letters = parseLetters(input);
+      const word = input.word.trim().toUpperCase();
+      const trace = wordSearch.run(input);
+      let retreats = 0;
+      trace.events.forEach((event, at) => {
+        const said =
+          event.line === RETREAT_LINE && event.message !== undefined
+            ? /\((\d+), (\d+)\)\D+letter (\d+)/.exec(event.message)
+            : null;
+        if (!said || event.message === undefined) return;
+        retreats++;
+        const r = Number(said[1]);
+        const c = Number(said[2]);
+        const i = Number(said[3]) - 1;
+        // The cell is handed back before the sentence is said, so the snapshot's path is what
+        // lies behind it; adding the cell itself gives the claims the recursion was working under.
+        const claimed = new Set((trace.snapshots[at]?.path ?? []).map(([pr, pc]) => key(pr, pc)));
+        claimed.add(key(r, c));
+        const onward = MOVES.some(([dr, dc]) =>
+          spellsOnwards(letters, word, r + dr, c + dc, i + 1, new Set(claimed)),
+        );
+        expect(onward, event.message).toBe(false);
+        const blamed = /no neighbour of \(\d+, \d+\) carries (\w)/i.exec(event.message);
+        if (blamed) {
+          const wanted = blamed[1];
+          const carriers = MOVES.map(([dr, dc]) => letters[r + dr]?.[c + dc]).filter(
+            (held) => held === wanted,
+          );
+          expect(carriers, event.message).toEqual([]);
+        }
+      });
+      expect(retreats, `${input.grid} / ${word}`).toBeGreaterThan(0);
+    }
   });
 
   it('is deterministic and refers only to real source lines', () => {

@@ -159,6 +159,50 @@ describe('Primality by trial division', () => {
     expect(answers).toEqual(new Set([true, false]));
   });
 
+  it('calls two prime, and names no factor for the primes below nine', () => {
+    /**
+     * The root of 2 and of 3 is 1, so the loop has nothing to walk and the answer rests on the
+     * parity test alone. Seeding the divisor list with 2 whatever the root was made the page
+     * declare 2 composite, with 2 as its own smallest factor.
+     */
+    for (const n of [2, 3, 5, 7]) {
+      const reported = result(lastOf(trialDivision.run({ n })).auxiliary.result?.state);
+      expect(reported.prime, `n = ${String(n)}`).toBe(prime(n));
+      expect(reported['smallest factor'], `n = ${String(n)}`).toBeUndefined();
+    }
+  });
+
+  it('narrates no divisor the displayed loop would not reach', () => {
+    /**
+     * The loop on display starts at 3 and runs while d * d <= n, so a step pointing at its body
+     * must name an odd divisor no larger than the root. Two belongs to the parity test on line 3;
+     * when the loop claimed it instead, the page tried 2 against 3 and then concluded that
+     * nothing up to 1 divides 3.
+     */
+    const named = /^(\d+) (?:divides|does not divide)/;
+    const sizes = [
+      2,
+      3,
+      4,
+      5,
+      9,
+      25,
+      899,
+      ...SEEDS.map((seed) => trialDivision.generateInput(seed).n),
+    ];
+    for (const n of sizes) {
+      for (const ev of trialDivision.run({ n }).events) {
+        if (ev.line !== 5 || ev.message === undefined) continue;
+        const match = named.exec(ev.message);
+        if (match === null) continue;
+        const d = Number(match[1] ?? Number.NaN);
+        const where = `n = ${String(n)}, divisor ${String(d)}`;
+        expect(d % 2, where).toBe(1);
+        expect(d * d, where).toBeLessThanOrEqual(n);
+      }
+    }
+  });
+
   it('is deterministic and refers only to real source lines', () => {
     for (const seed of [1, 2, 3]) {
       const input = trialDivision.generateInput(seed);

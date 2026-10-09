@@ -7,7 +7,10 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default defineConfig(
-  { ignores: ['dist', 'coverage', 'node_modules', 'scripts', 'evidence'] },
+  // `tests/tmp-*` is a scratch probe: a throwaway test written to read a trace back while
+  // reviewing, deleted when done. It is ignored here and in .gitignore so one of them appearing
+  // mid-review cannot fail the gate or read as a change to the repository.
+  { ignores: ['dist', 'coverage', 'node_modules', 'scripts', 'evidence', 'tests/tmp-*'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

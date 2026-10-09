@@ -58,7 +58,11 @@ export const runLengthEncoding = defineAlgorithm({
       let run = 1;
       while (i + run < n && text[i + run] === text[i]) run++;
       const character = text[i] ?? '';
-      out += `${String(run)}${character}`;
+      // The count goes in as decimal digits, so a run costs one character per digit of its
+      // length plus the character itself: "12a" is three characters, not two.
+      const written = `${String(run)}${character}`;
+      const cost = written.length;
+      out += written;
       runsFound.push(run);
       longest = Math.max(longest, run);
 
@@ -74,12 +78,15 @@ export const runLengthEncoding = defineAlgorithm({
       for (let k = 0; k < run; k++) done.push(i + k);
       t.line(6)
         .say(
-          `That is written "${String(run)}${character}": ${
+          `That is written "${written}": ${
             run === 1
               ? 'two characters where there was one, so this run costs more than it saves'
               : run === 2
                 ? 'two characters where there were two, so this run breaks even'
-                : `two characters where there were ${String(run)}, a saving of ${plural(run - 2, 'character')}`
+                : `${plural(cost, 'character')} where there were ${String(run)}, a saving of ` +
+                  `${plural(run - cost, 'character')}${
+                    cost > 2 ? `: the count itself needs ${plural(cost - 1, 'digit')}` : ''
+                  }`
           }. The encoding so far is "${out}".`,
         )
         .highlight([...done], 'visited');
