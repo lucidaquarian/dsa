@@ -82,8 +82,12 @@ export const bitMaskOps = defineAlgorithm({
     t.line(1)
       .say(
         `Bit ${String(position)} of ${String(n)} is the ${String(place)} column, and it currently ` +
-          `holds ${String(nBits[target] ?? 0)}. Every operation here changes that one column and ` +
-          'leaves the other seven exactly as they were, which is the whole point of a mask.',
+          `holds ${String(nBits[target] ?? 0)}. ` +
+          (action === 'check'
+            ? 'A test keeps that one column and throws the other seven away, so whatever is ' +
+              'left is the answer.'
+            : 'Setting, clearing and toggling change that one column and leave the other seven ' +
+              'exactly as they were, which is the whole point of a mask.'),
       )
       .highlightCell([[0, target]], 'compare');
 
@@ -141,7 +145,12 @@ export const bitMaskOps = defineAlgorithm({
           i === target
             ? `The ${String(columnPlace)} column is the one the mask picks out: ` +
                 `${String(source1)} becomes ${String(bit)}.`
-            : `The mask is neutral in the ${String(columnPlace)} column, so the ` +
+            : // AND's neutral element is 1, not 0, so a plain mask of zeroes is neutral under
+              // OR and XOR but destructive under AND: `check` wipes every other column out.
+              action === 'check'
+              ? `The mask holds 0 in the ${String(columnPlace)} column, and 0 AND anything is 0, ` +
+                `so the ${String(source1)} in n is discarded rather than copied down.`
+              : `The mask is neutral in the ${String(columnPlace)} column, so the ` +
                 `${String(source1)} in n is copied straight down.`,
         )
         .highlightCell([...sources, [outRow, i] as CellRef], 'compare');

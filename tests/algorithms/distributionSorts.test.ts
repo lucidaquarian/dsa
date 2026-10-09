@@ -119,6 +119,22 @@ describe('Counting sort', () => {
     );
   });
 
+  /**
+   * After the prefix-sum pass a counter holds how many values are at or below it, which is one
+   * place past where the last of those values goes — which is why the placing loop decrements
+   * before it writes. A sentence calling the running total the position itself would send a
+   * reader who believed it one past the end of the output for the largest value.
+   */
+  it('narrates the running total as one place past the position, not the position', () => {
+    const messages = countingSort.run({ values: [2, 0, 2, 1] }).events.map((e) => e.message ?? '');
+    // the page's own two numbers for the value 2: its running total, then where it places it
+    expect(messages).toContain('Running total up to 2: 4.');
+    expect(messages).toContain('2 belongs at index 3.');
+    const explanation = messages.find((m) => m.includes('number of values at or below it'));
+    expect(explanation, 'the prefix-sum pass is no longer explained').toBeDefined();
+    expect(explanation).toContain('one place past where the last of those values belongs');
+  });
+
   it('reports the counters it needed, which is what makes the range matter', () => {
     const trace = countingSort.run({ values: [0, 5, 9, 2] });
     const state = (trace.snapshots.at(-1) ?? trace.initial).auxiliary.counts?.state as Record<
