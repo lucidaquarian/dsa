@@ -56,7 +56,7 @@ export const hashDivision = defineAlgorithm({
       .say(
         `${keys.length} keys in ${m} buckets: load factor ${stats.load}, ${stats.collisions} collision${stats.collisions === 1 ? '' : 's'}, longest chain ${stats.longest}. ` +
           (isPrime(m)
-            ? `${m} is prime, so keys sharing a factor with m still spread out.`
+            ? `${m} is prime, so it shares no factor with any stride smaller than itself: step through keys by a fixed amount and the buckets cycle through all ${m} before one repeats. What no m can separate is keys that differ by a multiple of ${m} — ${m}, ${2 * m} and ${3 * m} together in bucket 0 is only the run of those that starts at 0.`
             : `${m} is not prime: keys that share a factor with ${m} pile into the same buckets. A prime m spreads them better.`),
       )
       .auxiliary('stats', 'map', stats);

@@ -8,6 +8,7 @@ import { listSearch } from '@/algorithms/linkedList/search';
 import { listTraverse } from '@/algorithms/linkedList/traverse';
 import { chainFrom } from '@/engine/reducers/linked';
 import type { AlgorithmMeta } from '@/engine/registry';
+import { sourceLines } from '@/engine/registry';
 import type { LinkedSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -156,5 +157,38 @@ describe('linked list traces', () => {
     const order = registry.byCategory().map((g) => g.category);
     expect(order).toContain('linked-list');
     expect(order.indexOf('linked-list')).toBeGreaterThan(order.indexOf('searching'));
+  });
+});
+
+describe('the code shown beside insert', () => {
+  /**
+   * The panel is the page's claim about which branch the run took, so the guard shown has to
+   * admit the input the run says it admitted. For position 'index' with index 0 it did not:
+   * `position === 'head' || list.head === null` is false for an index-0 insert into a list that
+   * already has a head, so a reader following the displayed code would fall through to the walk,
+   * take zero steps, and relink after the old head — 10, 99, 20, 30 where the animation shows
+   * 99, 10, 20, 30. The index-0 case is reachable from both the page's generator and its schema.
+   */
+  const input = { values: [10, 20, 30], value: 99, position: 'index' as const, index: 0 };
+
+  it('shows a guard that admits the index-0 insert it narrates as the head case', () => {
+    const trace = listInsert.run(input);
+    const lines = sourceLines(listInsert.source.ts);
+    const step = trace.events.find((e) => (e.message ?? '').includes('head case'));
+    expect(step, 'no step narrates the head case for an index-0 insert').toBeDefined();
+    expect(step?.message).toBe(
+      'Index 0 sits in front of every existing node, so this is the head case.',
+    );
+    const shown = lines[(step?.line ?? 0) - 1] ?? '';
+    expect(shown).toContain('if (');
+    expect(shown).toContain('index === 0');
+    expect(finalValues(trace)).toEqual([99, 10, 20, 30]);
+  });
+
+  it('scopes that index-0 case to position index, so a defaulted tail insert still walks past it', () => {
+    const lines = sourceLines(listInsert.source.ts);
+    const guard = lines.find((l) => l.includes('index === 0')) ?? '';
+    expect(guard).toContain("position === 'index' && index === 0");
+    expect(finalValues(listInsert.run({ ...input, position: 'tail' }))).toEqual([10, 20, 30, 99]);
   });
 });
