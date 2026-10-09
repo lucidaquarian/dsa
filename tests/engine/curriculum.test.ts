@@ -82,4 +82,83 @@ describe('curriculum', () => {
       expect(nextInCurriculum(before), `after ${before}`).toBe(after);
     }
   });
+
+  /**
+   * One pair per thing-built-on-another. The list is the argument, so it is written out rather
+   * than derived: a page that needs a structure should not be met before the page that teaches it.
+   */
+  it('teaches the page a page is built on first', () => {
+    const AFTER: [string, string][] = [
+      ['heap-sort', 'heap-insert'],
+      ['dijkstra', 'heap-insert'],
+      ['prim', 'heap-insert'],
+      ['indexed-pq', 'heap-insert'],
+      ['d-ary-heap', 'heap-insert'],
+      ['pairing-heap', 'heap-insert'],
+      ['fibonacci-heap', 'heap-insert'],
+      ['binomial-heap', 'heap-insert'],
+      ['median-stream', 'heap-insert'],
+      ['top-k', 'heap-insert'],
+      ['k-way-merge', 'heap-insert'],
+      ['a-star', 'dijkstra'],
+      ['johnson', 'bellman-ford'],
+      ['johnson', 'dijkstra'],
+      ['kruskal', 'union-find'],
+      ['boruvka', 'union-find'],
+      ['second-best-mst', 'kruskal'],
+      ['kosaraju-scc', 'dfs-recursive'],
+      ['tarjan-scc', 'dfs-recursive'],
+      ['articulation-points', 'dfs-recursive'],
+      ['topological-sort-kahn', 'bfs'],
+      ['edmonds-karp', 'bfs'],
+      ['dinic', 'edmonds-karp'],
+      ['min-cost-max-flow', 'edmonds-karp'],
+      ['hopcroft-karp', 'bipartite-matching'],
+      ['avl-insert', 'bst-insert'],
+      ['red-black-tree', 'bst-insert'],
+      ['splay-tree', 'bst-insert'],
+      ['treap', 'bst-insert'],
+      ['order-statistics-tree', 'bst-insert'],
+      ['b-tree', 'bst-insert'],
+      ['segment-tree-lazy', 'segment-tree'],
+      ['merge-sort-tree', 'segment-tree'],
+      ['persistent-segment-tree', 'segment-tree'],
+      ['heavy-light-decomposition', 'segment-tree'],
+      ['lca-binary-lifting', 'bst-traversal'],
+      ['lcp-kasai', 'suffix-array'],
+      ['longest-repeated-substring', 'suffix-array'],
+      ['aho-corasick', 'trie'],
+      ['radix-tree', 'trie'],
+      ['suffix-tree', 'trie'],
+      ['kmp', 'naive-pattern-matching'],
+      ['boyer-moore', 'naive-pattern-matching'],
+      ['rabin-karp', 'hash-polynomial'],
+      ['tim-sort', 'merge-sort'],
+      ['intro-sort', 'quick-sort'],
+      ['count-inversions', 'merge-sort'],
+      ['quick-sort', 'two-pointers'],
+      ['hash-linear-probing', 'hash-chaining'],
+      ['hash-double-hashing', 'hash-linear-probing'],
+      ['cuckoo-hashing', 'hash-linear-probing'],
+      ['bloom-filter', 'hash-chaining'],
+      ['lru-cache', 'linked-list-doubly'],
+      ['lfu-cache', 'lru-cache'],
+      ['fibonacci-memoization', 'fibonacci-recursive'],
+      ['fibonacci-tabulation', 'fibonacci-memoization'],
+      ['knapsack-01-1d', 'knapsack-01'],
+      ['matrix-chain-multiplication', 'fibonacci-tabulation'],
+      ['palindrome-partitioning', 'longest-palindromic-subsequence'],
+    ];
+    const order = curriculumOrder();
+    const at = new Map(order.map((id, i) => [id, i]));
+    const wrong: string[] = [];
+    for (const [later, earlier] of AFTER) {
+      const l = at.get(later);
+      const e = at.get(earlier);
+      expect(l, `${later} is in the reading order`).toBeDefined();
+      expect(e, `${earlier} is in the reading order`).toBeDefined();
+      if (l !== undefined && e !== undefined && l < e) wrong.push(`${later} before ${earlier}`);
+    }
+    expect(wrong).toEqual([]);
+  });
 });
