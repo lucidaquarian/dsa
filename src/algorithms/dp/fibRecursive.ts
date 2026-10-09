@@ -13,7 +13,11 @@ export const fibRecursive = defineAlgorithm({
   name: 'Fibonacci: naive recursion',
   category: 'dp',
   structure: 'composite',
-  complexity: { time: { best: 'O(2ⁿ)', average: 'O(φⁿ)', worst: 'O(2ⁿ)' }, space: 'O(n)' },
+  // Exactly 2·F(n+1) − 1 calls, which is Θ(φⁿ): the shape of the recursion tree is fixed by n,
+  // so there is no best or worst case to separate. The familiar 2ⁿ is the loose bound that
+  // comes from pretending the tree is complete, and it used to sit here as the best case —
+  // leaving an average that looked better than the best, which cannot happen.
+  complexity: { time: { best: 'O(φⁿ)', average: 'O(φⁿ)', worst: 'O(φⁿ)' }, space: 'O(n)' },
   tags: ['top-down', 'recursion-tree', 'overlapping-subproblems', 'exponential'],
   source: { ts: source },
   inputSchema: nSchema(7, 6),
