@@ -145,7 +145,10 @@ export const vanEmdeBoas = defineAlgorithm({
     t.highlightCell([], 'muted');
     t.highlightCell([], 'compare');
     const scanned = answer === NONE ? UNIVERSE - query - 1 : answer - query;
-    t.line(9)
+    // Which of the three returns produced the answer: the query's own cluster, the summary
+    // reporting nothing above it, or the next cluster's minimum.
+    const answerLine = answer === NONE ? 8 : Math.floor(answer / SQRT_U) === qc ? 5 : 9;
+    t.line(answerLine)
       .say(
         (answer === NONE
           ? `No successor: ${String(query)} is the largest member. `

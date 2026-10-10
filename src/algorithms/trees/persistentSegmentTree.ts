@@ -141,7 +141,7 @@ export const persistentSegmentTree = defineAlgorithm({
         for (const child of [node * 2, node * 2 + 1]) {
           const at = owner[v]?.[child] ?? 0;
           const shared = at !== v;
-          t.line(shared ? 4 : 6)
+          t.line(shared ? (child % 2 === 0 ? 4 : 5) : 6)
             .say(
               shared
                 ? `${String(sums[v]?.[node] ?? 0)}'s other child is version ${String(at)}'s ` +

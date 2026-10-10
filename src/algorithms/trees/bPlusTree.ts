@@ -127,7 +127,7 @@ export const bPlusTree = defineAlgorithm({
               : previous !== undefined
                 ? `${key} is at or above the last separator ${previous}`
                 : `there is one child to take`;
-          t.line(5)
+          t.line(6)
             .say(
               `Signposts here: ${list(node.keys)}. ${reason}, so take that child. None of these ` +
                 `numbers is the data — each one is a copy of the smallest key of the subtree to ` +
