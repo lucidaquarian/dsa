@@ -136,7 +136,7 @@ export const spfa = defineAlgorithm({
         break;
       }
 
-      t.line(6)
+      t.line(7)
         .say(
           `Take ${t.label(u)} off the queue; its distance is ${String(dist.get(u) ?? 0)}. Only ` +
             'its out-edges can be worth trying, because only its distance has changed since ' +

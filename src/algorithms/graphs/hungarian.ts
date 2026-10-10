@@ -167,7 +167,7 @@ export const hungarian = defineAlgorithm({
       applyDelta(a, cover.rows, cover.cols, d);
       for (const [i, j] of uncovered) t.line(18).setCell(i, j, at(i, j));
       for (const [i, j] of twice) t.line(19).setCell(i, j, at(i, j));
-      t.line(15)
+      t.line(18)
         .say(
           `Take ${String(d)} off every uncovered cell and add it back where two lines crossed. ` +
             `Every row and column keeps its relative costs, so the best assignment is unchanged.`,
