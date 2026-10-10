@@ -105,7 +105,7 @@ export const anagramCheck = defineAlgorithm({
     const wrong = tally.flatMap((n, c): CellRef[] => (n === 0 ? [] : [[2, c]]));
     const answer = wrong.length === 0;
 
-    t.line(7)
+    t.line(answer ? 9 : 7)
       .say(
         answer
           ? `Every difference is zero: the two words use exactly the same letters, so ` +
