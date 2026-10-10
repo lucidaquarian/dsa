@@ -110,7 +110,7 @@ export const postfixEval = defineAlgorithm({
     const top = t.at('top');
     const remaining = t.size();
     if (top === null || remaining !== 1) {
-      t.line(11)
+      t.line(12)
         .say(
           `The input ran out with ${String(remaining)} values still on the stack rather than one, ` +
             'so this was not a complete postfix expression.',
@@ -120,7 +120,7 @@ export const postfixEval = defineAlgorithm({
     }
 
     const answer = Number(t.value(top));
-    t.line(11)
+    t.line(12)
       .say(
         `One value is left, and that is the answer: ${String(answer)}. It took ${String(applied)} ` +
           'applications and no backtracking — every operator was ready the moment it was read.',

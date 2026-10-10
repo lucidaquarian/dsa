@@ -78,9 +78,9 @@ export const dequeOperations = defineAlgorithm({
           t.line(6)
             .say(front ? `Point it at the current front (${t.value(front)}).` : 'Its next is null.')
             .link(node, front);
-          t.line(8).say('Move front to the new node.').pointer('front', node);
           if (!front)
             t.line(7).say('The deque was empty, so it is also the rear.').pointer('rear', node);
+          t.line(8).say('Move front to the new node.').pointer('front', node);
           t.highlightNode([], 'active');
           break;
         }
