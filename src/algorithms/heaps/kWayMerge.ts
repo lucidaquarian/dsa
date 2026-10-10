@@ -201,7 +201,7 @@ export const kWayMerge = defineAlgorithm({
       if (nextValue !== undefined) {
         heap.push({ value: nextValue, list: top.list, at: nextAt });
         siftUp(heap.length - 1);
-        t.line(8)
+        t.line(9)
           .say(
             `List ${String(top.list)} advances to ${String(nextValue)}, which takes its place in ` +
               'the heap. Only that one list advanced; the others were not touched.',
@@ -211,7 +211,7 @@ export const kWayMerge = defineAlgorithm({
             g({ type: 'highlightCell', cells: [[top.list, nextAt]], style: 'compare' }),
           );
       } else {
-        t.line(7)
+        t.line(8)
           .say(
             `List ${String(top.list)} is exhausted, so the heap shrinks to ${plural(heap.length, 'entry', 'entries')}.`,
           )
@@ -219,7 +219,7 @@ export const kWayMerge = defineAlgorithm({
       }
     }
 
-    t.line(10)
+    t.line(11)
       .say(
         `Merged: ${out.join(', ')}. Every value was moved once and cost one heap operation of ` +
           `log ${String(k)}, ${plural(comparisons, 'comparison')} in all. Scanning all ` +
