@@ -9,6 +9,7 @@ import {
   type RadixInput,
   type TrieInput,
 } from '@/algorithms/strings/trieInput';
+import { sourceLines } from '@/engine/registry';
 import type { GraphSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -301,6 +302,166 @@ describe('Trie: delete', () => {
         Object.keys(snapshot.nodes).length - 1,
       );
     }
+  });
+});
+
+describe('the code shown beside the trie', () => {
+  /**
+   * The displayed `complete` walked `node.children` straight through, in whatever order the
+   * words happened to arrive, while everything else about the page is alphabetical: `childrenOf`
+   * sorts, the layout puts the leaves left to right in that order, and `completionsUnder` is
+   * documented a to z. On the dictionary `low,lot,lots,log,lo` the code as shown suggests
+   * lo, low, lot, lots, log under "lo" where the page prints and draws lo, log, lot, lots, low —
+   * so the listing a reader transcribes produced a different suggestion list, and a different
+   * walk, from the one on screen beside it.
+   *
+   * The pins below judge the listing by what it computes rather than by its text. The walk line
+   * is found by text and not by number, so re-wrapping the listing cannot drift them; the child
+   * order is read off that line; and the listing's own insert, find and complete, written out
+   * here, are then run over the page's dictionary and compared against both the suggestion list
+   * the closing sentence names and every child the walk narrates stepping down to. Putting a Map
+   * iteration back selects the insertion-order reference and both comparisons fail together.
+   */
+  const walkLine = sourceLines(trie.source.ts).find((l) => /walk\(.*spelt \+ c\)/.test(l)) ?? '';
+
+  /** A node of the trie the listing builds: one Map per node, keyed as the words arrive. */
+  interface Shown {
+    children: Map<string, Shown>;
+    isWord: boolean;
+  }
+  /** How the displayed walk orders one node's children before stepping down into them. */
+  type ChildOrder = (keys: readonly string[]) => string[];
+  const alphabetical: ChildOrder = (keys) => [...keys].sort();
+  const asTyped: ChildOrder = (keys) => [...keys];
+
+  /**
+   * The listing's `insert`, `find` and `complete` written out, with only the child order left as
+   * a parameter — that order is the single thing taken from the displayed line. `descents`
+   * records each child the walk steps down to, which is what the walk line narrates one step at
+   * a time.
+   */
+  const asShownBy = (
+    order: ChildOrder,
+    words: readonly string[],
+    prefix: string,
+  ): { suggestions: string[]; descents: string[] } => {
+    const root: Shown = { children: new Map(), isWord: false };
+    for (const word of words) {
+      let node = root;
+      for (const c of word) {
+        let next = node.children.get(c);
+        if (next === undefined) {
+          next = { children: new Map(), isWord: false };
+          node.children.set(c, next);
+        }
+        node = next;
+      }
+      node.isWord = true;
+    }
+    let start: Shown | undefined = root;
+    for (const c of prefix) start = start?.children.get(c);
+    const suggestions: string[] = [];
+    const descents: string[] = [];
+    const walk = (node: Shown, spelt: string): void => {
+      if (node.isWord) suggestions.push(spelt);
+      for (const c of order([...node.children.keys()])) {
+        const child = node.children.get(c);
+        if (child === undefined) continue;
+        descents.push(spelt + c);
+        walk(child, spelt + c);
+      }
+    };
+    if (start !== undefined) walk(start, prefix);
+    return { suggestions, descents };
+  };
+
+  const narration = (input: TrieInput): string[] =>
+    trie.run(input).events.flatMap((e) => (typeof e.message === 'string' ? [e.message] : []));
+
+  /** Every child the walk narrates stepping down to, in the order the steps were emitted. */
+  const descentsNarrated = (messages: readonly string[]): string[] =>
+    messages.flatMap((m) => {
+      const step = /^Walking down to "([^"]+)", one character longer than its parent\.$/.exec(m);
+      const child = step?.[1];
+      return child === undefined ? [] : [child];
+    });
+
+  it('walks the children of a node in the order the page completes in', () => {
+    expect(walkLine, 'trie: the listing never steps down to a child').not.toBe('');
+    expect(walkLine, 'trie: the listing walks the children unordered').toMatch(
+      /\[\.\.\.node\.children\.keys\(\)\]\.sort\(\)/,
+    );
+  });
+
+  it('suggests and walks exactly what the listing beside it would', () => {
+    // The order the displayed line puts a node's children in; nothing else is read off it.
+    const sorts = walkLine.includes('.sort()');
+    const overTheMap = /\bof node\.children(?:\.keys\(\)|\.values\(\)|\.entries\(\))?\)/.test(
+      walkLine,
+    );
+    expect(
+      sorts !== overTheMap,
+      `trie: cannot tell what order this walks children in: "${walkLine}"`,
+    ).toBe(true);
+    const shown = sorts ? alphabetical : asTyped;
+
+    const cases: [string, TrieInput][] = [
+      ...SEEDS.map((seed): [string, TrieInput] => [`seed ${seed}`, generateTrieInput(seed)]),
+      // Under "ba" the words arrive t, h, d, g, n, so insertion order gives bat, bath, bad, bag,
+      // ban where alphabetical gives bad, bag, ban, bat, bath. Written out as well as generated,
+      // so the guard at the end cannot go slack if the generator's dictionaries change.
+      ['bat under ba', { words: 'bat,bath,bad,bag,ban', word: 'bat', prefix: 'ba', remove: 'bat' }],
+      // The same disagreement at the root, with an empty prefix walking the whole trie: d before
+      // c as the words were typed, c before d in order.
+      ['the whole trie', { words: 'dog,do,car,card', word: 'car', prefix: '', remove: 'do' }],
+      // And one where the orders part company a level below the prefix node rather than at it.
+      ['he under h', { words: 'hi,his,hit,her,here', word: 'he', prefix: 'h', remove: 'here' }],
+    ];
+
+    const separating: string[] = [];
+    for (const [label, input] of cases) {
+      const words = cleanWords(input.words);
+      const prefix = cleanQuery(input.prefix);
+      const at = `trie: "${prefix}" in ${input.words} (${label})`;
+      const inOrder = asShownBy(alphabetical, words, prefix);
+      if (JSON.stringify(asShownBy(asTyped, words, prefix)) !== JSON.stringify(inOrder))
+        separating.push(label);
+      const would = asShownBy(shown, words, prefix);
+
+      const messages = narration(input);
+      const sentence = messages.filter((m) => m.startsWith(`Under "${prefix}" the trie holds `));
+      expect(sentence, `${at}: the closing sentence`).toHaveLength(1);
+      const said = /the trie holds (\d+) words?(?:: ([^.]*))?\./.exec(sentence[0] ?? '');
+      const named = said?.[2];
+      // Every suggestion the page names, in the order it names them, against the list the code
+      // on screen would have collected.
+      expect(named === undefined ? [] : named.split(', '), `${at}: the suggestions named`).toEqual(
+        would.suggestions,
+      );
+      expect(Number(said?.[1]), `${at}: the count the sentence opens with`).toBe(
+        would.suggestions.length,
+      );
+      // And every step down, over the whole run: the sentence is said once but the walk line
+      // narrates once per child, and an order can only be wrong in the middle of a sequence.
+      expect(descentsNarrated(messages), `${at}: the order the children are walked`).toEqual(
+        would.descents,
+      );
+      // The listing agreeing with the page is only worth something because the page is right,
+      // so the page's own order is checked against the dictionary filtered and sorted.
+      expect(inOrder.suggestions, `${at}: a to z`).toEqual(
+        words.filter((w) => w.startsWith(prefix)).sort(),
+      );
+    }
+
+    // The two orders coincide on most of these — under "sun" the words arrive alphabetically
+    // already — so a pin written only against those would pass whichever way the listing walked.
+    // These are the dictionaries that tell the two apart, and the written-out ones always do.
+    for (const must of ['bat under ba', 'the whole trie', 'he under h'])
+      expect(separating, `trie: ${must} no longer separates the two walk orders`).toContain(must);
+    expect(
+      separating.filter((l) => l.startsWith('seed ')).length,
+      'trie: no generated dictionary reaches a node whose children arrive out of order',
+    ).toBeGreaterThan(0);
   });
 });
 

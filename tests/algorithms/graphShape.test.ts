@@ -98,6 +98,92 @@ describe('Transitive closure', () => {
       expect(aux(trace, 'closure')['reachable pairs'], `seed ${seed}`).toBe(offDiagonal);
     }
   });
+
+  /**
+   * Ordered pairs joined by a single edge, counted off the edge list. An undirected edge marks
+   * reach[a][b] and reach[b][a], so this is twice the drawn edge count on an undirected input;
+   * the page's own starting matrix is built the same way and the two must not be confused.
+   */
+  function adjacentPairs(input: ReturnType<typeof generateGraphInput>): number {
+    const spec = input.graph;
+    const ids = spec.nodes.map((n) => n.id);
+    const at = new Map(ids.map((id, i) => [id, i] as const));
+    const adj = ids.map(() => ids.map(() => false));
+    for (const e of spec.edges) {
+      const a = at.get(e.from);
+      const b = at.get(e.to);
+      if (a === undefined || b === undefined) continue;
+      const row = adj[a];
+      if (row) row[b] = true;
+      if (!spec.directed) {
+        const back = adj[b];
+        if (back) back[a] = true;
+      }
+    }
+    return adj.flatMap((row, i) => row.filter((v, j) => i !== j && v)).length;
+  }
+
+  /** Every sentence that makes the closing comparison, so none of them can drift unnoticed. */
+  const comparisons = (trace: Trace<'composite'>): string[] =>
+    trace.events.map((e) => e.message ?? '').filter((m) => m.includes('up from'));
+
+  /**
+   * The number the closing sentence compares against counts cells of the starting matrix, not
+   * edges of the graph the reader is looking at: on an undirected input one drawn edge fills two
+   * cells, so naming it an edge count overstates the picture twofold. Seeds 2, 5, 8 and 11 take
+   * the undirected preset, where the two units differ. The sum is pinned too, because the panel
+   * row invites the reader to add the first and last and get the middle one.
+   */
+  it('compares against the ordered pairs a single edge joined, not the edge count', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const input = transitiveClosure.generateInput(seed);
+      const joined = adjacentPairs(input);
+      const trace = transitiveClosure.run(input);
+      const closure = aux(trace, 'closure');
+      expect(closure['joined by one edge'], `seed ${seed}`).toBe(joined);
+      expect(joined + Number(closure['added by composition']), `seed ${seed}`).toBe(
+        Number(closure['reachable pairs']),
+      );
+      const said = comparisons(trace);
+      expect(said.length, `seed ${seed}`).toBeGreaterThan(0);
+      for (const message of said)
+        expect(message, `seed ${seed}`).toContain(
+          `${String(joined)} ${joined === 1 ? 'pair' : 'pairs'} a single edge joined`,
+        );
+    }
+  });
+
+  /**
+   * The same claim on a hand-made input, so the pin does not rest on the classic-7 preset
+   * staying undirected: a two-edge path, four ordered pairs, and nothing else to confuse them.
+   */
+  it('counts both cells of an undirected edge', () => {
+    const input: ReturnType<typeof generateGraphInput> = {
+      ...transitiveClosure.generateInput(1),
+      graph: {
+        directed: false,
+        weighted: false,
+        nodes: [{ id: 'n0' }, { id: 'n1' }, { id: 'n2' }],
+        edges: [
+          { from: 'n0', to: 'n1' },
+          { from: 'n1', to: 'n2' },
+        ],
+      },
+    };
+    const joined = adjacentPairs(input);
+    // Worth asserting: the case only bites where the two counts differ.
+    expect(joined).not.toBe(input.graph.edges.length);
+    const trace = transitiveClosure.run(input);
+    const closure = aux(trace, 'closure');
+    expect(closure['joined by one edge']).toBe(joined);
+    expect(joined + Number(closure['added by composition'])).toBe(
+      Number(closure['reachable pairs']),
+    );
+    const said = comparisons(trace);
+    expect(said.length).toBeGreaterThan(0);
+    for (const message of said)
+      expect(message).toContain(`${String(joined)} pairs a single edge joined`);
+  });
 });
 
 describe('Transpose and degree sequences', () => {

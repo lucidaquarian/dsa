@@ -11,6 +11,7 @@ import {
   ringHash,
 } from '@/algorithms/hashing/consistentHashing';
 import { cuckooHashing, generateCuckooInput, h1, h2 } from '@/algorithms/hashing/cuckooHashing';
+import type { CuckooInput } from '@/algorithms/hashing/cuckooHashing';
 import { parseWords } from '@/algorithms/hashing/input';
 import type { AlgorithmMeta } from '@/engine/registry';
 import type { GraphSnapshot, GridSnapshot, HashSnapshot, Trace } from '@/engine/trace';
@@ -257,6 +258,129 @@ describe('Consistent hashing', () => {
 const cells = (s: GridSnapshot): (number | null)[][] =>
   s.cells.map((row) => row.map((c) => (typeof c === 'number' ? c : null)));
 
+/** The page's own clamp on the table size, so a reference walk uses the tables the page uses. */
+const slotsPerTable = (m: number): number => Math.max(4, Math.min(12, Math.floor(m)));
+
+interface CuckooWalk {
+  /**
+   * One entry per insert attempt, in the order the attempts happen (the re-inserts a rebuild
+   * triggers included): how many keys already in the tables had to move aside before the
+   * arriving key found a free slot. The arriving key is never one of them — it is the insert
+   * they moved for. `null` is an attempt that ran 2m hops without finding a gap, which ends in
+   * a rebuild and has no placement at all.
+   */
+  moved: (number | null)[];
+  slots: number;
+}
+
+/**
+ * Cuckoo insertion written out from the listing the page displays, driven by the two hash
+ * functions it exports: the arriving key takes its slot outright, whoever was sitting there goes
+ * to its one other home, and a chain that runs out of hops is a cycle — both tables are emptied
+ * under a fresh seed and everything is re-inserted. Nothing here reads the trace.
+ */
+function referenceCuckoo(input: CuckooInput): CuckooWalk {
+  const slots = slotsPerTable(input.m);
+  const keys = [...new Set(input.keys)].slice(0, 12);
+  const tables = [
+    new Array<number | null>(slots).fill(null),
+    new Array<number | null>(slots).fill(null),
+  ];
+  const moved: (number | null)[] = [];
+  const placed: number[] = [];
+  let seed = 0;
+  let rebuilds = 0;
+
+  const insert = (key: number): boolean => {
+    let cur = key;
+    let displaced = 0;
+    for (let step = 0; step < 2 * slots; step++) {
+      const row = step % 2 === 0 ? 0 : 1;
+      const slot = row === 0 ? h1(cur, seed, slots) : h2(cur, seed, slots);
+      const table = tables[row] ?? [];
+      const evicted = table[slot] ?? null;
+      table[slot] = cur;
+      if (evicted === null) {
+        moved.push(displaced);
+        return true;
+      }
+      displaced += 1; // the key that was sitting there is out of its slot, so it has moved
+      cur = evicted;
+    }
+    moved.push(null);
+    return false;
+  };
+
+  /** The page gives up after twelve fresh seeds; these inputs need one or two, or none. */
+  const place = (key: number): void => {
+    if (insert(key)) return;
+    if (rebuilds >= 12) return;
+    rebuilds += 1;
+    const live = [...placed];
+    for (const table of tables) table.fill(null);
+    seed += 1;
+    for (const k of live) place(k);
+  };
+
+  for (const key of keys) {
+    placed.push(key);
+    place(key);
+  }
+  return { moved, slots };
+}
+
+interface NarratedInsert {
+  key: number;
+  /**
+   * What the sentence closing the attempt claims moved: the number in "N keys moved to make
+   * room for one insert", 0 for a key that landed straight away, `null` for an attempt that
+   * ended in a rebuild with nothing placed.
+   */
+  claimed: number | null;
+  /** How many eviction sentences the page showed inside this attempt. */
+  shown: number;
+  /** The closing sentence itself, for the wording check and the failure message. */
+  message: string;
+}
+
+/** Splits the narration into insert attempts, the way the page announces them. */
+function narratedInserts(trace: Trace): NarratedInsert[] {
+  const out: NarratedInsert[] = [];
+  let open: NarratedInsert | null = null;
+  for (const message of messages(trace)) {
+    const started = /^insert\((\d+)\):/.exec(message);
+    if (started) {
+      if (open) out.push(open); // an attempt the page never closed; the comparison will say so
+      open = { key: Number(started[1]), claimed: null, shown: 0, message: '' };
+      continue;
+    }
+    if (!open) continue;
+    if (message.includes('is thrown out')) {
+      open.shown += 1;
+      continue;
+    }
+    const stopped = /(\d+) keys? moved to make room for one insert\./.exec(message);
+    if (stopped) {
+      out.push({ ...open, claimed: Number(stopped[1]), message });
+      open = null;
+      continue;
+    }
+    if (message.includes('lands there straight away')) {
+      out.push({ ...open, claimed: 0, message });
+      open = null;
+      continue;
+    }
+    // The hop limit: the chain never stopped, so the page rebuilds rather than narrating a
+    // placement, and the attempt closes having claimed nothing.
+    if (message.includes('going round in a') || message.includes('will not fit in')) {
+      out.push({ ...open, claimed: null, message });
+      open = null;
+    }
+  }
+  if (open) out.push(open);
+  return out;
+}
+
 describe('Cuckoo hashing', () => {
   it('leaves every key in one of its own two homes, under one set of hash functions', () => {
     for (let seed = 1; seed <= 5; seed++) {
@@ -297,6 +421,74 @@ describe('Cuckoo hashing', () => {
     const said = messages(cuckooHashing.run(schemaDefault));
     expect(said.some((m) => m.includes('going round in a'))).toBe(true);
     expect(said.some((m) => m.includes('thrown out'))).toBe(true);
+  });
+
+  /**
+   * "N keys moved to make room for one insert" counts the keys a chain displaced, and the
+   * arriving key is not one of them: it is the insert they moved for. Counting it reads the
+   * plainest cascade — one key pushed out of its slot — as two keys moving, which contradicts
+   * the chain drawn beside the sentence, where exactly one key changes slot. The count is
+   * re-derived here by replaying the displayed insert loop, and checked at every chain-stop
+   * sentence of every run rather than at the first one; it is also checked against the page's
+   * own eviction sentences, which are those same keys moving, drawn one hop at a time.
+   */
+  it('counts the keys a chain displaced, not the key that arrived', () => {
+    const cases: [string, CuckooInput][] = [
+      ...[1, 4, 9].map((seed): [string, CuckooInput] => [
+        `seed ${String(seed)}`,
+        generateCuckooInput(seed),
+      ]),
+      // A second table size, so the pin is not an accident of the eight slots the generator gives.
+      ['ten keys in twelve slots', { keys: [31, 47, 58, 62, 73, 88, 91, 19, 24, 55], m: 12 }],
+    ];
+    const sentence = (n: number) =>
+      `${n} key${n === 1 ? '' : 's'} moved to make room for one insert.`;
+    const chains: number[] = [];
+    for (const [where, input] of cases) {
+      const { moved, slots } = referenceCuckoo(input);
+      const trace = cuckooHashing.run(input);
+      const inserts = narratedInserts(trace);
+      // The same attempts in the same order, re-inserts after a rebuild included. Without this
+      // the per-attempt checks below could be comparing the walk against a different insert.
+      expect(
+        inserts.map((i) => i.claimed),
+        `${where}: keys moved, per insert attempt`,
+      ).toEqual(moved);
+      expect(
+        moved.filter((c) => c !== null && c > 0).length,
+        `${where} narrates at least one chain`,
+      ).toBeGreaterThanOrEqual(1);
+
+      for (const [index, insert] of inserts.entries()) {
+        const expected = moved[index] ?? null;
+        const at = `${where}: insert(${insert.key})`;
+        if (expected === null) continue; // the hop limit: a rebuild, with no placement to narrate
+        // The keys the page threw out, hop by hop, are the keys the sentence counts.
+        expect(insert.shown, `${at} evictions drawn`).toBe(expected);
+        if (expected === 0) {
+          expect(insert.message, `${at} displaced nobody`).not.toContain('moved to make room');
+          continue;
+        }
+        expect(insert.message, at).toContain(sentence(expected));
+        chains.push(expected);
+      }
+
+      // The closing summary's "longest chain" is the neighbouring quantity and a different one:
+      // a chain of length 1 is a plain placement, so it is one more than the most keys a single
+      // insert displaced. Both are pinned, so correcting either cannot quietly shift the other.
+      const placements = moved.filter((c): c is number => c !== null);
+      const longest = Math.max(1, ...placements.map((c) => c + 1));
+      const hops = moved.reduce<number>((sum, c) => sum + (c === null ? 2 * slots : c + 1), 0);
+      const said = messages(trace);
+      const summary = said[said.length - 1] ?? '';
+      expect(summary, `${where}: longest chain`).toContain(`the longest chain ${longest} long`);
+      expect(summary, `${where}: hops`).toContain(`${hops} hop${hops === 1 ? '' : 's'} in total`);
+    }
+    // Both wordings are exercised, so neither can pass vacuously: a chain that displaced a
+    // single key, where the plural has to stay singular, and a cascade of several, where an
+    // off-by-one is unmistakable.
+    expect(Math.min(...chains), 'a chain that displaced one key').toBe(1);
+    expect(Math.max(...chains), 'a real cascade').toBeGreaterThanOrEqual(3);
   });
 
   it('answers a lookup from exactly two slots, present or absent', () => {

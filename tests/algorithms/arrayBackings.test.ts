@@ -3,6 +3,7 @@ import { generateWrappingOps } from '@/algorithms/stackQueue/arrayOps';
 import { parseOps } from '@/algorithms/stackQueue/ops';
 import { queueCircular } from '@/algorithms/stackQueue/queueCircular';
 import { stackArray } from '@/algorithms/stackQueue/stackArray';
+import { sourceLines } from '@/engine/registry';
 import type { ArraySnapshot, Trace } from '@/engine/trace';
 
 const last = (trace: Trace<'array'>): ArraySnapshot => trace.snapshots.at(-1) ?? trace.initial;
@@ -189,5 +190,98 @@ describe('what the closing frame says about the shape', () => {
     expect(message(wrapped)).toContain('two runs');
     const plainRun = queueCircular.run({ ops: 'enqueue 1, enqueue 2', capacity: 4 });
     expect(message(plainRun)).toContain('one run');
+  });
+});
+
+/**
+ * What the closing frame claims the queue stores.
+ *
+ * The listing settles the question in a comment on its own declaration line — `front = 0;
+ * size = 0;  // rear is derived, not stored` — and `run` agrees with it, declaring front and
+ * size and computing the panel's rear from the two. The closing sentence used to say "Front and
+ * rear are kept as indices", contradicting the line the reader is looking at while they read it.
+ * So both halves are pinned: that rear really is derived on every frame that shows one, checked
+ * against the arithmetic rather than against anything read off the page, and that no sentence
+ * claims rear is state. The declaration line is found by text so the pin cannot drift when the
+ * listing is re-wrapped.
+ */
+describe('what the circular queue says it stores', () => {
+  const messages = (trace: Trace<'array'>): string[] =>
+    trace.events.flatMap((e) => (typeof e.message === 'string' ? [e.message] : []));
+  const closing = (trace: Trace<'array'>): string => messages(trace).at(-1) ?? '';
+
+  /** A circular queue carrying front and size only, written straight from the definition. */
+  const referenceIndices = (opsText: string, capacity: number): { front: number; size: number } => {
+    let front = 0;
+    let size = 0;
+    for (const op of parseOps(opsText, ['enqueue', 'dequeue'], ['enqueue'])) {
+      if (op.name === 'enqueue') {
+        if (size < capacity) size++;
+      } else if (size > 0) {
+        front = (front + 1) % capacity;
+        size--;
+      }
+    }
+    return { front, size };
+  };
+
+  /**
+   * Measured, not assumed: every seed reaches the closing frame with a non-empty queue, because
+   * the generator always produces a wrap. The two hand-made runs end full and empty, which are
+   * the cases where a stored rear and a derived one are easiest to confuse.
+   */
+  const RUNS: [string, { ops: string; capacity: number }][] = [
+    ...[1, 4, 9].map((seed): [string, { ops: string; capacity: number }] => [
+      `seed ${seed}`,
+      queueCircular.generateInput(seed),
+    ]),
+    ['ends full', { ops: 'enqueue 1, enqueue 2, enqueue 3, dequeue, enqueue 4', capacity: 3 }],
+    ['ends empty', { ops: 'dequeue, enqueue 9, dequeue, dequeue', capacity: 3 }],
+  ];
+
+  it('carries no rear of its own: every panel shows front + size - 1, wrapped', () => {
+    for (const [label, input] of RUNS) {
+      const trace = queueCircular.run(input);
+      let seen = 0;
+      for (const [i, snapshot] of [trace.initial, ...trace.snapshots].entries()) {
+        const state = snapshot.auxiliary.queue?.state;
+        if (typeof state !== 'object' || state === null) continue;
+        const { front, size, rear } = state as Record<string, unknown>;
+        const capacity = snapshot.elements.length;
+        seen++;
+        if (size === 0) {
+          // An empty queue has no rear to show, so whatever stands in its place is not an index.
+          expect(typeof rear, `${label} frame ${i}`).not.toBe('number');
+          continue;
+        }
+        expect(rear, `${label} frame ${i}`).toBe((Number(front) + Number(size) - 1) % capacity);
+      }
+      expect(seen, `${label} shows no queue panel`).toBeGreaterThan(0);
+      // And front and size are the real state: a front-and-size-only model ends where the page does.
+      const state = panel(trace, 'queue');
+      expect({ front: state.front, size: state.size }, label).toEqual(
+        referenceIndices(input.ops, input.capacity),
+      );
+    }
+  });
+
+  /** "rear is kept as an index", in any phrasing: the claim the listing's own comment denies. */
+  const CLAIMS_STORED = /\brear\b[^.]*\b(?:is|are)\s+(?:kept|stored|held)\b/;
+  const CLAIMS_DERIVED = /\brear\b[^.]*\b(?:derived|not stored)\b/;
+
+  it('agrees with its own listing that rear is derived, not stored', () => {
+    const declaration = sourceLines(queueCircular.source.ts).find((l) => /\bfront\s*=\s*0/.test(l));
+    const [declared = '', comment = ''] = (declaration ?? '').split('//');
+    expect(declared, 'no declaration line in the listing').toMatch(/\bfront\b/);
+    expect(declared).toMatch(/\bsize\b/);
+    expect(declared, 'the listing declares a rear after all').not.toMatch(/\brear\b/);
+    expect(comment).toMatch(CLAIMS_DERIVED);
+
+    for (const [label, input] of RUNS) {
+      const trace = queueCircular.run(input);
+      // The closing frame makes the claim once, but no step anywhere may make the wrong one.
+      for (const text of messages(trace)) expect(text, label).not.toMatch(CLAIMS_STORED);
+      expect(closing(trace), label).toMatch(CLAIMS_DERIVED);
+    }
   });
 });

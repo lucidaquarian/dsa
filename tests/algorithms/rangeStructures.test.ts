@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mosAlgorithm } from '@/algorithms/arrays/mosAlgorithm';
-import { blockSize, parseQueries, type Query } from '@/algorithms/arrays/blockInput';
+import {
+  blockSize,
+  parseQueries,
+  type Query,
+  type SparseInput,
+} from '@/algorithms/arrays/blockInput';
 import { sqrtDecomposition } from '@/algorithms/arrays/sqrtDecomposition';
 import { orderStatisticsTree } from '@/algorithms/trees/orderStatisticsTree';
 import { sparseTable } from '@/algorithms/trees/sparseTable';
@@ -185,6 +190,94 @@ describe('Sparse table', () => {
         `seed ${seed}: nothing shared, so nothing to double count`,
       ).toBeGreaterThan(0);
       expect(check['the two blocks add to'], `seed ${seed}`).not.toBe(truth);
+    }
+  });
+
+  /**
+   * The build recounted straight from the definition: row 0 is the array copied in, and every
+   * cell above it is one comparison of two cells in the row below. Nothing here is read off the
+   * page, so the page's own figures have an independent yardstick.
+   */
+  function recountBuild(values: readonly number[]): {
+    cells: number;
+    rows: number;
+    comparisons: number;
+  } {
+    const n = values.length;
+    const table: number[][] = [values.slice()];
+    let comparisons = 0;
+    for (let k = 1; k <= Math.floor(Math.log2(n)); k++) {
+      const below = table[k - 1] ?? [];
+      const half = 1 << (k - 1);
+      const row: number[] = [];
+      for (let i = 0; i + (1 << k) <= n; i++) {
+        row.push(Math.min(below[i] ?? 0, below[i + half] ?? 0));
+        comparisons++;
+      }
+      table.push(row);
+    }
+    return {
+      cells: table.reduce((total, row) => total + row.length, 0),
+      rows: table.length,
+      comparisons,
+    };
+  }
+
+  it('closes the build with the comparisons it made, not with every cell it holds', () => {
+    const handMade = (n: number): SparseInput => ({
+      values: Array.from({ length: n }, (_, i) => ((i * 7) % 13) + 1),
+      queryFrom: 0,
+      // A span whose length is a power of two makes the two blocks coincide, which the generator
+      // deliberately avoids; the hand-made spans stay off that case too.
+      queryTo: (n & (n - 1)) === 0 ? n - 2 : n - 1,
+    });
+    // Every seed generates the same SPARSE_SIZE.default = 12 values, so a seed-only pin would
+    // only ever check one n. The hand-made lengths are what would catch an off-by-one in
+    // "the cells above row 0" that n = 12 alone could hide.
+    const cases: { label: string; input: SparseInput }[] = [
+      ...[1, 4, 9].map((seed) => ({
+        label: `seed ${seed}`,
+        input: sparseTable.generateInput(seed),
+      })),
+      ...[5, 7, 8, 16].map((n) => ({ label: `n = ${n}`, input: handMade(n) })),
+    ];
+
+    for (const { label, input } of cases) {
+      const expected = recountBuild(input.values);
+      const messages = sparseTable.run(input).events.map((e) => e.message ?? '');
+
+      const closing = messages.filter((m) => m.startsWith('The table is done'));
+      expect(closing.length, `sparse-table ${label}: one closing step`).toBe(1);
+      // The closing sentence has to count the comparisons apart from the cells: row 0 is the
+      // array copied in and costs nothing, so a sentence claiming every cell was filled by one
+      // comparison overstates the build by n. Parsed rather than compared whole, so rewording
+      // the prose around the figures does not fail here.
+      const said = /\b(\d+) cells? across (\d+) rows?\b[\s\S]*?\b(\d+) cells? above it\b/.exec(
+        closing[0] ?? '',
+      );
+      expect(said, `sparse-table ${label}: ${closing[0] ?? '(no closing step)'}`).not.toBeNull();
+      const cells = Number(said?.[1]);
+      const rows = Number(said?.[2]);
+      const comparisons = Number(said?.[3]);
+
+      expect(cells, `sparse-table ${label}: cells`).toBe(expected.cells);
+      expect(rows, `sparse-table ${label}: rows`).toBe(expected.rows);
+      expect(comparisons, `sparse-table ${label}: comparisons`).toBe(expected.comparisons);
+      // Both halves of the claim again, stated without the parsed figures: the comparisons are
+      // the cells less row 0, and so are strictly fewer than the cells.
+      expect(comparisons, `sparse-table ${label}: comparisons are the cells above row 0`).toBe(
+        expected.cells - input.values.length,
+      );
+      expect(comparisons, `sparse-table ${label}: row 0 charged as comparisons`).toBeLessThan(
+        cells,
+      );
+
+      // And the figure it closes with has to be the number of comparisons it actually narrated,
+      // every one of them, not a count derived from a formula that drifted from the loop.
+      const compared = messages.filter((m) => m.includes('wants the smallest of'));
+      expect(compared.length, `sparse-table ${label}: narrated comparisons`).toBe(
+        expected.comparisons,
+      );
     }
   });
 

@@ -376,6 +376,60 @@ describe('Convex hull trick', () => {
     }
   });
 
+  it('names the triangle the plain loop fills, diagonal included', () => {
+    // Two narrated steps measure the drawing against the plain loop by naming the region that
+    // loop fills, so the region has to be the right one. Query x[i] may use the lines L0..L(i-1),
+    // which is grid row i - 1, columns 0 up to and *including* i - 1 — the diagonal is work the
+    // plain loop does, and calling the region "below the diagonal" loses one cell per row. The
+    // loop's cells are enumerated here from the recurrence, never read off the page, and the page
+    // fills diagonal cells of its own, which falsifies "strictly below" on the drawing alone.
+    const cases: [string, HullInput][] = [
+      ...[1, 4, 9].map((seed): [string, HullInput] => [`seed ${String(seed)}`, generateHull(seed)]),
+      // A second grid size, so the pin is not an accident of the 11 x 11 the generator gives.
+      ['the five-line fallback', { slopes: [5, 4, 3, 2, 1], points: [1, 2, 3, 4, 5] }],
+    ];
+    for (const [where, input] of cases) {
+      const shape = hullShape(input);
+      const trace = convexHullTrick.run(input);
+      const grid = lastGrid(trace);
+      const rows = grid.rows;
+      // The plain loop's own cells, straight from the recurrence: query i tries lines 0..i-1.
+      const touched = new Set<string>();
+      let loopDiagonal = 0;
+      for (let i = 1; i < shape.n; i++)
+        for (let j = 0; j < i; j++) {
+          touched.add(`${String(i - 1)},${String(j)}`);
+          if (j === i - 1) loopDiagonal += 1;
+        }
+      const strictlyBelow = (rows * (rows - 1)) / 2;
+      const onOrBelow = (rows * (rows + 1)) / 2;
+      expect(touched.size, `${where}: the plain loop's cells`).toBe(onOrBelow);
+      expect(touched.size, `${where}: the plain loop's cells`).not.toBe(strictlyBelow);
+      expect(loopDiagonal, `${where}: cells the loop fills on the diagonal`).toBe(rows);
+      // The tally the two sentences stand beside counts exactly that triangle.
+      expect(referenceHull(shape).naiveSteps, `${where}: the reference loop's count`).toBe(
+        onOrBelow,
+      );
+      expect(aux(grid, 'cost').naive, `${where}: the drawn count`).toBe(onOrBelow);
+      // Both narrated steps make the claim, so every mention is checked, not just the first.
+      const said = trace.events.flatMap((e) =>
+        typeof e.message === 'string' && e.message.includes('diagonal') ? [e.message] : [],
+      );
+      expect(said.length, `${where}: the diagonal is mentioned`).toBeGreaterThan(0);
+      for (const message of said) {
+        expect(message, `${where}: ${message}`).toContain('on or below the diagonal');
+        expect(
+          (message.match(/below the diagonal/g) ?? []).length,
+          `${where}: an unqualified "below the diagonal" in: ${message}`,
+        ).toBe((message.match(/on or below the diagonal/g) ?? []).length);
+      }
+      // A filled diagonal cell is the page contradicting "strictly below" about its own picture.
+      let filledDiagonal = 0;
+      for (let r = 0; r < rows; r++) if ((grid.cells[r]?.[r] ?? null) !== null) filledDiagonal += 1;
+      expect(filledDiagonal, `${where}: a filled diagonal cell`).toBeGreaterThan(0);
+    }
+  });
+
   it('only discards lines that are never the lowest at any query', () => {
     // Dropping a line that could still win would change answers; dropping too few would only
     // change the count. This checks the rule itself, from the definition of "lowest".

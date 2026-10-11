@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { daryHeap } from '@/algorithms/heaps/daryHeap';
 import { indexedPq } from '@/algorithms/heaps/indexedPq';
+import { sourceLines } from '@/engine/registry';
 import type { ArraySnapshot, CompositeSnapshot, Trace } from '@/engine/trace';
 
 const lastArray = (trace: Trace<'array'>): ArraySnapshot => trace.snapshots.at(-1) ?? trace.initial;
@@ -80,6 +81,139 @@ describe('d-ary heap', () => {
   });
 });
 
+describe('the code shown beside the d-ary heap', () => {
+  /**
+   * The panel is the page's claim about what the animation is running, and building the heap is
+   * the whole animation. The listing showed only the child arithmetic and `siftDown`, with no
+   * build loop in it anywhere: the sentence "sift down every node that has children, from the
+   * last one backwards" pointed at `function siftDown(...)`, a signature, and the closing
+   * sentence about the finished heap pointed at `i = best;`, the bookkeeping inside a single
+   * sift-down. Both sentences are about the build, so both have to point inside a build the
+   * reader can see. The line numbers below are found by text so the pin cannot drift when the
+   * listing is re-wrapped, and every number in the two sentences is checked against the
+   * reference build rather than against anything read off the page.
+   */
+  const lines = sourceLines(daryHeap.source.ts);
+  const buildAt = lines.findIndex((l) => l.startsWith('function build(')) + 1;
+
+  /** "1 comparison", "3 comparisons" — the narration's phrasing around a count of our own. */
+  const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+  /**
+   * A second d-ary build-heap, written from the index arithmetic alone: every node from the last
+   * one with a child backwards is sifted down, comparing each of its d adjacent children.
+   */
+  const reference = (
+    values: readonly number[],
+    d: number,
+  ): { values: number[]; comparisons: number; swaps: number; levels: number } => {
+    const a = [...values];
+    let comparisons = 0;
+    let swaps = 0;
+    const siftDown = (from: number): void => {
+      let i = from;
+      for (;;) {
+        let best = i;
+        let children = 0;
+        for (let c = d * i + 1; c <= d * i + d && c < a.length; c++) {
+          children++;
+          comparisons++;
+          if ((a[c] ?? 0) < (a[best] ?? 0)) best = c;
+        }
+        if (children === 0 || best === i) return;
+        const held = a[i] ?? 0;
+        a[i] = a[best] ?? 0;
+        a[best] = held;
+        swaps++;
+        i = best;
+      }
+    };
+    for (let i = Math.floor((a.length - 2) / d); i >= 0; i--) siftDown(i);
+    // Depth is the smallest L with 1 + d + ... + d^L >= n.
+    let levels = 0;
+    for (let holds = 1, covered = 1; covered < a.length; levels++) {
+      holds *= d;
+      covered += holds;
+    }
+    return { values: a, comparisons, swaps, levels };
+  };
+
+  /** Every step narrated with `phrase`, with the displayed line it says it is executing. */
+  const stepsSaying = (
+    input: { values: number[]; d: number },
+    phrase: string,
+  ): { message: string; line: number }[] => {
+    const matches = daryHeap.run(input).events.filter((e) => (e.message ?? '').includes(phrase));
+    expect(matches.length, `no step is narrated with "${phrase}"`).toBeGreaterThan(0);
+    return matches.map((e) => ({ message: e.message ?? '', line: e.line ?? 0 }));
+  };
+
+  const BUILD = 'sift down every node that has children';
+  const DONE = 'Every parent is now no larger than any of its';
+
+  it('shows the build loop the animation spends most of its steps inside', () => {
+    expect(buildAt, 'the listing declares no build function at all').toBeGreaterThan(0);
+  });
+
+  it('points the build narration at that loop, not at a signature', () => {
+    expect(buildAt, 'the listing declares no build function at all').toBeGreaterThan(0);
+    for (const seed of [1, 4, 9]) {
+      for (const step of stepsSaying(daryHeap.generateInput(seed), BUILD)) {
+        expect(step.line, `seed ${seed}`).toBeGreaterThan(buildAt);
+        const shown = lines[step.line - 1] ?? '';
+        expect(shown, `seed ${seed}`).toMatch(
+          /for \(let i = Math\.floor\(\(a\.length - 2\) \/ d\); i >= 0; i--\)/,
+        );
+        expect(shown, `seed ${seed}`).not.toContain('function siftDown(');
+      }
+    }
+  });
+
+  it('starts that loop from the index the narration names, for every d', () => {
+    for (const seed of [1, 4, 9]) {
+      for (const d of [2, 3, 5]) {
+        const input = { ...daryHeap.generateInput(seed), d };
+        const lastParent = Math.floor((input.values.length - 2) / d);
+        for (const step of stepsSaying(input, BUILD)) {
+          expect(step.message, `seed ${seed} d=${d}`).toContain(`indices 0 to ${lastParent}`);
+        }
+      }
+    }
+  });
+
+  it('points the closing sentence at the end of the build, not inside one sift-down', () => {
+    expect(buildAt, 'the listing declares no build function at all').toBeGreaterThan(0);
+    for (const seed of [1, 4, 9]) {
+      for (const step of stepsSaying(daryHeap.generateInput(seed), DONE)) {
+        expect(step.line, `seed ${seed}`).toBeGreaterThan(buildAt);
+        const shown = lines[step.line - 1] ?? '';
+        expect(shown, `seed ${seed}`).toContain('return a');
+        expect(shown, `seed ${seed}`).not.toContain('i = best');
+      }
+    }
+  });
+
+  it('claims in that sentence the numbers a second build-heap reaches', () => {
+    for (const seed of [1, 4, 9]) {
+      const input = daryHeap.generateInput(seed);
+      const ref = reference(input.values, input.d);
+      const final = lastArray(daryHeap.run(input));
+      expect(
+        final.elements.map((e) => e.value),
+        `seed ${seed}`,
+      ).toEqual(ref.values);
+      const shape = aux(final, 'shape');
+      expect(shape.comparisons, `seed ${seed}`).toBe(ref.comparisons);
+      expect(shape.swaps, `seed ${seed}`).toBe(ref.swaps);
+      for (const step of stepsSaying(input, DONE)) {
+        expect(step.message, `seed ${seed}`).toContain(`${count(ref.levels, 'level')} deep`);
+        expect(step.message, `seed ${seed}`).toContain(count(ref.comparisons, 'comparison'));
+        expect(step.message, `seed ${seed}`).toContain(count(ref.swaps, 'swap'));
+      }
+    }
+  });
+});
+
 describe('Indexed priority queue', () => {
   /** heap[slot] holds an item and where[item] names that slot; the two must agree everywhere. */
   it('keeps the index consistent with the heap, across seeds', () => {
@@ -131,6 +265,115 @@ describe('Indexed priority queue', () => {
     );
     expect(state.now).toBe(10);
     expect(state.rose).toBe('0 levels');
+  });
+});
+
+describe('the code shown beside the indexed priority queue', () => {
+  /**
+   * Seven of the page's thirteen frames insert an item, and the listing had no insert in it: all
+   * seven "Item n joins with priority k." steps highlighted `ids: number[] = [];`, the
+   * declaration of an empty array, while both panels filled. `where[id]` was read in
+   * `decreaseKey` and repaired in `swap` but never written for a fresh item anywhere in the
+   * shown code, so the one invariant the page exists to teach had no origin on screen. The
+   * insert block is located by text below, so renumbering the listing cannot re-break this
+   * quietly.
+   */
+  const lines = sourceLines(indexedPq.source.ts);
+  const insertStart = lines.findIndex((l) => /^\s*insert\(/.test(l)) + 1;
+  const insertEnd = ((): number => {
+    for (let i = insertStart; i < lines.length; i++) {
+      if (/^\s*\}\s*$/.test(lines[i] ?? '')) return i + 1;
+    }
+    return lines.length;
+  })();
+
+  const JOINS = /^Item \d+ joins with priority \d+\.$/;
+
+  /**
+   * An indexed priority queue written from the invariant the page is about — heap[slot] holds an
+   * item, where[item] names that slot, and a swap moves both — so the final panels are checked
+   * against a value computed here rather than against anything read off the page.
+   */
+  const reference = (
+    keys: readonly number[],
+    lowerId: number,
+    lowerTo: number,
+  ): { keys: number[]; where: number[] } => {
+    const slotKeys: number[] = [];
+    const slotIds: number[] = [];
+    const where: number[] = [];
+    const swap = (i: number, j: number): void => {
+      const [ki, kj] = [slotKeys[i] ?? 0, slotKeys[j] ?? 0];
+      const [idI, idJ] = [slotIds[i] ?? 0, slotIds[j] ?? 0];
+      slotKeys[i] = kj;
+      slotKeys[j] = ki;
+      slotIds[i] = idJ;
+      slotIds[j] = idI;
+      where[idJ] = i;
+      where[idI] = j;
+    };
+    const siftUp = (from: number): void => {
+      let i = from;
+      while (i > 0) {
+        const parent = Math.floor((i - 1) / 2);
+        if ((slotKeys[parent] ?? 0) <= (slotKeys[i] ?? 0)) break;
+        swap(i, parent);
+        i = parent;
+      }
+    };
+    keys.forEach((key, id) => {
+      slotKeys.push(key);
+      slotIds.push(id);
+      where[id] = slotIds.length - 1;
+      siftUp(slotIds.length - 1);
+    });
+    const id = Math.min(Math.max(lowerId, 0), keys.length - 1);
+    const slot = where[id] ?? 0;
+    // A decrease only ever lowers a key, so a worse new priority is clamped to the old one.
+    slotKeys[slot] = Math.min(lowerTo, slotKeys[slot] ?? 0);
+    siftUp(slot);
+    return { keys: slotKeys, where };
+  };
+
+  it('shows the insert those frames are running', () => {
+    expect(insertStart, 'the listing declares no insert at all').toBeGreaterThan(0);
+    const body = lines.slice(insertStart, insertEnd - 1).join('\n');
+    expect(body, 'the shown insert never places the item').toMatch(/\.push\(/);
+    expect(body, 'the shown insert never establishes where[id]').toMatch(/where\[id\] =/);
+    expect(body, 'the shown insert never sifts').toMatch(/siftUp\(/);
+  });
+
+  it('points every join step inside that insert, not at a field declaration', () => {
+    expect(insertStart, 'the listing declares no insert at all').toBeGreaterThan(0);
+    for (const seed of [1, 4, 9]) {
+      const input = indexedPq.generateInput(seed);
+      const joins = indexedPq.run(input).events.filter((e) => JOINS.test(e.message ?? ''));
+      // One frame per item: a pin that checked only the first would leave six unchecked.
+      expect(joins.length, `seed ${seed}`).toBe(input.keys.length);
+      for (const step of joins) {
+        const line = step.line ?? 0;
+        expect(line, `seed ${seed}`).toBeGreaterThanOrEqual(insertStart);
+        expect(line, `seed ${seed}`).toBeLessThanOrEqual(insertEnd);
+        expect(lines[line - 1] ?? '', `seed ${seed}`).not.toMatch(/^\s*\w+: number\[\] = \[\];/);
+      }
+    }
+  });
+
+  it('ends with the heap and the index a second implementation computes', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const input = indexedPq.generateInput(seed);
+      const ref = reference(input.keys, input.lowerId, input.lowerTo);
+      const snapshot = lastComposite(indexedPq.run(input));
+      const heap = snapshot.panels.find((p) => p.name === 'heap')?.state as
+        { elements?: { value: number }[] } | undefined;
+      expect(
+        (heap?.elements ?? []).map((e) => e.value),
+        `seed ${seed}`,
+      ).toEqual(ref.keys);
+      const grid = snapshot.panels.find((p) => p.name === 'index')?.state as
+        { cells?: unknown[][] } | undefined;
+      expect(grid?.cells?.[1], `seed ${seed}`).toEqual(ref.where);
+    }
   });
 });
 

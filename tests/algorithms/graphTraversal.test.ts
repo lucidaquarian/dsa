@@ -12,6 +12,7 @@ import { generateGraph, type GraphKind } from '@/algorithms/graphs/generate';
 import { topoDfs } from '@/algorithms/graphs/topoDfs';
 import { topoKahn } from '@/algorithms/graphs/topoKahn';
 import { createGraphSnapshot, neighbors, nodeIds, type GraphSpec } from '@/engine/reducers/graph';
+import { sourceLines } from '@/engine/registry';
 import type { GraphSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -50,6 +51,46 @@ function refComponents(spec: GraphSpec): number {
     }
   }
   return c;
+}
+/** Components by union-find over the raw edge list: no traversal, so it agrees with nothing. */
+function refComponentsUnionFind(spec: GraphSpec): number {
+  const parent = new Map(spec.nodes.map((n) => [n.id, n.id] as const));
+  const find = (x: string): string => {
+    let r = x;
+    while ((parent.get(r) ?? r) !== r) r = parent.get(r) ?? r;
+    return r;
+  };
+  let count = parent.size;
+  for (const e of spec.edges) {
+    const a = find(e.from);
+    const b = find(e.to);
+    if (a === b) continue;
+    parent.set(a, b);
+    count--;
+  }
+  return count;
+}
+/**
+ * The `stack` panels the connected-components listing would show, one per assigned node, newest
+ * entry first — `guarded` picks between the two candidate push rules for displayed line 12,
+ * `if (!comp.has(v)) stack.push(v)` and a bare `stack.push(v)`.
+ */
+function refComponentStackPanels(spec: GraphSpec, guarded: boolean): string[][] {
+  const s = createGraphSnapshot({ ...spec, directed: false });
+  const comp = new Set<string>();
+  const panels: string[][] = [];
+  for (const start of nodeIds(s)) {
+    if (comp.has(start)) continue;
+    const stack = [start];
+    while (stack.length > 0) {
+      const u = stack.pop();
+      if (u === undefined || comp.has(u)) continue;
+      comp.add(u);
+      for (const nb of neighbors(s, u)) if (!guarded || !comp.has(nb.to)) stack.push(nb.to);
+      panels.push([...stack].reverse().map((id) => s.nodes[id]?.label ?? id));
+    }
+  }
+  return panels;
 }
 function refCycleUndirected(spec: GraphSpec): boolean {
   const s = createGraphSnapshot({ ...spec, directed: false });
@@ -261,6 +302,45 @@ describe('Connected components', () => {
       connectedComponents,
       connectedComponents.run(connectedComponents.generateInput(4)),
     );
+  });
+
+  // The `stack` panel is built from the real stack, so the listing the reader is watching has to
+  // be the one that could have produced it. It was not: displayed line 12 pushed every neighbour
+  // while the run pushed only unassigned ones, and the panel disagreed with the highlighted line
+  // from the second step onwards on every seed (8 of 9 panels on seed 1, where the listing's
+  // stack would have peaked at 14 against the panel's 7). So read the push rule off the listing
+  // and require the panels to match it — a revert of the guard moves the reference, not the pin.
+  // Seeds 1, 4 and 9 each reach line 12 nine times; seed 9 has two components, so it covers the
+  // outer-loop restart as well.
+  it('shows, at every step, the stack the push rule on displayed line 12 would build', () => {
+    const pushLine = sourceLines(connectedComponents.source.ts)[11] ?? '';
+    expect(pushLine, 'line 12 of connected-components is no longer the push line').toContain(
+      'stack.push(v)',
+    );
+    const guarded = /if\s*\(!comp\.has\(v\)\)/.test(pushLine);
+
+    for (const seed of [1, 4, 9]) {
+      const input = connectedComponents.generateInput(seed);
+      const trace = connectedComponents.run(input);
+      const panels = trace.events.flatMap((ev, i) =>
+        ev.line === 12 ? [trace.snapshots[i]?.auxiliary.stack?.state as string[]] : [],
+      );
+      // One panel per node joining a component, and every node joins one.
+      expect(panels).toHaveLength(input.graph.nodes.length);
+      // Non-vacuous: the two candidate rules really do diverge on this input.
+      expect(refComponentStackPanels(input.graph, false)).not.toEqual(
+        refComponentStackPanels(input.graph, true),
+      );
+      expect(
+        panels,
+        `connected-components seed ${seed}: the stack panel is not what displayed line 12 builds`,
+      ).toEqual(refComponentStackPanels(input.graph, guarded));
+      // The count it reports is the one the edges imply, by union-find rather than traversal.
+      const n = refComponentsUnionFind(input.graph);
+      expect(trace.events[trace.events.length - 1]?.message).toBe(
+        `Done: ${n} component${n === 1 ? '' : 's'}.`,
+      );
+    }
   });
 });
 

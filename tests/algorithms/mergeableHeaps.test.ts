@@ -97,6 +97,28 @@ function carryRuns(a: number, b: number): number[] {
   return runs;
 }
 
+/**
+ * The links an eager binomial heap pays over `m` single-key inserts, simulated as the binary
+ * counter it is: the new key arrives as a tree of order 0 and carries upward for as long as its
+ * slot is taken, one link per carry. Counted here from the inserts rather than lifted off the
+ * page, because the page's own consolidation links one key fewer than this and every link it
+ * makes drops one root — so its link count can only ever restate itself.
+ */
+function eagerLinks(m: number): number {
+  const slots: boolean[] = [];
+  let links = 0;
+  for (let i = 0; i < m; i++) {
+    let d = 0;
+    while (slots[d] === true) {
+      slots[d] = false;
+      links += 1;
+      d += 1;
+    }
+    slots[d] = true;
+  }
+  return links;
+}
+
 describe('Binomial heap', () => {
   it('ends as a forest of binomial trees holding every key', () => {
     for (let seed = 0; seed < 16; seed++) {
@@ -429,6 +451,58 @@ describe('Fibonacci heap', () => {
       // Consolidating m singletons leaves one tree per set bit, and every link removes one tree.
       expect(cost?.['links consolidating'], `seed ${seed}`).toBe(m - popcount(m));
     }
+  });
+
+  /**
+   * The "a binomial heap would pay" entry was `order.length - roots.length`, and since every link
+   * drops exactly one root that expression is the page's own link count written a second way: the
+   * figure the burst was held up against was the burst. The sentence read off it, calling the
+   * consolidation "exactly what a binomial heap would have paid" over those n inserts. The two
+   * totals coincide only when n is odd — this consolidation links the n - 1 roots the extracted
+   * minimum left behind, not all n keys — so on any even-n seed the eager cost is the larger of
+   * the two and the claim of exactness is false.
+   */
+  it('weighs its burst against an eager cost counted from the inserts, not against itself', () => {
+    /** Both figures on the consolidation-cost frame, against a count made here. */
+    const expectEagerFigure = (input: { values: number[] }, where: string): void => {
+      const trace = fibonacciHeap.run(input);
+      const n = input.values.length;
+      const m = n - 1; // the singletons left in the root list once the minimum is out
+      // Consolidating m singletons leaves one tree per set bit, and every link drops one tree.
+      const links = m - popcount(m);
+      const eager = eagerLinks(n);
+      // Linking m roots can never cost more than carrying n keys in one at a time, which is what
+      // makes the comparison worth printing: the burst is the cheaper side or the sides are equal.
+      expect(eager, where).toBeGreaterThanOrEqual(links);
+      const said = trace.events.flatMap((e, i) =>
+        (e.message ?? '').includes('Consolidation cost') ? [[i, e.message ?? ''] as const] : [],
+      );
+      expect(said.length, `${where}: no consolidation-cost sentence`).toBeGreaterThan(0);
+      for (const [i, message] of said) {
+        const cost = trace.snapshots[i]?.auxiliary.cost?.state as
+          Record<string, number> | undefined;
+        expect(cost?.['a binomial heap would pay'], where).toBe(eager);
+        expect(cost?.['links consolidating'], where).toBe(links);
+        // Both totals have to reach the sentence, and nothing in it may call them one number.
+        expect(message, where).toContain(String(links));
+        expect(message, where).toContain(String(eager));
+        expect(message, `${where}: ${message}`).not.toMatch(/exactly/i);
+      }
+    };
+
+    const wider: number[] = [];
+    for (let seed = 0; seed < 16; seed++) {
+      const input = fibonacciHeap.generateInput(seed);
+      expectEagerFigure(input, `fibonacci seed ${seed}`);
+      const n = input.values.length;
+      if (eagerLinks(n) > n - 1 - popcount(n - 1)) wider.push(seed);
+    }
+    // Were every seed an odd n the two counts would agree by accident and nothing above would
+    // tell an independent figure from a restated one. Seeds 0, 4, 12 and 14 draw them apart.
+    expect(wider, 'no seed where the eager cost exceeds the burst').toContain(4);
+    // And a hand-made input where the gap is wide: four keys, one link in the burst against three
+    // carries paid one insert at a time.
+    expectEagerFigure({ values: [5, 1, 9, 3] }, 'fibonacci [5, 1, 9, 3]');
   });
 
   /**

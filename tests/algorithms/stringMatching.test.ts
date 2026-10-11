@@ -29,6 +29,21 @@ function naiveMatches(text: string, pattern: string): number[] {
   return out;
 }
 
+/**
+ * Character comparisons the naive scan costs: every shift that fits, each one stopping at its
+ * first mismatch. A page that prints this beside its own exactly counted comparisons has to have
+ * counted it the same way, instead of multiplying out a product no scan could actually reach.
+ */
+function naiveCost(text: string, pattern: string): number {
+  let count = 0;
+  for (let s = 0; s + pattern.length <= text.length; s++)
+    for (let j = 0; j < pattern.length; j++) {
+      count++;
+      if (text[s + j] !== pattern[j]) break;
+    }
+  return count;
+}
+
 /** Every sentence the page gives the reader, in order. */
 const narration = (trace: Trace): string[] =>
   trace.events.map((event) => event.message).filter((text): text is string => text !== undefined);
@@ -39,6 +54,41 @@ const reported = (value: unknown): number[] =>
     : String(value)
         .split(',')
         .map((part) => Number(part.trim()));
+
+/** The longest prefix of the whole string that starts again at each position, measured. */
+function zByDefinition(s: string): number[] {
+  return Array.from({ length: s.length }, (_, i) => {
+    if (i === 0) return 0;
+    let length = 0;
+    while (i + length < s.length && s[length] === s[i + length]) length++;
+    return length;
+  });
+}
+
+/**
+ * Character comparisons the displayed loop makes: one per evaluation of
+ * `s[z[i]] === s[i + z[i]]`. The z values come from the definition, and the box the mirror
+ * shortcut reads from follows from them, so each position starts at min(r - i, z[i - l]) inside
+ * the box and at zero outside it, costs one comparison per character it then extends over, and
+ * one more for the mismatch that stops it. Running out of string stops the loop too, and that
+ * exit evaluates no character equality at all, so it costs nothing.
+ */
+function zComparisons(s: string): number {
+  const z = zByDefinition(s);
+  let count = 0;
+  let l = 0;
+  let r = 0;
+  for (let i = 1; i < s.length; i++) {
+    const reach = i + (z[i] ?? 0);
+    count += (z[i] ?? 0) - (i < r ? Math.min(r - i, z[i - l] ?? 0) : 0);
+    if (reach < s.length) count++;
+    if (reach > r) {
+      l = i;
+      r = reach;
+    }
+  }
+  return count;
+}
 
 describe('Z-algorithm', () => {
   it('finds the same occurrences as looking at every position', () => {
@@ -122,6 +172,71 @@ describe('Z-algorithm', () => {
     ).toBeLessThan(quadratic);
   });
 
+  it('counts the comparisons its own loop makes, and no others', () => {
+    // The count sits beside the linearity claim, so it has to be the displayed loop's real cost:
+    // one per evaluation of s[z[i]] === s[i + z[i]]. The loop's other exit is running out of
+    // string, and that test reads no character, so charging it anyway inflates the figure at
+    // exactly the positions whose match reaches the end of the combined string.
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const trace = zAlgorithm.run(input);
+      const snapshot = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+      const s = snapshot.elements.map((e) => String.fromCodePoint(e.value)).join('');
+      expect(
+        Number(lastAux(trace, 'search')['character comparisons']),
+        `seed ${String(seed)}: ${s}`,
+      ).toBe(zComparisons(s));
+    }
+
+    // Random text over two letters runs to the end of the string at a position or two; a run of
+    // one repeated character does it at nearly every position, where a count that charges the
+    // bounds exit is wrong by more than one.
+    for (const input of [
+      { text: 'a'.repeat(12), pattern: 'aaa' },
+      { text: 'aaaa', pattern: 'aa' },
+      { text: 'abcabd', pattern: 'abd' },
+    ]) {
+      const trace = zAlgorithm.run(input);
+      const snapshot = trace.snapshots[trace.snapshots.length - 1] ?? trace.initial;
+      const s = snapshot.elements.map((e) => String.fromCodePoint(e.value)).join('');
+      const z = zByDefinition(s);
+      // Otherwise the case the charge falls on is never reached and the check proves nothing.
+      expect(z.filter((length, i) => i > 0 && i + length === s.length).length, s).toBeGreaterThan(
+        0,
+      );
+      expect(Number(lastAux(trace, 'search')['character comparisons']), s).toBe(zComparisons(s));
+    }
+  });
+
+  it('measures the naive scan it compares itself against rather than multiplying it out', () => {
+    // The baseline shares a panel with an exact count, so the reader reads one against the other.
+    // text.length * pattern.length is not a scan anyone could run: it charges the shifts that
+    // hang off the end of the text, and a whole pattern's worth of reads at every shift that
+    // mismatches on its first character. It can therefore sit above (n - m + 1) * m, the most the
+    // naive scan can possibly cost, which is how far out of reach that product is.
+    for (const seed of SEEDS) {
+      const input = generatePatternInput(seed);
+      const baseline = Number(lastAux(zAlgorithm.run(input), 'search')['a naive scan would take']);
+      expect(baseline, `seed ${String(seed)}: ${input.text} / ${input.pattern}`).toBe(
+        naiveCost(input.text, input.pattern),
+      );
+      expect(baseline, `seed ${String(seed)}`).toBeLessThanOrEqual(
+        (input.text.length - input.pattern.length + 1) * input.pattern.length,
+      );
+    }
+
+    // A pattern that never matches costs one read per shift; one that always matches costs a full
+    // pattern per shift. Both are well under the product, in opposite ways.
+    for (const input of [
+      { text: 'hello world', pattern: 'xyz' },
+      { text: 'aaaaaa', pattern: 'aaa' },
+    ]) {
+      const baseline = Number(lastAux(zAlgorithm.run(input), 'search')['a naive scan would take']);
+      expect(baseline, input.text).toBe(naiveCost(input.text, input.pattern));
+      expect(baseline, input.text).toBeLessThan(input.text.length * input.pattern.length);
+    }
+  });
+
   it('is deterministic and refers only to real source lines', () => {
     for (const seed of [1, 2, 3, 4]) {
       const input = generatePatternInput(seed);
@@ -203,15 +318,6 @@ describe('Boyer-Moore', () => {
     // Boyer-Moore is not unconditionally cheaper — a two-letter alphabet with a repetitive
     // pattern is close to its worst case — so the honest claim is "usually, and clearly so when
     // the alphabet is wide", not "always".
-    const naiveCost = (text: string, pattern: string): number => {
-      let count = 0;
-      for (let s = 0; s + pattern.length <= text.length; s++)
-        for (let j = 0; j < pattern.length; j++) {
-          count++;
-          if (text[s + j] !== pattern[j]) break;
-        }
-      return count;
-    };
     const cheaper = SEEDS.filter((seed) => {
       const input = generatePatternInput(seed);
       const stats = lastAux(boyerMoore.run(input), 'rules');

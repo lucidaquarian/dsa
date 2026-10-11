@@ -16,7 +16,15 @@ import {
   type VerifyInput,
 } from '@/algorithms/graphs/mstVerification';
 import { planarityCheck } from '@/algorithms/graphs/planarityCheck';
-import { CUBE, K33, K5, PETERSEN, SUBDIVIDED } from '@/algorithms/graphs/planarityInput';
+import {
+  CUBE,
+  EXAMPLES,
+  EXAMPLE_NAMES,
+  K33,
+  K5,
+  PETERSEN,
+  SUBDIVIDED,
+} from '@/algorithms/graphs/planarityInput';
 import { secondBestMst } from '@/algorithms/graphs/secondBestMst';
 import { yensKShortest } from '@/algorithms/graphs/yensKShortest';
 import { describeSnapshot } from '@/engine/describe';
@@ -480,6 +488,67 @@ describe("Yen's k shortest paths", () => {
 // Planarity
 // ---------------------------------------------------------------------------
 
+/**
+ * The suppression step worked out again from what it means: while some node has exactly two
+ * distinct neighbours that are not already joined, drop it and join them up. The K3,3 search runs
+ * on whatever is left, so the split count below has to be measured against this graph and not
+ * against the one on screen.
+ */
+function suppressed(spec: GraphSpec): string[] {
+  let nodes = spec.nodes.map((n) => n.id);
+  let edges: [string, string][] = spec.edges.map((e) => [e.from, e.to]);
+  const near = (id: string): string[] =>
+    edges.flatMap(([a, b]) => {
+      if (a === id) return [b];
+      if (b === id) return [a];
+      return [];
+    });
+  const joined = (x: string, y: string): boolean =>
+    edges.some(([a, b]) => (a === x && b === y) || (a === y && b === x));
+  for (;;) {
+    const victim = nodes.find((id) => {
+      const ends = near(id);
+      const [p, q] = ends;
+      return ends.length === 2 && p !== undefined && q !== undefined && p !== q && !joined(p, q);
+    });
+    if (victim === undefined) return nodes;
+    const [p = '', q = ''] = near(victim);
+    nodes = nodes.filter((id) => id !== victim);
+    edges = [...edges.filter(([a, b]) => a !== victim && b !== victim), [p, q]];
+  }
+}
+
+/** n choose k, to cross-check the brute force below against the closed form 10·C(V, 6). */
+function choose(n: number, k: number): number {
+  if (k > n) return 0;
+  let out = 1;
+  for (let i = 0; i < k; i++) out = (out * (n - i)) / (i + 1);
+  return out;
+}
+
+/**
+ * Every way to split six of these nodes three against three, by brute force over bitmasks: six
+ * members, then each three-subset of those six that holds the lowest of them, which is what keeps
+ * a split and its mirror image from both being counted.
+ */
+function splitWays(ids: readonly string[]): number {
+  const n = ids.length;
+  const bits = (mask: number): number[] =>
+    Array.from({ length: n }, (_, i) => i).filter((i) => (mask & (1 << i)) !== 0);
+  let ways = 0;
+  for (let six = 0; six < 1 << n; six++) {
+    const members = bits(six);
+    if (members.length !== 6) continue;
+    const lowest = members[0] ?? 0;
+    for (let side = 0; side < 1 << n; side++) {
+      if ((side & six) !== side) continue;
+      const half = bits(side);
+      if (half.length === 3 && half.includes(lowest)) ways++;
+    }
+  }
+  return ways;
+}
+
 describe('Planarity check', () => {
   const verdict = (example: string): { reasons: number; text: string } => {
     const trace = planarityCheck.run({ example });
@@ -517,5 +586,33 @@ describe('Planarity check', () => {
     }
     expect(verdict(PETERSEN).text, 'and names the graph it gets wrong').toMatch(/is not planar/);
     expect(verdict(CUBE).text, 'and says when the answer happens to be yes').toMatch(/is planar/);
+  });
+
+  it('tries every three-against-three split of six, not only those holding the lowest node', () => {
+    // The listing promises `for (const [a, b] of splits(h.nodes))`, and the count this sentence
+    // prints is the only place that promise is visible on the page. Choosing the first side out of
+    // all the nodes instead of out of a chosen six leaves C(V−1,2)·C(V−3,3) splits in place of
+    // 10·C(V,6), and skips every six that leaves the graph's lowest node out — so a K3,3 avoiding
+    // that node is never looked at, and the closing line about looking for the two graphs
+    // themselves stops being true. Only the examples with more than six nodes after suppression
+    // can show the difference, which is why this runs over all five.
+    for (const example of EXAMPLE_NAMES) {
+      const spec = EXAMPLES[example];
+      expect(spec, `${example} is a known example`).toBeDefined();
+      const h = suppressed(spec ?? { directed: false, weighted: false, nodes: [], edges: [] });
+      const ways = splitWays(h);
+      expect(ways, `${example}: brute force agrees with 10·C(V, 6)`).toBe(10 * choose(h.length, 6));
+      const said = planarityCheck
+        .run({ example })
+        .events.flatMap((e) => (e.message === undefined ? [] : [e.message]))
+        .filter((m) => m.startsWith('And K3,3:'));
+      expect(said.length, `${example} says how many splits it will try, once`).toBe(1);
+      const count =
+        /^And K3,3: (\d+) ways? to split six of these nodes three against three\.$/.exec(
+          said[0] ?? '',
+        );
+      expect(count, `${example}: ${said[0] ?? ''}`).not.toBeNull();
+      expect(Number(count?.[1]), `${example} counts every split`).toBe(ways);
+    }
   });
 });
