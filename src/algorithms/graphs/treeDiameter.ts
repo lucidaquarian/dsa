@@ -3,11 +3,11 @@ import { GraphTracer } from '@/engine/tracer';
 import { generateGraphInput, graphSchema, type GraphInput } from './input';
 
 const source = `function diameter(tree: Tree): { path: Node[]; centre: Node[] } {
-  const a = furthestFrom(tree.nodes[0], tree);      // any node reaches an end of the diameter
-  const { far: b, parent } = furthestFrom(a, tree); // and that end reaches the other one
+  const { far: a } = furthestFrom(tree.nodes[0], tree); // any node reaches an end of the diameter
+  const { far: b, parent } = furthestFrom(a, tree);     // and that end reaches the other one
   const path = [];
   for (let at = b; at !== undefined; at = parent.get(at)) path.push(at);
-  const mid = (path.length - 1) / 2;                // the centre sits halfway along it
+  const mid = (path.length - 1) / 2;                    // the centre sits halfway along it
   return { path, centre: path.filter((_, i) => Math.abs(i - mid) < 1) };
 }
 

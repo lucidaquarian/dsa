@@ -14,7 +14,7 @@ const source = `function components(graph: Graph): Map<Node, number> {
       const u = stack.pop()!;
       if (comp.has(u)) continue;
       comp.set(u, count);
-      for (const v of graph.neighbors(u)) stack.push(v);
+      for (const v of graph.neighbors(u)) if (!comp.has(v)) stack.push(v);
     }
   }
   return comp;

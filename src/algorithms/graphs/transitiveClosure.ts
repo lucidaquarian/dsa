@@ -59,6 +59,9 @@ export const transitiveClosure = defineAlgorithm({
         if (rb) rb[a] = true;
       }
     }
+    // Ordered pairs, not edges: for an undirected input the loop above marks both cells, so an
+    // edge drawn once counts twice here. That is the right unit for the closing comparison —
+    // it is the matrix the reader is watching fill — but it must not be called an edge count.
     const direct = reach.flat().filter(Boolean).length;
 
     const grid = createGridSnapshot(n, n, { rowLabels: labels, colLabels: labels });
@@ -153,8 +156,8 @@ export const transitiveClosure = defineAlgorithm({
     t.line(8)
       .say(
         `Every route is now recorded. ${plural(pairs, 'ordered pair')} of distinct nodes are ` +
-          `connected by some path, up from the ${plural(direct - n, 'direct edge')} the graph ` +
-          `started with, and ${plural(added, 'entry', 'entries')} ` +
+          `connected by some path, up from the ${plural(direct - n, 'pair')} a single edge ` +
+          `joined to begin with, and ${plural(added, 'entry', 'entries')} ` +
           `${added === 1 ? 'was' : 'were'} filled in by composition alone — without a single ` +
           'path being walked.',
       )
@@ -171,7 +174,7 @@ export const transitiveClosure = defineAlgorithm({
       );
     t.auxiliary('closure', 'map', {
       nodes: n,
-      'direct edges': direct - n,
+      'joined by one edge': direct - n,
       'reachable pairs': pairs,
       'added by composition': added,
     });
