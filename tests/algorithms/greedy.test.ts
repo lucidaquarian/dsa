@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { coinChangeGreedy } from '@/algorithms/greedy/coinChangeGreedy';
 import { fractionalKnapsack } from '@/algorithms/greedy/fractionalKnapsack';
 import { jobSequencing } from '@/algorithms/greedy/jobSequencing';
-import { jobList, knapsackItems } from '@/algorithms/greedy/input';
+import { jobList, knapsackItems, type KnapsackInput } from '@/algorithms/greedy/input';
+import { sourceLines } from '@/engine/registry';
 import type { Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -122,6 +123,35 @@ function bestByEveryOrder(items: readonly { weight: number; value: number }[], c
   return orders(items).reduce((best, order) => Math.max(best, fill(order)), 0);
 }
 
+/**
+ * The fill walked straight from the definition — best rate first, whole items while they fit,
+ * and the first item that does not fit is the cut — so the ids can be named without reading
+ * them back off the page. Nothing after the cut is examined, and those ids are `behind`.
+ */
+function fillByRate(input: KnapsackInput): {
+  cut: string | null;
+  behind: string[];
+  worth: number;
+} {
+  const byRate = knapsackItems(input)
+    .map((item, i) => ({ ...item, id: String.fromCharCode(65 + i) }))
+    .sort((a, b) => b.value / b.weight - a.value / a.weight);
+  let left = Math.max(1, Math.round(input.capacity));
+  let worth = 0;
+  for (let i = 0; i < byRate.length; i++) {
+    const item = byRate[i];
+    if (!item) continue;
+    if (item.weight <= left) {
+      left -= item.weight;
+      worth += item.value;
+      continue;
+    }
+    worth += item.value * (left / item.weight);
+    return { cut: item.id, behind: byRate.slice(i + 1).map((rest) => rest.id), worth };
+  }
+  return { cut: null, behind: [], worth };
+}
+
 describe('Fractional knapsack', () => {
   it('carries as much value as the best of every possible order', () => {
     for (const seed of SEEDS) {
@@ -169,6 +199,83 @@ describe('Fractional knapsack', () => {
       const a = fractionalKnapsack.run(input);
       expect(JSON.stringify(a.events)).toBe(JSON.stringify(fractionalKnapsack.run(input).events));
       expectValidLineReferences(fractionalKnapsack, a);
+    }
+  });
+
+  /**
+   * The step that refuses the items behind the cut, and where it is anchored.
+   *
+   * The listing `break`s the moment an item does not fit whole, so the highlight never returns to
+   * the loop header and the leftovers are never looked at one at a time. The page used to say
+   * otherwise: one step per leftover item, each anchored at line 4 — `for (const item of items) {`
+   * — reading "The bag is full, so C is left behind entirely." That is a visit the reader cannot
+   * find in the code in front of them, so it is now one step at the `break` naming them together.
+   */
+  it('refuses the leftovers once, at the break, naming every one of them', () => {
+    const LOOP_HEADER = 4;
+    const BREAK = 10;
+    const INSIDE_LOOP = [6, 9];
+    /** Every item id the sentence names — single capitals, so "With" is not read as an item. */
+    const idsNamed = (message: string): string[] => [...(message.match(/\b[A-Z]\b/g) ?? [])].sort();
+
+    // The anchor is only worth pinning if it really is the `break` the narration talks about.
+    expect(sourceLines(fractionalKnapsack.source.ts)[BREAK - 1]?.trim()).toBe('break;');
+
+    const cases: { label: string; input: KnapsackInput }[] = [
+      // Measured: seeds 1, 4 and 9 each leave exactly one item behind the cut, which is the
+      // singular sentence. No generated seed leaves two, and none leaves none, so the plural
+      // and the empty branches need inputs by hand.
+      ...[1, 4, 9].map((seed) => ({
+        label: `seed ${String(seed)}`,
+        input: fractionalKnapsack.generateInput(seed),
+      })),
+      // A goes in whole, B is cut at 4/10, and C and D are both behind it.
+      {
+        label: 'two behind the cut',
+        input: { weights: [2, 10, 3, 4], values: [30, 20, 3, 4], capacity: 6 },
+      },
+      // Everything fits, so there is no cut and nothing to refuse.
+      {
+        label: 'nothing behind the cut',
+        input: { weights: [2, 3], values: [10, 5], capacity: 20 },
+      },
+    ];
+
+    for (const { label, input } of cases) {
+      const { cut, behind, worth } = fillByRate(input);
+      const events = fractionalKnapsack.run(input).events;
+
+      // The regression: the loop header was the anchor of a refusal on every seed.
+      expect(events.filter((ev) => ev.line === LOOP_HEADER).length, label).toBe(0);
+
+      // One step for the break, never one per leftover item — and none at all when the whole
+      // collection fits, because then the listing's loop runs out rather than breaking.
+      const atBreak = events.filter((ev) => ev.line === BREAK);
+      expect(atBreak.length, label).toBe(behind.length > 0 ? 1 : 0);
+
+      if (behind.length > 0) {
+        const named = idsNamed(atBreak[0]?.message ?? '');
+        expect(
+          named.filter((id) => id !== cut),
+          label,
+        ).toEqual([...behind].sort());
+        // The leftovers are refused as a set, so a plural sentence for a single item (or the
+        // other way round) is the page describing a step that did not happen.
+        expect(atBreak[0]?.message, label).toContain(behind.length > 1 ? ' are ' : ' is ');
+      }
+
+      // Nothing inside the loop runs after the break, which is what makes the one step honest.
+      const breakAt = events.findIndex((ev) => ev.line === BREAK);
+      if (breakAt !== -1)
+        expect(
+          events.slice(breakAt + 1).filter((ev) => INSIDE_LOOP.includes(ev.line ?? 0)).length,
+          label,
+        ).toBe(0);
+
+      // Checked alongside the narration so the anchoring cannot be satisfied by moving the cut.
+      const state = result(lastOf(fractionalKnapsack.run(input)).auxiliary.result?.state);
+      expect(Number(state['value carried']), label).toBeCloseTo(worth, 1);
+      expect(state['item cut'], label).toBe(cut ?? '—');
     }
   });
 });

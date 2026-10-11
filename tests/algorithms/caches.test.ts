@@ -80,6 +80,27 @@ const panelEventCounts = (trace: Trace<'composite'>, name: string): number[] =>
     e.type === 'panels' ? [e.events.filter((sub) => sub.name === name).length] : [],
   );
 
+/** Link and pointer events one step sends to the named panel: the writes the page counts. */
+const panelWrites = (trace: Trace<'composite'>, name: string): number[] =>
+  trace.events.map((e) =>
+    e.type === 'panels'
+      ? e.events.filter(
+          (sub) => sub.name === name && (sub.event.type === 'link' || sub.event.type === 'pointer'),
+        ).length
+      : 0,
+  );
+
+/** Number words the pages narrate small counts in, so a worded bound can be compared. */
+const NUMBER_WORDS = new Map<string, number>([
+  ['zero', 0],
+  ['one', 1],
+  ['two', 2],
+  ['three', 3],
+  ['four', 4],
+  ['five', 5],
+  ['six', 6],
+]);
+
 /* -------------------------------------------------------- references */
 
 const MISS = 'miss';
@@ -144,6 +165,59 @@ function referenceFifo(ops: readonly CacheOp[], capacity: number): number[] {
     store.add(op.key);
   }
   return evicted;
+}
+
+/**
+ * What one move-to-front costs on a doubly linked list with head and tail pointers, straight
+ * from the definition of the move: a node already at the head costs nothing; a node in the
+ * middle costs three writes — its neighbours joined to each other, its own next link, and the
+ * head pointer; the tail costs four, because the tail pointer has to move as well.
+ */
+function moveToFrontWrites(recency: readonly number[], key: number): number {
+  const at = recency.indexOf(key);
+  if (at <= 0) return 0;
+  return at === recency.length - 1 ? 4 : 3;
+}
+
+/** The most a move-to-front can cost, over every position of every list length. */
+function worstMoveToFrontWrites(): number {
+  let worst = 0;
+  for (let length = 1; length <= 6; length++) {
+    const recency = Array.from({ length }, (_, i) => i);
+    for (const key of recency) worst = Math.max(worst, moveToFrontWrites(recency, key));
+  }
+  return worst;
+}
+
+/**
+ * The list writes every hitting `get` pays, on the same newest-first recency model as
+ * `referenceLru` — kept apart from it because this is the cost of each step rather than the
+ * outcome of the run.
+ */
+function referenceHitWrites(ops: readonly CacheOp[], capacity: number): number[] {
+  const store = new Set<number>();
+  const recency: number[] = [];
+  const writes: number[] = [];
+  const touch = (key: number) => {
+    const at = recency.indexOf(key);
+    if (at >= 0) recency.splice(at, 1);
+    recency.unshift(key);
+  };
+  for (const op of ops) {
+    if (op.name === 'get') {
+      if (!store.has(op.key)) continue;
+      writes.push(moveToFrontWrites(recency, op.key));
+      touch(op.key);
+      continue;
+    }
+    if (!store.has(op.key) && store.size === capacity) {
+      const victim = recency.pop();
+      if (victim !== undefined) store.delete(victim);
+    }
+    store.add(op.key);
+    touch(op.key);
+  }
+  return writes;
 }
 
 interface Entry {
@@ -268,6 +342,67 @@ describe('LRU cache', () => {
       const counts = panelEventCounts(lruCache.run({ capacity, ops }), 'list');
       expect(Math.max(...counts), `capacity ${capacity}`).toBeLessThanOrEqual(8);
     }
+  });
+
+  /**
+   * The move-to-front sentence stated the middle-node figure as if it held everywhere — "three
+   * pointer writes, no matter how long the list is" — while reading the tail costs four, the
+   * tail pointer included. The page's own closing line already said "at most 4 pointer writes",
+   * so one trace said both. Every figure here is counted from the definition of the move rather
+   * than read off the page, so a sentence that restates the page's own number cannot pass.
+   */
+  it('bounds a move-to-front by the writes it makes, in the step and in the summary', () => {
+    const worst = worstMoveToFrontWrites();
+    const costs: number[] = [];
+    // Seeds 1 and 4 read a key sitting at the tail, the only shape that costs `worst`, and seed
+    // 1 also reads one from the middle. Seed 9 holds two entries and every hit of it is already
+    // at the head, so the sentence never appears there and pinning on it would prove nothing.
+    const inputs = [
+      generateLruInput(1),
+      generateLruInput(4),
+      { capacity: 3, ops: 'put 1 10, put 2 20, get 1' },
+    ];
+    for (const input of inputs) {
+      const where = `capacity ${input.capacity}: ${input.ops}`;
+      const trace = lruCache.run(input);
+      const writes = panelWrites(trace, 'list');
+      const expected = referenceHitWrites(parseCacheOps(input.ops), input.capacity).filter(
+        (w) => w > 0,
+      );
+      const moves = trace.events.flatMap((e, i) =>
+        (e.message ?? '').includes('unlinked and pushed to the head')
+          ? [[i, e.message ?? ''] as const]
+          : [],
+      );
+      expect(moves.length, `${where}: no move-to-front step`).toBeGreaterThan(0);
+      // Step by step, what the page wrote against what the move costs.
+      expect(
+        moves.map(([i]) => writes[i]),
+        where,
+      ).toEqual(expected);
+      // Every occurrence of the sentence, not just the first: the branch fires on each hit that
+      // is not already at the head, and a bound is only worth stating if it is the real one.
+      for (const [, message] of moves) {
+        const match = /at most (\w+)/.exec(message);
+        expect(match, `${where}: no bound in "${message}"`).not.toBeNull();
+        const stated = NUMBER_WORDS.get(match?.[1] ?? '') ?? Number(match?.[1]);
+        expect(stated, `${where}: "${message}"`).toBe(worst);
+      }
+      // "Every operation cost one map lookup and at most N pointer writes" has to hold for
+      // every step of the run, puts and evictions included, and quote the same bound.
+      const closing = messages(trace).at(-1) ?? '';
+      const summary = /at most (\d+) pointer write/.exec(closing);
+      expect(summary, `${where}: no bound in "${closing}"`).not.toBeNull();
+      expect(Number(summary?.[1]), where).toBe(worst);
+      expect(Math.max(...writes), `${where}: a step beyond the stated bound`).toBeLessThanOrEqual(
+        worst,
+      );
+      costs.push(...expected);
+    }
+    // A bound, not a constant: the inputs have to reach both shapes of the move, or "three"
+    // would have been true wherever it appeared and nothing above would have noticed.
+    expect(Math.max(...costs), 'no move off the tail').toBe(worst);
+    expect(costs, 'no move out of the middle').toContain(worst - 1);
   });
 });
 

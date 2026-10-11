@@ -17,6 +17,12 @@ function siftDown(a: number[], i: number, d: number): void {
     i = best;                                    // but only log_d n levels
   }
 }
+
+function build(a: number[], d: number): number[] {
+  for (let i = Math.floor((a.length - 2) / d); i >= 0; i--)
+    siftDown(a, i, d);                           // the rest are leaves: heaps of one
+  return a;                                      // every parent now no larger than its children
+}
 `;
 
 export interface DaryInput {
@@ -131,7 +137,7 @@ export const daryHeap = defineAlgorithm({
     };
 
     const lastParent = Math.floor((n - 2) / d);
-    t.line(5)
+    t.line(17)
       .say(
         `Building the heap works the same way: sift down every node that has children, from ` +
           `the last one backwards. With ${String(d)} children each, only indices 0 to ` +
@@ -147,7 +153,7 @@ export const daryHeap = defineAlgorithm({
     t.highlight([], 'compare');
     const values = t.values();
     const ok = values.every((v, i) => childrenOf(i).every((c) => v <= (values[c] ?? v)));
-    t.line(12)
+    t.line(19)
       .say(
         `Every parent is now no larger than any of its ${plural(d, 'child', 'children')}. The tree is ` +
           `${plural(height, 'level')} deep rather than the ${String(Math.ceil(Math.log2(n + 1)) - 1)} ` +

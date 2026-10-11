@@ -17,7 +17,9 @@ import {
   referenceDrops,
   textOf,
   wordsOf,
+  type ChainInput,
 } from '@/algorithms/dp/intervalInput';
+import { sourceLines } from '@/engine/registry';
 import type { Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -114,6 +116,93 @@ describe('Matrix chain multiplication', () => {
       const { best, worst } = chainCosts(chainDims(generateChain(seed)));
       expect(worst / best, `seed ${String(seed)}`).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  /**
+   * The listing a reader follows was not code, and the closing sentence described something the
+   * listing did not contain. It assigned `split[i][j] = k` while declaring only `dp`, so pasted
+   * into a file it would not compile — `Cannot find name 'split'` — and it returned
+   * `dp[0][n - 1]` as a bare `number`, yet the final step pointed at that very `return` while
+   * saying "bracketed as ...": a parenthesisation the listing had no code to build. The two pins
+   * below find their lines by text rather than by number, so re-wrapping the listing cannot
+   * drift them, and the bracketing the sentence names is checked against a second
+   * reconstruction instead of against anything read off the page.
+   */
+  const shownLines = sourceLines(matrixChain.source.ts);
+
+  /**
+   * A second matrix chain, written from the recurrence downwards: Mi..Mj costs the least over
+   * every split k, and the bracketing is whichever k won, applied again to each half. Ties go to
+   * the smallest k — what a scan upwards keeping strict improvements picks — so the string is
+   * well defined without assuming the cheapest bracketing is unique.
+   */
+  const reference = (d: readonly number[]): { cost: number; order: string } => {
+    const memo = new Map<string, { cost: number; k: number }>();
+    const solve = (i: number, j: number): { cost: number; k: number } => {
+      if (i === j) return { cost: 0, k: i };
+      const key = `${String(i)},${String(j)}`;
+      const seen = memo.get(key);
+      if (seen) return seen;
+      let best = { cost: Number.POSITIVE_INFINITY, k: i };
+      for (let k = i; k < j; k++) {
+        const cost =
+          solve(i, k).cost + solve(k + 1, j).cost + (d[i] ?? 0) * (d[k + 1] ?? 0) * (d[j + 1] ?? 0);
+        if (cost < best.cost) best = { cost, k };
+      }
+      memo.set(key, best);
+      return best;
+    };
+    const show = (i: number, j: number): string => {
+      if (i === j) return `M${String(i + 1)}`;
+      const { k } = solve(i, j);
+      return `(${show(i, k)}${show(k + 1, j)})`;
+    };
+    const last = d.length - 2;
+    return { cost: solve(0, last).cost, order: show(0, last) };
+  };
+
+  it('declares in the listing the split table the listing assigns into', () => {
+    const declAt = shownLines.findIndex((l) => /\bconst split\b/.test(l));
+    const useAt = shownLines.findIndex((l) => l.includes('split[i][j] = k'));
+    expect(
+      useAt,
+      'matrix-chain-multiplication: the listing records no split',
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      declAt,
+      'matrix-chain-multiplication: the listing assigns into a `split` it never declares',
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      declAt,
+      'matrix-chain-multiplication: the listing uses `split` above its declaration',
+    ).toBeLessThan(useAt);
+  });
+
+  it('points the closing sentence at the listing line that builds the bracketing it names', () => {
+    // Every step carrying the sentence is checked, not just the first one found: a page that
+    // narrates the payoff twice must point both of them at code that produces it.
+    const check = (input: ChainInput, label: string): void => {
+      const want = reference(chainDims(input));
+      const steps = matrixChain
+        .run(input)
+        .events.filter((e) => (e.message ?? '').includes('bracketed as'));
+      expect(
+        steps.length,
+        `matrix-chain-multiplication, ${label}: nothing narrates the bracketing`,
+      ).toBeGreaterThan(0);
+      for (const step of steps) {
+        expect(
+          /bracketed as (\S+)\. /.exec(step.message ?? '')?.[1],
+          `matrix-chain-multiplication, ${label}`,
+        ).toBe(want.order);
+        expect(
+          shownLines[(step.line ?? 0) - 1] ?? '',
+          `matrix-chain-multiplication, ${label}: the sentence points at a line that builds no bracketing`,
+        ).toMatch(/bracket\(/);
+      }
+    };
+    for (const seed of [1, 4, 9]) check(generateChain(seed), `seed ${String(seed)}`);
+    check({ dims: [10, 30, 5, 60] }, 'the textbook chain');
   });
 });
 

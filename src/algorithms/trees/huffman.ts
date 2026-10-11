@@ -73,6 +73,12 @@ export const huffmanTree = defineAlgorithm({
     const t = TreeTracer.empty();
     let counter = 0;
     const items: Item[] = [];
+    /**
+     * The symbol each leaf stands for, kept beside the tree rather than parsed back out of the
+     * display label: a label is `${symbol}:${weight}`, so a text containing ':' cannot be taken
+     * apart again, and the displayed listing carries the symbol on the node for the same reason.
+     */
+    const leafSymbol = new Map<string, string>();
 
     t.line(2).say(
       'A fixed-length code spends the same number of bits on every symbol, however rare. A ' +
@@ -84,6 +90,7 @@ export const huffmanTree = defineAlgorithm({
     for (const [symbol, weight] of symbols) {
       const id = t.createNode(`${symbol}:${String(weight)}`, `h${String(counter++)}`);
       items.push({ id, weight, symbol });
+      leafSymbol.set(id, symbol);
       t.line(2)
         .say(`${symbol} appears ${plural(weight, 'time')}.`)
         .highlightNode([id], 'compare');
@@ -144,8 +151,7 @@ export const huffmanTree = defineAlgorithm({
       const left = t.left(id);
       const right = t.right(id);
       if (left === null && right === null) {
-        const label = String(t.value(id));
-        const symbol = label.split(':')[0] ?? label;
+        const symbol = leafSymbol.get(id) ?? String(t.value(id));
         codes.set(symbol, prefix === '' ? '0' : prefix);
         return;
       }

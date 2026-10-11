@@ -4,6 +4,7 @@ import { exponentialSearch } from '@/algorithms/searching/exponentialSearch';
 import { generateSearchInput } from '@/algorithms/searching/input';
 import { interpolationSearch } from '@/algorithms/searching/interpolationSearch';
 import { jumpSearch } from '@/algorithms/searching/jumpSearch';
+import type { SearchInput } from '@/algorithms/searching/types';
 import type { AlgorithmMeta } from '@/engine/registry';
 import type { ArraySnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
@@ -111,4 +112,61 @@ describe('how much each one looks at', () => {
       .run({ values, target })
       .events.filter((e) => e.type === 'highlight' && e.style === 'compare').length;
   }
+});
+
+/**
+ * The equation jump search opens with.
+ *
+ * The page states its block size as an equation, and √n is not the size it uses: line 2 of the
+ * listing floors the root, while the sentence printed "in blocks of √15 = 3" — an equation that
+ * is simply false, since √15 is 3.87… . The floor brackets are the whole repair, so what is
+ * pinned is that the sentence and the code agree on the number, measured against a root this
+ * test works out for itself rather than one read back off the page.
+ */
+describe('the block size jump search opens with', () => {
+  /** ⌊√n⌋ straight from the definition: the largest r with r² ≤ n. No rounding to argue over. */
+  const floorRoot = (n: number): number => {
+    let r = 0;
+    while ((r + 1) * (r + 1) <= n) r++;
+    return r;
+  };
+
+  /** The one sentence that states the block size. A run emits it once, before the first block. */
+  const blockSentence = (input: SearchInput, label: string): string => {
+    const said = jumpSearch
+      .run(input)
+      .events.flatMap((e) => (e.message === undefined ? [] : [e.message]))
+      .filter((m) => m.includes('blocks of'));
+    expect(said.length, `${label}: ${String(said.length)} sentences name the block size`).toBe(1);
+    return said[0] ?? '';
+  };
+
+  const expectAgreesWithTheCode = (input: SearchInput, label: string): void => {
+    const message = blockSentence(input, label);
+    const stated = /⌊√(\d+)⌋ = (\d+)/.exec(message);
+    expect(stated, `${label}: ${message}`).not.toBeNull();
+    const [, size, step] = stated ?? [];
+    expect(Number(size), `${label}: ${message}`).toBe(input.values.length);
+    expect(Number(step), `${label}: ${message}`).toBe(floorRoot(input.values.length));
+    // The regressed form equated an unfloored root with the floored step — "√15 = 3" — so an
+    // equation on a bare root is the shape that must not come back.
+    expect(message, label).not.toMatch(/√\d+\s*=/);
+  };
+
+  it('agrees with the floored root on the seeds a reader lands on', () => {
+    // Measured: the generator fixes the size at 15 values for every seed, and 15 is not a
+    // perfect square, so each of these three printed the false equation before the floor.
+    for (const seed of [1, 4, 9]) {
+      expectAgreesWithTheCode(generateSearchInput(seed, true), `seed ${String(seed)}`);
+    }
+  });
+
+  it('agrees for every array length the schema allows', () => {
+    // A perfect square reads true either way (√16 = 4 is no lie), so the lengths in between are
+    // where the claim can be wrong; the schema allows 1 to 40 values and all of them are run.
+    for (let n = 1; n <= 40; n++) {
+      const values = Array.from({ length: n }, (_, i) => (i + 1) * 2);
+      expectAgreesWithTheCode({ values, target: n * 2 + 1 }, `${String(n)} values`);
+    }
+  });
 });

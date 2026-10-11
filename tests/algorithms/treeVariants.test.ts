@@ -501,6 +501,47 @@ describe('Merge sort tree', () => {
     }
   });
 
+  /**
+   * The closing sentence of the build reports what the tree cost to store. `n` per row is only
+   * right when `n` is a power of two: a split whose halves bottom out at different depths leaves
+   * the deepest rows partly empty, so the true total is the sum of the segment lengths over the
+   * halving recursion — which is also exactly what the reader can count in the grid. Every seed
+   * generates `n = 8`, where the two agree, so the sizes the panel also admits are driven by hand.
+   */
+  it('counts the cells the build actually wrote, not n per level', () => {
+    const pool = [5, 42, 79, 26, 63, 10, 91, 33, 17, 58, 2, 70];
+    for (let n = 4; n <= pool.length; n++) {
+      const values = pool.slice(0, n);
+      const nodes = segments(0, n - 1);
+      const reference = nodes.reduce((total, { lo, hi }) => total + (hi - lo + 1), 0);
+      const levels = 1 + Math.max(...nodes.map(({ depth }) => depth));
+
+      const trace = mergeSortTree.run({
+        values,
+        from: 1,
+        to: n - 2,
+        threshold: values[1] ?? 0,
+      });
+      const built = trace.events.flatMap((event, i) =>
+        event.type === 'note' && event.text === 'built'
+          ? [{ message: event.message ?? '', i }]
+          : [],
+      );
+      expect(built.length, `n ${n}: one summary per build`).toBe(1);
+      for (const { message, i } of built) {
+        // The grid as the reader sees it there: one snapshot per event, so the indices agree.
+        const snapshot = trace.snapshots[i] ?? trace.initial;
+        const filled = snapshot.cells.flat().filter((cell) => cell !== null).length;
+        expect(filled, `n ${n}`).toBe(reference);
+        expect(snapshot.rows, `n ${n}`).toBe(levels);
+
+        const stated = /holding (\d+) value/.exec(message)?.[1];
+        expect(Number(stated), `n ${n}: ${message}`).toBe(reference);
+        expect(Number(/(\d+) level/.exec(message)?.[1]), `n ${n}: ${message}`).toBe(levels);
+      }
+    }
+  });
+
   it('handles a single-index range and a threshold above everything', () => {
     const one = lastOf(mergeSortTree.run({ values: [5, 9, 1, 7], from: 2, to: 2, threshold: 0 }));
     expect(auxOf(one, 'query').answer).toBe(1);

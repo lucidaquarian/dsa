@@ -78,12 +78,6 @@ export const fractionalKnapsack = defineAlgorithm({
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (!item) break;
-      if (left <= 0) {
-        t.line(4).say(`The bag is full, so ${item.id} is left behind entirely.`).setCell(3, i, 0);
-        skipped.push([3, i]);
-        t.highlightCell(skipped, 'muted');
-        continue;
-      }
       if (item.weight <= left) {
         left -= item.weight;
         worth += item.value;
@@ -113,6 +107,25 @@ export const fractionalKnapsack = defineAlgorithm({
       t.highlightCell([[3, i]], 'active');
       left = 0;
       show();
+      // Line 10 of the listing: the loop ends at the cut. Nothing after it is examined, so
+      // nothing after it gets a step of its own.
+      break;
+    }
+
+    // Said once, at the `break`, rather than once per item at the loop header: the listing
+    // never returns to that header, so a per-item refusal there is work the reader cannot see.
+    const behind = cutAt === -1 ? [] : items.slice(cutAt + 1);
+    if (behind.length > 0) {
+      const names = behind.map((item) => item.id).join(', ');
+      t.line(10).say(
+        `With the bag full the loop breaks, so ${names} ` +
+          `${behind.length > 1 ? 'are' : 'is'} left behind without being looked at.`,
+      );
+      for (let k = 0; k < behind.length; k++) {
+        t.setCell(3, cutAt + 1 + k, 0);
+        skipped.push([3, cutAt + 1 + k]);
+      }
+      t.highlightCell(skipped, 'muted');
     }
 
     // The rate row was marked to say what the sort is on; the closing frame is about the load.

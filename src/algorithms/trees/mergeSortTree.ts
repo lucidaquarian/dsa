@@ -83,9 +83,14 @@ export const mergeSortTree = defineAlgorithm({
       )
       .note('build');
 
+    /** Cells the build actually writes. Not `n` per row: unless `n` is a power of two the
+     * deepest rows are partly empty, because one half of a split bottoms out before the other. */
+    let stored = 0;
+
     /** Fills row `depth`, columns `lo..hi`, with the segment in sorted order. */
     const build = (lo: number, hi: number, depth: number): void => {
       if (lo === hi) {
+        stored += 1;
         t.line(2)
           .say(`A single index is already sorted: index ${lo} holds ${values[lo] ?? 0}.`)
           .setCell(depth, lo, values[lo] ?? 0);
@@ -123,6 +128,7 @@ export const mergeSortTree = defineAlgorithm({
         }
         t.line(6).setCell(depth, lo + k, value);
       });
+      stored += merged.length;
     };
     build(0, n - 1, 0);
 
@@ -131,7 +137,7 @@ export const mergeSortTree = defineAlgorithm({
       .say(
         `The tree is built. Row d0 is the whole array sorted, and each row below it is the same ` +
           `values cut into smaller sorted blocks, down to single values. That is ` +
-          `${plural(levels, 'level')} holding ${plural(n * levels, 'value')} in total — n log n ` +
+          `${plural(levels, 'level')} holding ${plural(stored, 'value')} in total — n log n ` +
           'space, the price of keeping every merge.',
       )
       .note('built');

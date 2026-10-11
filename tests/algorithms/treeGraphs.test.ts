@@ -4,6 +4,7 @@ import { lcaBinaryLifting } from '@/algorithms/graphs/lcaBinaryLifting';
 import { treeDiameter } from '@/algorithms/graphs/treeDiameter';
 import { createGraphSnapshot, neighbors, nodeIds, type GraphSpec } from '@/engine/reducers/graph';
 import type { AlgorithmMeta } from '@/engine/registry';
+import { sourceLines } from '@/engine/registry';
 import type { GraphSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -214,5 +215,107 @@ describe('the pair the LCA page asks about', () => {
     }
     // an end of the longest path can be the root, so this is a tendency, not an invariant
     expect(belowRoot, 'the answer was the root on every seed').toBeGreaterThan(5);
+  });
+});
+
+describe('the code shown beside tree diameter', () => {
+  /**
+   * The panel is the page's claim about what the animation runs, and here the listing was the
+   * half that was wrong. `furthestFrom` is declared to take a `Node` and to return
+   * `{ far, parent }`, but the first sweep bound that whole result object to a bare `a` and the
+   * second sweep then passed `a` in as its start node: pasted into a file the listing would hand
+   * an object to a parameter that wants a node, and `tree.neighbours(u)` would be called on
+   * `{ far, parent }`. The run and the narration beside it were already right — "Now sweep out
+   * from F itself" is narrated over `sweep(first.far, ...)`, the node — so what needs pinning is
+   * the listing agreeing with them. Everything below is derived from the listing's own helper
+   * declaration rather than written out as a literal shape, so a rename on one side only still
+   * fails, and the lines are found by text so re-wrapping the listing cannot drift the pin.
+   */
+  const lines = sourceLines(treeDiameter.source.ts);
+  const helperAt = lines.findIndex((l) => l.startsWith('function furthestFrom('));
+  const helper = lines.slice(helperAt);
+
+  /** The fields the helper's own `return` hands back, read off the listing rather than assumed. */
+  const returned = helper.map((l) => /^\s*return \{([^}]*)\};\s*$/.exec(l)).find((m) => m !== null);
+  const returnKeys = (returned?.[1] ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  /**
+   * Which returned field holds a node: the one the helper seeds from its own `Node` parameter.
+   * Derived, so that the pin is about the sweep starting from a node and not about the word `far`.
+   */
+  const param = /^function furthestFrom\((\w+)/.exec(lines[helperAt] ?? '')?.[1] ?? '';
+  const nodeKey =
+    helper
+      .map((l) => /^\s*let\s+(\w+)\s*=\s*(\w+);/.exec(l))
+      .find((m) => m !== null && m[2] === param)?.[1] ?? '';
+
+  /** `{ far: b, parent }` -> the key `far` bound to the name `b`, and `parent` bound to itself. */
+  const destructured = (binding: string): Map<string, string> => {
+    const out = new Map<string, string>();
+    for (const part of binding.replace(/^\{/, '').replace(/\}$/, '').split(',')) {
+      const [key, alias] = part.split(':').map((s) => s.trim());
+      if (key !== undefined && key !== '') out.set(key, alias ?? key);
+    }
+    return out;
+  };
+
+  /** Every `const ... = furthestFrom(...)` the listing shows, in the order it shows them. */
+  const sweeps = lines.flatMap((text, i) => {
+    const call = /^\s*const\s+(.+?)\s*=\s*furthestFrom\(([^,)]*)/.exec(text);
+    if (call === null) return [];
+    return [{ line: i + 1, binding: call[1] ?? '', from: (call[2] ?? '').trim() }];
+  });
+
+  it('binds every sweep through the shape its own helper is declared to return', () => {
+    expect(returnKeys.length, 'no `return { ... }` found inside furthestFrom').toBeGreaterThan(0);
+    expect(returnKeys, 'the helper returns no field seeded from its node parameter').toContain(
+      nodeKey,
+    );
+    expect(sweeps.length, 'a two-pass sweep should show two calls').toBe(2);
+    for (const sweep of sweeps) {
+      // binding the result object to a bare name is the defect: the signature wants a Node, so
+      // the next line would then be handing `{ far, parent }` to `furthestFrom` and to `.get`
+      expect(
+        sweep.binding.startsWith('{'),
+        `listing line ${sweep.line} binds the result to \`${sweep.binding}\` instead of destructuring it`,
+      ).toBe(true);
+      for (const key of destructured(sweep.binding).keys())
+        expect(returnKeys, `listing line ${sweep.line} destructures \`${key}\``).toContain(key);
+    }
+  });
+
+  it("starts the second sweep from the first sweep's node, which the step beside it names", () => {
+    const earlier = sweeps.slice(0, -1);
+    const second = sweeps.at(-1);
+    const nodes = earlier.flatMap((s) => {
+      const name = destructured(s.binding).get(nodeKey);
+      return name === undefined ? [] : [name];
+    });
+    expect(nodes, 'no earlier sweep binds a node to start the second one from').not.toEqual([]);
+    expect(
+      nodes,
+      `listing line ${String(second?.line)} sweeps from \`${String(second?.from)}\``,
+    ).toContain(second?.from);
+
+    // seeds 1, 4 and 9 all reach both sweeps; the second's step has to point at the second call
+    for (const seed of [1, 4, 9]) {
+      const spec = randomTree(seed, 10);
+      const trace = treeDiameter.run({ graph: spec });
+      const ecc = eccentricities(spec);
+      const longest = Math.max(...ecc.values());
+      const ends = [...ecc].filter(([, v]) => v === longest).map(([id]) => label(spec, id));
+      const steps = trace.events.filter((e) => (e.message ?? '').startsWith('Now sweep out from'));
+      expect(steps.length, `seed ${seed}: nothing narrates the second sweep`).toBeGreaterThan(0);
+      for (const step of steps) {
+        expect(step.line, `seed ${seed}: the second sweep's step`).toBe(second?.line);
+        const from = /^Now sweep out from (.+?) itself\.$/.exec(step.message ?? '')?.[1] ?? '';
+        // the theorem the page teaches: whatever is furthest from anywhere is an end of a longest
+        // path, so the node the second sweep starts from must have the full eccentricity
+        expect(ends, `seed ${seed}: ${from} is not an end of a longest path`).toContain(from);
+      }
+    }
   });
 });

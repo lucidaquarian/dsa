@@ -153,15 +153,23 @@ export const suffixArray = defineAlgorithm({
           if (i > 0 && cmp(key(sa[i - 1] ?? 0, shift), key(here, shift)) !== 0) r++;
           next[here] = r;
         }
-        const ties = n - 1 - new Set(next).size + 1;
+        // The suffixes that still share a rank with another one: the sizes of the rank groups
+        // larger than one, added up. n minus the number of distinct ranks counts something else
+        // — the splits still owed — and reads as a tie count that the rank column contradicts,
+        // because a tied pair is two suffixes tying, not one.
+        const groups = new Map<number, number>();
+        for (const value of next) groups.set(value, (groups.get(value) ?? 0) + 1);
+        const tied = [...groups.values()]
+          .filter((size) => size > 1)
+          .reduce((sum, size) => sum + size, 0);
         t.line(6).say(
           `Round ${String(round + 1)} sorts by the first ${plural(k, 'character')}. The key for ` +
             `suffix i is the pair (rank of i, rank of i + ${String(k / 2)}) from the round before ` +
             `— the first half and the second half, each already ranked. Comparing two of those ` +
             'is comparing two small numbers, whatever the suffixes look like. ' +
-            (ties === 0
+            (tied === 0
               ? 'Every rank is now distinct, so the order is settled.'
-              : `${plural(ties, 'suffix', 'suffixes')} still tie.`),
+              : `${plural(tied, 'suffix', 'suffixes')} still tie.`),
         );
         rank = next;
       }

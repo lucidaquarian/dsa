@@ -70,13 +70,19 @@ const combinations = <T>(items: readonly T[], k: number): T[][] => {
   return out;
 };
 
-/** Disjoint three-and-three, counted once: the first side always holds the lowest node. */
+/**
+ * Every way to split six of the nodes three against three, each counted once: the six are chosen
+ * first, and the first side always holds the lowest of those six. Choosing the first side out of
+ * all the nodes instead would skip every six that leaves out the lowest node of the graph, and so
+ * miss a K3,3 that happens to avoid it.
+ */
 const splits = (ids: readonly string[]): [string[], string[]][] => {
   const out: [string[], string[]][] = [];
-  for (const a of combinations(ids, 3)) {
-    if (a[0] !== ids[0]) continue;
-    const rest = ids.filter((id) => !a.includes(id));
-    for (const b of combinations(rest, 3)) out.push([a, b]);
+  for (const six of combinations(ids, 6)) {
+    for (const a of combinations(six, 3)) {
+      if (a[0] !== six[0]) continue;
+      out.push([a, six.filter((id) => !a.includes(id))]);
+    }
   }
   return out;
 };

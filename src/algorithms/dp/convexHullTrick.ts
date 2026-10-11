@@ -82,8 +82,8 @@ export const convexHullTrick = defineAlgorithm({
         `Each earlier answer j offers a line, y = dp[j] + m[j]·x, and dp[i] is the lowest of ` +
           `those lines at x = x[i]. Row x${String(1)} to x${String(rows)} is a query, column L0 ` +
           `to L${String(rows - 1)} is a line, and a cell is filled only when that line was ` +
-          `actually evaluated. The plain loop fills every cell below the diagonal; watch how few ` +
-          `this fills.`,
+          `actually evaluated. The plain loop fills every cell on or below the diagonal; watch ` +
+          `how few this fills.`,
       )
       .highlightCell([], 'compare');
     showCost();
@@ -177,9 +177,9 @@ export const convexHullTrick = defineAlgorithm({
         `dp[${String(n - 1)}] = ${String(answer)}, the same number the plain loop returns. The ` +
           `difference is the count: ${plural(hullEvals, 'line evaluation')} against ` +
           `${String(naive)}, with ${plural(popped, 'line')} discarded outright. Every filled ` +
-          `cell is work done; every empty cell below the diagonal is work the hull skipped. ` +
-          `The pointer only ever moves right, so across the whole run it moves at most once per ` +
-          `line — which is why the total is linear rather than quadratic.`,
+          `cell is work done; every empty cell on or below the diagonal is work the hull ` +
+          `skipped. The pointer only ever moves right, so across the whole run it moves at most ` +
+          `once per line — which is why the total is linear rather than quadratic.`,
       )
       .highlightCell([], 'compare');
     t.pointer('at', null);

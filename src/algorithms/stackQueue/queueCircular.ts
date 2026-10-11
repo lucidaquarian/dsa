@@ -137,9 +137,10 @@ export const queueCircular = defineAlgorithm({
     t.line(13)
       .say(
         `${plural(size, 'value')} left, held in ${describeRuns(occupied(), capacity)} of a ` +
-          `${String(capacity)}-slot array. Front and rear are kept as indices and a size ` +
-          'is carried alongside, because front and rear on their own cannot tell a full queue ' +
-          'from an empty one — in both cases they sit in the same relation.',
+          `${String(capacity)}-slot array. Front is kept as an index and a size is carried ` +
+          'alongside — rear is derived from the two, not stored — because front and rear on their ' +
+          'own cannot tell a full queue from an empty one: in both cases they sit in the same ' +
+          'relation.',
       )
       .highlight(occupied(), 'found');
     t.auxiliary('queue', 'map', {

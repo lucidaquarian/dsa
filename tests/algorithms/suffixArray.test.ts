@@ -98,6 +98,75 @@ describe('Suffix array (prefix doubling)', () => {
     }
   });
 
+  it('counts the suffixes that still tie, not the splits the later rounds still owe', () => {
+    // The round-k sentence names suffixes that tie, and n minus the number of distinct ranks is a
+    // different number: the splits still owed. The two part company as soon as one tie group holds
+    // more than two suffixes, or there is more than one group — "banana" after round 2 has two
+    // pairs tying, four suffixes against a surplus of two. So the count is rebuilt here from the
+    // text, by ranking the k-character prefixes directly rather than reading the page's own tally.
+    const tiedAfter = (text: string, k: number): number => {
+      // A suffix shorter than k pads with NUL so it ranks below any longer suffix extending it,
+      // which is what the page's -1 second component does.
+      const keys = Array.from({ length: text.length }, (_, i) =>
+        text.slice(i, i + k).padEnd(k, '\u0000'),
+      );
+      const distinct = [...new Set(keys)].sort();
+      const sizes = new Map<number, number>();
+      for (const key of keys) {
+        const rank = distinct.indexOf(key);
+        sizes.set(rank, (sizes.get(rank) ?? 0) + 1);
+      }
+      return [...sizes.values()].filter((size) => size > 1).reduce((sum, size) => sum + size, 0);
+    };
+    // Hand-checked, so the reference cannot quietly become the thing it is checking: the
+    // 2-character prefixes of "banana" are ba, an, na, an, na, a — two pairs tie, so four
+    // suffixes tie where n minus the four distinct ranks is two.
+    expect(tiedAfter('banana', 2)).toBe(4);
+
+    const narration = (text: string): string[] =>
+      suffixArray
+        .run({ text })
+        .events.flatMap((e) => (typeof e.message === 'string' ? [e.message] : []));
+
+    // Seeds 1, 4 and 9 each reach a round that still has ties, seed 9 two of them; "banana" is the
+    // only text here with two separate tie groups, and "aabb" has distinct ranks from round 2 on,
+    // which covers the settled branch.
+    const texts = [...[1, 4, 9].map((seed) => generateSuffixInput(seed).text), 'banana', 'aabb'];
+    for (const text of texts) {
+      const seen: number[] = [];
+      let tieSentences = 0;
+      for (const message of narration(text)) {
+        const header = /^Round (\d+) sorts by the first/.exec(message);
+        if (header === null) continue;
+        const roundNumber = Number(header[1]);
+        seen.push(roundNumber);
+        const label = `${text} round ${roundNumber}`;
+        // Round r has just sorted by the first 2^(r-1) characters.
+        const tied = tiedAfter(text, 2 ** (roundNumber - 1));
+        const said = /(\d+) suffix(?:es)? still tie\./.exec(message);
+        if (tied === 0) {
+          expect(message, label).toContain('Every rank is now distinct, so the order is settled.');
+          expect(said, label).toBeNull();
+          continue;
+        }
+        expect(said, label).not.toBeNull();
+        expect(Number(said?.[1]), label).toBe(tied);
+        // A tie takes two suffixes, so the sentence can never name one: "1 suffix still tie." is
+        // exactly how counting the owed splits instead of the suffixes reads out.
+        expect(said?.[1], label).not.toBe('1');
+        tieSentences++;
+      }
+      // Every doubling round after the first narrates this sentence, so each one was checked above
+      // and a header regex that matched nothing could not pass.
+      let roundCount = 1;
+      for (let k = 1; k < text.length; k *= 2) roundCount++;
+      expect(seen, text).toEqual(Array.from({ length: roundCount - 1 }, (_, i) => i + 2));
+      // And the inputs really do reach the branch they were picked for.
+      if (text === 'aabb') expect(tieSentences, text).toBe(0);
+      else expect(tieSentences, text).toBeGreaterThan(0);
+    }
+  });
+
   it('is deterministic and refers only to real source lines', () => {
     for (const seed of [1, 2, 3, 4]) {
       const input = generateSuffixInput(seed);

@@ -11,6 +11,13 @@ const source = `class IndexedPQ {
   ids: number[] = [];                         // which item each heap slot holds
   where: number[] = [];                       // where[id] = its slot, or -1
 
+  insert(id: number, key: number): void {
+    this.keys.push(key);                      // the new item starts in the last slot
+    this.ids.push(id);
+    this.where[id] = this.ids.length - 1;     // the index learns that slot
+    this.siftUp(this.ids.length - 1);         // then it rises to where it belongs
+  }
+
   decreaseKey(id: number, key: number): void {
     const i = this.where[id];                 // found at once, with no scan
     this.keys[i] = key;
@@ -178,7 +185,7 @@ export const indexedPq = defineAlgorithm({
       heap.push(id);
       where[id] = heap.length - 1;
       siftUp(heap.length - 1);
-      t.line(3)
+      t.line(6)
         .say(`Item ${String(id)} joins with priority ${String(keys[id] ?? 0)}.`)
         .panels(...redraw());
     }
@@ -188,7 +195,7 @@ export const indexedPq = defineAlgorithm({
     const before = keys[id] ?? 0;
     const to = Math.min(input.lowerTo, before);
 
-    t.line(7)
+    t.line(14)
       .say(
         `Improve item ${String(id)} from ${String(before)} to ${String(to)}. Its slot is read ` +
           `straight out of the index — slot ${String(slot)} — with nothing scanned.`,
@@ -206,12 +213,12 @@ export const indexedPq = defineAlgorithm({
       );
 
     keys[id] = to;
-    t.line(8)
+    t.line(15)
       .say(`Write the new priority into that slot.`)
       .panels(...redraw());
 
     const moves = siftUp(slot);
-    t.line(9)
+    t.line(16)
       .say(
         moves === 0
           ? 'It is already no smaller than its parent, so nothing moves. A decrease can only ' +
@@ -224,7 +231,7 @@ export const indexedPq = defineAlgorithm({
 
     const finalSlot = where[id] ?? 0;
     const consistent = heap.every((heldId, i) => where[heldId] === i);
-    t.line(14)
+    t.line(21)
       .say(
         `Item ${String(id)} now sits in slot ${String(finalSlot)}, and the index says so. ` +
           `The whole operation was ${plural(moves + 1, 'step')} instead of a scan of ` +

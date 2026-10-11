@@ -230,6 +230,34 @@ describe('Huffman coding tree', () => {
     expect(new Set(Object.values(two))).toEqual(new Set(['0', '1']));
   });
 
+  it('codes a symbol that is also the label separator', () => {
+    /**
+     * A leaf is labelled `${symbol}:${weight}`, so a text containing ':' produces a leaf
+     * labelled `::3` that the symbol cannot be taken back out of. Recovering the symbol from
+     * the label filed that leaf's code under the empty string and left the symbol out of the
+     * cost altogether. No generated seed reaches this — generateInput draws only from 'abcde' —
+     * so the texts here are hand-made, and the expected numbers come from the merge above.
+     */
+    for (const text of ['a:b', 'aa:b:::ccc', 'ab:cab:ca']) {
+      const trace = huffmanTree.run({ text });
+      const codes = aux(trace, 'codes') as Record<string, string>;
+      const freq = frequencies(text);
+      expect(new Set(Object.keys(codes)), text).toEqual(new Set(freq.keys()));
+
+      const coded = [...freq.entries()].reduce(
+        (sum, [symbol, weight]) => sum + weight * (codes[symbol]?.length ?? 0),
+        0,
+      );
+      expect(coded, text).toBe(optimalCost([...freq.values()]));
+
+      const fixed = text.length * Math.max(1, Math.ceil(Math.log2(freq.size)));
+      const cost = aux(trace, 'cost');
+      expect(Number(cost['Huffman bits']), text).toBe(coded);
+      expect(Number(cost['fixed-length bits']), text).toBe(fixed);
+      expect(cost.saved, text).toBe(`${String(Math.round((1 - coded / fixed) * 100))}%`);
+    }
+  });
+
   it('is deterministic and refers only to real source lines', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const input = huffmanTree.generateInput(seed);

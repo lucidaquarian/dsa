@@ -6,6 +6,7 @@ import { radixMsd } from '@/algorithms/sorting/radixMsd';
 import { radixSort } from '@/algorithms/sorting/radixSort';
 import type { SortInput } from '@/algorithms/sorting/types';
 import type { AlgorithmMeta } from '@/engine/registry';
+import { sourceLines } from '@/engine/registry';
 import type { GridSnapshot, Trace } from '@/engine/trace';
 import { describeSortingAlgorithm, expectValidLineReferences } from './harness';
 
@@ -191,6 +192,54 @@ describe('Radix sort', () => {
   it('uses ten buckets whatever the values are', () => {
     expect(panel(radixSort.run({ values: [1, 2, 3, 4] }), 'work').buckets).toBe(10);
     expect(panel(radixSort.run({ values: [999, 1, 500, 42] }), 'work').buckets).toBe(10);
+  });
+});
+
+describe('the code shown beside radix sort', () => {
+  /**
+   * The displayed loop ran `place` from 1 up to and including `maxDigits(a)`, while the
+   * `digitAt` it calls is 0-based (place 0 is the units), the page's own pseudocode reads
+   * `for place <- 0 to digits(max(a)) - 1`, and the run narrates its first pass as the units
+   * digit. As shown the listing therefore never examined the units digit at all and spent its
+   * last pass on a digit that is always zero: transcribed into a file it is a broken sort,
+   * even though the animation beside it is right. The pins find the loop header by text rather
+   * than by number so re-wrapping the listing cannot drift them, and the second one reads the
+   * bounds off that header and executes the listing's body over exactly that range — so the
+   * listing is judged by what it computes against a reference sorted here, not by a string.
+   */
+  const loopLine = sourceLines(radixSort.source.ts)[1] ?? '';
+
+  it('counts digit places from the units up, as digitAt and the pseudocode do', () => {
+    expect(loopLine).toMatch(/place = 0/);
+    expect(loopLine).toMatch(/place < maxDigits\(a\)/);
+  });
+
+  /**
+   * `[128, 125, 3]` agrees on every digit above the units and differs in the units, which is
+   * the only shape a loop that skips the units digit gets wrong — none of the generated seeds
+   * happens to contain such a pair, so both inputs here are hand-made.
+   */
+  it('sorts correctly when executed over the range of places it displays', () => {
+    const from = Number(/place = (\d+)/.exec(loopLine)?.[1] ?? NaN);
+    const bound = /place (<=?) maxDigits/.exec(loopLine)?.[1] ?? '';
+    expect(Number.isInteger(from), `no starting place in "${loopLine}"`).toBe(true);
+    expect(['<', '<='], `no loop bound in "${loopLine}"`).toContain(bound);
+    for (const values of [
+      [128, 125, 3],
+      [521, 527, 523, 99],
+    ]) {
+      // the listing's body, verbatim, with the repo's own digit helpers
+      const last = bound === '<=' ? digitsIn(values) : digitsIn(values) - 1;
+      let a = [...values];
+      for (let place = from; place <= last; place++) {
+        const buckets: number[][] = Array.from({ length: 10 }, () => []);
+        for (const v of a) buckets[digitAt(v, place)]?.push(v);
+        a = buckets.flat();
+      }
+      expect(a, `the listing, run as shown, on [${values.join(', ')}]`).toEqual(
+        [...values].sort((x, y) => x - y),
+      );
+    }
   });
 });
 
