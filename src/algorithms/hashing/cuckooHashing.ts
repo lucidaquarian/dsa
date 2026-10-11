@@ -229,7 +229,7 @@ export const cuckooHashing = defineAlgorithm({
               step === 0
                 ? `T${row + 1} slot ${slot} is free, so ${cur} lands there straight away.`
                 : `T${row + 1} slot ${slot} is free: ${cur} lands there and the chain stops. ` +
-                    `${plural(step + 1, 'key')} moved to make room for one insert.`,
+                    `${plural(step, 'key')} moved to make room for one insert.`,
             )
             .setCell(row, slot, cur);
           if (chain.length > 1) t.pathCell([...chain]);

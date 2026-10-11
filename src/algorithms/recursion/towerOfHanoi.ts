@@ -87,8 +87,8 @@ export const towerOfHanoi = defineAlgorithm({
       deepest = Math.max(deepest, depth);
       stack.push(`${String(k)}:${PEGS[from] ?? ''}→${PEGS[to] ?? ''}`);
       if (k === 0) {
-        // Silent: the empty call is two thirds of the calls made and none of the interest, and
-        // every one of them would be a playback step.
+        // Silent: the empty call is about half the calls made (2ⁿ of 2ⁿ⁺¹ − 1) and none of
+        // the interest, and every one of them would be a playback step.
         stack.pop();
         depth--;
         return;

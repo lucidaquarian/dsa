@@ -8,7 +8,7 @@ import { generateSortInput, sortInputSchema } from './input';
 import type { SortInput } from './types';
 
 const source = `function radixSortLSD(a: number[]): number[] {
-  for (let place = 1; place <= maxDigits(a); place++) {
+  for (let place = 0; place < maxDigits(a); place++) {
     const buckets = Array.from({ length: 10 }, () => []);
     for (const v of a)
       buckets[digitAt(v, place)].push(v);     // in order, so equal digits keep their order

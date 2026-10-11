@@ -43,7 +43,7 @@ export const jumpSearch = defineAlgorithm({
     t.line(2)
       .say(
         `Binary search halves the range but has to land anywhere in it. Jump search only ever ` +
-          `moves forward, in blocks of √${String(n)} = ${String(step)}. Checking the last value ` +
+          `moves forward, in blocks of ⌊√${String(n)}⌋ = ${String(step)}. Checking the last value ` +
           'of a block says whether the target could be inside it.',
       )
       .auxiliary('search', 'map', { target, step, probes: 0 });
