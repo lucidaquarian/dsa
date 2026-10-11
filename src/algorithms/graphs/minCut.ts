@@ -86,7 +86,7 @@ export const minCut = defineAlgorithm({
       t.auxiliary('flow', 'map', { ...flowTable(r), total });
     }
 
-    t.line(3)
+    t.line(2)
       .say(
         `The flow is maximum at ${String(total)}. Now ask which nodes ${name(s)} can still reach ` +
           'along arcs with capacity to spare.',
@@ -94,7 +94,7 @@ export const minCut = defineAlgorithm({
       .highlightEdge([], 'path');
 
     const side = new Set([s]);
-    t.line(4)
+    t.line(3)
       .say(`${name(s)} is on its own side to begin with.`)
       .highlightNode([s], 'active');
     const queue = [s];

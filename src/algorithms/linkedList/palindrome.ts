@@ -116,7 +116,7 @@ export const listPalindrome = defineAlgorithm({
       t.auxiliary('check', 'map', { comparisons, 'so far': 'matching' });
     }
 
-    t.line(13)
+    t.line(same ? 13 : 10)
       .say(
         same
           ? `Every pair matched, over ${plural(comparisons, 'comparison')}, so the list reads the ` +
@@ -128,7 +128,7 @@ export const listPalindrome = defineAlgorithm({
       .highlightNode(same ? chain : [], 'found');
     t.pointer('front', null);
     t.pointer('back', null);
-    t.line(13).auxiliary('check', 'map', {
+    t.line(same ? 13 : 10).auxiliary('check', 'map', {
       palindrome: same,
       comparisons,
       'of nodes': n,

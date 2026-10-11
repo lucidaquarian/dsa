@@ -168,7 +168,7 @@ export const twoThreeTree = defineAlgorithm({
           draw.sync(tree, 14);
           if (report.newRoot) {
             rootSplits += 1;
-            t.line(18)
+            t.line(17)
               .say(
                 `There was no parent to take ${report.median}, so it becomes a new root above ` +
                   `the two halves. The tree is now ${plural(heightOf(tree), 'level')} tall — a ` +
@@ -176,7 +176,7 @@ export const twoThreeTree = defineAlgorithm({
                   `once, so they all stay at the same depth.`,
               )
               .note('root split');
-            t.line(18).highlightNode([draw.circle(report.median, report.level + 1)], 'active');
+            t.line(17).highlightNode([draw.circle(report.median, report.level + 1)], 'active');
           } else {
             const parent = nodeOf(tree, report.parent ?? tree.root);
             t.line(22)

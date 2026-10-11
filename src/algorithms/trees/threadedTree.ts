@@ -294,7 +294,7 @@ export const threadedTree = defineAlgorithm({
         if (!node) break;
         stack.push(at);
         peak = Math.max(peak, stack.length);
-        t.line(24)
+        t.line(25)
           .say(
             `Push ${node.value} and go left. The stack is ${plural(stack.length, 'node')} deep, ` +
               `the deepest it has been is ${peak}.`,

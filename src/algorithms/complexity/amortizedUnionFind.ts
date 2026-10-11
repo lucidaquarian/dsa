@@ -96,7 +96,7 @@ export const amortizedUnionFind = defineAlgorithm({
             'compare',
           );
       }
-      t.line(6)
+      t.line(4)
         .say(
           `${String(root)} is its own parent, so it is the root. This find cost ${plural(hops, 'hop')}.`,
         )

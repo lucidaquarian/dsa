@@ -107,13 +107,18 @@ export const segmentIntersection = defineAlgorithm({
       t.highlightEdge(status.map(edge), 'path');
     };
 
-    const check = (a: string | undefined, b: string | undefined, why: string): void => {
+    const check = (
+      a: string | undefined,
+      b: string | undefined,
+      why: string,
+      line: number,
+    ): void => {
       if (a === undefined || b === undefined) return;
       comparisons++;
       const key = pairKey(a, b);
       const meet = crosses(seg(a), seg(b));
       const at = meet ? meetingPoint(seg(a), seg(b)) : { x: 0, y: 0 };
-      t.line(9)
+      t.line(line)
         .say(
           `${a} and ${b} are neighbours on the sweep line ${why}. ` +
             (meet
@@ -160,14 +165,14 @@ export const segmentIntersection = defineAlgorithm({
         showStatus();
         showActive();
         const at = status.indexOf(first);
-        check(status[at - 1], first, 'as it arrives');
-        check(first, status[at + 1], 'as it arrives');
+        check(status[at - 1], first, 'as it arrives', 9);
+        check(first, status[at + 1], 'as it arrives', 10);
       } else if (e.kind === 'right') {
         const at = status.indexOf(first);
         t.line(12)
           .say(`x = ${String(sweepX)}: ${first} ends, so the two it sat between become neighbours.`)
           .highlightNode([`${first}R`], 'active');
-        check(status[at - 1], status[at + 1], 'once the segment between them has gone');
+        check(status[at - 1], status[at + 1], 'once the segment between them has gone', 12);
         status.splice(at, 1);
         showStatus();
         showActive();
@@ -193,8 +198,8 @@ export const segmentIntersection = defineAlgorithm({
         showActive();
         const lo = Math.min(i, j);
         const hi = Math.max(i, j);
-        check(status[lo - 1], status[lo], 'after the swap');
-        check(status[hi], status[hi + 1], 'after the swap');
+        check(status[lo - 1], status[lo], 'after the swap', 17);
+        check(status[hi], status[hi + 1], 'after the swap', 18);
       }
     }
 

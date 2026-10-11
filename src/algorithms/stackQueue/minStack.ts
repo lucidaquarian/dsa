@@ -122,13 +122,13 @@ export const minStack = defineAlgorithm({
       if (op.name === 'getmin') {
         if (minima.length === 0) {
           answers.push('empty');
-          t.line(12).say('getMin() on an empty stack: there is no minimum to report.');
+          t.line(14).say('getMin() on an empty stack: there is no minimum to report.');
           t.auxiliary('log', 'array', answers.slice());
           continue;
         }
         const best = minima[minima.length - 1] ?? 0;
         answers.push(best);
-        t.line(12)
+        t.line(14)
           .say(
             `getMin() reads the top of the second stack: ${String(best)}. Nothing is scanned and ` +
               'nothing moves — the answer was worked out when that value was pushed.',

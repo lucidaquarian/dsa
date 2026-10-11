@@ -302,7 +302,7 @@ export const rangeTree = defineAlgorithm({
     t.auxiliary('y at root', 'array', root.byY.map(name));
 
     windowCells = rectBorderCells(w, span);
-    t.line(15)
+    t.line(11)
       .say(
         `The window is x ${w.x0}..${w.x1}, y ${w.y0}..${w.y1}, outlined in teal. A scan tests ` +
           `all ${plural(n, 'point')} against it. The tree answers the x half by structure alone.`,
