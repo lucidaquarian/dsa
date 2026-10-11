@@ -270,10 +270,17 @@ export const ahoCorasick = defineAlgorithm({
         (p) => !(nodes.get(path)?.ends ?? []).includes(p),
       );
       if (target === '') {
-        t.line(9)
+        // Only the root's own children are settled by the seeding loop on displayed line 9; a
+        // deeper node reaches the root through the `?? root` fallback in the BFS body instead.
+        const seeded = nodes.get(path)?.depth === 1;
+        t.line(seeded ? 9 : 15)
           .say(
             `"${path}" has no proper suffix that is a prefix of any pattern, so its failure link ` +
-              'goes back to the root — start again from nothing.',
+              'goes back to the root — start again from nothing.' +
+              (seeded
+                ? ''
+                : ' The failure chain above it was followed to the end and no step on this ' +
+                  'character was found along it.'),
           )
           .panels(trie({ type: 'highlightNode', ids: [nodeId(path)], style: 'visited' }));
         continue;

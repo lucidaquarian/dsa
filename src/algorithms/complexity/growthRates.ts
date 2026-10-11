@@ -60,7 +60,7 @@ export const growthRates = defineAlgorithm({
       GROWTH.forEach((f, row) => {
         const steps = f.steps(n);
         t.setCell(row, col, humanTime(steps, rate));
-        t.line(5)
+        t.line(6)
           .say(
             `${f.name} at n = ${n.toLocaleString('en-GB')}: ` +
               `${Number.isFinite(steps) ? Math.round(steps).toLocaleString('en-GB') : 'more than a double can hold'} steps.`,
@@ -69,7 +69,7 @@ export const growthRates = defineAlgorithm({
       });
       const fine = GROWTH.filter((f) => bearable(f.steps(n), rate));
       const gone = GROWTH.filter((f) => !bearable(f.steps(n), rate));
-      t.line(6)
+      t.line(7)
         .say(
           gone.length === 0
             ? `At n = ${n.toLocaleString('en-GB')} every one of them finishes inside a minute. ` +
@@ -88,7 +88,7 @@ export const growthRates = defineAlgorithm({
     t.highlightCell([], 'compare');
     t.highlightCell([], 'active');
     const survivors = GROWTH.filter((f) => bearable(f.steps(SIZES[SIZES.length - 1] ?? 1), rate));
-    t.line(7)
+    t.line(9)
       .say(
         `At a million items only ${survivors.map((f) => f.name).join(' and ')} are still ` +
           `usable. That is the whole reason for caring which order an algorithm is: not the ` +

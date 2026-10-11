@@ -156,9 +156,9 @@ export const redBlackTree = defineAlgorithm({
       return { at: null, parent, side };
     };
 
-    const summarise = (message: string): void => {
+    const summarise = (line: number, message: string): void => {
       t.clear();
-      t.line(19)
+      t.line(line)
         .say(message)
         .auxiliary('tree', 'map', {
           nodes: t.size(),
@@ -237,7 +237,7 @@ export const redBlackTree = defineAlgorithm({
       if (t.root !== null && colour(t.root) === 'R') {
         paint(t.root, 'B', 18, `The root is always black; paint ${val(t.root)} black.`);
       }
-      summarise(`${key} is in. ${plural(rotations, 'rotation')} so far.`);
+      summarise(19, `${key} is in. ${plural(rotations, 'rotation')} so far.`);
     };
 
     const fixDelete = (start: string | null, startParent: string | null): void => {
@@ -331,7 +331,7 @@ export const redBlackTree = defineAlgorithm({
       const found = descend(key, true, 22).at;
       if (found === null) {
         t.line(23).say(`${key} is not in the tree, so there is nothing to delete.`).note('absent');
-        summarise(`${key} was not there; the tree is unchanged.`);
+        summarise(23, `${key} was not there; the tree is unchanged.`);
         return;
       }
       let z = found;
@@ -387,7 +387,7 @@ export const redBlackTree = defineAlgorithm({
           .say(`${removed} was red, so no path lost a black node. Nothing to repair.`)
           .note('red leaf');
       }
-      summarise(`${key} is out. ${plural(rotations, 'rotation')} so far.`);
+      summarise(32, `${key} is out. ${plural(rotations, 'rotation')} so far.`);
     };
 
     for (const value of input.values) insert(value);

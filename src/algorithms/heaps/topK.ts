@@ -139,7 +139,7 @@ export const topK = defineAlgorithm({
       .sort((a, b) => b - a);
     h.highlight([], 'compare');
     h.highlight([], 'error');
-    h.line(10)
+    h.line(12)
       .say(
         `The heap holds the top ${plural(k, 'value')}: ${kept.join(', ')}. Its root is the ` +
           `smallest of them, which is what made each decision a single comparison. ` +

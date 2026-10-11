@@ -109,7 +109,7 @@ export const queueTwoStacks = defineAlgorithm({
 
       if (inbox.length === 0 && outbox.length === 0) {
         answers.push('empty');
-        t.line(11).say('dequeue() with both stacks empty: there is nothing waiting.');
+        t.line(12).say('dequeue() with both stacks empty: there is nothing waiting.');
         t.auxiliary('log', 'array', answers.slice());
         continue;
       }
@@ -130,7 +130,7 @@ export const queueTwoStacks = defineAlgorithm({
           const to = `o${String(outbox.length)}`;
           const below = outTop();
           moves++;
-          t.line(9)
+          t.line(10)
             .say(`Move ${String(value)} across.`)
             .panels(
               i({ type: 'pointer', name: 'top', id: inTop() }),
@@ -146,7 +146,7 @@ export const queueTwoStacks = defineAlgorithm({
       const value = outbox.pop() ?? 0;
       answers.push(value);
       const id = `o${String(outbox.length)}`;
-      t.line(11)
+      t.line(12)
         .say(
           `dequeue() returns ${String(value)} — the oldest value, straight off the top of the ` +
             'outbox. While the outbox has anything in it, dequeuing costs nothing extra.',

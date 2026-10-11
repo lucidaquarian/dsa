@@ -168,14 +168,14 @@ export const twoThreeFourTree = defineAlgorithm({
           draw.sync(tree, 14);
           if (report.newRoot) {
             rootSplits += 1;
-            t.line(18)
+            t.line(17)
               .say(
                 `${report.median} had no parent to rise into, so it becomes a new root on a new ` +
                   `level. The tree is ${plural(heightOf(tree), 'level')} tall now. Every other ` +
                   `split leaves the height alone: this is the one that does not.`,
               )
               .note('root split');
-            t.line(18).highlightNode([draw.circle(report.median, report.level + 1)], 'active');
+            t.line(17).highlightNode([draw.circle(report.median, report.level + 1)], 'active');
           } else {
             const parent = nodeOf(tree, report.parent ?? tree.root);
             t.line(22)
