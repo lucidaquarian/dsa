@@ -24,6 +24,22 @@ function zSearch(text: string, p: string): number[] {
 }
 `;
 
+/**
+ * Character comparisons the naive scan costs: it tries the n - m + 1 shifts that fit, and each one
+ * stops at its first mismatch. Counted by running it rather than multiplied out, so the figure the
+ * page puts beside its own exact count is an exact count too.
+ */
+function naiveComparisons(text: readonly string[], pattern: readonly string[]): number {
+  let count = 0;
+  for (let s = 0; s + pattern.length <= text.length; s++) {
+    for (let j = 0; j < pattern.length; j++) {
+      count++;
+      if (text[s + j] !== pattern[j]) break;
+    }
+  }
+  return count;
+}
+
 export const zAlgorithm = defineAlgorithm({
   id: 'z-algorithm',
   name: 'Z-algorithm',
@@ -101,7 +117,9 @@ export const zAlgorithm = defineAlgorithm({
         grew++;
         z[i] = (z[i] ?? 0) + 1;
       }
-      comparisons++;
+      // The loop also ends by running out of string, and that exit reads no character at all:
+      // only a mismatch inside the bounds costs the one extra comparison.
+      if (i + (z[i] ?? 0) < n) comparisons++;
 
       if (grew > 0) {
         t.line(6)
@@ -156,7 +174,7 @@ export const zAlgorithm = defineAlgorithm({
       separator: sep,
       matches: matches.length === 0 ? 'none' : matches.join(', '),
       'character comparisons': comparisons,
-      'a naive scan would take': Math.max(1, text.length) * Math.max(1, m),
+      'a naive scan would take': naiveComparisons(text, pattern),
     });
     return t.finish();
   },

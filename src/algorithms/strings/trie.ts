@@ -28,11 +28,11 @@ const hasWord = (root, w) => {
 };
 const hasPrefix = (root, p) => find(root, p) !== null;
 
-function complete(root, prefix) {           // every word under the prefix node
+function complete(root, prefix) {           // every word under the prefix node, a to z
   const start = find(root, prefix), out = [];
   const walk = (node, spelt) => {
     if (node.isWord) out.push(spelt);
-    for (const [c, child] of node.children) walk(child, spelt + c);
+    for (const c of [...node.children.keys()].sort()) walk(node.children.get(c), spelt + c);
   };
   if (start) walk(start, prefix);
   return out;
