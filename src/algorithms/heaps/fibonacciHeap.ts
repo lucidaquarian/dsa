@@ -113,6 +113,19 @@ function consolidate(h: Heap, roots: readonly string[]): string[] {
   return byDegree.filter((r): r is string => r !== null);
 }
 
+/**
+ * Links an eager binomial heap pays over `m` single-key inserts: one per carry, exactly as a
+ * binary counter counts them. Computed from the definition rather than read off the consolidation,
+ * because the two totals are not the same number — the consolidation links the roots the extracted
+ * minimum left behind, one key fewer, and every link it makes drops one root, so reusing its own
+ * count as the eager figure would only restate it.
+ */
+function eagerBinomialLinks(m: number): number {
+  let links = 0;
+  for (let i = 0; i < m; i++) for (let x = i; (x & 1) === 1; x >>= 1) links += 1;
+  return links;
+}
+
 const subtreeSize = (h: Heap, id: string): number =>
   1 + node(h, id).kids.reduce((total, k) => total + subtreeSize(h, k), 0);
 
@@ -328,14 +341,17 @@ export const fibonacciHeap = defineAlgorithm({
     }
     f.point('min', minId);
     f.mark([minId], 'found');
-    const eager = order.length - roots.length;
+    const eager = eagerBinomialLinks(n);
     f.t
       .line(L.rescan)
       .say(
         `The root list is down to ${plural(roots.length, 'tree')} and the new minimum is ` +
-          `${node(heap, minId).key}. Consolidation cost ${plural(links, 'link')} — exactly what a ` +
-          `binomial heap would have paid spread over those ${plural(n, 'insert')}. The work was ` +
-          'not saved. It was moved.',
+          `${node(heap, minId).key}. Consolidation cost ${plural(links, 'link')} in one burst, against ` +
+          `the ${plural(eager, 'link')} a binomial heap pays one carry at a time over ` +
+          `the same ${plural(n, 'insert')}. It is the same binary-counter linking; this heap is ` +
+          `linking the ${plural(order.length, 'root')} the minimum left behind rather than all ${n} ` +
+          'keys, which is why the two totals need not match to the link. The work was not saved. It ' +
+          'was moved.',
       )
       .auxiliary('cost', 'map', {
         'links at insert': 0,
