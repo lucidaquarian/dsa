@@ -71,6 +71,8 @@ export const sparseTable = defineAlgorithm({
     });
     const at = (k: number, i: number) => Number(t.cell(k, i));
     const filled = (K + 1) * (n + 1) - (Math.pow(2, K + 1) - 1);
+    // Row 0 holds n cells and costs nothing: only the cells above it are comparisons.
+    const computed = filled - n;
 
     t.line(3)
       .say(
@@ -107,7 +109,7 @@ export const sparseTable = defineAlgorithm({
     }
     t.line(12)
       .say(
-        `The table is done: ${plural(filled, 'cell')} across ${plural(rows, 'row')}, each filled by one comparison, and none of them will ever be written again. That is the bargain — n log n of build, and no updates ever.`,
+        `The table is done: ${plural(filled, 'cell')} across ${plural(rows, 'row')} — row 0 is the array copied in, and the ${plural(computed, 'cell')} above it were each filled by one comparison. None of them will ever be written again. That is the bargain — n log n of build, and no updates ever.`,
       )
       .clear();
 
