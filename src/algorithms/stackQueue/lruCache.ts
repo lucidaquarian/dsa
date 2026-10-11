@@ -280,7 +280,8 @@ export const lruCache = defineAlgorithm({
               (wasFront
                 ? 'It was already at the head, so the list does not change.'
                 : 'Reading counts as using, so the node is unlinked and pushed to the head — ' +
-                  'three pointer writes, no matter how long the list is.'),
+                  'a constant number of pointer writes, at most four, no matter how long the ' +
+                  'list is.'),
           )
           .panels(
             l({ type: 'highlightNode', ids: [id], style: 'found' }),
