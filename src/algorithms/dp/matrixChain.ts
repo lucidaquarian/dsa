@@ -10,9 +10,10 @@ import {
   type ChainInput,
 } from './intervalInput';
 
-const source = `function matrixChain(d: number[]): number {
+const source = `function matrixChain(d: number[]): { cost: number; order: string } {
   const n = d.length - 1;
   const dp = Array.from({ length: n }, () => new Array(n).fill(0));
+  const split = Array.from({ length: n }, () => new Array(n).fill(-1));
   for (let len = 2; len <= n; len++) {
     for (let i = 0; i + len - 1 < n; i++) {
       const j = i + len - 1;
@@ -23,7 +24,9 @@ const source = `function matrixChain(d: number[]): number {
       }
     }
   }
-  return dp[0][n - 1];
+  const bracket = (i: number, j: number): string =>
+    i === j ? 'M' + (i + 1) : '(' + bracket(i, split[i][j]) + bracket(split[i][j] + 1, j) + ')';
+  return { cost: dp[0][n - 1], order: bracket(0, n - 1) };
 }
 `;
 
@@ -83,7 +86,7 @@ export const matrixChain = defineAlgorithm({
           const right = dp[k + 1]?.[j] ?? 0;
           const join = (d[i] ?? 0) * (d[k + 1] ?? 0) * (d[j + 1] ?? 0);
           const cost = left + right + join;
-          t.line(9)
+          t.line(10)
             .say(
               `M${String(i + 1)}..M${String(j + 1)}, split after M${String(k + 1)}: ` +
                 `${String(left)} + ${String(right)} + ` +
@@ -107,7 +110,7 @@ export const matrixChain = defineAlgorithm({
         if (row) row[j] = best;
         if (cut) cut[j] = bestK;
         filled.push([i, j]);
-        t.line(10)
+        t.line(11)
           .say(
             `The cheapest way to multiply M${String(i + 1)} through M${String(j + 1)} costs ` +
               `${short(best)}, splitting after M${String(bestK + 1)}.`,
@@ -128,7 +131,7 @@ export const matrixChain = defineAlgorithm({
     const answer = dp[0]?.[n - 1] ?? 0;
     const { worst } = chainCosts(d);
     t.pointer('i', null);
-    t.line(14)
+    t.line(17)
       .say(
         `${short(answer)} multiplications, bracketed as ${bracket(0, n - 1)}. The worst ` +
           `bracketing of the same chain costs ${short(worst)} — same answer, ` +
