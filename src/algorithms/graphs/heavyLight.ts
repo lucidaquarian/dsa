@@ -122,8 +122,9 @@ export const heavyLightDecomposition = defineAlgorithm({
             ? `${name(v)} continues the chain that starts at ${name(head.get(v) ?? v)}.`
             : `${name(p)}–${name(v)} is light, so ${name(v)} starts a chain of its own` +
                 (explained
-                  ? `. Stepping down a light edge more than halves what is below, because the ` +
-                    `heavy child held at least half of it — so a root path can cross at most ` +
+                  ? `. Stepping down a light edge more than halves what is below: the light ` +
+                    `child holds no more than the heavy one beside it, so at most half of what ` +
+                    `is below ${name(p)} — a root path can cross at most ` +
                     `${plural(bound, 'light edge')}.`
                   : `, ${plural(light.get(v) ?? 0, 'light edge')} down from the root.`),
         )

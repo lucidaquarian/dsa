@@ -153,8 +153,8 @@ export const bronKerbosch = defineAlgorithm({
           pivot === null
             ? 'Nothing is left to pivot on.'
             : `Pivot on ${t.label(pivot)}: it neighbours more of P than any other candidate. ` +
-                `Any maximal clique already contains ${t.label(pivot)} or misses one of its ` +
-                `neighbours, so only ${plural(candidates.length, 'node')} need branching on ` +
+                `Any maximal clique from here contains ${t.label(pivot)} or one of its ` +
+                `non-neighbours, so only ${plural(candidates.length, 'node')} need branching on ` +
                 `instead of ${plural(p.size, 'node')}.`,
         )
         .pointer('pivot', pivot);

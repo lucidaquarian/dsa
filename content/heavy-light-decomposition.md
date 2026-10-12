@@ -6,7 +6,7 @@ A segment tree answers a range query on an array quickly. A tree path is not a r
 
 Root the tree. From every node, one child carries at least as much of the subtree as any other: call the edge to it *heavy*, and every other edge *light*. Each node has at most one heavy edge going down, so the heavy edges link into disjoint downward chains and every node sits on exactly one — a node with no heavy edge above it starts a chain of its own.
 
-Now the bound. Step down a light edge from a node whose subtree holds `s` nodes. The heavy child held at least half of what was below, so the light child holds fewer than `s / 2`. Sizes shrink from n to 1, so a root-to-node path can cross at most ⌊log₂ n⌋ light edges, and so meets at most that many chains.
+Now the bound. Step down a light edge from a node whose subtree holds `s` nodes. The light child holds no more than the heavy one beside it, so at most half of what is below, fewer than `s / 2`. Sizes shrink from n to 1, so a root-to-node path can cross at most ⌊log₂ n⌋ light edges, and so meets at most that many chains.
 
 A path query then climbs a whole chain at a time, crossing one light edge between chains, until both ends share one.
 

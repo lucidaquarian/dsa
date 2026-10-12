@@ -15,7 +15,9 @@ means it was the cheapest in the original.
 Sometimes the zeros are not spread out enough for that. The test is a covering one: if the zeros
 can all be struck out with fewer than n lines, there is no such set yet. Then take the smallest
 uncovered number, subtract it from every uncovered cell, and add it back wherever two lines
-crossed. That keeps every row and column difference intact and creates a new zero.
+crossed. That is the same as subtracting it from every uncovered row and adding it back to every
+covered column, which shifts every assignment's total by the same amount — and it creates a new
+zero.
 
 ## Pseudocode
 
