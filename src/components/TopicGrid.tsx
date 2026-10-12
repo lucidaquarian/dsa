@@ -34,12 +34,32 @@ function sketch(category: Category, count: number): number[] {
   });
 }
 
-const TINT = ['var(--color-sprout)', 'var(--color-accent)', 'var(--color-state-muted)'];
-
-/** Bars whose heights differ per topic, so the eye has something to travel down. */
-function Glyph({ category, size }: { category: Category; size: 'sm' | 'lg' }) {
+/**
+ * Bars whose heights differ per topic, so the eye has something to travel down — and whose
+ * colour says how far through the topic you are.
+ *
+ * The heights were already a per-topic signature. The colour was a three-tint cycle by index,
+ * which carried nothing and spent the accent blue on every third bar: this file's own tokens
+ * reserve that blue for the one primary action on a page, so a decorative use of it worked
+ * against the rule. Growing the watched share in instead gives the sketch the job the name
+ * promises, and leaves the blue alone.
+ */
+function Glyph({
+  category,
+  size,
+  done,
+  total,
+}: {
+  category: Category;
+  size: 'sm' | 'lg';
+  done: number;
+  total: number;
+}) {
   const large = size === 'lg';
   const heights = sketch(category, large ? 12 : 3);
+  // Round rather than floor, so one watched page out of sixty still shows as a bar: the count
+  // beside it already says "1 of 60", and a sketch that stayed entirely grey would contradict it.
+  const grown = total > 0 ? Math.round((done / total) * heights.length) : 0;
   return (
     <span
       className={
@@ -47,12 +67,18 @@ function Glyph({ category, size }: { category: Category; size: 'sm' | 'lg' }) {
         (large ? 'h-16 w-full gap-[5px] px-4 py-2.5' : 'h-[34px] w-[34px] gap-[3px] p-2')
       }
       aria-hidden="true"
+      data-testid="topic-sketch"
+      data-topic={category}
+      data-grown={grown}
     >
       {heights.map((h, i) => (
         <span
           key={i}
           className={'rounded-sm ' + (large ? 'flex-1' : 'w-[5px]')}
-          style={{ height: `${String(h)}%`, background: TINT[i % TINT.length] }}
+          style={{
+            height: `${String(h)}%`,
+            background: i < grown ? 'var(--color-sprout)' : 'var(--color-state-muted)',
+          }}
         />
       ))}
     </span>
@@ -74,7 +100,7 @@ function FeaturedCard({ topic }: { topic: RankedTopic<Category> }) {
           {ids.length} algorithms
         </span>
       </span>
-      <Glyph category={category} size="lg" />
+      <Glyph category={category} size="lg" done={done} total={ids.length} />
       <span className="flex flex-col gap-1">
         <h3 className="text-[17px] font-bold tracking-[-0.01em]">{CATEGORY_LABELS[category]}</h3>
         <span className="text-ink-muted text-[13px] leading-snug">
@@ -157,7 +183,7 @@ export function TopicGrid() {
             to={`/${category}`}
             className="card hover:border-border-strong flex items-center gap-3 p-3 transition"
           >
-            <Glyph category={category} size="sm" />
+            <Glyph category={category} size="sm" done={done} total={ids.length} />
             <span className="flex min-w-0 flex-1 flex-col">
               <h3 className="truncate text-[14px] font-semibold">{CATEGORY_LABELS[category]}</h3>
               <span className="text-ink-muted text-[12px] tabular-nums">
