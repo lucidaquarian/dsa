@@ -6,7 +6,7 @@ Can a list of positive whole numbers be split into two groups with the same sum?
 
 The backtracking page answers that by walking the tree of in-or-out choices. This one fills a table instead. Row i, column s holds one fact: can the first i values make exactly s? The bottom of column *half* is the answer.
 
-Each cell is decided by two cells in the row above and nothing else: either s was already reachable without the newest value, or it becomes reachable by adding that value to s − value, which the row above has settled. Nothing is revisited and nothing depends on a cell below or to the right, so one sweep fills everything.
+Each cell is decided by one or two cells in the row above and nothing else: either s was already reachable without the newest value, or that value fits in s and s − value was reachable. Nothing is revisited and nothing depends on a cell below or to the right, so one sweep fills everything.
 
 That is the trade. The walk may be lucky and stop at the first subset it stumbles on, or unlucky and explore nearly the whole tree; the table always costs n × half whatever the values are. Which is cheaper depends on the input, and the page shows both numbers for the same values.
 

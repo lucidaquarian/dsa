@@ -118,9 +118,10 @@ export const towerOfHanoi = defineAlgorithm({
     t.highlightCell([], 'active');
     t.line(4)
       .say(
-        `${plural(moves, 'move')}, which is 2^${String(n)} − 1 and cannot be beaten: every disc ` +
-          `has to move at least as often as the one below it, and the largest moves once. ` +
-          `The recursion never went deeper than ${plural(deepest, 'call')}.`,
+        `${plural(moves, 'move')}, which is 2^${String(n)} − 1 and cannot be beaten: the largest ` +
+          `disc cannot move until every other disc is stacked on the spare peg, and they all have ` +
+          `to come back on top of it afterwards, so each extra disc doubles the cost and adds a ` +
+          `move. The recursion never went deeper than ${plural(deepest, 'call')}.`,
       )
       .highlightCell(
         Array.from({ length: n }, (_, r) => [r, 2] as CellRef),

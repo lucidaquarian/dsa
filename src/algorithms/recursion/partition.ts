@@ -115,8 +115,9 @@ export const partitionEqualSubset = defineAlgorithm({
       t.line(9)
         .say(
           `Row ${String(i)} is filled: ${plural(reached.length, 'sum')} up to ${String(best)} can ` +
-            'be made from these values. Each cell was decided by looking at exactly two cells in ' +
-            'the row above, and it will never be asked again.',
+            'be made from these values. Each cell was decided by looking at one or two cells in ' +
+            'the row above — only the one straight up, where the column is smaller than ' +
+            `${String(value)} — and it will never be asked again.`,
         )
         .highlightCell(reached, 'path');
     }

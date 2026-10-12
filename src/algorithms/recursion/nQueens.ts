@@ -144,11 +144,12 @@ export const nQueens = defineAlgorithm({
 
     t.line(3)
       .say(
-        `Two queens attack each other down a column or along a diagonal, so no row can hold ` +
-          `more than one and every solution is a choice of one column per row. That is ` +
-          `${String(n)}^${String(n)} arrangements to sift; the board on the left holds the guess ` +
-          'being tried and the tree on the right records every guess ever made, one node per ' +
-          'queen placed and one branch per column tried.',
+        `Two queens attack each other along a row, a column or a diagonal, so no row can hold ` +
+          `more than one and every solution is a choice of one column per row. Taking the rows ` +
+          `in turn builds that in, so the check on a square only has to test columns and ` +
+          `diagonals. That is ${String(n)}^${String(n)} arrangements to sift; the board on the ` +
+          'left holds the guess being tried and the tree on the right records every guess ever ' +
+          'made, one node per queen placed and one branch per column tried.',
       )
       .note('start');
 
