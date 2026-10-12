@@ -9,6 +9,9 @@ import {
   type ExpressionInput,
 } from './expression';
 
+/** The displayed `isNumber`: a token that `Number()` turns into an actual number. */
+const isNumber = (token: string): boolean => Number.isFinite(Number(token));
+
 const source = `function evaluate(tokens: string[]): number {
   const stack: number[] = [];
   for (const t of tokens) {
@@ -37,6 +40,18 @@ export const postfixEval = defineAlgorithm({
   run(input: ExpressionInput) {
     const t = LinkedTracer.fromValues([], { mode: 'stack' });
     const tokens = tokenize(input.expression);
+    /**
+     * Every token is a number or one of `+ - *` before a step is emitted. The loop below sorts
+     * tokens by elimination — anything that is not an operator is a value — and that only agrees
+     * with the displayed `if (isNumber(t))` when nothing else can arrive. Unchecked, `6 2 /` had
+     * the page announce that `/` was a value, push `Number('/')`, and go on to report NaN as the
+     * answer; an unsupported operator is a token this page cannot read, not an operand.
+     */
+    for (const tok of tokens) {
+      if (!isOperator(tok) && !isNumber(tok)) {
+        throw new Error(`Unknown token "${tok}"; use numbers and the operators +, - or *.`);
+      }
+    }
     const show = (index: number, extra: Record<string, unknown> = {}): void => {
       t.auxiliary('reading', 'map', {
         input: tokens.map((tok, i) => (i === index ? `[${tok}]` : tok)).join(' '),
