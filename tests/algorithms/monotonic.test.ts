@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { largestRectangle } from '@/algorithms/arrays/largestRectangle';
 import { generateHeights, generateWindowInput } from '@/algorithms/arrays/monotonicInput';
 import { nextGreaterElement } from '@/algorithms/arrays/nextGreater';
 import { slidingWindowMax } from '@/algorithms/arrays/slidingWindowMax';
+import { sourceLines } from '@/engine/registry';
 import type { ArraySnapshot, Trace } from '@/engine/trace';
 
 const last = (trace: Trace<'array'>): ArraySnapshot => trace.snapshots.at(-1) ?? trace.initial;
@@ -22,6 +24,13 @@ const list = (trace: Trace<'array'>, name: string): unknown[] => {
 /** Every sentence a page puts on screen, in order. */
 const messages = (trace: Trace<'array'>): string[] =>
   trace.events.flatMap((event) => (event.message === undefined ? [] : [event.message]));
+
+/** The waiting stack as the panel draws it, bottom first, once per frame that shows one. */
+const waitingPanels = (trace: Trace<'array'>): number[][] =>
+  trace.snapshots.flatMap((s) => (s.aux !== null && s.aux.length > 0 ? [s.aux] : []));
+
+/** The text after `//` on a line of displayed code, source or pseudocode alike. */
+const comment = (line: string): string => /\/\/\s*(.+)$/.exec(line)?.[1]?.trim() ?? '';
 
 /** The O(n²) definition: scan right for the first larger value. */
 const bruteNextGreater = (a: readonly number[]): (number | string)[] =>
@@ -128,6 +137,74 @@ describe('Next greater element', () => {
     );
     expect(said.filter((m) => m.includes('waits in turn')).at(-1)).toContain(
       'an equal value is not a greater one',
+    );
+  });
+
+  /**
+   * The waiting panel is the invariant, so the invariant is measured off the panel rather than
+   * read off the page. Popping on a strict `<` leaves the largest value at the bottom with
+   * nothing bigger above it — the orientation the explainer once had inverted, calling the
+   * survivors "decreasing downwards" — and leaves equal values standing together, which is what
+   * makes "decreasing" the wrong word at any orientation. Ties are rare: of the twelve default
+   * seeds only 1, 4 and 11 stack a pair, so the count is taken across the whole sweep and
+   * guaranteed by hand inputs rather than left to seed luck. It also fires if anyone settles the
+   * mismatch by relaxing the pop test to `<=`, which would make a tie impossible.
+   */
+  it('stacks the largest at the bottom and lets equal values stand', () => {
+    let frames = 0;
+    let ties = 0;
+    for (const values of [
+      ...Array.from({ length: 12 }, (_, s) => generateHeights(s + 1).values),
+      [5, 5, 3],
+      [3, 3, 3, 3],
+      [1, 2, 3, 4],
+    ]) {
+      for (const panel of waitingPanels(nextGreaterElement.run({ values }))) {
+        const where = `[${values.join(',')}] frame ${panel.join(' ')}`;
+        frames++;
+        expect(panel[0], `${where}: the bottom is not the largest`).toBe(Math.max(...panel));
+        panel.forEach((v, k) => {
+          if (k === 0) return;
+          const below = panel[k - 1] ?? 0;
+          expect(below, `${where}: increases upwards`).toBeGreaterThanOrEqual(v);
+          if (below === v) ties++;
+        });
+      }
+    }
+    expect(frames, 'no waiting stack was ever drawn').toBeGreaterThan(0);
+    expect(ties, 'no equal pair was ever stacked, so non-strictness is not pinned').toBeGreaterThan(
+      0,
+    );
+  });
+
+  /**
+   * The same claim in the Learn tab, where it outlived the fix to the code: the explainer had the
+   * survivors "necessarily decreasing" and its pseudocode comment had them "decreasing
+   * downwards", both refuted by the panel above — ties happen, and the largest sits at the
+   * bottom. Only the wording can be held against a wording revert, so the paragraph is held to
+   * the direction the panel shows and to no claim of a decrease at all, which also rules out the
+   * half-fix "decreasing upwards". The pseudocode comment is held to the displayed source's own
+   * instead of to a phrase, since the two tabs agreeing is the point.
+   */
+  it('explains the waiting stack the way the panel behaves', () => {
+    const explainer = explainers['next-greater-element'] ?? '';
+    const survivors = explainer.split(/\n{2,}/).filter((p) => p.includes('survivors'));
+    expect(survivors.length, 'the explainer no longer describes the survivors').toBe(1);
+    const paragraph = survivors[0] ?? '';
+    expect(paragraph, 'the survivors are not read bottom-up and non-strictly').toMatch(
+      /never increases? from the bottom up/,
+    );
+    expect(
+      paragraph,
+      'the survivors are called decreasing, which a stacked tie refutes',
+    ).not.toMatch(/decreasing/);
+    const declaration = comment(sourceLines(nextGreaterElement.source.ts)[2] ?? '');
+    expect(declaration, 'the displayed source no longer says which way the values run').toMatch(
+      /never increasing upwards/,
+    );
+    const pseudocode = explainer.split('\n').find((l) => l.includes('stack ← empty')) ?? '';
+    expect(comment(pseudocode), 'the pseudocode and the displayed source disagree').toBe(
+      declaration,
     );
   });
 });

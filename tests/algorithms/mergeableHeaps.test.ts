@@ -299,6 +299,56 @@ const refDrain = (root: Ref, fold: (k: Ref[], c: { n: number }) => Ref | null): 
 /** The shape as nested sorted key lists, so two trees can be compared without sharing any code. */
 const refShape = (n: Ref): unknown => [n.key, n.kids.map(refShape).sort()];
 
+/** The forest as it stood just before the step that said `phrase`. */
+const frameBefore = (trace: Trace<'graph'>, phrase: string): GraphSnapshot => {
+  const at = trace.events.findIndex((e) => (e.message ?? '').includes(phrase));
+  expect(at, `no narrated step said "${phrase}"`).toBeGreaterThan(0);
+  return trace.snapshots[at - 1] ?? trace.initial;
+};
+
+/** Every drawn tree's height, keyed by the number in its root's label. */
+const heightByKey = (s: GraphSnapshot): Map<number, number> => {
+  const { roots, kids, key } = shapeOf(s);
+  const height = (id: string): number => 1 + Math.max(0, ...(kids.get(id) ?? []).map(height));
+  return new Map(roots.map((r) => [key(r), height(r)]));
+};
+
+/**
+ * Measures the first pass off the drawn forest: each pair's height before it, and the paired
+ * tree's height after, against the one link a merge is. Returns a line per pair whose tree came
+ * out shorter than twice the taller member — the pairs that tell the two rules apart, since
+ * doubling and "one level deeper" agree at height 1 and nowhere else.
+ */
+const expectFirstPassLinks = (values: readonly number[], where: string): string[] => {
+  const trace = pairingHeap.run({ values: [...values] });
+  const built = refBuild(values);
+  if (!built) throw new Error('empty');
+  const orphans = built.kids.map((k) => ({ key: k.key, h: refDepth(k) }));
+  const before = heightByKey(frameBefore(trace, 'First pass, left to right'));
+  const after = heightByKey(frameBefore(trace, 'The first pass left'));
+  for (const o of orphans) expect(before.get(o.key), `${where}: orphan ${o.key}`).toBe(o.h);
+  const told: string[] = [];
+  for (let i = 0; i + 1 < orphans.length; i += 2) {
+    const a = orphans[i];
+    const b = orphans[i + 1];
+    if (!a || !b) continue;
+    const winner = a.key <= b.key ? a : b;
+    const loser = a.key <= b.key ? b : a;
+    const tallest = Math.max(a.h, b.h);
+    const drawn = after.get(winner.key);
+    const pair = `${where}: ${a.key} paired with ${b.key}`;
+    // One link, and only the loser's root moves: the pair stands max(h_winner, h_loser + 1) deep.
+    expect(drawn, pair).toBe(Math.max(winner.h, loser.h + 1));
+    expect(drawn, `${pair}, over the taller member`).toBeLessThanOrEqual(tallest + 1);
+    if ((drawn ?? 0) < tallest * 2) {
+      told.push(`${a.key}+${b.key} came out ${String(drawn)} deep, not ${tallest * 2}`);
+    }
+  }
+  // The halving is the rest of the sentence: k orphans leave ceil(k / 2) trees behind.
+  expect(after.size, `${where}: trees the first pass left`).toBe(Math.ceil(orphans.length / 2));
+  return told;
+};
+
 describe('Pairing heap', () => {
   it('leaves exactly the tree an independent two-pass fold leaves', () => {
     for (let seed = 0; seed < 16; seed++) {
@@ -407,6 +457,57 @@ describe('Pairing heap', () => {
       // Two pairings in the first pass and two folds in the second need at least five orphans.
       expect(built?.kids.length ?? 0, `seed ${seed}`).toBeGreaterThanOrEqual(5);
     }
+  });
+
+  /**
+   * The first pass was credited with "every pair becomes one tree of twice the height". A merge is
+   * a single link — the loser's root is pushed onto the winner's child list and nothing else moves
+   * — so the pair stands exactly max(h_winner, h_loser + 1) deep, never more than one level over
+   * the taller of the two. Doubling and "one deeper" say the same thing at height 1 and nowhere
+   * else, and height 1 is all any seed reaches: generatePairingInput puts the smallest key first,
+   * so the heap built by insertion is a flat star and every orphan is a leaf. These values are
+   * hand-made to break the tie — the delete-min leaves a four-level tree beside two leaves, where
+   * the two rules differ by a factor of two.
+   */
+  it('bounds a paired tree one level over the taller member, not at twice its height', () => {
+    const values = [40, 50, 30, 60, 20, 70, 10, 80, 15];
+    const built = refBuild(values);
+    const orphanHeights = (built?.kids ?? []).map(refDepth);
+    // Without a tall orphan the input proves nothing: 1 doubled and 1 plus one are both 2.
+    expect(Math.max(0, ...orphanHeights), 'hand-made input is a star after all').toBeGreaterThan(1);
+    const told = expectFirstPassLinks(values, 'pairing-heap');
+    expect(told, 'no pair where doubling and one-deeper differ').not.toEqual([]);
+
+    const pass1 =
+      pairingHeap
+        .run({ values })
+        .events.flatMap((e) => (e.message === undefined ? [] : [e.message]))
+        .find((m) => m.includes('First pass, left to right')) ?? '';
+    // The sentence has to state the rule the measurement above supports, and not the one it
+    // refutes: the pairing buys a row half as long, not a tree twice as tall.
+    expect(pass1, `pairing-heap first pass: ${told.join('; ')}`).not.toMatch(
+      /twice the height|doubl/i,
+    );
+    expect(pass1, 'pairing-heap: the bound the drawn forest keeps').toContain(
+      'deeper by at most one',
+    );
+  });
+
+  /**
+   * The same bound over a spread of shapes, since the input above is one. The generator cannot
+   * supply them — smallest key first means a star of leaves — so the smallest key slides into the
+   * middle instead, which keeps the input legal (nine distinct keys in 10..99) and leaves the root
+   * holding one tall tree beside a row of leaves.
+   */
+  it('never lets one link add two levels, on inputs where doubling would', () => {
+    const told: string[] = [];
+    for (let seed = 0; seed < 16; seed++) {
+      const values = [...pairingHeap.generateInput(seed).values];
+      const smallest = values.shift() ?? 0;
+      values.splice(4, 0, smallest);
+      told.push(...expectFirstPassLinks(values, `pairing-heap seed ${seed}`));
+    }
+    expect(told.length, 'no pair anywhere where doubling and one-deeper differ').toBeGreaterThan(0);
   });
 
   it('draws no two nodes in the same place, joins only adjacent rows, and is deterministic', () => {

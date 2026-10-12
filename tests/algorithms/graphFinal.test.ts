@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { costMatrix, generateAssignment } from '@/algorithms/graphs/assignmentInput';
+import {
+  applyDelta,
+  costMatrix,
+  generateAssignment,
+  minUncovered,
+  minimumCover,
+  type Cover,
+} from '@/algorithms/graphs/assignmentInput';
 import { generateGraph } from '@/algorithms/graphs/generate';
 import { hungarian } from '@/algorithms/graphs/hungarian';
 import {
@@ -143,6 +150,66 @@ function bestAssignment(cost: readonly (readonly number[])[]): number {
   return best;
 }
 
+/** The two reductions from the definition: the least in each row, then the least in each column. */
+function afterReductions(cost: readonly (readonly number[])[]): number[][] {
+  const a = cost.map((row) => [...row]);
+  const n = a.length;
+  for (const row of a) {
+    const m = Math.min(...row);
+    for (let j = 0; j < n; j++) row[j] = (row[j] ?? 0) - m;
+  }
+  for (let j = 0; j < n; j++) {
+    const m = Math.min(...a.map((row) => row[j] ?? 0));
+    for (const row of a) row[j] = (row[j] ?? 0) - m;
+  }
+  return a;
+}
+
+/** Every assignment there is: one cell per row, one per column, so all n! of them. */
+function everyAssignment(n: number): number[][] {
+  const out: number[][] = [];
+  const used = Array.from({ length: n }, () => false);
+  const pick: number[] = [];
+  const go = (row: number): void => {
+    if (row === n) {
+      out.push([...pick]);
+      return;
+    }
+    for (let col = 0; col < n; col++) {
+      if (used[col]) continue;
+      used[col] = true;
+      pick.push(col);
+      go(row + 1);
+      pick.pop();
+      used[col] = false;
+    }
+  };
+  go(0);
+  return out;
+}
+
+/** What one assignment pays on a matrix. */
+const totalOf = (m: readonly (readonly number[])[], pick: readonly number[]): number =>
+  pick.reduce((sum, col, row) => sum + (m[row]?.[col] ?? 0), 0);
+
+/** The first δ step the page takes on a seed, recomputed here rather than read off the trace. */
+function firstAdjustment(seed: number): {
+  before: number[][];
+  after: number[][];
+  cover: Cover;
+  d: number;
+} {
+  const after = afterReductions(costMatrix(generateAssignment(seed)));
+  const cover = minimumCover(after);
+  const d = minUncovered(after, cover.rows, cover.cols);
+  const before = after.map((row) => [...row]);
+  applyDelta(after, cover.rows, cover.cols, d);
+  return { before, after, cover, d };
+}
+
+/** Seeds measured to reach the δ step at round 0 — every seed reaches it, these are just read. */
+const DELTA_SEEDS = [1, 4, 9];
+
 describe('Hungarian algorithm', () => {
   it('picks an assignment as cheap as the best of every ordering', () => {
     for (let seed = 1; seed <= 8; seed++) {
@@ -185,6 +252,79 @@ describe('Hungarian algorithm', () => {
       const rounds = numbers(lastOf(trace).auxiliary.result?.state).rounds ?? 0;
       expect(rounds, `seed ${seed} adjusts at least once`).toBeGreaterThanOrEqual(1);
       expect(rounds, `seed ${seed} does not thrash`).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('adjusts by δ off every uncovered row and δ back onto every covered column', () => {
+    // The step itself only touches uncovered and twice-covered cells, so inside one row the cells
+    // move by different amounts — a row that meets a covered and an uncovered column keeps no
+    // relative cost. What does hold, cell for cell, is the row/column reading of the same step.
+    for (const seed of DELTA_SEEDS) {
+      const { before, after, cover, d } = firstAdjustment(seed);
+      const n = after.length;
+      expect(
+        cover.rows.size + cover.cols.size,
+        `seed ${seed} still has lines to spare`,
+      ).toBeLessThan(n);
+      expect(d, `seed ${seed} has something to subtract`).toBeGreaterThan(0);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          expect(after[i]?.[j], `seed ${seed} cell ${i},${j}`).toBe(
+            (before[i]?.[j] ?? 0) - (cover.rows.has(i) ? 0 : d) + (cover.cols.has(j) ? d : 0),
+          );
+        }
+      }
+    }
+  });
+
+  it('shifts every one of the n! totals by one constant, so the cheapest ones are unchanged', () => {
+    // The reason the step is allowed at all, and the reason the page gives: an assignment takes
+    // one cell per row and per column, so it pays δ for each uncovered row and gets δ back for
+    // each covered column, whichever assignment it is.
+    for (const seed of DELTA_SEEDS) {
+      const { before, after, cover, d } = firstAdjustment(seed);
+      const n = after.length;
+      const all = everyAssignment(n);
+      let orderings = 1;
+      for (let k = 2; k <= n; k++) orderings *= k;
+      expect(all.length, `seed ${seed} enumerates n! assignments`).toBe(orderings);
+      const shifts = new Set(all.map((pick) => totalOf(after, pick) - totalOf(before, pick)));
+      expect([...shifts], `seed ${seed} moves every total alike`).toEqual([
+        cover.cols.size * d - (n - cover.rows.size) * d,
+      ]);
+      const cheapest = (m: readonly (readonly number[])[]): string[] => {
+        const best = Math.min(...all.map((pick) => totalOf(m, pick)));
+        return all.filter((pick) => totalOf(m, pick) === best).map((pick) => pick.join(','));
+      };
+      expect(cheapest(after), `seed ${seed} keeps the same best assignments`).toEqual(
+        cheapest(before),
+      );
+    }
+  });
+
+  it('says that, and not that every row and column keeps its relative costs', () => {
+    // The two tests above are what the sentence on line 18 has to claim. The old one claimed the
+    // relative costs survive, which is false the first time the step runs — and self-defeating,
+    // since then no cell could become a new zero.
+    for (const seed of DELTA_SEEDS) {
+      const { d } = firstAdjustment(seed);
+      const said = hungarian
+        .run(generateAssignment(seed))
+        .events.filter((e) => e.line === 18 && e.message !== undefined);
+      expect(said.length, `seed ${seed} narrates the adjustment`).toBeGreaterThanOrEqual(1);
+      const first = said[0]?.message ?? '';
+      expect(first, `seed ${seed} uses the δ it measured`).toContain(
+        `Take ${String(d)} off every uncovered cell`,
+      );
+      expect(first, `seed ${seed} reads the same step off by rows`).toContain(
+        `taking ${String(d)} off every uncovered row`,
+      );
+      for (const event of said) {
+        const message = event.message ?? '';
+        expect(message, `seed ${seed}`).toMatch(/off every uncovered row/);
+        expect(message, `seed ${seed}`).toMatch(/back to every covered column/);
+        expect(message, `seed ${seed}`).not.toMatch(/keeps its relative costs|differences? intact/);
+      }
     }
   });
 });

@@ -31,7 +31,7 @@ import {
   type Point,
 } from '@/algorithms/geometry/points';
 import { describeSnapshot } from '@/engine/describe';
-import type { AlgorithmMeta } from '@/engine/registry';
+import { sourceLines, type AlgorithmMeta } from '@/engine/registry';
 import type { GraphSnapshot, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -124,6 +124,25 @@ function segmentsOf(cycle: readonly string[]): Set<string> {
   }
   return out;
 }
+
+/**
+ * The scalar operations a displayed formula actually spends, with `//` comments stripped first:
+ * the orientation comments spell out the ray `a -> b`, and that minus sign is prose, not arithmetic.
+ */
+function displayedArithmetic(source: string): {
+  subtractions: number;
+  multiplications: number;
+  code: string;
+} {
+  const code = sourceLines(source)
+    .map((line) => line.replace(/\/\/.*/, ''))
+    .join('\n');
+  const count = (op: RegExp) => (code.match(op) ?? []).length;
+  return { subtractions: count(/-/g), multiplications: count(/\*/g), code };
+}
+
+/** Small counts as the narration spells them. */
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 
 // ---------------------------------------------------------------------------
 
@@ -298,6 +317,27 @@ describe('Orientation of three points', () => {
   it('picks a different layout per seed and every one has all three answers', () => {
     const layouts = SEEDS.map((seed) => generateOrientationInput(seed).layout);
     expect(new Set(layouts).size).toBe(LAYOUTS.length);
+  });
+
+  it('prices the primitive at the arithmetic its displayed source really spends', () => {
+    // Counted off the formula on screen, never copied from the sentence: the code is the only
+    // authority on its own cost, so rewriting the formula forces the narration to follow.
+    const { subtractions, multiplications, code } = displayedArithmetic(orientationTest.source.ts);
+    expect(subtractions).toBeGreaterThan(0);
+    expect(multiplications).toBeGreaterThan(0);
+    const cost =
+      `${NUMBER_WORDS[subtractions] ?? subtractions} subtractions and ` +
+      `${NUMBER_WORDS[multiplications] ?? multiplications} multiplications`;
+    // The same sentence promises no division and no square root; the formula has to keep that.
+    expect(code).not.toContain('/');
+    expect(code.toLowerCase()).not.toContain('sqrt');
+    for (const layout of LAYOUTS) {
+      const priced = messages(orientationTest.run({ layout })).filter((m) =>
+        m.includes('subtractions and'),
+      );
+      expect(priced, layout).toHaveLength(1);
+      expect(priced[0]?.toLowerCase(), `${layout}: "${cost}"`).toContain(cost);
+    }
   });
 });
 

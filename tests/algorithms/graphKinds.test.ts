@@ -235,6 +235,52 @@ function classify(spec: GraphSpec): Ref {
   };
 }
 
+/**
+ * Does the graph hold a cycle of odd length? Brute force over simple paths, written from the
+ * definition and only fit for the small graphs here. `followArrows` walks the arcs as drawn;
+ * otherwise every edge is walked both ways, which is the skeleton the two-colouring colours — and
+ * the two answers can differ, which is the whole reason the colouring verdict needs qualifying.
+ */
+function hasOddCycle(spec: GraphSpec, followArrows: boolean): boolean {
+  // A self-loop is a closed walk of length one, and one is odd.
+  if (spec.edges.some((edge) => edge.from === edge.to)) return true;
+  const bothWays = !(spec.directed && followArrows);
+  const ids = spec.nodes.map((n) => n.id);
+  const next = new Map(ids.map((id) => [id, [] as string[]]));
+  for (const edge of spec.edges) {
+    next.get(edge.from)?.push(edge.to);
+    if (bothWays) next.get(edge.to)?.push(edge.from);
+  }
+  // Every cycle runs through some node, so a vertex-simple walk started at each node in turn and
+  // closed back onto its start finds them all. Length two is one edge walked there and back when
+  // direction is ignored, and is even in any case, so three is the shortest length that counts.
+  const path: string[] = [];
+  const onPath = new Set<string>();
+  const walk = (root: string, at: string): boolean => {
+    for (const to of next.get(at) ?? []) {
+      if (to === root) {
+        if (path.length >= 3 && path.length % 2 === 1) return true;
+        continue;
+      }
+      if (onPath.has(to)) continue;
+      onPath.add(to);
+      path.push(to);
+      if (walk(root, to)) return true;
+      path.pop();
+      onPath.delete(to);
+    }
+    return false;
+  };
+  for (const root of ids) {
+    path.length = 0;
+    path.push(root);
+    onPath.clear();
+    onPath.add(root);
+    if (walk(root, root)) return true;
+  }
+  return false;
+}
+
 const KINDS = [
   'connected',
   'tree',
@@ -300,6 +346,13 @@ describe('What shape is this graph?', () => {
     return '';
   };
 
+  /** The narration on line 6 of the displayed source — the two-colouring verdict. */
+  const colourSentence = (trace: Trace): string => {
+    for (const event of trace.events)
+      if (event.line === 6 && typeof event.message === 'string') return event.message;
+    return '';
+  };
+
   it('calls a connected DAG a DAG rather than a forest', () => {
     // seed 2 is the dag generator at n = 8, which spans the nodes and then adds arcs, so it is
     // acyclic, weakly connected and well past n - 1 arcs — the one case where "not a tree" and
@@ -341,6 +394,66 @@ describe('What shape is this graph?', () => {
     expect(classify(forest)).toMatchObject({ connected: false, acyclic: true, tree: false });
     expect(shapeSentence(trace)).toContain('forest');
     expect(String(aux(trace, 'verdict').tree)).toContain('forest');
+  });
+
+  it('names the graph the odd cycle is in, when the arrows do not close one', () => {
+    // A DAG whose skeleton is a triangle: n0, n1, n2 is a topological order, so no walk of the
+    // arrows returns to its start, yet n0-n1-n2-n0 is a cycle of length three once direction is
+    // dropped. The colouring walks both ends of every edge, so the clash it reports witnesses an
+    // odd cycle of that skeleton — and an unqualified "there is an odd cycle" contradicts line 5
+    // and the verdict panel of the same run, which both call the graph acyclic.
+    const triangle: GraphSpec = {
+      directed: true,
+      weighted: false,
+      nodes: ['n0', 'n1', 'n2'].map((id) => ({ id })),
+      edges: [
+        { from: 'n0', to: 'n1' },
+        { from: 'n1', to: 'n2' },
+        { from: 'n0', to: 'n2' },
+      ],
+    };
+    // Computed here, never read off the page: the Kahn peel orders every node, so the arrows close
+    // no cycle at all, while the skeleton has an odd one.
+    expect(classify(triangle)).toMatchObject({ acyclic: true, bipartite: false });
+    expect(hasOddCycle(triangle, true)).toBe(false);
+    expect(hasOddCycle(triangle, false)).toBe(true);
+    // The page agrees about both halves, which is what makes the bare sentence self-contradictory.
+    expect(verdictOf({ graph: triangle })).toMatchObject({ acyclic: true, bipartite: false });
+    const trace = graphTypes.run({ graph: triangle });
+    expect(shapeSentence(trace)).toContain('DAG');
+    const colour = colourSentence(trace);
+    expect(colour).toContain('odd cycle');
+    expect(colour).toMatch(/ignoring direction/);
+  });
+
+  it('claims an odd cycle exactly when there is one, and qualifies it only where direction hides it', () => {
+    // The equivalence the sentence rests on, checked against an enumeration of odd cycles rather
+    // than against the page's own colouring: two colours fail iff the skeleton holds an odd cycle.
+    let qualified = 0;
+    for (const seed of SEEDS) {
+      const input = generateGraphInput(seed, {
+        kinds: KINDS as never,
+        size: { min: 4, max: 12, default: 8 },
+      });
+      const spec = input.graph;
+      const where = `seed ${String(seed)} (${String(input.graphKind)})`;
+      const colour = colourSentence(graphTypes.run(input));
+      expect(colour.includes('odd cycle'), where).toBe(hasOddCycle(spec, false));
+      if (!colour.includes('odd cycle')) continue;
+      if (spec.directed && !hasOddCycle(spec, true)) {
+        // Acyclic as drawn, so the odd cycle is the skeleton's alone and has to be labelled as such.
+        qualified++;
+        expect(colour, where).toMatch(/ignoring direction/);
+      } else if (!spec.directed) {
+        // Undirected: the odd cycle is a cycle of the graph itself, so there is nothing to ignore
+        // and the qualifier would be noise on every non-bipartite verdict.
+        expect(hasOddCycle(spec, true), where).toBe(true);
+        expect(colour, where).not.toMatch(/ignoring direction/);
+      }
+    }
+    // Seeds 2, 10 and 18 are the dag generator — directed, acyclic, not bipartite — so the case
+    // the qualifier exists for is actually reached above.
+    expect(qualified).toBeGreaterThan(0);
   });
 
   it('reports density against the number of edges a complete graph would have', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { fastTransform } from '@/algorithms/counting/fastTransform';
 import {
   bitReversed,
@@ -20,13 +21,20 @@ import {
   NODES,
   searchPath,
 } from '@/algorithms/trees/layoutInput';
-import { versionArrays } from '@/algorithms/trees/persistentInput';
+import { LEAVES, updatesOf, versionArrays } from '@/algorithms/trees/persistentInput';
 import { persistentSegmentTree } from '@/algorithms/trees/persistentSegmentTree';
 import { vanEmdeBoas } from '@/algorithms/trees/vanEmdeBoas';
-import { membersOf, queryOf, scanSuccessor, SQRT_U } from '@/algorithms/trees/vebInput';
+import {
+  membersOf,
+  NONE,
+  queryOf,
+  scanSuccessor,
+  SQRT_U,
+  UNIVERSE,
+} from '@/algorithms/trees/vebInput';
 import { describeSnapshot } from '@/engine/describe';
 import type { AlgorithmMeta } from '@/engine/registry';
-import type { TracedKind, Trace } from '@/engine/trace';
+import type { GraphNode, TracedKind, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -142,6 +150,34 @@ describe('Fast Fourier transform', () => {
 // Persistent segment tree
 // ---------------------------------------------------------------------------
 
+/** The sum heap node `node` holds over one version's array, written from the definition. */
+function subtreeSum(values: readonly number[], node: number): number {
+  return node >= LEAVES
+    ? (values[node - LEAVES] ?? 0)
+    : subtreeSum(values, node * 2) + subtreeSum(values, node * 2 + 1);
+}
+
+/** Leaf first, root last: the order the recursion's frames unwind in, hence returns nodes in. */
+function unwindOrder(at: number): number[] {
+  const path: number[] = [];
+  for (let node = LEAVES + at; node >= 1; node = Math.floor(node / 2)) path.push(node);
+  return path;
+}
+
+/** Whose copy of `node` version `v` points at: the latest update whose path rebuilt it, else 0. */
+function copyOwner(updates: readonly { at: number }[], v: number, node: number): number {
+  for (let w = v; w >= 1; w--) if (unwindOrder(updates[w - 1]?.at ?? 0).includes(node)) return w;
+  return 0;
+}
+
+interface AddedNode {
+  id: string;
+  label: string;
+  line: number | undefined;
+  /** The canvas as it stood the moment this node was announced. */
+  nodes: Record<string, GraphNode>;
+}
+
 describe('Persistent segment tree', () => {
   it('leaves every earlier version answering exactly what it did before', () => {
     for (const seed of SEEDS) {
@@ -169,6 +205,72 @@ describe('Persistent segment tree', () => {
     }
   });
 
+  it('returns each version from the leaf up, every parent after the child it sums', () => {
+    // Line 6, `return { sum: left.sum + right.sum, left, right }`, runs only once the call on
+    // line 4 or 5 has returned, so the copies come back leaf first and root last; line 6 before
+    // line 2 is an order the function cannot produce. Announcing the path root-first put a new
+    // root on screen holding a number nothing under it held yet — at seed 1 it was labelled 26
+    // while its only children in existence were version 0's 7 and 14, which sum to 21.
+    for (const seed of SEEDS) {
+      const input = persistentSegmentTree.generateInput(seed);
+      const arrays = versionArrays(input);
+      const updates = updatesOf(input);
+      const trace = persistentSegmentTree.run(input);
+
+      const added: AddedNode[] = [];
+      trace.events.forEach((event, i) => {
+        if (event.type !== 'addNode') return;
+        added.push({
+          id: event.id,
+          label: event.label,
+          line: event.line,
+          nodes: trace.snapshots[i]?.nodes ?? {},
+        });
+      });
+
+      for (let v = 1; v < arrays.length; v++) {
+        const values = arrays[v] ?? [];
+        const order = unwindOrder(updates[v - 1]?.at ?? 0);
+        const copies = added.filter(({ id }) => id.startsWith(`v${String(v)}n`));
+
+        expect(
+          copies.map(({ id }) => id),
+          `seed ${seed} version ${v} is rebuilt from the leaf up`,
+        ).toEqual(order.map((node) => `v${String(v)}n${String(node)}`));
+        expect(
+          copies.map(({ line }) => line),
+          `seed ${seed} version ${v} hits the base case once, then the summing return`,
+        ).toEqual(order.map((_, k) => (k === 0 ? 2 : 6)));
+
+        copies.forEach(({ label, nodes }, k) => {
+          const node = order[k] ?? 0;
+          expect(label, `seed ${seed} version ${v} node ${node}`).toBe(
+            String(subtreeSum(values, node)),
+          );
+          if (k === 0) return;
+          // `left.sum + right.sum` can only be read off the screen if both children are on it:
+          // the one below on the path, rebuilt a step ago, and its sibling, still an older
+          // version's node because nothing copied it.
+          const child = order[k - 1] ?? 0;
+          const sibling = child % 2 === 0 ? child + 1 : child - 1;
+          const shared = `v${String(copyOwner(updates, v, sibling))}n${String(sibling)}`;
+          expect(
+            nodes[`v${String(v)}n${String(child)}`]?.label,
+            `seed ${seed} version ${v}: node ${node}'s new child is on screen first`,
+          ).toBe(String(subtreeSum(values, child)));
+          expect(
+            nodes[`v${String(v)}n${String(sibling)}`],
+            `seed ${seed} version ${v}: node ${sibling} is shared, never copied`,
+          ).toBeUndefined();
+          expect(
+            Number(label) - Number(nodes[shared]?.label),
+            `seed ${seed} version ${v}: node ${node} reads as left.sum + right.sum on screen`,
+          ).toBe(subtreeSum(values, child));
+        });
+      }
+    }
+  });
+
   it('generates two updates that touch different halves and really change a value', () => {
     for (let seed = 0; seed <= 15; seed++) {
       const arrays = versionArrays(persistentSegmentTree.generateInput(seed));
@@ -185,6 +287,30 @@ describe('Persistent segment tree', () => {
 // ---------------------------------------------------------------------------
 // Van Emde Boas tree
 // ---------------------------------------------------------------------------
+
+/**
+ * How many places the walk reads, counted from the definition: the probe into the query's own
+ * cluster always happens, the summary is consulted only when that cluster has nothing above the
+ * query, and the later cluster's minimum only when the summary names one.
+ */
+function walkCost(members: readonly number[], query: number): number {
+  const qc = Math.floor(query / SQRT_U);
+  const qi = query % SQRT_U;
+  if (members.some((v) => Math.floor(v / SQRT_U) === qc && v % SQRT_U > qi)) return 1;
+  return members.some((v) => Math.floor(v / SQRT_U) > qc) ? 3 : 2;
+}
+
+/** How many places a scan reads: every index above the query, up to the answer or the top. */
+function scanCost(members: readonly number[], query: number): number {
+  const answer = scanSuccessor(members, query);
+  return answer === NONE ? UNIVERSE - query - 1 : answer - query;
+}
+
+/** The closing cost sentence. The last event is the cost panel and carries no narration. */
+function closingMessage(input: { members: number[]; query: number }): string {
+  const trace = vanEmdeBoas.run(input);
+  return trace.events.filter((event) => event.message !== undefined).at(-1)?.message ?? '';
+}
 
 describe('Van Emde Boas tree', () => {
   it('finds the successor a plain scan finds', () => {
@@ -215,6 +341,76 @@ describe('Van Emde Boas tree', () => {
       );
       expect(aux.steps, `seed ${seed}`).toBe(3);
     }
+  });
+
+  it('pays for the depth, not the distance, so it reads fewer places on most of its inputs', () => {
+    // The page used to say the walk could never read fewer places than a scan at a universe of
+    // sixteen. The two counts are independent quantities: the walk's is which of the three
+    // returns fired, the scan's is the gap. Both are recomputed here from the definition rather
+    // than read back off the panel, over every three-member set against every query — 8,400
+    // cases, which already contain every extreme the claim turns on.
+    let cases = 0;
+    let fewer = 0;
+    let best = -UNIVERSE;
+    const gapsAtFullDepth = new Set<number>();
+    for (let a = 0; a < UNIVERSE; a++) {
+      for (let b = a + 1; b < UNIVERSE; b++) {
+        for (let c = b + 1; c < UNIVERSE; c++) {
+          for (let query = 0; query <= UNIVERSE - 2; query++) {
+            const members = [a, b, c];
+            const where = `${members.join(',')}, successor of ${String(query)}`;
+            const aux = numbers(lastOf(vanEmdeBoas.run({ members, query })).auxiliary.cost?.state);
+            const steps = walkCost(members, query);
+            const scanned = scanCost(members, query);
+            expect(aux.steps, where).toBe(steps);
+            expect(aux.scanned, where).toBe(scanned);
+            cases++;
+            if (steps < scanned) fewer++;
+            best = Math.max(best, scanned - steps);
+            if (steps === 3) gapsAtFullDepth.add(scanned);
+          }
+        }
+      }
+    }
+    expect(
+      fewer,
+      'the walk reads fewer places than a scan on most inputs at this size, not on none of them',
+    ).toBeGreaterThan(cases / 2);
+    // The explainer's bound, which is the other half of this: at most a dozen reads ahead.
+    expect(best, 'the most the walk can save at a universe of sixteen').toBeLessThanOrEqual(12);
+    expect(best, 'and the saving is worth a sentence, not a rounding of zero').toBeGreaterThan(
+      SQRT_U,
+    );
+    // Depth, not distance: the same three reads answer a gap of one and a gap of fourteen alike.
+    expect(
+      Math.max(...gapsAtFullDepth) - Math.min(...gapsAtFullDepth),
+      'the gap varies while the number of steps does not',
+    ).toBeGreaterThan(SQRT_U * 2);
+  });
+
+  it('explains a tie by the distance to the answer, not by calling the saving impossible', () => {
+    // This one can only hold the wording: the false universal lived in the `steps >= scanned`
+    // branch of the closing sentence, and nothing computable changed when it went. A seed will
+    // not do — 1, 4 and 9 all take the other branch — so the input is made by hand, and the
+    // branch it reaches is established by the two costs rather than assumed.
+    const input = { members: [0, 8, 11, 15], query: 6 };
+    const members = membersOf(input);
+    const query = queryOf(input);
+    expect(
+      walkCost(members, query) >= scanCost(members, query),
+      'the hand-made input really does reach the branch where the scan reads no more',
+    ).toBe(true);
+    const closing = closingMessage(input);
+    expect(closing, 'the tie is explained by the distance to the answer').toMatch(
+      /pays for the depth/,
+    );
+    expect(closing, 'and not by a universal the sibling branch contradicts').not.toMatch(
+      /never will be|worth nothing/,
+    );
+    expect(
+      explainers['van-emde-boas-tree'] ?? '',
+      'nor by the same claim in the pitfalls',
+    ).not.toMatch(/costs more than a scan/);
   });
 });
 

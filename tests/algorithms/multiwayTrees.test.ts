@@ -5,6 +5,8 @@ import { bTree } from '@/algorithms/trees/bTree';
 import {
   buildTree,
   nodeOf,
+  readOrder,
+  unique,
   type MultiwayTree,
   type MultiwayVariant,
   type ScanInput,
@@ -412,6 +414,75 @@ describe('2-3-4 tree', () => {
     for (const seed of SEEDS) {
       const tree = buildTree(twoThreeFourTree.generateInput(seed).values, 4, 'btree');
       for (const id of everyNode(tree)) expect(nodeOf(tree, id).keys.length).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+// --- the occupancy bounds the B-tree page states above every insert ------------------------
+
+/** The orders the B-tree page's select offers; `readOrder` falls back to 5 for anything else. */
+const B_TREE_ORDERS = ['4', '5', '6'];
+
+/** The header the page repeats above every insert: the one place it states the order's bounds. */
+const insertHeader = (trace: Trace<'graph'>): string =>
+  trace.events.find((e) => (e.message ?? '').startsWith('Insert '))?.message ?? '';
+
+describe('B-tree occupancy bounds', () => {
+  it('holds the minimum against every node but the root, which sits below it mid-run', () => {
+    // Computed from the definition rather than read off the page. A split with no parent builds
+    // the new root out of one lifted median, so the root holds a single key the instant the tree
+    // gains a level — and none at all before the first key arrives. Both halves of a split, by
+    // contrast, are born at or above the minimum and can only grow. The finished tree hides all
+    // of this: every default seed ends with a three-key root, so the smallest occupancy has to be
+    // taken across the whole run, prefix by prefix.
+    for (const seed of SEEDS) {
+      const input: ScanInput = bTree.generateInput(seed);
+      const order = readOrder(input.order, B_TREE_ORDERS, 5);
+      const minKeys = Math.ceil(order / 2) - 1;
+      const keys = unique(input.values);
+      let leastRoot = Infinity;
+      let leastOther = Infinity;
+      for (let n = 1; n <= keys.length; n++) {
+        const tree = buildTree(keys.slice(0, n), order, 'btree');
+        for (const id of everyNode(tree)) {
+          const held = nodeOf(tree, id).keys.length;
+          if (id === tree.root) leastRoot = Math.min(leastRoot, held);
+          else leastOther = Math.min(leastOther, held);
+        }
+      }
+      expect(
+        leastOther,
+        `seed ${seed}: no node but the root ever sits under the minimum`,
+      ).toBeGreaterThanOrEqual(minKeys);
+      expect(leastRoot, `seed ${seed}: the root holds one key the moment it splits`).toBe(1);
+      if (minKeys > 1) {
+        expect(
+          leastRoot,
+          `seed ${seed}: the root goes under the minimum, so the exemption is load-bearing`,
+        ).toBeLessThan(minKeys);
+      }
+    }
+  });
+
+  it('scopes that minimum to the non-root nodes in the insert header', () => {
+    // The claim is a sentence, so this half can only be a wording check — keyed off the bound
+    // computed above, never off a fixed string.
+    for (const seed of SEEDS) {
+      const input: ScanInput = bTree.generateInput(seed);
+      const order = readOrder(input.order, B_TREE_ORDERS, 5);
+      const minKeys = Math.ceil(order / 2) - 1;
+      const bound = new RegExp(`at least ${minKeys} keys?`);
+      const header = insertHeader(bTree.run(input));
+
+      expect(header, `seed ${seed}: the header still teaches the lower bound`).toMatch(bound);
+      // ... and the clause stating it names the root as the exception. The header once put the
+      // bound on "a node", with no exception, which the page's own next line then contradicted:
+      // "1 key here (74) means 2 children to choose from".
+      const clause = header.split(',').find((part) => bound.test(part)) ?? '';
+      expect(clause, `seed ${seed}: the lower bound exempts the root`).toMatch(/\broot\b/);
+      expect(header, `seed ${seed}: the lower bound is not asserted of "a node"`).not.toMatch(
+        new RegExp(`a node holds[^,]*at least ${minKeys} keys?`),
+      );
     }
   });
 });

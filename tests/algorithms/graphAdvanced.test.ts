@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { articulationPoints } from '@/algorithms/graphs/articulationPoints';
 import { biconnectedComponents } from '@/algorithms/graphs/biconnectedComponents';
 import { bronKerbosch } from '@/algorithms/graphs/bronKerbosch';
@@ -447,6 +448,127 @@ function reportedCliques(trace: Trace<'graph'>): string[][] {
 const reportedCalls = (trace: Trace<'graph'>, key: string): number =>
   Number(record(auxState(trace, 'work'))[key]);
 
+/**
+ * Hand-made, because no seed in SEEDS reaches the case: at Call 9 (R = {C}, P = {D E}, X = {B})
+ * the pivot is B, drawn from X, and the clique {C E D} found beneath that call leaves B out while
+ * holding both of B's neighbours. That is the shape the pivot lemma has to survive.
+ */
+const PIVOT_SPLIT: GraphSpec = {
+  directed: false,
+  weighted: false,
+  nodes: [
+    { id: 'n0', label: 'A' },
+    { id: 'n1', label: 'B' },
+    { id: 'n2', label: 'C' },
+    { id: 'n3', label: 'D' },
+    { id: 'n4', label: 'E' },
+    { id: 'n5', label: 'F' },
+    { id: 'n6', label: 'G' },
+  ],
+  edges: [
+    { from: 'n0', to: 'n4' },
+    { from: 'n0', to: 'n5' },
+    { from: 'n0', to: 'n6' },
+    { from: 'n1', to: 'n2' },
+    { from: 'n1', to: 'n3' },
+    { from: 'n2', to: 'n3' },
+    { from: 'n2', to: 'n4' },
+    { from: 'n3', to: 'n4' },
+  ],
+};
+
+/** One call of the recursion, kept so the pivot line can be checked against what it found. */
+interface PivotCall {
+  pool: string[];
+  pivot: string | null;
+  branch: string[];
+  cliques: string[][];
+}
+
+/**
+ * The search walked a second time from the definition rather than shared with the page: the pivot
+ * is the member of P or X neighbouring the most of P, ties to the earlier node; the branch set is
+ * P minus the pivot's neighbours; and each call keeps the maximal cliques found beneath it. Calls
+ * come back in the order the page makes them, so the page's call n is the entry at index n - 1.
+ */
+function pivotCalls(ids: string[], near: Map<string, Set<string>>): PivotCall[] {
+  const calls: PivotCall[] = [];
+  const walk = (r: string[], p: Set<string>, x: Set<string>): string[][] => {
+    const call: PivotCall = {
+      pool: ids.filter((id) => p.has(id)),
+      pivot: null,
+      branch: [],
+      cliques: [],
+    };
+    calls.push(call);
+    if (p.size === 0 && x.size === 0) {
+      call.cliques.push([...r]);
+      return call.cliques;
+    }
+    let covered = -1;
+    for (const u of ids) {
+      if (!p.has(u) && !x.has(u)) continue;
+      const n = [...p].filter((v) => near.get(u)?.has(v) ?? false).length;
+      if (n > covered) {
+        covered = n;
+        call.pivot = u;
+      }
+    }
+    const pivotNear = near.get(call.pivot ?? '') ?? new Set<string>();
+    call.branch = ids.filter((v) => p.has(v) && !pivotNear.has(v));
+    for (const v of call.branch) {
+      const nb = near.get(v) ?? new Set<string>();
+      call.cliques.push(
+        ...walk(
+          [...r, v],
+          new Set([...p].filter((u) => nb.has(u))),
+          new Set([...x].filter((u) => nb.has(u))),
+        ),
+      );
+      p.delete(v);
+      x.add(v);
+    }
+    return call.cliques;
+  };
+  walk([], new Set(ids), new Set<string>());
+  return calls;
+}
+
+/** The pivot line of each call, in call order: index n - 1 is what the page said at call n. */
+function pivotLines(trace: Trace<'graph'>): string[] {
+  const lines: string[] = [];
+  for (const event of trace.events) {
+    const message = event.message;
+    if (message === undefined) continue;
+    if (/^Call \d+: /.test(message)) lines.push('');
+    else if (/^(Pivot on |Nothing is left to pivot on)/.test(message) && lines.length > 0)
+      lines[lines.length - 1] = message;
+  }
+  return lines;
+}
+
+/** The node a pivot line names and the two counts it quotes, pulled back out of the sentence. */
+function pivotCounts(line: string): { label: string; branch: number; pool: number } | null {
+  const parts =
+    /^Pivot on (\S+): .*so only (\d+) nodes? need branching on instead of (\d+) nodes?\.$/.exec(
+      line,
+    );
+  return parts === null
+    ? null
+    : { label: parts[1] ?? '', branch: Number(parts[2]), pool: Number(parts[3]) };
+}
+
+const labelsOf = (spec: GraphSpec): ((id: string) => string) => {
+  const snapshot = createGraphSnapshot(spec);
+  return (id) => snapshot.nodes[id]?.label ?? id;
+};
+
+/** The two inputs that tell the pivot lemma apart from the false one; measured, not guessed. */
+const separatingInputs = (): { name: string; input: { graph: GraphSpec } }[] => [
+  { name: 'the hand-made split graph', input: { graph: PIVOT_SPLIT } },
+  { name: 'seed 15', input: bronKerbosch.generateInput(15) },
+];
+
 describe('Bron-Kerbosch', () => {
   it('lists exactly the maximal cliques a brute force over every subset finds', () => {
     for (const seed of SEEDS) {
@@ -504,6 +626,111 @@ describe('Bron-Kerbosch', () => {
       if (reportedCalls(trace, 'calls') < reportedCalls(trace, 'no pivot')) strictlyBetter += 1;
     }
     expect(strictlyBetter, 'the pivot never saved a call on any seed').toBeGreaterThan(0);
+  });
+
+  it('pivots where it says it does, and branches on a set every clique under the call meets', () => {
+    // What licenses the pruning the pivot line reports: P minus the pivot's neighbours is
+    // guaranteed to hold a node of every maximal clique still to be found under that call, so
+    // branching on it alone finds them all. Both counts the sentence quotes are computed here
+    // from the pivot rule rather than read off the page.
+    const inputs = [
+      ...SEEDS.map((seed) => ({
+        name: `seed ${String(seed)}`,
+        input: bronKerbosch.generateInput(seed),
+      })),
+      ...separatingInputs(),
+    ];
+    for (const { name, input } of inputs) {
+      const { ids, near } = adjacencyOf(input.graph);
+      const label = labelsOf(input.graph);
+      const lines = pivotLines(bronKerbosch.run(input));
+      const calls = pivotCalls(ids, near);
+      expect(lines.length, `${name}: one narrated call per call made`).toBe(calls.length);
+      calls.forEach((call, i) => {
+        const pivot = call.pivot;
+        if (pivot === null || call.pool.length === 0) return;
+        const at = `${name}, call ${String(i + 1)}`;
+        const quoted = pivotCounts(lines[i] ?? '');
+        expect(quoted, `${at}: the pivot line names a node and two counts`).not.toBeNull();
+        expect(quoted?.label, `${at} pivots on the member of P or X covering the most of P`).toBe(
+          label(pivot),
+        );
+        expect(quoted?.branch, `${at} branches on P minus the pivot's neighbours`).toBe(
+          call.branch.length,
+        );
+        expect(quoted?.pool, `${at} compares that against the whole of P`).toBe(call.pool.length);
+
+        const pivotNear = near.get(pivot) ?? new Set<string>();
+        const branch = new Set(call.branch);
+        for (const clique of call.cliques) {
+          const shown = `{${clique.map(label).join(' ')}}`;
+          expect(
+            clique.some((w) => branch.has(w)),
+            `${at}: ${shown} meets none of the nodes branched on, so the pivot loses it`,
+          ).toBe(true);
+          expect(
+            clique.includes(pivot) || clique.some((w) => w !== pivot && !pivotNear.has(w)),
+            `${at}: ${shown} holds neither ${label(pivot)} nor a non-neighbour of it`,
+          ).toBe(true);
+        }
+      });
+    }
+  });
+
+  it('keeps the pivot lemma in the form a clique that holds every neighbour of the pivot obeys', () => {
+    // The pruning rule is "contains the pivot or one of its non-neighbours", not "misses one of
+    // its neighbours". The second is false, and these two inputs compute a witness: a call whose
+    // pivot sits outside a maximal clique found beneath it while every neighbour of that pivot
+    // sits inside. Of the seeds this file otherwise uses none reaches such a call, which is why
+    // seed 15 and the hand-made graph are here.
+    for (const { name, input } of separatingInputs()) {
+      const { ids, near } = adjacencyOf(input.graph);
+      const label = labelsOf(input.graph);
+      const lines = pivotLines(bronKerbosch.run(input));
+      const witnesses: string[] = [];
+      pivotCalls(ids, near).forEach((call, i) => {
+        const pivot = call.pivot;
+        if (pivot === null) return;
+        const pivotNear = near.get(pivot) ?? new Set<string>();
+        for (const clique of call.cliques) {
+          const held = new Set(clique);
+          if (held.has(pivot) || ![...pivotNear].every((w) => held.has(w))) continue;
+          const at = `${name}, call ${String(i + 1)}`;
+          const shown = `{${clique.map(label).join(' ')}}`;
+          // The clique omits the pivot and misses none of its neighbours, so the old rule fails
+          // here; the lemma the page now states holds, by a non-neighbour inside the clique.
+          expect(
+            clique.some((w) => w !== pivot && !pivotNear.has(w)),
+            `${at}: ${shown} holds no non-neighbour of ${label(pivot)}`,
+          ).toBe(true);
+          witnesses.push(`${at}: ${shown} omits ${label(pivot)} and holds every neighbour of it`);
+          const line = lines[i] ?? '';
+          expect(line, `${at} claims a clique must miss one of the pivot's neighbours`).not.toMatch(
+            /misses one of its neighbours/,
+          );
+          expect(
+            line,
+            `${at} reads the disjunction back onto cliques already reported`,
+          ).not.toMatch(/already contains/);
+          expect(line, `${at} states the non-neighbour form`).toMatch(
+            /contains \S+ or one of its non-neighbours/,
+          );
+        }
+      });
+      expect(
+        witnesses.length,
+        `${name} no longer separates the two forms, so it pins nothing`,
+      ).toBeGreaterThan(0);
+    }
+    // The same lemma is stated once more in prose, under Intuition.
+    const explainer = explainers['bron-kerbosch'] ?? '';
+    expect(explainer, 'bron-kerbosch: the explainer states the non-neighbour form').toMatch(
+      /contains `u` or one of its non-neighbours/,
+    );
+    expect(
+      explainer,
+      'bron-kerbosch: the explainer wants a clique to miss a neighbour',
+    ).not.toMatch(/misses one of its neighbours/);
   });
 });
 

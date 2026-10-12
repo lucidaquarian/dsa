@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { daryHeap } from '@/algorithms/heaps/daryHeap';
 import { indexedPq } from '@/algorithms/heaps/indexedPq';
 import { sourceLines } from '@/engine/registry';
@@ -211,6 +212,114 @@ describe('the code shown beside the d-ary heap', () => {
         expect(step.message, `seed ${seed}`).toContain(count(ref.swaps, 'swap'));
       }
     }
+  });
+});
+
+describe('what the d-ary heap page credits to d', () => {
+  /**
+   * The narration and the explainer both used to make child adjacency the thing d buys: "That
+   * adjacency is the point: a sift-down reads one contiguous run per level rather than jumping
+   * between two distant halves." The implicit layout puts the children of i at d·i+1 … d·i+d for
+   * every d, so substituting d = 2 gives 2i+1, 2i+2 — a binary heap's two children are adjacent
+   * as well, and its sift-down jumps between no distant halves either. The page asserted of its
+   * own d = 2 case, in consecutive clauses, that its children sit next to each other and that it
+   * was the thing jumping between halves. What d actually changes is the depth, hence the number
+   * of far jumps from one level to the next. Both halves of that are computed below — the
+   * contiguity of every compare run at every d, and the level count from the closed form — and
+   * only then is the prose checked, because the defect was prose-only and the code was always
+   * right.
+   */
+
+  /** Depth is the smallest L whose perfect d-ary tree, (d^(L+1) − 1) / (d − 1) cells, holds n. */
+  const depthFromDefinition = (n: number, d: number): number => {
+    let levels = 0;
+    while ((d ** (levels + 1) - 1) / (d - 1) < n) levels++;
+    return levels;
+  };
+
+  /** Every non-empty run of cells a compare step marks, across the whole trace. */
+  const compareRuns = (input: { values: number[]; d: number }): number[][] =>
+    daryHeap
+      .run(input)
+      .snapshots.flatMap((s) =>
+        s.highlights.filter((h) => h.style === 'compare').map((h) => h.indices),
+      )
+      .filter((indices) => indices.length > 0);
+
+  /** The opening step, which is where the page explains what the d-child layout buys. */
+  const opening = (input: { values: number[]; d: number }): string => {
+    const first = daryHeap.run(input).events.find((e) => (e.message ?? '').length > 0);
+    expect(first, 'd-ary-heap: no step is narrated at all').toBeDefined();
+    return first?.message ?? '';
+  };
+
+  /** The paragraph making the cache argument — "cache line" survived the rewrite, the rest did not. */
+  const cacheParagraph = (): string => {
+    const found = (explainers['d-ary-heap'] ?? '')
+      .split(/\n{2,}/)
+      .filter((p) => /cache line/i.test(p));
+    expect(found.length, 'd-ary-heap: the explainer makes no cache-line argument').toBe(1);
+    return found[0] ?? '';
+  };
+
+  it('reads one contiguous run per level at every d, the binary case included', () => {
+    for (const seed of [1, 4, 9]) {
+      const base = daryHeap.generateInput(seed);
+      for (let d = 2; d <= 5; d++) {
+        const runs = compareRuns({ ...base, d });
+        const where = `d-ary-heap seed ${seed} d=${d}`;
+        expect(runs.length, `${where}: no compare step to check`).toBeGreaterThan(0);
+        for (const indices of runs) {
+          const span = Math.max(...indices) - Math.min(...indices) + 1;
+          expect(span, `${where}: children ${indices.join(',')} are not one contiguous run`).toBe(
+            indices.length,
+          );
+          expect(
+            indices.length,
+            `${where}: a level compared more than d cells`,
+          ).toBeLessThanOrEqual(d);
+        }
+      }
+    }
+  });
+
+  it('buys its saving in depth, not in adjacency', () => {
+    for (const seed of [1, 4, 9]) {
+      const base = daryHeap.generateInput(seed);
+      const n = base.values.length;
+      const binary = depthFromDefinition(n, 2);
+      for (let d = 2; d <= 5; d++) {
+        const shape = aux(lastArray(daryHeap.run({ ...base, d })), 'shape');
+        const where = `d-ary-heap seed ${seed} d=${d}`;
+        expect(Number(shape.levels), where).toBe(depthFromDefinition(n, d));
+        // Scoped to this page's own n = 20 default on purpose: at n = 7 every d in 2..5 is two
+        // levels deep, so a wider sweep would fail on a legal input.
+        if (d > 2) expect(Number(shape.levels), where).toBeLessThan(binary);
+      }
+    }
+  });
+
+  it('states the adjacency and the depth those computations confirm', () => {
+    for (const seed of [1, 4, 9]) {
+      for (const d of [2, 3, 5]) {
+        const text = opening({ ...daryHeap.generateInput(seed), d });
+        const where = `d-ary-heap narration, seed ${seed} d=${d}`;
+        // The old claim: adjacency as what d buys, a binary heap as the thing jumping.
+        expect(text, where).not.toMatch(/distant hal(?:f|ves)/i);
+        expect(text, where).not.toMatch(/adjacency is the point/i);
+        // ... and the correction itself, so it cannot be weakened away rather than reverted.
+        expect(text, where).toMatch(/binary heap[^.]*\badjacent\b/i);
+        expect(text, where).toMatch(/far jumps between levels/i);
+        expect(text, where).toMatch(/log_d n/);
+      }
+    }
+    const para = cacheParagraph();
+    const where = 'd-ary-heap explainer, the cache paragraph';
+    expect(para, where).not.toMatch(/distant hal(?:f|ves)/i);
+    expect(para, where).not.toMatch(/scattered reads/i);
+    expect(para, where).toMatch(/binary heap[^.]*\badjacent\b/i);
+    expect(para, where).toMatch(/far jumps between levels/i);
+    expect(para, where).toMatch(/log_d n/);
   });
 });
 

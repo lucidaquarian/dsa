@@ -5,6 +5,7 @@ import {
   generatePeakInput,
   generateRotatedInput,
   rotated,
+  type RotatedInput,
 } from '@/algorithms/searching/input';
 import { rotatedSearch } from '@/algorithms/searching/rotatedSearch';
 import { ternarySearch } from '@/algorithms/searching/ternarySearch';
@@ -197,6 +198,95 @@ describe('Search a rotated sorted array', () => {
     });
     const [small = 0, , large = 0] = probes;
     expect(large - small, `probes were ${probes.join(', ')}`).toBeLessThanOrEqual(3);
+  });
+});
+
+/**
+ * The shape the rotated page opens by claiming.
+ *
+ * Rotating a sorted array of distinct values left by k lays out `sorted[k..n-1]` and then
+ * `sorted[0..k-1]`: two ascending runs, so the array rises at every step except the one where
+ * the indices wrap. That step is i = n − k when the rotation moves anything at all, which puts
+ * it anywhere from the first index to the last, and there is no such step when the rotation
+ * comes full circle. The narration used to say the values "rise, drop once, and rise again",
+ * which asserts a rise before the drop — false on the stock seed, whose drop is at index 1 —
+ * and a drop at all, false whenever `by` is a multiple of the length, which the schema admits.
+ * So what is pinned is the descent count the reader can actually see, worked out here from the
+ * definition, and then — only because no value in the trace records how many drops the sentence
+ * claims — that the sentence does not promise a drop in an array measured to have none.
+ */
+describe('the shape the rotated array is said to have', () => {
+  /** Where the array on screen steps down: read off the elements the renderer is handed. */
+  const descents = (input: RotatedInput): number[] => {
+    const shown = rotatedSearch.run(input).initial.elements.map((e) => e.value);
+    return shown.flatMap((v, i) => (i > 0 && v < (shown[i - 1] ?? 0) ? [i] : []));
+  };
+
+  /**
+   * The same thing from the definition rather than from the screen. `shown[i] = sorted[(i+k) % n]`
+   * with `sorted` strictly ascending, so `shown[i-1] > shown[i]` only where `(i+k) % n` wraps to
+   * zero — the single index n − k, and nowhere when k is zero.
+   */
+  const fromTheDefinition = (values: number[], by: number): number[] => {
+    const n = values.length;
+    const k = ((by % n) + n) % n;
+    return k === 0 ? [] : [n - k];
+  };
+
+  /** The opening step: the one event anchored to line 2 of the listing that narrates the shape. */
+  const opening = (input: RotatedInput): string => {
+    const said = rotatedSearch
+      .run(input)
+      .events.flatMap((e) => (e.line === 2 && e.message !== undefined ? [e.message] : []));
+    expect(said.length, `${String(said.length)} steps narrate line 2`).toBe(1);
+    return said[0] ?? '';
+  };
+
+  it('steps down in the one place the rotation wraps, and nowhere at all when it does not', () => {
+    for (const values of [
+      [10, 20, 30],
+      [4, 11, 19, 23, 30, 38, 45, 52],
+      [2, 9, 14, 21, 27, 33, 40, 46, 55, 61, 70, 84],
+    ])
+      for (let by = 0; by <= 23; by++) {
+        const label = `length ${String(values.length)}, by ${String(by)}`;
+        const got = descents({ values, by, target: values[1] ?? 0 });
+        expect(got, label).toEqual(fromTheDefinition(values, by));
+        expect(got.length, `${label}: at most one drop`).toBeLessThanOrEqual(1);
+      }
+  });
+
+  it('steps down at most once on every generated input', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const input = rotatedSearch.generateInput(seed);
+      expect(descents(input), `seed ${seed}`).toEqual(fromTheDefinition(input.values, input.by));
+    }
+  });
+
+  /**
+   * The stock seed is the first thing a reader sees, and its drop is at the very first step, so
+   * nothing rises ahead of it. A drop at index 1 is what "no ascent precedes it" means; narrowing
+   * the generator to keep the drop away from the ends would fail here rather than quietly make
+   * the old sentence true again.
+   */
+  it('reaches a drop with nothing rising before it, on the stock seed', () => {
+    expect(descents(rotatedSearch.generateInput(4))).toEqual([1]);
+  });
+
+  /**
+   * A rotation by a whole turn is the degenerate case: no drop anywhere, and the algorithm is
+   * plain binary search. No seed reaches it — `generateRotatedInput` draws `by` from 1..size−1 —
+   * but the schema's `by` range of [0, 23] admits a multiple of the length at every permitted
+   * size, so a reader can type it. Here the wording is all there is to hold: the forbidden
+   * phrasings are forbidden because the descent count measured a line above them is zero.
+   */
+  it('does not promise a drop in an array it has just laid out without one', () => {
+    const input = { values: [10, 20, 30, 40, 50, 60], by: 6, target: 40 };
+    expect(descents(input), 'a rotation by a whole turn steps down nowhere').toEqual([]);
+    const said = opening(input);
+    for (const claimed of [/drops? once/, /drops? exactly once/, /rises? again/])
+      expect(said, `${said} promises a drop in an array with none`).not.toMatch(claimed);
+    expect(said, said).toContain('at most one drop');
   });
 });
 
