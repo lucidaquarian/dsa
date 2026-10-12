@@ -46,6 +46,6 @@ IP lookups, scheduling wheels. For arbitrary comparable keys it does not apply a
 ## Pitfalls
 
 The min is stored outside the recursion in a real implementation, which is what makes insert O(log
-log u) rather than O(log u); leaving it in is the usual mistake. And at a universe of sixteen, as
-here, the recursion costs more than a scan — the bound is asymptotic and needs a large universe
-before it means anything.
+log u) rather than O(log u); leaving it in is the usual mistake. And in this universe of sixteen the
+walk is at most a dozen reads ahead of a scan: the bound is asymptotic and needs a large universe to
+mean anything.

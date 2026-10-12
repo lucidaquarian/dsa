@@ -280,6 +280,11 @@ function markedEdges(trace: Trace<'graph'>, style: string): string[] {
     .sort();
 }
 
+/** The first sentence a page narrates: its opening claim, before any step of the walk. */
+function opening(trace: Trace<'graph'>): string {
+  return trace.events.flatMap((e) => (typeof e.message === 'string' ? [e.message] : []))[0] ?? '';
+}
+
 describe('Articulation points', () => {
   it('matches removal by definition on seeded graphs', () => {
     for (let seed = 1; seed <= 20; seed++) {
@@ -325,6 +330,37 @@ describe('Articulation points', () => {
       edges: [...path.edges, { from: 'n2', to: 'n0' }],
     };
     expect(marked(articulationPoints.run({ graph: triangle }), 'error')).toEqual([]);
+  });
+
+  /**
+   * The opening sentence used to promise a split "in two". The definition caps nothing at
+   * two — a cut vertex of degree d can sit on d branches that meet only at it, so removing it
+   * leaves up to d pieces — and the page's own first input is the counterexample, so the piece
+   * counts here are measured from that graph rather than read off the page.
+   */
+  it('opens by promising more pieces than before, not a split in two', () => {
+    const input = articulationPoints.generateInput(1);
+    const spec = { ...input.graph, directed: false };
+    const snapshot = createGraphSnapshot(spec);
+    const base = componentCount(spec);
+    const pieces = new Map(
+      nodeIds(snapshot).map((id) => [snapshot.nodes[id]?.label ?? id, componentCount(spec, id)]),
+    );
+    const maxPieces = Math.max(...pieces.values());
+    // Seed 1 is a three-branch tree, whole: removing its busiest node leaves three pieces, so
+    // "in two" is already false on the first graph a reader of this page is shown.
+    expect(base).toBe(1);
+    expect(maxPieces).toBeGreaterThan(2);
+    // And the page marks that node, so the sentence is describing one it goes on to flag.
+    const worst = [...pieces].flatMap(([label, n]) => (n === maxPieces ? [label] : []));
+    const reported = marked(articulationPoints.run(input), 'error');
+    expect(reported).toEqual(refCutVertices(spec));
+    expect(worst.filter((label) => !reported.includes(label))).toEqual([]);
+
+    const first = opening(articulationPoints.run(input));
+    expect(first).toMatch(/cut vertex/);
+    expect(first).toMatch(/into more pieces/);
+    expect(first).not.toMatch(/\bin(to)?\s+two\b/i);
   });
 
   it('references only real, executable source lines, and is deterministic', () => {

@@ -8,7 +8,7 @@ Miller-Rabin adds a second fact: modulo a prime, the only square roots of 1 are 
 
 If neither happens, the sequence reached 1 through a square root a prime forbids: n is composite, proved rather than guessed, and the base is a *witness*.
 
-The direction of the certainty matters. A witness proves composite; no witness proves nothing alone and means "probably prime", each further base cutting a composite's survival chance to at most a quarter. Below three million the bases 2, 3, 5 and 7 are exhaustive, which makes this page exact — a fact about small numbers, not the test.
+The direction of the certainty matters. A witness proves composite; no witness proves nothing alone and means "probably prime", each further base cutting a composite's survival chance to at most a quarter. The bases 2, 3, 5 and 7 are exhaustive below 3,215,031,751, which makes this page exact — a fact about small numbers, not the test.
 
 ## Pseudocode
 

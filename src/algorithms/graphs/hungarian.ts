@@ -170,7 +170,9 @@ export const hungarian = defineAlgorithm({
       t.line(18)
         .say(
           `Take ${String(d)} off every uncovered cell and add it back where two lines crossed. ` +
-            `Every row and column keeps its relative costs, so the best assignment is unchanged.`,
+            `That is the same as taking ${String(d)} off every uncovered row and adding it back to ` +
+            `every covered column, and an assignment takes one cell per row and per column — so ` +
+            `every total shifts by the same amount and the best one is unchanged.`,
         )
         .highlightCell([], 'compare');
       t.highlightCell([], 'swap');

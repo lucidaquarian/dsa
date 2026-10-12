@@ -23,6 +23,7 @@ import {
   quadPoints,
   quadWindow,
   quarters,
+  type QuadTreeInput,
 } from '@/algorithms/trees/quadTree';
 import { labelFor, type Point } from '@/algorithms/geometry/points';
 import { QUAD_PLANE, type Rect } from '@/algorithms/geometry/spatial';
@@ -430,6 +431,72 @@ function referenceQuadWindow(
   return { found, tested, untested, dropped, visited };
 }
 
+/**
+ * Insertion as the definition states it, reporting how many subdivisions each arriving point
+ * costs. The cut is worked out here rather than taken from the page: a quadrant is a quarter of
+ * the square, so the cut falls at the middle of it and never between the two points. One split
+ * therefore separates them only when they sit either side of that middle; when they do not, the
+ * quadrant they share holds two points again and splits in turn.
+ */
+function splitsPerInsertion(points: readonly Point[], span: number): number[] {
+  interface Square {
+    region: Rect;
+    children: Square[] | null;
+    point: number | null;
+  }
+  const quartersOf = (r: Rect): Rect[] => {
+    const mx = (r.x0 + r.x1 + 1) / 2;
+    const my = (r.y0 + r.y1 + 1) / 2;
+    return [
+      { x0: r.x0, x1: mx - 1, y0: my, y1: r.y1 },
+      { x0: mx, x1: r.x1, y0: my, y1: r.y1 },
+      { x0: r.x0, x1: mx - 1, y0: r.y0, y1: my - 1 },
+      { x0: mx, x1: r.x1, y0: r.y0, y1: my - 1 },
+    ];
+  };
+  const root: Square = {
+    region: { x0: 0, x1: span - 1, y0: 0, y1: span - 1 },
+    children: null,
+    point: null,
+  };
+  let splits = 0;
+  const insert = (node: Square, index: number): void => {
+    const p = points[index];
+    if (!p) return;
+    if (node.children !== null) {
+      const next = node.children.find((child) => inRect(child.region, p));
+      if (next) insert(next, index);
+      return;
+    }
+    if (node.point === null) {
+      node.point = index;
+      return;
+    }
+    const held = node.point;
+    node.point = null;
+    node.children = quartersOf(node.region).map((region) => ({
+      region,
+      children: null,
+      point: null,
+    }));
+    splits += 1;
+    // Both points are re-inserted from the square that just split, so a shared quadrant walks
+    // straight back into the branch above and splits again.
+    insert(node, held);
+    insert(node, index);
+  };
+  return points.map((_, index) => {
+    const before = splits;
+    insert(root, index);
+    return splits - before;
+  });
+}
+
+/** The displayed line each split is narrated on: `subdivide(node)`. */
+const SPLIT_LINE = 6;
+/** And the line the opening narration sits on: the signature of `insert`. */
+const OPENING_LINE = 1;
+
 /** Every page here is a composite of a map of the plane and the structure indexing it. */
 const PAGES: AlgorithmMeta[] = [closestPair, kdTree, kdRangeQuery, rangeTree, quadTree];
 
@@ -687,6 +754,65 @@ describe('Quad tree (2D)', () => {
         [...held].sort((a, b) => a - b),
         `seed ${seed}`,
       ).toEqual(points.map((_, i) => i));
+    }
+  });
+
+  it('splits again when both points land in the same quadrant, and says so up front', () => {
+    // The opening narration used to say the square "splits into four and the two go to different
+    // quarters". It does not: the cut falls at the middle of the square, never between the two
+    // points, so a single split separates them only when they happen to sit either side of that
+    // middle. The two halves here are that fact counted from the definition, and the sentence.
+    const cases: { label: string; input: QuadTreeInput }[] = [
+      // Measured, not assumed: of the generated seeds, 1 and 4 separate every pair in one cut and
+      // never reach the case at all, while seed 9 spends two splits on D. The hand-made
+      // arrangement puts two points a single square apart, where one arrival costs three.
+      { label: 'seed 9', input: generateQuadTreeInput(9) },
+      {
+        label: 'arrangement 10',
+        input: { points: 6, arrangement: 10, left: 0, bottom: 0, size: 4 },
+      },
+    ];
+    for (const { label, input } of cases) {
+      const points = quadPoints(input);
+      const trace = quadTree.run(input);
+      const truth = splitsPerInsertion(points, QUAD_PLANE);
+      // Every split step names the point that arrived, so the page's own steps can be tallied per
+      // point and set against the number of splits the definition demands for it.
+      const counted = points.map(() => 0);
+      for (const event of trace.events) {
+        if (event.line !== SPLIT_LINE || event.message === undefined) continue;
+        const who = /^(\w+) wants the square/.exec(event.message)?.[1];
+        const index = points.findIndex((_, i) => nameOf(i) === who);
+        expect(index, `${label}: ${event.message}`).toBeGreaterThanOrEqual(0);
+        counted[index] = (counted[index] ?? 0) + 1;
+      }
+      expect(counted, `quad-tree ${label}`).toEqual(truth);
+      const cascade = Math.max(...truth);
+      const witness = nameOf(truth.indexOf(cascade));
+      expect(
+        cascade,
+        `quad-tree ${label} never makes one arrival split twice`,
+      ).toBeGreaterThanOrEqual(2);
+
+      // This half can only be held at the wording, because the claim is prose and no computed
+      // value moves when it comes back. It sits next to the count above, which refutes it.
+      const opening = trace.events.find(
+        (event) => event.line === OPENING_LINE && event.message !== undefined,
+      )?.message;
+      expect(opening, `quad-tree ${label} opens with nothing`).toBeDefined();
+      const said = opening ?? '';
+      const lie =
+        `quad-tree ${label} says one split sends the two points apart, but ${witness} arriving ` +
+        `takes ${cascade} splits`;
+      expect(said, lie).not.toMatch(/different quart|different quadrant|the two go to/i);
+      // And the mechanism that replaces it has to be stated: both points re-inserted, and the
+      // square they share splitting again.
+      expect(said, `quad-tree ${label} does not say both points are re-inserted`).toMatch(
+        /re-inserted/,
+      );
+      expect(said, `quad-tree ${label} does not say a shared quadrant splits again`).toMatch(
+        /same (one|quadrant|square)[^.]*splits again/,
+      );
     }
   });
 

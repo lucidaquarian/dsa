@@ -51,10 +51,11 @@ export const rotatedSearch = defineAlgorithm({
 
     t.line(2)
       .say(
-        `These values were sorted and then rotated, so they rise, drop once, and rise again. ` +
-          'Binary search normally needs order throughout — but a rotated array still has it ' +
-          'almost everywhere. Cut it anywhere and at least one of the two halves is entirely ' +
-          `in order, because a single drop cannot be in both. Looking for ${String(target)}.`,
+        `These values were sorted and then rotated, so they rise except for at most one drop, ` +
+          'wherever the rotation put it. Binary search normally needs order throughout — but a ' +
+          'rotated array still has it almost everywhere. Cut it anywhere and at least one of the ' +
+          `two halves is entirely in order, because a single drop cannot be in both. ` +
+          `Looking for ${String(target)}.`,
       )
       .pointer('lo', lo);
     t.pointer('hi', hi);

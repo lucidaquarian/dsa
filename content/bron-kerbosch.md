@@ -6,7 +6,7 @@ A clique is a set of nodes all joined to each other; it is maximal when no node 
 
 `R` is maximal exactly when `P` and `X` are both empty: nothing can extend it, and nothing already dealt with could have. `X` is what stops a clique being reported once per ordering of its nodes.
 
-Branching on every node of `P` repeats enormous amounts of work. The fix is a pivot `u` from `P ∪ X`: every maximal clique either contains `u` or misses one of its neighbours, so branching only on `P` minus the neighbours of `u` still finds them all. Choosing the `u` covering most of `P` cuts the branching hardest.
+Branching on every node of `P` repeats enormous amounts of work. The fix is a pivot `u` from `P ∪ X`: every maximal clique either contains `u` or one of its non-neighbours, so branching only on `P` minus the neighbours of `u` still finds them all. Choosing the `u` covering most of `P` cuts the branching hardest.
 
 ## Pseudocode
 

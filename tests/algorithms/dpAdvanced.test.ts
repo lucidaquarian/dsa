@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { convexHullTrick } from '@/algorithms/dp/convexHullTrick';
 import { digitDp } from '@/algorithms/dp/digitDp';
 import { knuthOptimization } from '@/algorithms/dp/knuthOptimization';
@@ -279,6 +280,127 @@ describe('Tree diameter by DP', () => {
       expect(cost['one pass'], `seed ${String(seed)}`).toBe(n);
       expect(cost['every pair'], `seed ${String(seed)}`).toBe(n * n);
     }
+  });
+
+  it('rests the two-sweep contrast on what the pass leaves behind, not on weights', () => {
+    // The closing sentence once claimed this recurrence "survives edge weights" where the
+    // two-sweep trick does not. Two-sweep survives them: the lemma it rests on — the vertex
+    // farthest from any start is an endpoint of some diameter — leans on the weights only
+    // through a detour term d(y, m) >= 0, so non-negative lengths are enough, and the
+    // substitution weighting asks of it is the one the recurrence makes too (down[c] + 1 becomes
+    // down[c] + w). Computed here rather than argued, because generateDiameterTree only builds
+    // unweighted trees and no seed reaches the case: a light three-edge tail against two heavy
+    // edges, where weighting moves the longest path somewhere else entirely.
+    const tree: [string, string, number][] = [
+      ['3', '2', 1],
+      ['2', '1', 1],
+      ['1', '0', 1],
+      ['0', '4', 9],
+      ['0', '5', 9],
+    ];
+    const nodes = [...new Set(tree.flatMap(([a, b]) => [a, b]))].sort();
+    const distances = (start: string, weighted: boolean): Map<string, number> => {
+      const dist = new Map<string, number>([[start, 0]]);
+      const queue = [start];
+      for (const u of queue)
+        for (const [a, b, w] of tree) {
+          const v = a === u ? b : b === u ? a : null;
+          if (v === null || dist.has(v)) continue;
+          dist.set(v, (dist.get(u) ?? 0) + (weighted ? w : 1));
+          queue.push(v);
+        }
+      return dist;
+    };
+    // Every vertex at the furthest distance, not one arbitrary winner, so the sweep below is
+    // checked over every tie-break the first hop could take.
+    const furthest = (start: string, weighted: boolean): { far: number; at: string[] } => {
+      const dist = distances(start, weighted);
+      const far = Math.max(...dist.values());
+      return { far, at: [...dist].flatMap(([id, d]) => (d === far ? [id] : [])) };
+    };
+    const allPairs = (weighted: boolean): { far: number; pairs: Set<string> } => {
+      let far = 0;
+      let pairs = new Set<string>();
+      for (const a of nodes)
+        for (const [b, d] of distances(a, weighted)) {
+          const pair = [a, b].sort().join(' – ');
+          if (d > far) {
+            far = d;
+            pairs = new Set([pair]);
+          } else if (d === far && d > 0) pairs.add(pair);
+        }
+      return { far, pairs };
+    };
+    const weighted = allPairs(true);
+    const hops = allPairs(false);
+    // Not a vacuous tree: the hop-count diameter runs down the tail while the weighted one
+    // crosses the two heavy edges, so the two answers share no endpoints at all and a method
+    // that needed unweighted input would be answering a different question here.
+    expect(weighted.pairs.size, 'the weighted diameter').toBeGreaterThan(0);
+    expect(
+      [...hops.pairs].filter((p) => weighted.pairs.has(p)),
+      'weighting moves the path',
+    ).toEqual([]);
+    // The claim the dropped half denied: two-sweep, run with accumulated weights, finds the
+    // weighted diameter from every start and every tie-break.
+    for (const start of nodes)
+      for (const landed of furthest(start, true).at)
+        expect(furthest(landed, true).far, `two-sweep from ${start} by way of ${landed}`).toBe(
+          weighted.far,
+        );
+    // And the other half of "only the +1 changes": the page's own recurrence, with w in place
+    // of the 1, rooted anywhere, agrees with the brute force as well.
+    const recurrence = (root: string): number => {
+      let best = 0;
+      const below = (v: string, parent: string | null): number => {
+        let first = 0;
+        let second = 0;
+        for (const [a, b, w] of tree) {
+          const c = a === v ? b : b === v ? a : null;
+          if (c === null || c === parent) continue;
+          const branch = below(c, v) + w;
+          if (branch > first) {
+            second = first;
+            first = branch;
+          } else if (branch > second) second = branch;
+        }
+        best = Math.max(best, first + second);
+        return first;
+      };
+      below(root, null);
+      return best;
+    };
+    for (const root of nodes)
+      expect(recurrence(root), `the recurrence rooted at ${root}`).toBe(weighted.far);
+    // Nothing in the trace encodes a comparative claim about another algorithm, so the revert
+    // itself can only be caught in the prose — narrowly, and standing beside the counterexample
+    // above. The claim is "survives" and "weights" in one breath rather than any one phrasing of
+    // it, and the sentences that stand now contain neither word.
+    const saysWeightsBreakIt = (text: string): string[] =>
+      text.split(/(?<=[.!?])\s+/).filter((s) => /surviv/i.test(s) && /weight/i.test(s));
+    for (const seed of [1, 4, 9]) {
+      const said = treeDiameterDp
+        .run(generateDiameterTree(seed))
+        .events.flatMap((e) => (typeof e.message === 'string' ? [e.message] : []));
+      const closing = said[said.length - 1] ?? '';
+      expect(closing, `tree-diameter-dp, seed ${String(seed)}: the two are compared`).toMatch(
+        /two-sweep/,
+      );
+      expect(saysWeightsBreakIt(closing), `tree-diameter-dp, seed ${String(seed)}`).toEqual([]);
+    }
+    // The same claim lived twice in the explainer: "it does not survive much" under Intuition,
+    // and a weighted tree listed under When to use as a reason to prefer this page.
+    const explainer = explainers['tree-diameter-dp'] ?? '';
+    expect(explainer, 'tree-diameter-dp: the explainer still compares the two').toMatch(
+      /two-sweep/,
+    );
+    expect(saysWeightsBreakIt(explainer), 'tree-diameter-dp: the explainer').toEqual([]);
+    expect(explainer, 'tree-diameter-dp: two-sweep "does not survive"').not.toMatch(
+      /does not survive/i,
+    );
+    expect(explainer, 'tree-diameter-dp: weights as the reason to prefer the DP').not.toMatch(
+      /when the tree is weighted/i,
+    );
   });
 });
 

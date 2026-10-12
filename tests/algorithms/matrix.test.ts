@@ -81,6 +81,83 @@ describe('Matrix rotation', () => {
       [9, 6, 3],
     ]);
   });
+
+  /**
+   * The reflection pass is a flip, not a rotation, and which half of the turn it already got
+   * right is the whole point of the step. Index algebra settles it: the transpose puts m[r][c]
+   * at (c, r) and the finished turn puts it at (c, n−1−r), so every cell is already in its
+   * final row and almost none in its final column — the row is right, read the wrong way
+   * along, which is exactly what reversing each row afterwards repairs. The mirror claim (the
+   * right column in the wrong order) is the false one: reversing a row cannot change any
+   * cell's row, so it could not repair a vertical order. Both orientations are measured from
+   * the snapshots below, and only then is the narration held to whichever measured true.
+   */
+  it('reflects every column into the right row in the wrong order, and narrates it that way round', () => {
+    const cases = [
+      ...[1, 4, 9].map((seed) => generateSquareInput(seed)),
+      // the clearest case to read by hand: row 0 is 1 2 3 down column 0 of the transpose and
+      // 1 2 3 down column 2 of the turn — same order, wrong column
+      { values: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+    ];
+
+    for (const input of cases) {
+      const m = square(input.values);
+      const n = m.length;
+      const trace = matrixRotate.run(input);
+      const firstReversal = trace.events.findIndex((event) => event.line === 8);
+      expect(
+        firstReversal,
+        `side ${String(n)}: the reverse pass should be reached`,
+      ).toBeGreaterThan(0);
+      // the state the reflection left behind: one step before the first row-reversal swap
+      const reflected = (trace.snapshots[firstReversal - 1] ?? trace.initial).cells as number[][];
+      const turned = grid(trace) as number[][];
+
+      const where = (cells: number[][], value: number): [number, number] => {
+        for (let r = 0; r < n; r++)
+          for (let c = 0; c < n; c++) if (cells[r]?.[c] === value) return [r, c];
+        throw new Error(`${String(value)} went missing`);
+      };
+      let finalRow = 0;
+      let finalColumn = 0;
+      for (const value of m.flat()) {
+        const [reflectedRow, reflectedColumn] = where(reflected, value);
+        const [turnedRow, turnedColumn] = where(turned, value);
+        if (reflectedRow === turnedRow) finalRow++;
+        if (reflectedColumn === turnedColumn) finalColumn++;
+      }
+      expect(finalRow, `side ${String(n)}: every cell already in its final row`).toBe(n * n);
+      expect(finalColumn, `side ${String(n)}: and not every one in its final column`).toBeLessThan(
+        n * n,
+      );
+      // right row, wrong way along: the reversal that follows is not a no-op on any row
+      for (let r = 0; r < n; r++) {
+        expect([...(reflected[r] ?? [])].reverse(), `side ${String(n)}: row ${String(r)}`).toEqual(
+          turned[r],
+        );
+        expect(
+          reflected[r],
+          `side ${String(n)}: row ${String(r)} is not already in order`,
+        ).not.toEqual(turned[r]);
+      }
+
+      // Of the two orientations the sentence could assert, the measurement above says which one
+      // it is allowed to be, so the words come from the indices rather than from the page.
+      const right = finalRow === n * n ? 'row' : 'column';
+      const wrong = right === 'row' ? 'column' : 'row';
+      const said = trace.events.find((event) => event.line === 3)?.message ?? '';
+      expect(said, 'the reflection step should narrate').not.toBe('');
+      expect(said, `side ${String(n)}: the ${right} is the one the reflection gets right`).toMatch(
+        new RegExp(`every ${wrong} into the right ${right}`),
+      );
+      expect(said, `side ${String(n)}: and the ${wrong} is not`).not.toMatch(
+        new RegExp(`every ${right} into the right ${wrong}`),
+      );
+      expect(said, `side ${String(n)}: the order it leaves behind is the wrong one`).toMatch(
+        /in the wrong order/,
+      );
+    }
+  });
 });
 
 describe('Spiral traversal', () => {

@@ -232,6 +232,61 @@ function allSolutions(n: number): number[][] {
 const queensResult = (n: number): Record<string, unknown> =>
   auxOf(lastOf(nQueens.run({ n })).auxiliary.result?.state);
 
+/**
+ * The three directions a queen attacks in: the words the opening narration has to name each one
+ * by, and the constraint each one puts on a finished board. They sit in one table so that the
+ * rule the page states and the rule its own output is held to cannot drift apart. `placed[r]` is
+ * every column holding a queen in row r, read off the final board.
+ */
+const ATTACK_DIRECTIONS: readonly {
+  readonly direction: string;
+  readonly named: RegExp;
+  readonly holds: (placed: readonly number[][]) => boolean;
+  /** A board that breaks this direction and no other, so the three cannot collapse into one. */
+  readonly breaks: readonly number[][];
+}[] = [
+  // The row is the direction `solve` never evaluates: it indexes by row, so a same-row pair is
+  // unconstructible and no value in the trace tells a rule that names the row from one that drops
+  // it. The board it finishes on is the only place the row constraint shows, so that is where it
+  // is checked — the page may not state the rule with this direction missing.
+  {
+    direction: 'row',
+    named: /attack each other[^.]*\ba row\b/,
+    holds: (placed) => placed.every((row) => row.length === 1),
+    breaks: [[1, 3], [], [0], [2]],
+  },
+  {
+    direction: 'column',
+    named: /attack each other[^.]*\ba column\b/,
+    holds: (placed) => new Set(placed.flat()).size === placed.flat().length,
+    breaks: [[0], [2], [0], [2]],
+  },
+  {
+    direction: 'diagonal',
+    named: /attack each other[^.]*\ba diagonal\b/,
+    holds: (placed) =>
+      placed.every((here, r) =>
+        placed.every(
+          (there, s) =>
+            r === s || here.every((a) => there.every((b) => Math.abs(a - b) !== Math.abs(s - r))),
+        ),
+      ),
+    breaks: [[0], [1], [3], [2]],
+  },
+];
+
+/** Every column holding a queen, row by row, read off the board panel of a finished run. */
+function queensByRow(snapshot: CompositeSnapshot): number[][] {
+  const board = panel(snapshot, 'board') as GridSnapshot;
+  return Array.from({ length: board.rows }, (_, r) =>
+    (board.cells[r] ?? []).map((cell, c) => (cell === 'Q' ? c : -1)).filter((c) => c >= 0),
+  );
+}
+
+/** The rule is stated unconditionally before the search starts, so it is event 0 of every run. */
+const queensOpening = (seed: number): string =>
+  nQueens.run(nQueens.generateInput(seed)).events[0]?.message ?? '';
+
 describe('N-queens', () => {
   it('has the solution counts the problem is known for', () => {
     // Checks the reference itself before anything is checked against it.
@@ -280,6 +335,48 @@ describe('N-queens', () => {
         }
       }
     }
+  });
+
+  it('has three independent attack directions, the row among them', () => {
+    // Checks the three constraints themselves before the page is checked against any of them: a
+    // predicate that is always true pins nothing. Each board here breaks one direction and is
+    // legal under the other two, so the row really does forbid arrangements that a rule reading
+    // only "column or diagonal" would allow — which is why the sentence has to name it.
+    for (const { direction, holds, breaks } of ATTACK_DIRECTIONS) {
+      expect(holds(breaks), `${direction} accepts a board that breaks it`).toBe(false);
+      for (const other of ATTACK_DIRECTIONS) {
+        if (other.direction === direction) continue;
+        expect(other.holds(breaks), `${other.direction} also rejects the ${direction} board`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it('names every direction a queen attacks in, and holds its own board to each of them', () => {
+    const opening = queensOpening(1);
+    expect(opening, `${nQueens.id}: the opening does not state the attack rule`).toContain(
+      'Two queens attack each other',
+    );
+    for (const { direction, named, holds } of ATTACK_DIRECTIONS) {
+      expect(
+        named.test(opening),
+        `${nQueens.id}: the rule omits the ${direction}: ${opening}`,
+      ).toBe(true);
+      for (const seed of SEEDS) {
+        const placed = queensByRow(lastOf(nQueens.run(nQueens.generateInput(seed))));
+        expect(holds(placed), `${nQueens.id} seed ${seed}: two queens share a ${direction}`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it('does not state the attack rule with the row direction dropped', () => {
+    // A queen attacks along her rank as well as her file, and the conclusion drawn in the same
+    // breath — that no row holds more than one — rests on exactly that direction, so a rule
+    // reading "down a column or along a diagonal" would contradict the clause after it.
+    expect(queensOpening(1), nQueens.id).not.toMatch(/down a column or along a diagonal/);
   });
 
   it('draws the search tree beside the board: a node per queen placed, all of them positioned', () => {

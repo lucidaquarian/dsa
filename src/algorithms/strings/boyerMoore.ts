@@ -203,14 +203,27 @@ export const boyerMoore = defineAlgorithm({
           txt({ type: 'highlight', indices: [s + j], style: 'error' }),
         );
 
+      const matched = pattern.slice(j + 1).join('');
+      const tail = String.fromCodePoint(p[m - 1] ?? 0);
       t.line(12)
         .say(
           `Good suffix rule: ${
             j === m - 1
-              ? 'nothing had matched yet, so this rule has nothing to work with and proposes ' +
-                plural(good, 'place')
-              : `'${pattern.slice(j + 1).join('')}' had already matched, and the next place that ` +
-                `suffix could sit is ${plural(good, 'place')} along`
+              ? `nothing had matched yet, so the rule has only the mismatch to use: the text ` +
+                `here is not '${tail}', so none of the '${tail}'s the pattern ends with can sit ` +
+                `here either — ${plural(good, 'place')}`
+              : good <= j + 1
+                ? `'${matched}' had already matched, and the next place that suffix could sit ` +
+                  `without walking into the same mismatch is ${plural(good, 'place')} along`
+                : good < m
+                  ? `'${matched}' had already matched, but it does not fit anywhere else in ` +
+                    `the pattern without walking into the same mismatch, so the pattern slides ` +
+                    `until its own opening lines up with the end of what matched — ` +
+                    plural(good, 'place')
+                  : `'${matched}' had already matched, but no copy of it sits further left ` +
+                    `that avoids the same mismatch, and the pattern does not begin with any ` +
+                    `tail of it either, so it slides clear of the match altogether — ` +
+                    plural(good, 'place')
           }. The larger of the two wins: shift by ${plural(jump, 'place')}. ${
             bad <= 0
               ? 'The bad character rule went backwards here, which is why the good suffix rule ' +

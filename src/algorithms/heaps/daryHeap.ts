@@ -92,9 +92,10 @@ export const daryHeap = defineAlgorithm({
     t.line(3).say(
       `A binary heap is the case d = 2, and nothing about the idea changes when d grows. Node i ` +
         `still has its children at fixed offsets — here ${String(d)} of them, at ` +
-        `d·i+1 through d·i+${String(d)} — and they sit next to each other in the array. That ` +
-        'adjacency is the point: a sift-down reads one contiguous run per level rather than ' +
-        'jumping between two distant halves.',
+        `d·i+1 through d·i+${String(d)} — and they sit next to each other in the array. A ` +
+        "binary heap's two children are adjacent as well; what d changes is the depth: a " +
+        'sift-down still reads one run per level, but makes only log_d n of the far jumps ' +
+        'between levels rather than log_2 n.',
     );
     t.auxiliary('shape', 'map', {
       d,

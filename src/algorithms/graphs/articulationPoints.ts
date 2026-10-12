@@ -52,7 +52,7 @@ export const articulationPoints = defineAlgorithm({
 
     t.line(2)
       .say(
-        'A node is a cut vertex when removing it would split the graph in two. Each node ' +
+        'A node is a cut vertex when removing it would split the graph into more pieces. Each node ' +
           'records when it was discovered and how far back its branches can reach.',
       )
       .note('start');

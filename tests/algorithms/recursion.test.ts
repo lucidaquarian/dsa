@@ -12,6 +12,10 @@ const lastOf = <K extends 'tree' | 'array' | 'grid'>(trace: Trace<K>) =>
 
 const auxOf = (state: unknown): Record<string, unknown> => (state ?? {}) as Record<string, unknown>;
 
+/** Every step's narration, in order. */
+const sayings = <K extends 'tree' | 'array' | 'grid'>(trace: Trace<K>): string[] =>
+  trace.events.flatMap((e) => (e.message === undefined ? [] : [e.message]));
+
 const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 describe('Recursion tree and call stack', () => {
@@ -110,6 +114,36 @@ function anySubsetSums(values: readonly number[], target: number): boolean {
   return false;
 }
 
+/**
+ * The include/exclude tree `go(i, sum)` walks once the three cuts are removed: one node per call,
+ * and the calls at depth n, where every value has been decided, are the complete subsets.
+ */
+function fullWalk(n: number): { nodes: number; complete: number } {
+  let nodes = 0;
+  let complete = 0;
+  const go = (i: number): void => {
+    nodes++;
+    if (i === n) {
+      complete++;
+      return;
+    }
+    go(i + 1); // take values[i]
+    go(i + 1); // or leave it
+  };
+  go(0);
+  return { nodes, complete };
+}
+
+/**
+ * The seeded inputs whose walk succeeds, so the closing sentence is the found one, plus an input
+ * small enough to check in the head: one value has two subsets, {} and {4}, and the tree a full
+ * walk would cover has three nodes — the root and the two ways to decide the single value.
+ */
+const FOUND_SUBSETS = [
+  ...SEEDS.map((seed) => subsetSumBacktracking.generateInput(seed)),
+  { values: [4], target: 4 },
+].filter((input) => searchCost(input.values, input.target).found);
+
 describe('Subset sum by backtracking', () => {
   it('agrees with enumerating all 2^n subsets', () => {
     for (const seed of SEEDS) {
@@ -166,6 +200,51 @@ describe('Subset sum by backtracking', () => {
     expect(outcomes).toEqual(new Set([true, false]));
   });
 
+  it('closes by comparing its walk with the full tree, each figure under its own noun', () => {
+    // The two figures count different things. `nodes` is one per go() call, and a full walk makes
+    // one call per node of the include/exclude tree, of which only the deepest are whole subsets,
+    // so the tree's figure is the larger one and cannot be a count of subsets.
+    for (const input of FOUND_SUBSETS) {
+      const label = `subset-sum-backtracking ${JSON.stringify(input)}`;
+      const said = sayings(subsetSumBacktracking.run(input));
+      const closing = said[said.length - 1] ?? '';
+      const walk = fullWalk(input.values.length);
+      const cost = searchCost(input.values, input.target).nodes;
+      expect(walk.nodes, label).toBeGreaterThan(walk.complete);
+      expect(closing, label).toContain(`${String(cost)} partial subset`);
+      expect(closing, label).toContain(`${String(walk.nodes)} partial subsets`);
+      expect(closing, label).toContain(`${String(walk.complete)} complete ones`);
+    }
+  });
+
+  it('never counts more subsets than the values have', () => {
+    // Whatever the closing sentence labels 'partial subsets' is a node of that tree and whatever
+    // it labels 'branches' was cut; every other figure in it is a count of complete subsets, and
+    // n values have only 2^n of those. A figure above that bound is impossible, not merely large.
+    for (const input of FOUND_SUBSETS) {
+      const label = `subset-sum-backtracking ${JSON.stringify(input)}`;
+      const trace = subsetSumBacktracking.run(input);
+      const state = auxOf(lastOf(trace).auxiliary.result?.state);
+      const said = sayings(trace);
+      const closing = said[said.length - 1] ?? '';
+      const walk = fullWalk(input.values.length);
+      const cost = searchCost(input.values, input.target).nodes;
+      // The subset and its sum open the sentence; the comparison is what follows them.
+      const opening = `Found: ${String(state.subset)} = ${String(input.target)}.`;
+      expect(closing, label).toContain(opening);
+      const rest = closing.slice(closing.indexOf(opening) + opening.length);
+      for (const match of rest.matchAll(/\d+/g)) {
+        const figure = Number(match[0]);
+        const noun = rest.slice((match.index ?? 0) + match[0].length);
+        const where = `${label}: "${String(figure)}${noun.slice(0, 24)}"`;
+        if (/^ partial subsets?\b/.test(noun))
+          expect(figure, where).toBeLessThanOrEqual(walk.nodes);
+        else if (/^ branch(es)?\b/.test(noun)) expect(figure, where).toBeLessThanOrEqual(cost);
+        else expect(figure, where).toBeLessThanOrEqual(walk.complete);
+      }
+    }
+  });
+
   it('is deterministic and refers only to real source lines', () => {
     for (const seed of [1, 2, 3]) {
       const input = subsetSumBacktracking.generateInput(seed);
@@ -177,6 +256,14 @@ describe('Subset sum by backtracking', () => {
     }
   });
 });
+
+/**
+ * The cells of row i − 1 the recurrence can address while filling row i, column s:
+ * dp[i-1][s] always, and dp[i-1][s - value] only where the newest value fits in s.
+ */
+function readableAbove(value: number, s: number): number[] {
+  return value <= s ? [s, s - value] : [s];
+}
 
 describe('Equal partition by table', () => {
   it('agrees with enumerating all 2^n subsets', () => {
@@ -225,6 +312,72 @@ describe('Equal partition by table', () => {
     }
     expect(answers).toEqual(new Set([true, false]));
     expect(odd).toBeGreaterThan(0);
+  });
+
+  it('reads one cell from the row above below the newest value, and two from there on', () => {
+    // dp[i][s] = dp[i-1][s] || (values[i-1] <= s && dp[i-1][s - values[i-1]]). The guard is why
+    // the count is not a constant: where the newest value is larger than the column there is no
+    // s − value column to consult, and the cell straight up is the only one that exists. That
+    // prefix of one-cell columns is never empty, so no row is decided by two cells throughout.
+    for (const seed of SEEDS) {
+      const input = partitionEqualSubset.generateInput(seed);
+      const values = input.values;
+      const total = values.reduce((a, b) => a + b, 0);
+      if (total % 2 !== 0) continue;
+      const half = total / 2;
+      let single = 0;
+      for (let i = 1; i <= values.length; i++) {
+        const value = values[i - 1] ?? 0;
+        const label = `partition-equal-subset seed ${String(seed)}, row ${String(i)}`;
+        const ones: number[] = [];
+        for (let s = 1; s <= half; s++) {
+          const above = readableAbove(value, s);
+          const at = `${label}, column ${String(s)}`;
+          expect(above.length, at).toBeGreaterThanOrEqual(1);
+          expect(above.length, at).toBeLessThanOrEqual(2);
+          for (const col of above) {
+            expect(col, at).toBeGreaterThanOrEqual(0);
+            expect(col, at).toBeLessThanOrEqual(half);
+          }
+          if (above.length === 1) ones.push(s);
+        }
+        // And the one-cell columns are exactly the ones below the newest value.
+        expect(ones, `${label}: columns reading a single cell`).toEqual(
+          Array.from({ length: Math.max(0, Math.min(value - 1, half)) }, (_, k) => k + 1),
+        );
+        single += ones.length;
+      }
+      expect(
+        single,
+        `partition-equal-subset seed ${String(seed)}: no cell reads a single cell`,
+      ).toBeGreaterThan(0);
+      // The arrows agree: each one shows the single cell the short-circuited `||` consulted,
+      // never a cell reading two at once.
+      for (const event of partitionEqualSubset.run(input).events)
+        if (event.type === 'dependency')
+          expect(event.sources.length, `partition-equal-subset seed ${String(seed)}`).toBe(1);
+    }
+  });
+
+  it("tells each row the bound and the boundary column, from that row's own value", () => {
+    // One sentence per row, and the column it names as the boundary is the row's own value, so a
+    // reader can count the one-cell columns in the picture. The bound itself is one or two, never
+    // a constant two — which is what the computed check above establishes.
+    for (const seed of SEEDS) {
+      const input = partitionEqualSubset.generateInput(seed);
+      const values = input.values;
+      if (values.reduce((a, b) => a + b, 0) % 2 !== 0) continue;
+      const filled = sayings(partitionEqualSubset.run(input)).filter((said) =>
+        /^Row \d+ is filled/.test(said),
+      );
+      expect(filled.length, `partition-equal-subset seed ${String(seed)}`).toBe(values.length);
+      filled.forEach((said, index) => {
+        const label = `partition-equal-subset seed ${String(seed)}, row ${String(index + 1)}`;
+        expect(said, label).toContain('one or two cells in the row above');
+        expect(said, label).toContain(`smaller than ${String(values[index] ?? 0)}`);
+        expect(said, label).not.toMatch(/exactly two/);
+      });
+    }
   });
 
   it('is deterministic and refers only to real source lines', () => {

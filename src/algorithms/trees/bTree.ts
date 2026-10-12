@@ -108,8 +108,8 @@ export const bTree = defineAlgorithm({
       t.line(1)
         .say(
           `Insert ${key}. This B-tree has order ${order}: a node holds at most ` +
-            `${plural(order - 1, 'key')} and at least ${plural(minKeys, 'key')}, and has one ` +
-            `more child than it has keys.`,
+            `${plural(order - 1, 'key')} and has one more child than it has keys, and every ` +
+            `node but the root holds at least ${plural(minKeys, 'key')}.`,
         )
         .note('insert');
 

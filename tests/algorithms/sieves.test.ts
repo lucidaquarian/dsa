@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { millerRabin } from '@/algorithms/sieves/millerRabin';
 import { segmentedSieve } from '@/algorithms/sieves/segmented';
 import { sieveOfEratosthenes } from '@/algorithms/sieves/eratosthenes';
@@ -213,6 +214,65 @@ describe('Primality by trial division', () => {
   });
 });
 
+/**
+ * Modular exponentiation over BigInt. The page's own powerMod squares in a double, which stops
+ * being exact above 94,906,265 — well short of the exactness bound the verdict names — so the
+ * witness test is rebuilt here from the definition rather than borrowed.
+ */
+function modPow(base: bigint, exponent: bigint, modulus: bigint): bigint {
+  let out = 1n % modulus;
+  let b = base % modulus;
+  for (let e = exponent; e > 0n; e /= 2n) {
+    if (e % 2n === 1n) out = (out * b) % modulus;
+    b = (b * b) % modulus;
+  }
+  return out;
+}
+
+/**
+ * Whether base a says nothing against n: a^d ≡ 1, or one of the squarings reaches n − 1. False
+ * means a is a witness, so n is composite; true means n is a strong pseudoprime to that base.
+ */
+function saysNothing(a: bigint, n: bigint): boolean {
+  let d = n - 1n;
+  let s = 0n;
+  while (d % 2n === 0n) {
+    d /= 2n;
+    s += 1n;
+  }
+  let x = modPow(a, d, n);
+  if (x === 1n || x === n - 1n) return true;
+  for (let r = 1n; r < s; r += 1n) {
+    x = (x * x) % n;
+    if (x === n - 1n) return true;
+  }
+  return false;
+}
+
+/** What the page says at its verdict step, for a number no base called composite. */
+function verdicts(n: number): string[] {
+  return millerRabin
+    .run({ n })
+    .events.filter((ev) => ev.line === 13)
+    .flatMap((ev) => (ev.message === undefined ? [] : [ev.message]));
+}
+
+/** The bases a verdict says it tried, read back out of the sentence. */
+function basesIn(text: string): bigint[] {
+  const named = /No witness among ([\d, ]+?), so/.exec(text);
+  return (named?.[1] ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0)
+    .map((part) => BigInt(part));
+}
+
+/** The number a sentence names as the end of the fixed bases' exactness, as digits. */
+function boundIn(text: string): number | null {
+  const named = /\b(?:exact|exhaustive)(?:ly)? below ([\d,]+)/.exec(text);
+  return named === null ? null : Number((named[1] ?? '').replace(/,/g, ''));
+}
+
 describe('Miller-Rabin witnesses', () => {
   it('splits n − 1 into an odd part and a power of two', () => {
     for (const value of [4, 10, 36, 560, 1008]) {
@@ -257,6 +317,77 @@ describe('Miller-Rabin witnesses', () => {
     expect(reported.composite).toBe(true);
     const truePrime = result(lastOf(millerRabin.run({ n: 1009 })).auxiliary.result?.state);
     expect(truePrime['probably prime']).toBe(true);
+  });
+
+  it('names an exactness bound that is a composite every one of its bases misses', () => {
+    /**
+     * The verdict step and the explainer both tell the reader the fixed bases settle primality
+     * outright below some number. That number is not a matter of phrasing: by definition it is
+     * the smallest composite that is a strong pseudoprime to all of them, so the test reads back
+     * whatever the page names and holds the definition against it. The page used to say "exact
+     * below about three million", a thousandth of the truth, and a boundary that is nowhere —
+     * no composite below three million escapes 2, 3, 5 and 7 at all, which the sweep in the
+     * next test settles for the first hundred thousand of them.
+     */
+    const spoken = [millerRabin.generateInput(9).n, 1999, 99991].flatMap(verdicts);
+    expect(spoken.length, 'miller-rabin: no run reached the verdict step').toBe(3);
+    const texts = [...spoken, explainers['miller-rabin'] ?? ''];
+    for (const text of texts)
+      expect(boundIn(text), `miller-rabin: no exactness bound named in "${text}"`).not.toBeNull();
+    const named = [...new Set(texts.map(boundIn))];
+    expect(named, 'miller-rabin: the page and the explainer name different bounds').toHaveLength(1);
+    const bound = named[0] ?? 0;
+    expect(Number.isSafeInteger(bound), `miller-rabin: bound ${String(bound)}`).toBe(true);
+
+    // The bound has to be composite, so exhibit its smallest factor,
+    let factor = 0;
+    for (let d = 2; d * d <= bound && factor === 0; d++) if (bound % d === 0) factor = d;
+    expect(
+      factor,
+      `miller-rabin: ${String(bound)} is prime, so it is no composite the bases miss`,
+    ).toBeGreaterThan(1);
+    // every base the verdict lists has to say nothing against it,
+    const bases = basesIn(spoken[0] ?? '');
+    expect(bases.length, 'miller-rabin: the verdict lists no bases').toBeGreaterThan(1);
+    for (const a of bases)
+      expect(
+        saysNothing(a, BigInt(bound)),
+        `miller-rabin: base ${String(a)} is a witness for ${String(bound)}, so the bases are ` +
+          'exact past the bound the page names',
+      ).toBe(true);
+    // and a base outside the set has to catch it, or the bound is not about these four.
+    expect(
+      saysNothing(11n, BigInt(bound)),
+      `miller-rabin: base 11 misses ${String(bound)} too`,
+    ).toBe(false);
+  });
+
+  it('is exact over every number its input panel accepts', () => {
+    /**
+     * run() coerces what it is given to an odd number, and the panel caps it, so the numbers the
+     * page can be shown are the odd ones below that ceiling. Every odd composite among them is
+     * swept here, each witnessed from the definition rather than through the page. That is the
+     * exactness the explainer claims, and it bounds the claim from below too: the smallest
+     * composite all four bases miss cannot sit under a ceiling where all of them are still
+     * catching everything.
+     */
+    const field = millerRabin.inputSchema.fields.find((f) => f.key === 'n');
+    const ceiling = field?.kind === 'int' ? field.range[1] : 0;
+    expect(ceiling, 'miller-rabin: the input panel no longer caps n').toBeGreaterThan(1000);
+    const bases = basesIn(verdicts(1999)[0] ?? '');
+    const escaped: number[] = [];
+    let composites = 0;
+    for (let n = 9; n <= ceiling; n += 2) {
+      if (prime(n)) continue;
+      composites++;
+      if (!bases.some((a) => !saysNothing(a, BigInt(n)))) escaped.push(n);
+    }
+    expect(composites, 'miller-rabin: the sweep found no composites to test').toBeGreaterThan(1000);
+    expect(escaped, 'miller-rabin: these composites escape every base').toEqual([]);
+    expect(
+      boundIn(explainers['miller-rabin'] ?? '') ?? 0,
+      'miller-rabin: the exactness bound sits below numbers the bases are already exact over',
+    ).toBeGreaterThan(ceiling);
   });
 
   it('is deterministic and refers only to real source lines', () => {

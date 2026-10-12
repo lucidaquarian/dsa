@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explainers } from '@content/index';
 import { centroidDecomposition } from '@/algorithms/graphs/centroidDecomposition';
 import { generateGraph } from '@/algorithms/graphs/generate';
 import { heavyLightDecomposition } from '@/algorithms/graphs/heavyLight';
@@ -403,6 +404,99 @@ describe('Heavy-light decomposition', () => {
         }
       }
     }
+  });
+
+  /**
+   * The bound's reason, not the bound. The page used to credit it to the heavy child — "the
+   * heavy child held at least half of what was below" — which the heavy child cannot promise:
+   * it is only the largest of the children, so with three of them it can hold a third. That is
+   * checked rather than argued, on the tree the page itself generates for seed 9, and the share
+   * is computed here from the reference rooting. If the generator stops drawing a node with
+   * three children this goes red, which is exactly when the sentence wants looking at again.
+   */
+  it('draws a node whose heavy child holds less than half of what is below', () => {
+    const spec = heavyLightDecomposition.generateInput(9).graph;
+    const { parent, size } = refRooted(spec);
+    const childrenOf = new Map<string, string[]>();
+    for (const [child, p] of parent) childrenOf.set(p, [...(childrenOf.get(p) ?? []), child]);
+    let worst: { at: string; below: number; heavy: number } | null = null;
+    for (const [v, kids] of childrenOf) {
+      const below = (size.get(v) ?? 0) - 1;
+      const heavy = Math.max(...kids.map((c) => size.get(c) ?? 0));
+      if (worst === null || 2 * heavy - below < 2 * worst.heavy - worst.below)
+        worst = { at: v, below, heavy };
+    }
+    const { at, below, heavy } = worst ?? { at: '', below: 0, heavy: 0 };
+    expect(
+      2 * heavy,
+      `seed 9: the thinnest heavy child is ${at}'s, holding ${heavy} of the ${below} below it, ` +
+        'so no node on the drawn tree refutes "the heavy child held at least half"',
+    ).toBeLessThan(below);
+  });
+
+  it('keeps the light child no larger than the heavy one, and half of what is below', () => {
+    // The reason the page gives now, over the light edges it actually draws: a light child is
+    // not the one marked heavy, so it holds no more than that one — equality included, since a
+    // tie leaves one of the two light — and the two sit in disjoint subtrees under the parent,
+    // so twice the light child still fits in what is below it. Both halves are computed here.
+    let lightEdges = 0;
+    for (const seed of SEEDS) {
+      for (const n of [5, 9, 11, 14]) {
+        const spec = tree(seed, n);
+        const snapshot = last(heavyLightDecomposition.run({ graph: spec }));
+        const { parent, size } = refRooted(spec);
+        const heavyChild = new Map(heavyPairs(spec, snapshot));
+        for (const [child, p] of parent) {
+          if (heavyChild.get(p) === child) continue;
+          lightEdges += 1;
+          const at = `seed ${seed}, ${n} nodes: ${p}–${child}`;
+          const held = size.get(child) ?? 0;
+          expect(
+            held,
+            `${at} is light but outweighs the heavy child beside it`,
+          ).toBeLessThanOrEqual(size.get(heavyChild.get(p) ?? '') ?? 0);
+          expect(2 * held, `${at} holds more than half of what is below ${p}`).toBeLessThanOrEqual(
+            (size.get(p) ?? 0) - 1,
+          );
+        }
+      }
+    }
+    // A path has none, so the sweep is counted in total rather than per tree.
+    expect(lightEdges, 'the sweep drew no light edge, so it checked nothing').toBeGreaterThan(20);
+  });
+
+  /**
+   * The same claim in prose, in the step narration and once more in the Learn tab. The bound is
+   * ⌊log₂ n⌋ under either reason, so nothing the page computes moves when the reason is wrong
+   * and only the wording can be held against a wording revert. Each is held to the light child
+   * doing the work and to no claim that the heavy child holds at least half — the second is what
+   * carries the explainer, whose older wording named the light child in its conclusion too.
+   */
+  it('credits the halving to the light child, not to a heavy child holding half', () => {
+    const heavyHeldHalf = /heavy[^.]*\bat least half\b/;
+    const narrations = heavyLightDecomposition
+      .run(heavyLightDecomposition.generateInput(9))
+      .events.map((event) => event.message ?? '')
+      .filter((message) => message.includes('halves what is below'));
+    expect(narrations.length, 'the narration no longer explains the halving').toBe(1);
+    const narration = narrations[0] ?? '';
+    expect(narration, 'the narration never says the light child is the halved one').toMatch(
+      /light child/,
+    );
+    expect(narration, 'the narration has the heavy child holding at least half').not.toMatch(
+      heavyHeldHalf,
+    );
+    const bound = (explainers['heavy-light-decomposition'] ?? '')
+      .split(/\n{2,}/)
+      .filter((paragraph) => paragraph.includes('Now the bound'));
+    expect(bound.length, 'the explainer no longer states the bound').toBe(1);
+    const paragraph = bound[0] ?? '';
+    expect(paragraph, 'the explainer never says the light child is the halved one').toMatch(
+      /light child/,
+    );
+    expect(paragraph, 'the explainer has the heavy child holding at least half').not.toMatch(
+      heavyHeldHalf,
+    );
   });
 
   it('keeps the light-edge bound on a spine built to punish a careless heavy child', () => {

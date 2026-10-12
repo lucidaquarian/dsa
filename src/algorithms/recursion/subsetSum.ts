@@ -127,9 +127,9 @@ export const subsetSumBacktracking = defineAlgorithm({
         .say(
           `Found: ${chosen.map((i) => String(values[i] ?? 0)).join(' + ')} = ${String(target)}. ` +
             `The walk looked at ${plural(nodes, 'partial subset')}, cutting ` +
-            `${plural(pruned, 'branch', 'branches')} before they were explored. Enumerating all ` +
-            `${String(2 ** values.length)} subsets one at a time would visit ` +
-            `${String(2 ** (values.length + 1) - 1)} of them.`,
+            `${plural(pruned, 'branch', 'branches')} before they were explored. A full walk would ` +
+            `visit ${String(2 ** (values.length + 1) - 1)} partial subsets to reach the ` +
+            `${String(2 ** values.length)} complete ones.`,
         )
         .auxiliary('result', 'map', {
           found: true,

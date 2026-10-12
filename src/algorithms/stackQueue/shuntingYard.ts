@@ -129,7 +129,11 @@ export const shuntingYard = defineAlgorithm({
       }
       const node = t.createNode(tok);
       t.line(12)
-        .say(`${tok} waits on the stack until something of lower precedence turns up, or the end.`)
+        .say(
+          `${tok} waits on the stack until an operator that binds no tighter reaches it — the ` +
+            `same precedence counts — or until its own bracket group closes, or the input ends. ` +
+            `An opening bracket pushed on top shields it: nothing is popped past one.`,
+        )
         .link(node, t.at('top'));
       t.pointer('top', node);
       show(i);

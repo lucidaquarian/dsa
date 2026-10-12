@@ -369,7 +369,8 @@ export const quadTree = defineAlgorithm({
       .say(
         `${plural(n, 'point')} to store, and one square holding all of them. A quad tree keeps ` +
           'at most one point per square: when a second one arrives, the square splits into four ' +
-          'and the two go to different quarters. Where the points crowd, the squares get small. ' +
+          'and both points are re-inserted into their quadrants — if they land in the same one, ' +
+          'it splits again. Where the points crowd, the squares get small. ' +
           `A node is labelled with the side of its square, or with the point that ends up in ` +
           `it, and its children are drawn ${QUADRANTS.join(', ')} from left to right.`,
       )

@@ -6,7 +6,7 @@ import { countSetBits } from '@/algorithms/bits/countSetBits';
 import { bitmaskSubsets } from '@/algorithms/bits/bitmaskSubsets';
 import { bitsetOperations } from '@/algorithms/bits/bitsetOperations';
 import { ACTIONS, OPS, SET_OPS, TRICKS, UNIVERSE, WIDTH } from '@/algorithms/bits/input';
-import type { Trace } from '@/engine/trace';
+import type { CellRef, Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
 const lastOf = (trace: Trace<'grid'>) =>
@@ -730,6 +730,97 @@ describe('Bitset operations', () => {
         membersOf(lastOf(bitsetOperations.run({ a, b, op })).cells.at(-1)).join(','),
       );
       expect(new Set(answers).size, `seed ${String(seed)}`).toBe(SET_OPS.length);
+    }
+  });
+
+  const columnsOf = (): number[] => Array.from({ length: UNIVERSE }, (_, i) => i);
+
+  /**
+   * The four answers column by column, each read off the row the page drew for that operation:
+   * one run per selector, so these are the page's own output and not a second opinion about it.
+   * `overlap` is the set the closing sentence claims — kept by union and by intersection, dropped
+   * by both differences — and `disagree` is the set it used to claim.
+   */
+  const columnSets = (a: number[], b: number[]): { overlap: number[]; disagree: number[] } => {
+    const drawn = new Map<string, Set<number>>(
+      SET_OPS.map((op) => [
+        op,
+        new Set(membersOf(lastOf(bitsetOperations.run({ a, b, op })).cells.at(-1))),
+      ]),
+    );
+    const keeps = (op: string, i: number): boolean => drawn.get(op)?.has(i) === true;
+    return {
+      overlap: columnsOf().filter(
+        (i) =>
+          keeps('union', i) &&
+          keeps('intersection', i) &&
+          !keeps('difference', i) &&
+          !keeps('symmetric difference', i),
+      ),
+      disagree: columnsOf().filter((i) => new Set(SET_OPS.map((op) => keeps(op, i))).size > 1),
+    };
+  };
+
+  const closingNarration = (trace: Trace<'grid'>): string =>
+    trace.events.flatMap((ev) => (ev.message === undefined ? [] : [ev.message])).at(-1) ?? '';
+
+  /** `{3, 4, 12}`, or `{}` when nothing is in it: the listing the page writes a set with. */
+  const listing = (members: readonly number[]): string =>
+    members.length === 0 ? '{}' : `{${members.join(', ')}}`;
+
+  const OVERLAP_CASES: [string, number[], number[]][] = [
+    ...[1, 4, 9].map((seed): [string, number[], number[]] => {
+      const { a, b } = bitsetOperations.generateInput(seed);
+      return [`seed ${String(seed)}`, a, b];
+    }),
+    // The generator insists on two shared elements, so no seed is disjoint — and disjoint is the
+    // case that separates the two readings hardest: nothing is shared while three of the four
+    // answers still differ.
+    ['disjoint', [0], [1]],
+  ];
+
+  it('closes on the overlap as what both keeping operations share', () => {
+    // The sentence is checked against the set the four drawn rows pick out by the definition, so
+    // no element list is copied off the page.
+    for (const [label, a, b] of OVERLAP_CASES) {
+      const { overlap } = columnSets(a, b);
+      for (const op of SET_OPS)
+        expect(closingNarration(bitsetOperations.run({ a, b, op })), `${label} ${op}`).toContain(
+          `the sets overlap, ${listing(overlap)} — the columns both union and intersection keep, ` +
+            'and both differences drop.',
+        );
+    }
+  });
+
+  it('does not offer that overlap as the columns the four operations disagree about', () => {
+    // Each column is decided by (in A, in B), and (0, 0) is the only pair all four agree on: the
+    // four therefore disagree across the whole of A | B, and the overlap is one disagreeing case
+    // out of three rather than the disagreement set itself.
+    for (const [label, a, b] of OVERLAP_CASES) {
+      const { overlap, disagree } = columnSets(a, b);
+      expect(disagree, label).toEqual(columnsOf().filter((i) => a.includes(i) || b.includes(i)));
+      expect(disagree, label).not.toEqual(overlap);
+      for (const op of SET_OPS)
+        expect(closingNarration(bitsetOperations.run({ a, b, op })), `${label} ${op}`).not.toMatch(
+          /disagree/,
+        );
+    }
+  });
+
+  it('marks that overlap, and nothing else, in the top two rows', () => {
+    for (const [label, a, b] of OVERLAP_CASES) {
+      const { overlap } = columnSets(a, b);
+      for (const op of SET_OPS) {
+        const marked = lastOf(bitsetOperations.run({ a, b, op })).highlights.find(
+          (h) => h.style === 'compare',
+        );
+        expect(marked?.cells ?? [], `${label} ${op}`).toEqual(
+          overlap.flatMap((i): CellRef[] => [
+            [0, i],
+            [1, i],
+          ]),
+        );
+      }
     }
   });
 

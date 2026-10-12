@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { boyerMoore } from '@/algorithms/strings/boyerMoore';
+import { boyerMoore, buildGoodSuffix } from '@/algorithms/strings/boyerMoore';
 import { manacher, naiveExpansions } from '@/algorithms/strings/manacher';
 import { zAlgorithm } from '@/algorithms/strings/zAlgorithm';
-import { generatePatternInput } from '@/algorithms/strings/input';
+import { generatePatternInput, type PatternInput } from '@/algorithms/strings/input';
 import { generatePalindromeInput, longestPalindrome } from '@/algorithms/strings/textInput';
+import { codePoints } from '@/engine/tracer';
 import type { Trace } from '@/engine/trace';
 import { expectValidLineReferences } from './harness';
 
@@ -88,6 +89,86 @@ function zComparisons(s: string): number {
     }
   }
   return count;
+}
+
+/**
+ * The strong good-suffix rule, read straight off its definition: the smallest shift of one or
+ * more that leaves the pattern still agreeing with the suffix p[j+1..] that had already matched
+ * wherever the two still overlap, and that does not put the same character back under the
+ * mismatch it has just failed on. The last condition is what makes the rule the strong one: a
+ * place the suffix could sit still does not count if moving there walks into the same failure.
+ */
+function strongShift(p: string, j: number): number {
+  const m = p.length;
+  // A shift of m always satisfies both conditions, nothing overlaps and nothing is left under
+  // the mismatch, so the search always answers before running off the end.
+  for (let s = 1; s < m; s++) {
+    let agrees = true;
+    for (let k = j + 1; k < m && agrees; k++) if (k - s >= 0 && p[k - s] !== p[k]) agrees = false;
+    if (agrees && (j - s < 0 || p[j - s] !== p[j])) return s;
+  }
+  return m;
+}
+
+/** How many copies of the pattern's last character the pattern ends with. */
+function trailingRun(p: string): number {
+  let run = 1;
+  while (run < p.length && p[p.length - 1 - run] === p[p.length - 1]) run++;
+  return run;
+}
+
+/** Every shift at which the already matched suffix p[j+1..] sits again inside the pattern, whole. */
+function reoccurrences(p: string, j: number): number[] {
+  const out: number[] = [];
+  for (let s = 1; s <= j + 1; s++) {
+    let agrees = true;
+    for (let k = j + 1; k < p.length && agrees; k++) if (p[k - s] !== p[k]) agrees = false;
+    if (agrees) out.push(s);
+  }
+  return out;
+}
+
+/** The longest tail of the matched suffix p[j+1..] that the pattern also begins with. */
+function prefixOverlap(p: string, j: number): number {
+  for (let length = p.length - 1 - j; length > 0; length--)
+    if (p.startsWith(p.slice(p.length - length))) return length;
+  return 0;
+}
+
+/** Every pattern of length `m` over a three-letter alphabet. */
+function patternsOfLength(m: number): string[] {
+  const alphabet = 'abc';
+  return Array.from({ length: alphabet.length ** m }, (_, code) =>
+    Array.from(
+      { length: m },
+      (_, i) => alphabet[Math.floor(code / alphabet.length ** i) % alphabet.length] ?? 'a',
+    ).join(''),
+  );
+}
+
+/**
+ * The good-suffix half of every sentence the page gives the reader, each paired with the mismatch
+ * position it is about and the number of places it reports. The page marks that position itself —
+ * the line 12 event highlights p[j] in the pattern panel as the character that failed — so the
+ * sentence and the index it describes come out of the same event.
+ */
+function goodSuffixSites(input: PatternInput): { j: number; clause: string; shift: number }[] {
+  const sites: { j: number; clause: string; shift: number }[] = [];
+  for (const event of boyerMoore.run(input).events) {
+    if (event.line !== 12 || event.type !== 'panels') continue;
+    const message = event.message ?? '';
+    const clause = /^Good suffix rule: (.*?)\. The larger of the two wins:/.exec(message)?.[1];
+    let j: number | undefined;
+    for (const one of event.events)
+      if (one.name === 'pattern' && one.kind === 'array' && one.event.type === 'highlight')
+        j = one.event.indices[0];
+    const places = [...(clause ?? '').matchAll(/(\d+) places?/g)];
+    expect(clause, message).toBeDefined();
+    expect(j, message).toBeDefined();
+    expect(places, message).toHaveLength(1);
+    sites.push({ j: j ?? -1, clause: clause ?? '', shift: Number(places[0]?.[1]) });
+  }
+  return sites;
 }
 
 describe('Z-algorithm', () => {
@@ -333,6 +414,105 @@ describe('Boyer-Moore', () => {
       const stats = lastAux(boyerMoore.run({ text, pattern }), 'rules');
       expect(Number(stats['character comparisons']), text).toBeLessThan(naiveCost(text, pattern));
     }
+  });
+
+  it('builds the strong good-suffix table, not the weaker one that forgets the mismatch', () => {
+    // The shifts the page prints come out of this table, and every sentence it wraps around one
+    // describes the strong rule: a place counts only if the pattern still agrees with the suffix
+    // that matched there and the character landing under the mismatch is not the one that just
+    // failed. Recomputed from that definition over every short pattern on three letters, so a
+    // table quietly weakened to the plain rule — which would make a looser sentence true again —
+    // has nowhere to hide.
+    let sites = 0;
+    for (let m = 1; m <= 6; m++)
+      for (const pattern of patternsOfLength(m)) {
+        const gs = buildGoodSuffix(codePoints(pattern));
+        // gs[m] is the mismatch on the pattern's very last character, where nothing has matched
+        // yet. The rule still has that mismatch to use, and the answer is the length of the run
+        // of the last character the pattern ends with, never a bare one.
+        expect(gs[m], pattern).toBe(trailingRun(pattern));
+        for (let j = 0; j < m; j++) {
+          expect(gs[j + 1], `${pattern} mismatching at ${j}`).toBe(strongShift(pattern, j));
+          sites++;
+        }
+      }
+    expect(sites).toBeGreaterThan(6000);
+  });
+
+  it('explains each good-suffix shift by the thing the rule actually used', () => {
+    // One number, four different reasons the strong rule can produce it, and the sentence has to
+    // name the right one. Which reason applies is arithmetic the test redoes from the definition:
+    // whether the matched suffix really does sit again inside the pattern at a place that avoids
+    // the same mismatch, or only a tail of it starts the pattern, or neither.
+    const reached = { run: 0, refits: 0, prefix: 0, clear: 0, skipped: 0 };
+    const inputs: PatternInput[] = [
+      ...[1, 4, 9].map(generatePatternInput),
+      // Seeds 1, 4 and 9 between them reach the trailing-run, refits and slides-clear cases.
+      // Neither the case where only a prefix of the pattern survives nor the one where the
+      // strong rule steps over a nearer copy of the suffix is reachable from any seed, so both
+      // come from fixed inputs: the page's own default, and a pattern built for it.
+      { text: 'here is a simple example', pattern: 'example' },
+      { text: 'aaaabb', pattern: 'aaabab' },
+      { text: 'xxbba', pattern: 'ababa' },
+    ];
+    for (const input of inputs)
+      for (const { j, clause, shift } of goodSuffixSites(input)) {
+        const p = input.pattern;
+        const m = p.length;
+        const where = `${input.text} / ${p} at ${j}: ${clause}`;
+        const strong = strongShift(p, j);
+        expect(shift, where).toBe(strong);
+
+        if (j === m - 1) {
+          reached.run++;
+          // Nothing had matched, but the rule is not empty-handed: the text here is known not to
+          // be the pattern's last character, so no copy of it in the trailing run can sit here
+          // either, and that run is where the number comes from. A sentence that says the rule
+          // has nothing to work with contradicts the number printed beside it.
+          expect(shift, where).toBe(trailingRun(p));
+          expect(clause, where).not.toMatch(/nothing to work with/);
+          if (shift > 1) expect(clause, where).toContain(`'${p[m - 1]}'`);
+          continue;
+        }
+
+        if (strong <= j + 1) {
+          reached.refits++;
+          // Here the suffix genuinely does sit again this far along, and no nearer place avoids
+          // the mismatch, so the sentence may say so — with the qualifier, because without it
+          // the claim is about the plain rule and not the one the table implements.
+          expect(reoccurrences(p, j), where).toContain(shift);
+          expect(clause, where).toContain('the next place that suffix could sit');
+          expect(clause, where).toContain('without walking into the same mismatch');
+          continue;
+        }
+
+        // Past j + 1 the matched suffix is not in the alignment at all, so the shift cannot be
+        // the next place that suffix could sit. What lines up instead is a tail of the match
+        // that the pattern also begins with, and the shift is exactly the pattern sliding until
+        // the longest such tail reaches it — the whole way past the match when there is none.
+        expect(clause, where).not.toMatch(/the next place that suffix could sit/);
+        const overlap = prefixOverlap(p, j);
+        expect(strong, where).toBe(m - overlap);
+        if (overlap === 0) {
+          reached.clear++;
+          expect(clause, where).toContain('slides clear');
+        } else {
+          reached.prefix++;
+          expect(clause, where).toContain('its own opening lines up with the end of what matched');
+        }
+        if (reoccurrences(p, j).length > 0) {
+          reached.skipped++;
+          // The suffix is on screen twice and the pattern still jumps past both copies, because
+          // each one would put the failed character back under the mismatch. "Does not fit
+          // anywhere else in the pattern" full stop is false at such a site: pattern 'ababa'
+          // mismatching at 2 shows 'ba' at index 1 and shifts 4 anyway.
+          expect(clause, where).not.toMatch(/fit anywhere else in the pattern[,.]/);
+        }
+      }
+
+    for (const [name, count] of Object.entries(reached))
+      // A case no input reaches is a case the loop above proves nothing about.
+      expect(count, `the ${name} case is never reached`).toBeGreaterThan(0);
   });
 
   it('is deterministic and refers only to real source lines', () => {

@@ -125,7 +125,11 @@ export const persistentSegmentTree = defineAlgorithm({
             `change, so only those are copied. Everything else is pointed at where it already is.`,
         )
         .highlightNode([], 'visited');
-      for (const node of path) {
+      // The recursion returns the new nodes from the bottom up: the leaf on line 2, then each
+      // ancestor on line 6, which can only read `left.sum + right.sum` once the child below it
+      // has already come back. Walking `path` root-first would show the new root before the
+      // value it is built from exists.
+      for (const node of [...path].reverse()) {
         const value = sums[v]?.[node] ?? 0;
         t.line(node === LEAF_OF(update.at) ? 2 : 6)
           .say(

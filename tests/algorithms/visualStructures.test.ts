@@ -119,6 +119,51 @@ const callCounts = (n: number): { total: number; base: number } => {
   return { total, base };
 };
 
+/**
+ * The fewest moves there are, found by walking the whole legal state space: a state records the
+ * peg each disc sits on, and a disc may move when it is the smallest on its peg and nothing
+ * smaller is waiting where it lands. `optimalMoves` is the page's own recursion written out a
+ * second time, so it can say what the page should do but not that nothing shorter exists.
+ */
+const fewestMoves = (n: number): number => {
+  const key = (on: number[]): string => on.join('');
+  const start = Array.from({ length: n }, () => 0);
+  const goal = key(Array.from({ length: n }, () => 2));
+  const dist = new Map<string, number>([[key(start), 0]]);
+  // The queue grows while it is being walked, which is what makes the walk breadth-first.
+  const queue: number[][] = [start];
+  for (const on of queue) {
+    const steps = dist.get(key(on)) ?? 0;
+    // Disc 1 is the smallest, so the first disc found on a peg is the one on top of it.
+    const top = [0, 1, 2].map((peg) => on.findIndex((p) => p === peg));
+    for (const from of [0, 1, 2]) {
+      const disc = top[from] ?? -1;
+      if (disc < 0) continue;
+      for (const to of [0, 1, 2]) {
+        const under = top[to] ?? -1;
+        if (to === from || (under >= 0 && under < disc)) continue;
+        const moved = on.map((peg, i) => (i === disc ? to : peg));
+        if (dist.has(key(moved))) continue;
+        dist.set(key(moved), steps + 1);
+        queue.push(moved);
+      }
+    }
+  }
+  return dist.get(goal) ?? -1;
+};
+
+/** How often the page lifts each disc, smallest first, counted off its own lift steps. */
+const movesPerDisc = (n: number): number[] => {
+  const counts = Array.from({ length: n }, () => 0);
+  for (const event of towerOfHanoi.run({ discs: n }).events) {
+    const lift = /^Lift disc (\d+) off [ABC]\.$/.exec(event.message ?? '');
+    if (lift === null) continue;
+    const disc = Number(lift[1]);
+    counts[disc - 1] = (counts[disc - 1] ?? 0) + 1;
+  }
+  return counts;
+};
+
 // Vitest runs from the repository root. The claim pinned below is a code comment rather than a
 // step message, so it is read off the file; everything it is checked against is computed here.
 const hanoiSource = readFileSync(
@@ -167,6 +212,108 @@ describe('Tower of Hanoi', () => {
       expect(aux.moves, `seed ${seed}`).toBe(2 ** n - 1);
       expect(aux.moves, `seed ${seed} agrees with the reference`).toBe(optimalMoves(n).length);
       expect(aux.depth, `seed ${seed} recursion depth`).toBe(n + 1);
+    }
+  });
+
+  it('moves each disc twice as often as the one below it, down to one move for the largest', () => {
+    // The doubling the summary offers as its reason, counted off the lift steps rather than read
+    // from the cost panel, and the total checked against the fewest moves the whole state space
+    // allows: a run that reached 2ⁿ − 1 without the ladder would be moving the wrong discs.
+    const range = discRange();
+    expect(range, 'the panel offers a disc count').toBeDefined();
+    const [low, high] = range ?? [1, 0];
+    for (let n = low; n <= high; n++) {
+      const counts = movesPerDisc(n);
+      const ladder = `${n} discs move ${counts.join(',')} times, smallest first`;
+      expect(counts.at(-1), `${ladder}, so the largest does not move exactly once`).toBe(1);
+      for (let i = 0; i < n - 1; i++) {
+        expect(counts[i], ladder).toBe(2 * (counts[i + 1] ?? 0));
+        expect(counts[i], ladder).toBe(2 ** (n - 1 - i));
+      }
+      const total = counts.reduce((a, b) => a + b, 0);
+      expect(total, `${ladder}, against the state space`).toBe(fewestMoves(n));
+      expect(total, ladder).toBe(2 ** n - 1);
+      expect(total, `${ladder}, against the reference`).toBe(optimalMoves(n).length);
+    }
+    // And the recurrence the ladder comes from, taken from the state space and not from the
+    // page: one more disc costs twice what the puzzle below it cost, plus the move itself.
+    for (let n = 2; n <= high; n++) {
+      expect(fewestMoves(n), `${n} discs`).toBe(2 * fewestMoves(n - 1) + 1);
+    }
+  });
+
+  it('clears the other discs onto the spare peg before the largest moves, then restacks them', () => {
+    // The constraint the summary names, measured off the drawing: on the frame where the largest
+    // disc is lifted, every other disc is stacked on the one peg it is neither leaving nor
+    // landing on, and they are all still sitting there when it lands, waiting to come back on
+    // top. That is the half of the reason that forces the doubling, and the half the old
+    // comparative left out.
+    const range = discRange();
+    expect(range, 'the panel offers a disc count').toBeDefined();
+    const [low, high] = range ?? [1, 0];
+    for (let n = low; n <= high; n++) {
+      const trace = towerOfHanoi.run({ discs: n });
+      let lifted = -1;
+      let landed = -1;
+      let from = -1;
+      let to = -1;
+      trace.events.forEach((event, i) => {
+        const step = /^(Lift|Put) disc (\d+) (?:off|on) ([ABC])\.$/.exec(event.message ?? '');
+        if (step === null || Number(step[2]) !== n) return;
+        const peg = ['A', 'B', 'C'].indexOf(step[3] ?? '');
+        if (step[1] === 'Lift') {
+          lifted = i;
+          from = peg;
+        } else {
+          landed = i;
+          to = peg;
+        }
+      });
+      expect(lifted, `${n} discs never lifts the largest disc`).toBeGreaterThanOrEqual(0);
+      expect(landed, `${n} discs does not set the largest disc down on the next step`).toBe(
+        lifted + 1,
+      );
+      const spare = [0, 1, 2].find((peg) => peg !== from && peg !== to) ?? -1;
+      const rest = Array.from({ length: n - 1 }, (_, i) => i + 1);
+      const clear = trace.snapshots[lifted] ?? trace.initial;
+      const pegs = (snapshot: GridSnapshot): string =>
+        [0, 1, 2]
+          .map((peg) => `${['A', 'B', 'C'][peg] ?? ''}:${pegOf(snapshot, peg).join('')}`)
+          .join(' ');
+      expect(pegOf(clear, spare), `${n} discs read ${pegs(clear)} as the largest lifts`).toEqual(
+        rest,
+      );
+      expect(pegOf(clear, from), `${n} discs read ${pegs(clear)} as the largest lifts`).toEqual([]);
+      expect(pegOf(clear, to), `${n} discs read ${pegs(clear)} as the largest lifts`).toEqual([]);
+      const after = trace.snapshots[landed] ?? trace.initial;
+      expect(pegOf(after, spare), `${n} discs read ${pegs(after)} once it lands`).toEqual(rest);
+      expect(pegOf(after, to), `${n} discs read ${pegs(after)} once it lands`).toEqual([n]);
+    }
+  });
+
+  it('says what forces the doubling, not a comparative that only bounds the total at n', () => {
+    // Why 2ⁿ − 1 cannot be beaten is the one claim on this page that is prose: the clear-and-
+    // restack constraint and the doubling it forces are an argument, not a quantity, so only the
+    // wording can be held to them, and both halves are required here. A comparative on its own —
+    // every disc moves at least as often as the one below it, and the largest moves once —
+    // chains down to one move per disc and so bounds the total at n, which the measured counts
+    // and the state-space minimum in the failure message below show is nowhere near the answer.
+    const range = discRange();
+    expect(range, 'the panel offers a disc count').toBeDefined();
+    const [low, high] = range ?? [1, 0];
+    for (let n = low; n <= high; n++) {
+      const said = towerOfHanoi
+        .run({ discs: n })
+        .events.map((event) => event.message ?? '')
+        .filter((message) => message.includes('cannot be beaten'));
+      expect(said.length, `${n} discs no longer claims the count cannot be beaten`).toBe(1);
+      const summary = said[0] ?? '';
+      const measured =
+        `${n} discs move ${movesPerDisc(n).join(',')} times, smallest first, every ratio 2; ` +
+        `one move a disc would bound the total at ${n}, not ${fewestMoves(n)}: ${summary}`;
+      expect(summary, measured).toMatch(/doubl/);
+      expect(summary, measured).toMatch(/spare peg|every other disc/);
+      expect(summary, measured).not.toMatch(/as often as the one below/);
     }
   });
 

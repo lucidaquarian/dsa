@@ -196,7 +196,7 @@ export const graphTypes = defineAlgorithm({
           : `${t.label(clash[0] ?? start)} and ${t.label(
               clash[1] ?? start,
             )} are joined but came out the same colour, so two colours cannot be made to work — ` +
-              `there is an odd cycle somewhere.`,
+              `${directed ? 'ignoring direction, there' : 'there'} is an odd cycle somewhere.`,
       )
       .highlightNode(
         bipartite ? ids.filter((id) => side.get(id) === 0) : clash,
