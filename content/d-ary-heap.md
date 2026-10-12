@@ -8,7 +8,7 @@ Two things change together, in opposite directions. The tree gets shallower — 
 
 For sift-down those more than cancel — d·log_d n grows with d — so extraction gets dearer. Sift-up is different: rising compares against one parent per level whatever d is, so insertion and decrease-key get *cheaper* as d grows. A workload heavy in decrease-key and light in extraction therefore wants a larger d, which is why Dijkstra on a dense graph is usually run with d = 4.
 
-There is a second reason, invisible in the operation counts. The d children are adjacent in the array, so a sift-down reads one contiguous run per level rather than jumping between distant halves. On real hardware that turns d scattered reads into roughly one cache line, and the gain often exceeds what comparison counts predict.
+There is a second reason, invisible in the operation counts. A binary heap's two children are adjacent too, so either way a level's children sit in about one cache line. The saving is in the far jumps between levels: log_d n of them, not log₂ n, and the gain often exceeds what comparison counts predict.
 
 ## Pseudocode
 

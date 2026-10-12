@@ -130,7 +130,7 @@ export const orientationTest = defineAlgorithm({
       .say(
         `${plural(triples.length, 'triple')}, ${plural(counts.left, 'left turn')}, ` +
           `${plural(counts.right, 'right turn')}, and ${plural(counts.collinear, 'flat one')}. ` +
-          `Three subtractions and two multiplications, no division and no square root: that is ` +
+          `Five subtractions and two multiplications, no division and no square root: that is ` +
           `the whole primitive, and hulls, sweeps and containment tests are all built from it.`,
       )
       .highlightNode(

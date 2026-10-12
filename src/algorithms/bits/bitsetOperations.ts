@@ -161,7 +161,7 @@ export const bitsetOperations = defineAlgorithm({
           'for looking at, not something the machine does. Counting the members is the exception — ' +
           'that is a popcount, and it is the one part that still depends on how many 1s there ' +
           `are. Marked in the top two rows is where the sets overlap, ${listOf(overlap)} — the ` +
-          'columns the four operations disagree about.',
+          'columns both union and intersection keep, and both differences drop.',
       )
       .highlightCell(
         out.flatMap((member, i): CellRef[] => (member ? [[outRow, i]] : [])),

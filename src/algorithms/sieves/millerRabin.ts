@@ -131,7 +131,8 @@ export const millerRabin = defineAlgorithm({
         `No witness among ${BASES.join(', ')}, so ${String(n)} is probably prime. "Probably" is ` +
           'the honest word: each base that finds nothing cuts the chance of a composite ' +
           'slipping through to at most a quarter, and these four bases happen to be exact below ' +
-          'about three million — but a random base makes it a probabilistic test, not a proof.',
+          '3,215,031,751, the smallest composite all four miss — but a random base makes it a ' +
+          'probabilistic test, not a proof.',
       )
       .highlightCell(passed, 'found');
     t.auxiliary('result', 'map', {

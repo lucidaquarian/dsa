@@ -10,7 +10,7 @@ Let down[*v*] be the longest path from *v* into its own subtree. For a leaf it i
 
 Only the deeper branch is passed up. The second is already spent — a path that comes up two branches into *v* cannot also continue above it.
 
-The two-sweep trick is shorter, but it is a fact about the metric, not a recurrence, and it does not survive much. This version does: give the edges weights and only the "+1" changes.
+The two-sweep trick is shorter, but it is a fact about the metric, not a recurrence: it hands back one path and nothing else. This version leaves a number at every node for the rest of the pass to use. Weights trouble neither — only the "+1" changes.
 
 ## Pseudocode
 
@@ -32,7 +32,7 @@ O(*V*) time and O(*V*) space — one visit per node, and each node compares itse
 
 ## When to use
 
-When the tree is weighted, when the path has to report more than its length, or when the diameter is one of several things the same pass computes. On an unweighted tree that only needs the number, two sweeps are simpler.
+When the path has to report more than its length, or when the diameter is one of several things the same pass computes. On a tree that only needs the number, two sweeps are simpler — weighted or not.
 
 ## Pitfalls
 

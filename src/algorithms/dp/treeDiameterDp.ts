@@ -199,8 +199,8 @@ export const treeDiameterDp = defineAlgorithm({
         `The diameter is ${plural(best, 'edge')}. Each node was visited once and asked one ` +
           `question — which two of my branches are deepest — for ${plural(onePass, 'visit')} ` +
           `against ${plural(everyPair, 'visit')} for searching out from every node. Unlike the ` +
-          `two-sweep trick, this recurrence keeps a number at every node, so it survives edge ` +
-          `weights and composes with anything else the subtree has to report.`,
+          `two-sweep trick, this recurrence keeps a number at every node, so it composes with ` +
+          `anything else the subtree has to report.`,
       )
       .highlightNode([peak], 'found');
     t.auxiliary('result', 'map', { diameter: best, top: name(peak) });

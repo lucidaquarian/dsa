@@ -6,7 +6,7 @@ For each value, find the first larger value to its right. Comparing every pair a
 
 The waste has a shape. If the value before this one is smaller, it can never be the answer for anything further along: whatever comes next meets the newer, larger value first. It is finished as a candidate the moment something bigger appears.
 
-So keep only the values still waiting for something bigger. Those survivors are necessarily decreasing: an earlier one smaller than a later one would already have been settled. That ordering is a consequence, not something imposed, and it is what makes the structure a *monotonic* stack.
+So keep only the values still waiting for something bigger. Those survivors never increase from the bottom up: anything strictly smaller is settled on the spot, while equal values both stay. That ordering is a consequence, not something imposed, and it is what makes the structure a *monotonic* stack.
 
 Each new value then pops everything smaller than itself off the stack — it is the answer for every one of them — and takes its place on top. Whatever is left at the end never met anything larger.
 
@@ -17,7 +17,7 @@ The cost needs care. A single step can pop many values, so no step is O(1). But 
 ```text
 procedure NEXT_GREATER(a)
   answer ← array of −1
-  stack ← empty                          // indices, values decreasing downwards
+  stack ← empty                          // indices, values never increasing upwards
   for i in 0 … n−1
     while stack not empty and a[stack.top] < a[i]
       answer[stack.pop()] ← a[i]         // a[i] is the first larger value to its right

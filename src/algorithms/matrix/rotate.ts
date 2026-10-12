@@ -53,7 +53,7 @@ export const matrixRotate = defineAlgorithm({
     t.line(3)
       .say(
         'First the reflection across the main diagonal — the transpose. On its own this is a ' +
-          'flip, not a rotation: it puts every row into the right column but in the wrong order.',
+          'flip, not a rotation: it puts every column into the right row but in the wrong order.',
       )
       .highlightCell(
         Array.from({ length: n }, (_, i): [number, number] => [i, i]),

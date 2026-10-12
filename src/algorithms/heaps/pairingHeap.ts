@@ -274,7 +274,8 @@ export const pairingHeap = defineAlgorithm({
       .line(L.pass1)
       .say(
         'First pass, left to right: take the orphans two at a time and merge each pair. This is the ' +
-          'half that stops the heap flattening — every pair becomes one tree of twice the height.',
+          'half that stops the heap flattening — each pair becomes one tree, deeper by at most one ' +
+          'level, and the row is half as long.',
       );
     f.mark([...orphans], 'active');
     const paired: string[] = [];
