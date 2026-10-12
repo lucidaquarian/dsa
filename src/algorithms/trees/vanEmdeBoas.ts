@@ -157,9 +157,9 @@ export const vanEmdeBoas = defineAlgorithm({
           `read — ` +
           (steps < scanned
             ? `fewer, though not by much at this size.`
-            : `no fewer, and at a universe of sixteen it never will be. The recursion halves ` +
-              `the number of bits each time, which is worth nothing when there are four of ` +
-              `them.`) +
+            : `no fewer: the scan had hardly anything to read. The walk pays for the depth, ` +
+              `not for the distance to the answer, so it reads fewer places only when the gap ` +
+              `is wide — and four bits cap the gap at fifteen.`) +
           ` The depth is log log u: two levels here, six for a universe of 2^64, where a scan ` +
           `reads until the heat death of the sun.`,
       )
