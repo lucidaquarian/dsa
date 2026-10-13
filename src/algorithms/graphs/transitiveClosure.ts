@@ -22,7 +22,9 @@ const OPTS = {
   presets: ['classic-7'],
   directed: true,
   weighted: false,
-  size: { min: 3, max: 6, default: 5 },
+  // Seven, not six: the page offers the classic-7 preset, and a page has to accept the graph
+  // its own dropdown sets. Its sibling floyd-warshall shows the same matrix at seven.
+  size: { min: 3, max: 7, default: 5 },
 };
 const GRAPH = 'graph';
 const MATRIX = 'matrix';

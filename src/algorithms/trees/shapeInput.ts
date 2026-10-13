@@ -2,11 +2,17 @@ import { createRng } from '@/engine/random';
 import type { InputField, InputSchema } from '@/engine/registry';
 import { generateTreeInput, type TreeInput } from './input';
 
+const VALUE_MAX = 99;
+const VALUES_MAX = 12;
+
 const targetField: InputField = {
   kind: 'int',
   key: 'target',
   label: 'Target sum',
-  range: [1, 400],
+  // Values inserted in sorted order make one long chain, so a root-to-leaf path can be the
+  // whole tree: the widest target the generator can take off a real path is every value added
+  // up. At 400 it generated sums its own field refused (seed 26 is the first).
+  range: [1, VALUES_MAX * VALUE_MAX],
   default: 120,
 };
 
@@ -20,8 +26,8 @@ export const pathSumSchema: InputSchema = {
       kind: 'intArray',
       key: 'values',
       label: 'Values (insertion order)',
-      size: { min: 1, max: 12, default: 7 },
-      range: [1, 99],
+      size: { min: 1, max: VALUES_MAX, default: 7 },
+      range: [1, VALUE_MAX],
       distinct: true,
     },
     targetField,
