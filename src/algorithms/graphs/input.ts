@@ -15,6 +15,8 @@ export interface GraphInputOptions {
   directed?: boolean;
   weighted?: boolean;
   weightRange?: [number, number];
+  /** False on a page that cannot take a pair joined both ways; see `GraphField`. */
+  antiparallel?: boolean;
 }
 
 export function graphSchema(o: GraphInputOptions): InputSchema {
@@ -28,6 +30,7 @@ export function graphSchema(o: GraphInputOptions): InputSchema {
     directed: o.directed,
     weighted: o.weighted,
     weightRange: o.weightRange,
+    antiparallel: o.antiparallel,
   };
   return { fields: [field] };
 }
