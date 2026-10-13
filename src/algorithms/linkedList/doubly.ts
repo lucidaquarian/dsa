@@ -108,6 +108,12 @@ export const listDoubly = defineAlgorithm({
       .highlightNode(after === undefined ? [] : [after], 'compare');
 
     if (before === undefined && after !== undefined) t.pointer('head', after);
+    // And the other end, which the step above narrates ("it was the tail and the tail steps
+    // back") and line 6 of the displayed source performs (`else list.tail = node.prev`). It was
+    // never executed: `deleteNode` takes the label off with the node and nothing replaced it, so
+    // removing the last node of [1, 2, 3] left a list with no tail at all while the sentence
+    // beside it said the tail had moved.
+    if (after === undefined && before !== undefined) t.pointer('tail', before);
     t.deleteNode(target);
     t.pointer('node', null);
 
