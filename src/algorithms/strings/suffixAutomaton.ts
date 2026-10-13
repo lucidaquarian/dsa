@@ -327,6 +327,17 @@ export const suffixAutomaton = defineAlgorithm({
     result.states = states;
     result.transitions = transitions;
     result.substrings = distinct;
+    // Reading a string is following transitions from the start, one character per step. Both of
+    // these are pure, and the two rows they settle are published here rather than only inside
+    // the two blocks below: with an empty query the first block is skipped, and on a text that
+    // is one letter repeated four times or more there is no shortest rejected string either, so
+    // the two rows were computed and then never shown — while the same empty query on another
+    // text did show them.
+    const accepted = walk(automaton, query);
+    const rejected = shortestRejected(text, alphabet);
+    result.query = query.length === 0 ? '(empty)' : query;
+    result.verdict = accepted === -1 ? 'rejected' : 'accepted';
+
     t.line(37)
       .say(
         `Done. The text is ${plural(text.length, 'character')} long and the automaton has ` +
@@ -339,12 +350,6 @@ export const suffixAutomaton = defineAlgorithm({
           'substrings recognised by a linear number of states, with the transitions shared.',
       )
       .auxiliary('automaton', 'map', { ...result });
-
-    // Reading a string is following transitions from the start, one character per step.
-    const accepted = walk(automaton, query);
-    const rejected = shortestRejected(text, alphabet);
-    result.query = query.length === 0 ? '(empty)' : query;
-    result.verdict = accepted === -1 ? 'rejected' : 'accepted';
 
     const readOut = (word: string): number => {
       let at = 0;

@@ -28,6 +28,8 @@ export const runLengthEncoding = defineAlgorithm({
   run(input: RunsInput) {
     const text = Array.from(input.text).slice(0, MAX_RUNS_TEXT);
     const n = text.length;
+    /** Characters as this page draws and counts them: code points, not UTF-16 units. */
+    const cpLength = (value: string): number => Array.from(value).length;
     const t = ArrayTracer.fromString(text.join(''));
 
     if (n === 0) {
@@ -61,7 +63,11 @@ export const runLengthEncoding = defineAlgorithm({
       // The count goes in as decimal digits, so a run costs one character per digit of its
       // length plus the character itself: "12a" is three characters, not two.
       const written = `${String(run)}${character}`;
-      const cost = written.length;
+      // Code points, the unit everything else on this page is in: the text panel draws one cell
+      // per code point and `n` counts them. `String#length` here put the two sides of the
+      // saving in different units, so one astral character "encoded to 3 characters" beside an
+      // encoding the same sentence printed with two in it.
+      const cost = cpLength(written);
       out += written;
       runsFound.push(run);
       longest = Math.max(longest, run);
@@ -93,12 +99,13 @@ export const runLengthEncoding = defineAlgorithm({
       i += run;
     }
 
-    const saved = n - out.length;
+    const encoded = cpLength(out);
+    const saved = n - encoded;
 
     t.line(9)
       .say(
         `"${text.join('')}" encodes to "${out}": ${plural(n, 'character')} becomes ` +
-          `${plural(out.length, 'character')}, ${
+          `${plural(encoded, 'character')}, ${
             saved > 0
               ? `a saving of ${String(saved)}`
               : saved === 0
