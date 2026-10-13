@@ -1,4 +1,5 @@
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import { GridTracer } from '@/engine/tracer';
 import { generateN, indexLabels, nSchema, type NInput } from './input';
 
@@ -22,7 +23,10 @@ export const fibSpaceOptimized = defineAlgorithm({
   inputSchema: nSchema(20, 10),
   generateInput: (seed) => generateN(seed, 5, 15),
   run(input: NInput) {
-    const n = input.n;
+    // Clamped, not trusted: an input that omits the field is legal (see engine/validate.ts)
+    // and `undefined` here reached the recursion and the grid as NaN — `k <= 1` false for
+    // ever, one event per call until the engine's ceiling stopped it, ten seconds later.
+    const n = clampInt(input.n, 0, 20, 10);
     // Top row: the conceptual full table, greyed as it is left behind. Bottom row: a and b.
     const t = GridTracer.fromCells(
       [Array.from({ length: n + 1 }, () => null), Array.from({ length: n + 1 }, () => null)],

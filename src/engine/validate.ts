@@ -72,6 +72,25 @@ export function checkIntArray(field: IntArrayField, value: unknown): string | nu
  * and `edgeBetween()` are written for a simple graph throughout the catalogue. This is the third
  * door, and it has to refuse what the other two do.
  */
+/**
+ * A whole number inside [min, max], for a field an incoming input may simply not carry.
+ *
+ * `validateInput` deliberately accepts an input that omits a field, so a link written against an
+ * older version of a page still opens — which leaves every `run` to make something of
+ * `undefined`. The usual `Math.max(min, Math.min(max, Math.round(value)))` makes nothing of it:
+ * every comparison with NaN is false, so NaN passes through both bounds. Two pages then looped
+ * on it for ever — `gcd-euclid`'s `while (b !== 0)`, since NaN !== 0, pushing a row per turn
+ * until the heap went, and `miller-rabin`, where `Math.max(3, NaN) | 1` is 1 because the bitwise
+ * OR coerces NaN to 0 and undoes the clamp, after which `splitOdd(0)` halves zero for ever.
+ * Neither throws, and a `try`/`catch` cannot catch a loop that never ends: the only symptom is a
+ * tab that never answers.
+ */
+export function clampInt(value: unknown, min: number, max: number, fallback = min): number {
+  const rounded = typeof value === 'number' ? Math.round(value) : Number.NaN;
+  if (!Number.isFinite(rounded)) return fallback;
+  return Math.max(min, Math.min(max, rounded));
+}
+
 export function checkGraph(field: GraphField, value: unknown): string | null {
   if (typeof value !== 'object' || value === null) return `${field.label} is not a graph.`;
   const nodes: unknown = Reflect.get(value, 'nodes');
@@ -190,5 +209,7 @@ export function validateInput(schema: InputSchema, input: unknown): string | nul
       return `${key} holds ${String(value.length)} entries, more than this page can draw.`;
     }
   }
-  return null;
+  // Last, so a field's own message wins over a rule about the whole input: a window whose end is
+  // outside the field's range should say so rather than complain about its width.
+  return schema.check?.(record) ?? null;
 }
