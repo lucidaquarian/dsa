@@ -41,7 +41,12 @@ export const topoKahn = defineAlgorithm({
       if (!v) continue;
       indeg.set(v, (indeg.get(v) ?? 0) + 1);
     }
+    // The step armed here is emitted by the loop below, which has no body on a graph with no
+    // nodes: the sentence was then still pending at the next `line()`, which the tracer refuses
+    // by design. An empty graph is no longer a legal input on this page, but a page should not
+    // depend on its schema to keep it from throwing.
     t.line(3).say('Count incoming edges for each node.');
+    if (indeg.size === 0) t.note('no nodes to count');
     for (const [u, d] of indeg) t.setNodeMeta(u, 'in', d);
     const queue = t.ids().filter((u) => indeg.get(u) === 0);
     const order: string[] = [];
