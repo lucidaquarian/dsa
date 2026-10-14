@@ -151,7 +151,7 @@ export const sqrtDecomposition = defineAlgorithm({
     });
     t.line(15)
       .say(
-        `[${l}, ${r}] adds to ${total}, from ${plural(reads, 'read')} instead of ${len}: ${plural(blocksTaken, 'whole block')}, ${plural(partialLeft, 'value')} off the left end and ${plural(partialRight, 'value')} off the right. Each ragged end is shorter than a block, so it costs under ${b}, and there are fewer than ${count} whole blocks — both halves of the cost are about √n, which is why ⌈√n⌉ is the width to choose. Make the blocks wider and the ends get worse; narrower and there are more of them to add up.`,
+        `[${l}, ${r}] adds to ${total}, from ${plural(reads, 'read')} instead of ${len}: ${plural(blocksTaken, 'whole block')}, ${plural(partialLeft, 'value')} off the left end and ${plural(partialRight, 'value')} off the right. Each ragged end is shorter than a block, so it costs under ${b}, and there are at most ${count} whole blocks — both halves of the cost are about √n, which is why ⌈√n⌉ is the width to choose. Make the blocks wider and the ends get worse; narrower and there are more of them to add up.`,
       )
       .highlight([...cellsRead], 'found');
     return t.finish();

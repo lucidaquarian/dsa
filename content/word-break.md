@@ -8,7 +8,7 @@ So stop asking about the whole string and ask about prefixes. A prefix of length
 
 The table is one boolean per length, filled left to right, each entry looking back for a word that bridges the gap. Each prefix is priced once and read many times, which turns an exponential search into a quadratic scan.
 
-Watch the false entries when the answer is no: they are not all false. Some prefixes really do split, which is why greedy walks into a dead end the table sees around. The table never commits to a cut; it records that one *exists* and lets later positions decide whether it was useful. To recover the words, record where each successful prefix's final word started and walk back from the end.
+Watch the false entries when the answer is no: some shorter prefixes may still be true. Where they are, a greedy cut can walk into a dead end the table sees around — with `ab, abc, cd` in the dictionary, greedy takes "abc" out of "abcd" and is stuck on "d", while the table splits it as "ab" + "cd". The table never commits to a cut; it records that one *exists* and lets later positions decide whether it was useful. To recover the words, record where each successful prefix's final word started and walk back from the end.
 
 ## Pseudocode
 

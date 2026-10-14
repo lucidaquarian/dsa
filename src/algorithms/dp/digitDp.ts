@@ -78,8 +78,9 @@ export const digitDp = defineAlgorithm({
         `How many of the ${plural(bound + 1, 'number')} from 0 to ${String(bound)} have digits ` +
           `adding up to ${String(maxSum)} or less? Rather than look at each one, walk the ` +
           `${plural(len, 'digit')} of ${String(bound)} left to right. Row p${String(len)} will ` +
-          `hold every ${String(len)}-digit prefix — which is every number in range, leading ` +
-          `zeros and all — grouped by the digit sum so far.`,
+          `hold every number in that range that stays inside the cap, written as a ` +
+          `${String(len)}-digit prefix — leading zeros and all, so a short number is just a ` +
+          `prefix that starts with zeros — grouped by its digit sum.`,
       )
       .setCell(0, 0, 1);
     filled.add('0:0');
