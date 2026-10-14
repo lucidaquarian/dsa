@@ -123,7 +123,12 @@ export const bitTricks = defineAlgorithm({
 
     if (trick === 'swap') {
       let a = values[0] ?? 5;
-      let b = values[1] ?? 9;
+      // The values field is shared with the other two tricks, which are happy with one number,
+      // so a swap can legally be asked for with only one. It is swapped with itself rather than
+      // with an invented second operand: the panel used to report `b started as 9` on an input
+      // that said nothing about 9, and 9 appeared on the grid as though the reader had typed it.
+      const lone = values.length < 2;
+      let b = values[1] ?? a;
       const originalA = a;
       const originalB = b;
       const t = GridTracer.fromCells([row(a), row(b)], {
@@ -161,9 +166,12 @@ export const bitTricks = defineAlgorithm({
 
       t.line(4)
         .say(
-          `Swapping ${String(a)} and ${String(b)} without a third variable. XOR is the key: it ` +
-            'is its own inverse, so applying the same value twice undoes it, and a row can be ' +
-            'used to store the difference between the two rows for a moment.',
+          (lone
+            ? `Only one number was given, so there is nothing to swap ${String(a)} with but ` +
+              'itself — which the trick survives. '
+            : `Swapping ${String(a)} and ${String(b)} without a third variable. `) +
+            'XOR is the key: it is its own inverse, so applying the same value twice undoes it, ' +
+            'and a row can be used to store the difference between the two rows for a moment.',
         )
         .highlightCell(
           [

@@ -216,15 +216,18 @@ export const stackTwoQueues = defineAlgorithm({
      * different reason — and a reader comparing the two panels would conclude they cost the same.
      * Every pop here moves the height minus one, and that never stops being true.
      */
-    const dearest = perPop.reduce((worst, p) => (p.moved > worst.moved ? p : worst), {
-      height: 0,
-      moved: 0,
-    });
+    const dearest = perPop.reduce<{ height: number; moved: number } | null>(
+      (worst, p) => (worst === null || p.moved > worst.moved ? p : worst),
+      null,
+    );
     t.auxiliary('cost', 'map', {
       pops,
       shuffles,
+      // Reduced without a seed: a run whose every pop happened at height 1 moved nothing,
+      // so a {height: 0, moved: 0} seed would never be beaten and would publish a height
+      // this page cannot reach — a pop at height 0 reports 'empty' and is not recorded.
       'dearest pop':
-        pops === 0 ? '—' : `${String(dearest.moved)} at height ${String(dearest.height)}`,
+        dearest === null ? '—' : `${String(dearest.moved)} at height ${String(dearest.height)}`,
       'holding the stack': mainPanel === MAIN ? 'queue A' : 'queue B',
     });
     return t.finish();

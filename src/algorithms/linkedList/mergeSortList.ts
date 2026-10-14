@@ -134,6 +134,9 @@ export const listMergeSort = defineAlgorithm({
         mergedTail = piece.tail;
         merges++;
         t.pointer('head', mergedHead);
+        // Relinking moves the end of the list as well as its front; left where it started,
+        // the tail label would sit over a node with other nodes still to its right.
+        t.pointer('tail', mergedTail);
         t.line(9)
           .say(
             right === null
@@ -145,6 +148,7 @@ export const listMergeSort = defineAlgorithm({
 
       head = mergedHead;
       t.pointer('head', head);
+      t.pointer('tail', mergedTail);
       if (runs <= 1) break;
     }
 

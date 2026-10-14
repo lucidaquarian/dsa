@@ -4,10 +4,10 @@ import { defineAlgorithm } from '@/engine/registry';
 import { GridTracer } from '@/engine/tracer';
 
 const source = `class CuckooTable {
-  t1: (number | null)[]; t2: (number | null)[]; seed = 0;
+  t1: (number | null)[]; t2: (number | null)[]; keys: number[] = []; seed = 0;
   h1(key: number): number { return mix(key, this.seed * 2 + 1) % this.t1.length; }
   h2(key: number): number { return mix(key, this.seed * 2 + 2) % this.t2.length; }
-  insert(key: number): void {
+  insert(key: number): boolean {
     let cur = key;
     for (let step = 0; step < 2 * this.t1.length; step++) {
       const first = step % 2 === 0;
@@ -15,20 +15,23 @@ const source = `class CuckooTable {
       const table = first ? this.t1 : this.t2;
       const evicted = table[slot];
       table[slot] = cur;                  // the arriving key always wins the slot
-      if (evicted === null) return;
+      if (evicted === null) return true;
       cur = evicted;                      // the loser goes on to its other table
     }
-    this.rehash();                        // too many hops: assume a cycle
-    this.insert(key);
+    return false;                         // 2m hops and no gap: assume a cycle
+  }
+  add(key: number): void {
+    this.keys.push(key);
+    let ok = this.insert(key);
+    while (!ok) ok = this.rehash();       // reseed until the whole set fits
   }
   lookup(key: number): boolean {
     return this.t1[this.h1(key)] === key || this.t2[this.h2(key)] === key;
   }
-  rehash(): void {
-    const live = [...this.t1, ...this.t2].filter((k) => k !== null);
+  rehash(): boolean {
     this.seed++;
     this.t1.fill(null); this.t2.fill(null);
-    for (const k of live) this.insert(k);
+    return this.keys.every((k) => this.insert(k));  // one pass over the key set
   }
 }
 `;
@@ -39,10 +42,10 @@ const L = {
   evicted: 11,
   place: 12,
   cycle: 16,
-  lookup: 20,
-  live: 23,
-  empty: 25,
-  reinsert: 26,
+  reseed: 21,
+  lookup: 24,
+  empty: 28,
+  reinsert: 29,
 };
 
 export interface CuckooInput {
@@ -252,14 +255,27 @@ export const cuckooHashing = defineAlgorithm({
       return false;
     };
 
-    /** Empties both tables, moves to fresh hash functions, and re-inserts everything. */
-    const rebuild = (): void => {
+    /**
+     * Empties both tables, moves to fresh hash functions, and re-inserts every key. True when
+     * all of them fitted; false when this set of functions cycles too, which is the caller's
+     * cue to reseed again.
+     *
+     * Returning rather than recursing is the point. Re-inserting through `place` let a key that
+     * cycled start a nested rebuild, and that nested rebuild re-inserted the whole list from
+     * empty — so when control unwound, every key still to come in the outer loop was already
+     * home. `insert` has no already-present check, so it wrote a second copy: a key in T1 and
+     * in T2 at once, which is the one thing this structure promises cannot happen. On inputs
+     * where no duplicate survived it still perturbed the eviction order enough to cycle again,
+     * and the page reported one rebuild more than the algorithm needs. The reference
+     * implementation in this file (`simulateCuckoo`, which the input generator runs) reseeds in
+     * a loop for exactly this reason.
+     */
+    const rebuild = (): boolean => {
       rehashes++;
-      const live = [...placed];
-      t.line(L.live)
+      t.line(L.reseed)
         .say(
           `${plural(2 * m, 'hop')} without an empty slot means the chain is going round in a ` +
-            `circle. There is no way to fit ${plural(live.length, 'key')} under these two hash ` +
+            `circle. There is no way to fit ${plural(placed.length, 'key')} under these two hash ` +
             'functions, so the only cure is to pick new ones and rebuild.',
         )
         .pathCell([]);
@@ -272,25 +288,25 @@ export const cuckooHashing = defineAlgorithm({
       }
       seed++;
       t.line(L.reinsert)
-        .say(`New hash functions (seed ${seed}). Re-insert all ${live.length} keys from scratch.`)
+        .say(`New hash functions (seed ${seed}). Re-insert all ${placed.length} keys from scratch.`)
         .highlightCell([], 'compare');
-      for (const key of live) place(key);
+      for (const key of placed) if (!insert(key)) return false;
+      return true;
     };
 
     /** Inserts, and on a cycle rebuilds — unless the tables are simply too full to ever fit. */
-    function place(key: number): void {
+    const place = (key: number): void => {
       if (insert(key)) return;
-      if (rehashes >= MAX_RESEEDS) {
-        t.line(L.cycle)
-          .say(
-            `Even after ${MAX_RESEEDS} rebuilds these keys will not fit in ${2 * m} slots. ` +
-              'Past the threshold no choice of hash functions helps; a real table grows here.',
-          )
-          .note('full');
-        return;
+      while (rehashes < MAX_RESEEDS) {
+        if (rebuild()) return;
       }
-      rebuild();
-    }
+      t.line(L.cycle)
+        .say(
+          `Even after ${MAX_RESEEDS} rebuilds these keys will not fit in ${2 * m} slots. ` +
+            'Past the threshold no choice of hash functions helps; a real table grows here.',
+        )
+        .note('full');
+    };
 
     for (const key of keys) {
       placed.push(key);
