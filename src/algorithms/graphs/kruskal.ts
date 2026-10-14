@@ -30,7 +30,12 @@ export const kruskal = defineAlgorithm({
   structure: 'graph',
   complexity: {
     time: { best: 'O(E log E)', average: 'O(E log E)', worst: 'O(E log E)' },
-    space: 'O(V)',
+    // The sum of what the listing allocates, counted at its peak the way quick sort counts its
+    // recursion stack: the disjoint set and `mst` are O(V), and `[...graph.edges]` is a copy of
+    // the whole edge list, held for as long as the scan runs. E is not O(V) on this page's own
+    // inputs — the complete-graph kind gives V = 7 with E = 21 — so neither term absorbs the
+    // other.
+    space: 'O(V + E)',
   },
   tags: ['mst', 'greedy', 'union-find', 'sorted-edges'],
   source: { ts: source },

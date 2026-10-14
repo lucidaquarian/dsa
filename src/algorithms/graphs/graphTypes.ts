@@ -167,9 +167,11 @@ export const graphTypes = defineAlgorithm({
           ? directed
             ? 'No arrow leads back to a node still open on the walk, so this is a DAG.'
             : 'No edge leads back to a node already on the current path, so there is no cycle.'
-          : `A ${directed ? 'walk of the arrows' : 'walk'} came back to ${t.label(
+          : `A ${directed ? 'walk of the arrows' : 'walk'} reached ${t.label(
               cycleAt[0] ?? start,
-            )}, which is a cycle.`,
+            )} and found ${t.label(
+              cycleAt[1] ?? cycleAt[0] ?? start,
+            )} still open on the walk, which closes a cycle.`,
       )
       .highlightNode(cycleAt, 'found');
     say();

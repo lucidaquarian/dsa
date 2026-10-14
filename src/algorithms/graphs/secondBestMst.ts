@@ -94,11 +94,16 @@ export const secondBestMst = defineAlgorithm({
       t.highlightEdge([f.id], 'compare');
       t.highlightNode(path.nodes, 'visited');
       const swapped = base - path.heaviest.weight + f.weight;
+      // `treePath` maximises over the tree path only, which is the cycle minus f, and it takes
+      // the first maximum — so neither "the heaviest edge on that cycle" (f is usually heavier)
+      // nor a unique heaviest (two tree edges can tie) is a claim this computes.
       t.line(9)
         .say(
-          `The heaviest edge on that cycle is ${edgeLabel(t, path.heaviest.id)}. ` +
-            `Drop it and the tree weighs ${String(base)} − ${String(path.heaviest.weight)} + ` +
-            `${String(f.weight)} = ${String(swapped)}.`,
+          `No tree edge on that cycle is heavier than ${edgeLabel(t, path.heaviest.id)}, and ` +
+            `${edgeLabel(t, f.id)} is at least as heavy as that: a lighter edge outside the ` +
+            `tree would have made this swap beat the minimum. Drop ` +
+            `${edgeLabel(t, path.heaviest.id)} and the tree weighs ${String(base)} − ` +
+            `${String(path.heaviest.weight)} + ${String(f.weight)} = ${String(swapped)}.`,
         )
         .highlightEdge([path.heaviest.id], 'swap');
       if (swapped < best) {
