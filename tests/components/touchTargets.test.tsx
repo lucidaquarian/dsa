@@ -94,6 +94,17 @@ describe('the rows a finger has to hit opt into the minimum', () => {
     expect(screen.getByRole('link', { name: /^Stage 1/ })).toHaveClass('tap');
   });
 
+  it('marks the strip that is the only way to the code on a narrow screen', () => {
+    // The listing is a pane beside the drawing on a wide screen and this one row on a phone, so
+    // on a phone it is the whole target: a tap that misses it is a reader who cannot see the
+    // code at all. 48 rather than 24 because it is a row of monospaced text, where the line box
+    // is what the finger aims at.
+    render(<App initialPath="/sorting/bubble-sort?seed=2" />);
+    const strip = screen.getByTestId('code-line');
+    expect(strip).toHaveClass('tap');
+    expect(strip.className).toContain('min-h-[48px]');
+  });
+
   it('marks the home page shortcuts', () => {
     render(<App initialPath="/" />);
     for (const name of [/Follow the curriculum/, /Race the sorters/, /Draw a graph/]) {

@@ -9,7 +9,7 @@ const MARKS: readonly { title: string; body: string }[] = [
   },
   {
     title: 'Read along as it runs',
-    body: 'Every step is explained in plain words, with the line of code that caused it. Switch to Code to see the line highlighted.',
+    body: 'Every step is explained in plain words, and the line of code that caused it is lit in the listing beside the drawing.',
   },
 ];
 
@@ -23,8 +23,8 @@ interface Props {
 /**
  * One of two callouts shown on a first visit, positioned against whatever it is placed inside.
  *
- * Two, not a tour. The page has a transport, a scrubber, a speed control, two tabs, a quiz, a
- * share button and an input panel, and a coach mark on each would be a wall to dismiss before
+ * Two, not a tour. The page has a transport, a scrubber, a speed control, a quiz, a share
+ * button, a Learn drawer and an input popover, and a coach mark on each would be a wall before
  * the thing anyone came for. These are the two that unlock the rest: the button that starts it,
  * and the sentence that explains what you are watching.
  */
