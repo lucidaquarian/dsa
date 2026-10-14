@@ -206,6 +206,29 @@ describe('a graph is measured against what its field declares', () => {
     expect(checkGraph(field(), graph({ nodes, edges: [] }))).toMatch(/at most 6 nodes/);
   });
 
+  /**
+   * The other end of the same bound, which nothing checked. Nine pages crashed on a graph with
+   * no nodes or with one: four flow pages asked the tracer for the label of `ids[0] ?? ''`,
+   * `topological-sort-kahn` armed a step its empty loop never emitted, `dinic` sent Infinity
+   * from a source that was also the sink and never finished, and `spfa` called a graph with no
+   * arcs a negative cycle. Every one of those inputs was below the page's own declared minimum.
+   */
+  it('refuses fewer nodes than the page draws', () => {
+    expect(checkGraph(field(), graph({ nodes: [], edges: [] }))).toMatch(/at least 3 nodes/);
+    expect(checkGraph(field(), graph({ nodes: [{ id: 'a' }], edges: [] }))).toMatch(
+      /at least 3 nodes/,
+    );
+    expect(checkGraph(field(), graph({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [] }))).toMatch(
+      /at least 3 nodes/,
+    );
+    // Exactly the minimum is not fewer than the minimum.
+    expect(checkGraph(field(), graph())).toBeNull();
+    // And the message agrees with itself when the minimum is one.
+    expect(checkGraph(field({ size: { min: 1, max: 6, default: 4 } }), graph({ nodes: [] }))).toBe(
+      'Graph needs at least 1 node.',
+    );
+  });
+
   it('refuses a direction the page does not take', () => {
     expect(checkGraph(field({ directed: true }), graph({ directed: false }))).toMatch(
       /must be directed/,

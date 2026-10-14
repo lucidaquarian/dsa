@@ -96,7 +96,23 @@ export const huffmanTree = defineAlgorithm({
         .highlightNode([id], 'compare');
     }
 
-    if (items.length === 0) return t.finish();
+    if (items.length === 0) {
+      // The step armed above is emitted by the first `createNode` in the loop, and that loop has
+      // no body when the text has no characters: `finish()` then refuses the step left pending,
+      // by design, so an empty text replaced the whole page with an engine-internal sentence.
+      // `{ text: '' }` is legal at both doors — the field declares no minimum length.
+      t.note('no symbols');
+      t.line(7)
+        .say('The text has no characters, so there are no symbols to code and no tree to build.')
+        .note('empty');
+      t.auxiliary('cost', 'map', {
+        symbols: 0,
+        'fixed-length bits': 0,
+        'Huffman bits': 0,
+        saved: '0%',
+      });
+      return t.finish();
+    }
     if (items.length === 1) {
       const only = items[0];
       if (only) {
@@ -161,11 +177,14 @@ export const huffmanTree = defineAlgorithm({
     walk(root.id, '');
 
     const fixedBits = Math.max(1, Math.ceil(Math.log2(symbols.length)));
-    const fixed = input.text.length * fixedBits;
+    // Code points, the unit the weights are counted in: `freq` is filled by `for (const ch of
+    // input.text)`. Measuring the same text in UTF-16 units here made the two halves of the
+    // comparison count different texts — two astral characters weigh 2 and used to be charged
+    // for 4 — and invented a saving that cannot exist, since no prefix code beats one bit per
+    // symbol on a two-symbol alphabet.
+    const fixed = Array.from(input.text).length * fixedBits;
     const coded = symbols.reduce((sum, [s, w]) => sum + w * (codes.get(s)?.length ?? 0), 0);
 
-    // Nothing is left mid-comparison: the closing frame is about the whole tree, and a pair
-    // still lit would claim a merge is in progress.
     // Nothing is left mid-comparison: the closing frame is about the whole tree, and a pair
     // still lit would claim a merge is in progress.
     t.highlightNode([], 'compare');

@@ -143,6 +143,17 @@ export const edmondsKarp = defineAlgorithm({
 
       const path = routeTo(prev, s, sink);
       const arcs = pathArcs(path);
+      if (arcs.length === 0) {
+        // Source and sink are the same node, so there is no arc on the route: `spare` would
+        // keep its initial Infinity and be added to the published total. See fordFulkerson.
+        t.line(12)
+          .say(
+            `${name(s)} is both the source and the sink, so there is no route to send anything ` +
+              `along: the flow is ${String(total)}.`,
+          )
+          .pointer('at', null);
+        break;
+      }
       const ids: string[] = [];
       let spare = Infinity;
       for (const [u, v] of arcs) {

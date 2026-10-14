@@ -144,6 +144,20 @@ export const fordFulkerson = defineAlgorithm({
 
       const ids = arcIds(r, path);
       const arcs = pathArcs(path);
+      if (arcs.length === 0) {
+        // The route is the source on its own, which happens only when it is also the sink.
+        // There is then no arc to measure, so `spare` kept its initial Infinity and
+        // `total += spare` published a flow of Infinity in the panel beside a closing line
+        // that correctly said 0. Such a network is below this page's declared minimum and is
+        // refused at both doors now, but an empty route is still not something to send along.
+        t.line(5)
+          .say(
+            `${name(s)} is both the source and the sink, so there is no route to send anything ` +
+              `along: the flow is ${String(total)}.`,
+          )
+          .pointer('at', null);
+        break;
+      }
       let spare = Infinity;
       for (const [u, v] of arcs) {
         const id = r.arc(u, v);

@@ -98,6 +98,18 @@ export function checkGraph(field: GraphField, value: unknown): string | null {
   if (Array.isArray(nodes) && nodes.length > field.size.max) {
     return `${field.label} takes at most ${String(field.size.max)} nodes.`;
   }
+  // And from below, which nothing checked. The Edit panel's size control cannot go under the
+  // declared minimum, so the only way in is a hand-written link — which is exactly what this
+  // function is here to measure. Nine pages crashed on a graph with no nodes or one node: four
+  // flow pages asked the tracer for the label of `ids[0] ?? ''`, `topological-sort-kahn` armed a
+  // step its empty loop never emitted, `dinic` sent Infinity from a source that was also the
+  // sink and never finished, and `spfa` called a graph with no arcs a negative cycle. A page
+  // that says it takes three nodes should not be handed none.
+  if (Array.isArray(nodes) && nodes.length < field.size.min) {
+    return `${field.label} needs at least ${String(field.size.min)} ${
+      field.size.min === 1 ? 'node' : 'nodes'
+    }.`;
+  }
   const directed: unknown = Reflect.get(value, 'directed');
   if (
     field.directed !== undefined &&

@@ -25,7 +25,15 @@ export function targetSchema(sorted: boolean, label: string, range = RANGE): Inp
         range,
         ...(sorted ? { sorted: true, distinct: true } : {}),
       },
-      { kind: 'int', key: 'target', label, range: [range[0], range[1] * 3], default: 30 },
+      {
+        kind: 'int',
+        key: 'target',
+        label,
+        // The two users need different ceilings: a pair sum cannot exceed twice the
+        // largest value, while a window limit is the sum of up to five neighbours.
+        range: [range[0], sorted ? range[1] * 2 + 1 : range[1] * 5],
+        default: 30,
+      },
     ],
   };
 }
