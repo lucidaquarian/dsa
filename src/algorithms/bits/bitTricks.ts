@@ -156,10 +156,13 @@ export const bitTricks = defineAlgorithm({
         }
         if (first) {
           // Emitted, not merely armed: this is the branch where no cell is written, so without
-          // a step of its own the sentence explaining the non-event was discarded unread — and
-          // on two equal numbers that is every step the swap makes.
+          // a step of its own the sentence explaining the non-event was discarded unread — which
+          // is what the middle step does when a and b start out equal.
           t.line(line)
-            .say(`${message} Here no column changes: the two rows already agree.`)
+            .say(
+              `${message} Here no column changes: row ${which === 0 ? 'a' : 'b'} already shows ` +
+                `${String(value)}, so the XOR writes back the value it was already showing.`,
+            )
             .note('no column changes');
         }
       };
@@ -239,11 +242,24 @@ export const bitTricks = defineAlgorithm({
     });
     const shown: (number | null)[] = Array.from({ length: WIDTH }, () => null);
 
+    // Both the opening sentence and the closing one describe the multiplicities, so they are
+    // counted once here rather than promised up front and measured at the end.
+    const counts = new Map<number, number>();
+    for (const v of list) counts.set(v, (counts.get(v) ?? 0) + 1);
+    const odd = [...counts.entries()].filter(([, c]) => c % 2 === 1).map(([v]) => v);
+
     t.line(3)
       .say(
-        `Every value here appears twice except one. XOR each of the ${plural(list.length, 'value')} ` +
-          'into a running total: a column flips once per 1 above it, so a value seen twice flips ' +
-          'its columns back. Order does not matter, and nothing needs to be stored but the total.',
+        (odd.length === 1
+          ? `Every value here appears an even number of times except ${String(odd[0] ?? 0)}. `
+          : odd.length === 0
+            ? 'Every value here appears an even number of times, so there is no lone value to ' +
+              'find and the total will come back to 0. '
+            : `${plural(odd.length, 'value')} here appear an odd number of times ` +
+              `(${odd.join(', ')}), so the total will end on the XOR of just those values. `) +
+          `XOR each of the ${plural(list.length, 'value')} into a running total: a column flips ` +
+          'once per 1 above it, so a value seen an even number of times leaves its columns as ' +
+          'they were. Order does not matter, and nothing needs to be stored but the total.',
       )
       .highlightCell(
         Array.from({ length: WIDTH }, (_, i): CellRef => [0, i]),
@@ -281,10 +297,6 @@ export const bitTricks = defineAlgorithm({
       folded.push(...Array.from({ length: WIDTH }, (_, i): CellRef => [v, i]));
       t.highlightCell([...folded], 'visited');
     }
-
-    const counts = new Map<number, number>();
-    for (const v of list) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const odd = [...counts.entries()].filter(([, c]) => c % 2 === 1).map(([v]) => v);
 
     t.line(3)
       .say(

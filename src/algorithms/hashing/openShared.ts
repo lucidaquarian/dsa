@@ -205,8 +205,21 @@ export function runOpen(input: TableInput, scheme: ProbeScheme) {
         t.isTombstone(s) ? 'A tombstone: keep probing.' : `Holds ${at(s) ?? ''}: keep probing.`,
       );
     }
+    // Only linear probing's sequence is a permutation of the slots; quadratic reaches just the
+    // distinct values of (key + i * i) mod m — (m + 1) / 2 of them when m is prime, and no fixed
+    // fraction of m otherwise — and double hashing repeats whenever the step shares a factor
+    // with m. So the coverage is counted off the probes actually made rather than claimed.
+    const touched = new Set(seq).size;
     t.line(exhaustLine)
-      .say(`Every slot was probed without finding ${key}: absent.`)
+      .say(
+        `All ${t.capacity} probes hit an occupied slot or a tombstone without finding ${key}: ` +
+          'absent. ' +
+          (touched < t.capacity
+            ? `They landed on only ${touched} of the ${t.capacity} slots: this sequence repeats ` +
+              'rather than sweeping the table, and a slot it never visits could never have held ' +
+              `${key}.`
+            : `Between them they covered all ${t.capacity} slots, so there is nowhere left to look.`),
+      )
       .note('exhaust');
     return null;
   };
