@@ -156,6 +156,19 @@ export interface GraphField {
   directed?: boolean;
   weighted?: boolean;
   weightRange?: [number, number];
+  /**
+   * False when the page cannot take a pair of nodes joined in both directions.
+   *
+   * The residual network the flow pages share gives one number to each ordered pair, which is
+   * exactly right for the max-flow question: with real arcs both ways that number is
+   * cap(v,u) − f(v,u) + f(u,v), the residual capacity. It cannot carry a price, though.
+   * Traversing B→A is either sending real flow at B→A's own cost or undoing flow on A→B at
+   * minus A→B's cost, and `min-cost-max-flow` has one number to put either in — so it priced
+   * an undo at the forward arc's cost and published a total cost of −5 on a two-node network
+   * whose only maximum flow costs 4. The max-flow pages are unaffected and still accept such a
+   * network.
+   */
+  antiparallel?: boolean;
 }
 export type InputField = IntArrayField | IntField | StringField | SelectField | GraphField;
 

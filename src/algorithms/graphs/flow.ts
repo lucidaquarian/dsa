@@ -118,7 +118,11 @@ export function flowTable(r: Residual): Record<string, string> {
     const edge = r.ends(id);
     if (edge === null) continue;
     const name = `${r.tracer.label(edge.from)}→${r.tracer.label(edge.to)}`;
-    out[name] = `${String(cap - r.left(id))}/${String(cap)}`;
+    // Clamped at zero. Real arcs in both directions between one pair share a residual number,
+    // so `cap - left` is the NET flow and one side of such a pair reads negative: the table
+    // showed `-1/1`, a negative flow over a positive capacity. The flow is on the side whose
+    // net is positive, and an augmenting-path flow never has both sides carrying at once.
+    out[name] = `${String(Math.max(0, cap - r.left(id)))}/${String(cap)}`;
   }
   return out;
 }

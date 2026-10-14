@@ -151,6 +151,20 @@ export function checkGraph(field: GraphField, value: unknown): string | null {
       return `${field.label} has a weight outside ${String(range[0])} to ${String(range[1])}.`;
     }
   }
+  // A pair joined both ways, on a page that cannot price one. See `antiparallel` on GraphField:
+  // the shared residual network has one number per ordered pair, so an undo and a real arc in
+  // the same direction are indistinguishable, and only the cost page needs them apart.
+  if (field.antiparallel === false && directed === true) {
+    for (const key of seen) {
+      const [from = '', to = ''] = key.split('>');
+      if (seen.has(`${to}>${from}`)) {
+        return (
+          `${field.label} joins two nodes in both directions, which this page cannot price: ` +
+          `an arc back along a pair is already how it undoes flow.`
+        );
+      }
+    }
+  }
   return null;
 }
 
