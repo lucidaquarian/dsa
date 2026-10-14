@@ -102,15 +102,18 @@ export const longestRepeatedSubstring = defineAlgorithm({
     let best = 0;
     for (let r = 0; r + 1 < n; r++) {
       const here = lcp[r] ?? 0;
-      const improved = here > (lcp[best] ?? 0);
+      // Read before `best` can move: afterwards `lcp[best]` is this round's overlap, so the
+      // sentence below would have no way to name the one it beat.
+      const previous = lcp[best] ?? 0;
+      const improved = here > previous;
       if (improved) best = r;
       t.line(5)
         .say(
           `Rank ${String(r)} and rank ${String(r + 1)} share ${plural(here, 'character')}. ` +
             (improved
-              ? `That beats the ${String(r === best ? 0 : (lcp[best] ?? 0))} before it, so ` +
+              ? `That beats the ${String(previous)} before it, so ` +
                 `"${text.slice(sa[r] ?? 0, (sa[r] ?? 0) + here).join('')}" is the best repeat so far.`
-              : `The best so far is still ${plural(lcp[best] ?? 0, 'character')}.`),
+              : `The best so far is still ${plural(previous, 'character')}.`),
         )
         .panels(
           tbl({
