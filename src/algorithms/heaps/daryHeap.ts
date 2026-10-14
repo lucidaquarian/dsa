@@ -154,15 +154,35 @@ export const daryHeap = defineAlgorithm({
     t.highlight([], 'compare');
     const values = t.values();
     const ok = values.every((v, i) => childrenOf(i).every((c) => v <= (values[c] ?? v)));
+    /**
+     * The depth a binary heap of the same size would have, and whether this one actually saved
+     * anything against it. At d = 2 the two are the same heap, so there is no depth to save and
+     * no extra child to compare — the page's own listing says so ("A binary heap is the case
+     * d = 2"), and the closing sentence then claimed a saving over the very thing it was. The
+     * same vacuity appears at d = 3 for small n (five values at d = 3 is two levels, as a binary
+     * heap would also be), where the numbers were right and the comparison between them was not.
+     */
+    const binaryHeight = Math.ceil(Math.log2(n + 1)) - 1;
+    const trade =
+      d === 2
+        ? `At d = 2 this is a binary heap — the same ${plural(height, 'level')} and the same two ` +
+          `children at each — so nothing is traded either way: ` +
+          `${plural(comparisons, 'comparison')} bought ${plural(swaps, 'swap')}.`
+        : height < binaryHeight
+          ? `The tree is ${plural(height, 'level')} deep rather than the ` +
+            `${String(binaryHeight)} a binary heap would need, which is the trade: a sift-down ` +
+            `walks fewer levels but compares ${String(d)} children at each, so ` +
+            `${plural(comparisons, 'comparison')} bought ${plural(swaps, 'swap')}.`
+          : `At this size the tree is ${plural(height, 'level')} deep, which is what a binary ` +
+            `heap would be too, so there is no depth saved here — a sift-down still compares ` +
+            `${String(d)} children at each level, and ${plural(comparisons, 'comparison')} ` +
+            `bought ${plural(swaps, 'swap')}. The trade only appears once there are enough ` +
+            `values for the extra width to buy a level.`;
     t.line(19)
       .say(
-        `Every parent is now no larger than any of its ${plural(d, 'child', 'children')}. The tree is ` +
-          `${plural(height, 'level')} deep rather than the ${String(Math.ceil(Math.log2(n + 1)) - 1)} ` +
-          `a binary heap would need, which is the trade: a sift-down walks fewer levels but ` +
-          `compares ${String(d)} children at each, so ${plural(comparisons, 'comparison')} ` +
-          `bought ${plural(swaps, 'swap')}. Raising d makes insertion and decrease-key cheaper ` +
-          'and extraction dearer, which is why d = 4 suits a Dijkstra with many more edges than ' +
-          'vertices.',
+        `Every parent is now no larger than any of its ${plural(d, 'child', 'children')}. ` +
+          `${trade} Raising d makes insertion and decrease-key cheaper and extraction dearer, ` +
+          'which is why d = 4 suits a Dijkstra with many more edges than vertices.',
       )
       .highlight(
         values.map((_, i) => i),
