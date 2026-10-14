@@ -1,5 +1,7 @@
-import { useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
+import { useSessionStore } from '@/store/sessionStore';
+import { phaseTicks, StepAxis } from './StepAxis';
 
 /** Width of the slider thumb in `index.css`, needed to sit the tooltip over it. */
 const THUMB = 14;
@@ -7,8 +9,11 @@ const THUMB = 14;
 export function Scrubber() {
   const controller = usePlaybackController();
   const { cursor, total } = usePlaybackState();
+  const trace = useSessionStore((s) => s.trace);
   const [active, setActive] = useState(false);
   const fraction = total === 0 ? 0 : cursor / total;
+  // The phases the page marked for itself, where it marked enough of them to read as phases.
+  const ticks = useMemo(() => phaseTicks(trace), [trace]);
   return (
     <div className="relative flex flex-1 items-center gap-3">
       {/*
@@ -30,39 +35,42 @@ export function Scrubber() {
           {cursor}
         </span>
       )}
-      <input
-        type="range"
-        aria-label="Step"
-        min={0}
-        max={total}
-        step={1}
-        value={cursor}
-        aria-valuetext={`Step ${String(cursor)} of ${String(total)}`}
-        onChange={(e) => {
-          controller.pause();
-          controller.seek(Number(e.target.value));
-        }}
-        onPointerDown={() => {
-          setActive(true);
-        }}
-        onPointerUp={() => {
-          setActive(false);
-        }}
-        onPointerEnter={() => {
-          setActive(true);
-        }}
-        onPointerLeave={() => {
-          setActive(false);
-        }}
-        onFocus={() => {
-          setActive(true);
-        }}
-        onBlur={() => {
-          setActive(false);
-        }}
-        className="range flex-1"
-        style={{ '--range-fill': `${String(fraction * 100)}%` } as CSSProperties}
-      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <input
+          type="range"
+          aria-label="Step"
+          min={0}
+          max={total}
+          step={1}
+          value={cursor}
+          aria-valuetext={`Step ${String(cursor)} of ${String(total)}`}
+          onChange={(e) => {
+            controller.pause();
+            controller.seek(Number(e.target.value));
+          }}
+          onPointerDown={() => {
+            setActive(true);
+          }}
+          onPointerUp={() => {
+            setActive(false);
+          }}
+          onPointerEnter={() => {
+            setActive(true);
+          }}
+          onPointerLeave={() => {
+            setActive(false);
+          }}
+          onFocus={() => {
+            setActive(true);
+          }}
+          onBlur={() => {
+            setActive(false);
+          }}
+          className="range w-full"
+          style={{ '--range-fill': `${String(fraction * 100)}%` } as CSSProperties}
+        />
+        <StepAxis ticks={ticks} total={total} thumb={THUMB} />
+      </div>
       <span className="text-ink-muted w-20 text-right font-mono text-[11px] tabular-nums">
         {cursor} / {total}
       </span>

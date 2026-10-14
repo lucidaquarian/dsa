@@ -85,7 +85,7 @@ describe('accessibility', () => {
     expect(document.title).toBe('Merge sort · AlgoGarden');
   });
 
-  it('leaves the arrow keys to the theme switch, the tabs, and the code listing', async () => {
+  it('leaves the arrow keys to the theme switch, the listing, and the input', async () => {
     render(<App initialPath="/sorting/bubble-sort?seed=3" />);
     await screen.findByRole('heading', { name: 'Bubble sort' });
     const controller = useSessionStore.getState().controller;
@@ -112,17 +112,21 @@ describe('accessibility', () => {
     fireEvent.keyDown(listing, { key: 'End' });
     expect(controller.getState().cursor).toBe(5);
 
-    // The Code and Learn tabs own their arrows as well.
-    const code = screen.getByRole('tab', { name: 'Code' });
-    code.focus();
-    fireEvent.keyDown(code, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'true');
+    // The Code and Learn tabs used to own their arrows too. They are gone: the listing is beside
+    // the drawing and Learn is a drawer, so the control whose arrows now have to be its own is
+    // the size slider in the input popover — holding an arrow key there resizes the list, and if
+    // the page took the key as well it would scrub at the same time.
+    fireEvent.click(screen.getByRole('button', { name: /^Input/ }));
+    const size = screen.getByRole('slider', { name: 'Values size' });
+    size.focus();
+    fireEvent.keyDown(size, { key: 'ArrowRight' });
     expect(controller.getState().cursor).toBe(5);
   });
 
   it('keeps focus on the size slider while it is being dragged with the keyboard', async () => {
     render(<App initialPath="/sorting/bubble-sort?seed=3" />);
     await screen.findByRole('heading', { name: 'Bubble sort' });
+    fireEvent.click(screen.getByRole('button', { name: /^Input/ }));
     const slider = screen.getByRole('slider', { name: 'Values size' });
     slider.focus();
     fireEvent.change(slider, { target: { value: '10' } });

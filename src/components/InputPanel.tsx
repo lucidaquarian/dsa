@@ -49,10 +49,12 @@ function IntArrayInput({
   field,
   value,
   editing,
+  commit,
 }: {
   field: IntArrayField;
   value: number[];
   editing: boolean;
+  commit: (value: unknown) => void;
 }) {
   const setInput = useSessionStore((s) => s.setInput);
   const input = useSessionStore((s) => s.input);
@@ -75,7 +77,10 @@ function IntArrayInput({
       return;
     }
     setError(null);
-    setInput({ ...asRecord(input), [field.key]: parsed.values });
+    // Not a commit when nothing changed. The editor is focused the moment the popover opens, so
+    // moving to the size slider blurs it — and staging the text it was already showing would
+    // light the "edited, not yet run" dot over an edit nobody made.
+    if (parsed.values.join(',') !== value.join(',')) commit(parsed.values);
   };
 
   const resize = (n: number) => {
@@ -161,9 +166,15 @@ function IntArrayInput({
   );
 }
 
-function IntInput({ field, value }: { field: IntField; value: number }) {
-  const setInput = useSessionStore((s) => s.setInput);
-  const input = useSessionStore((s) => s.input);
+function IntInput({
+  field,
+  value,
+  commit,
+}: {
+  field: IntField;
+  value: number;
+  commit: (value: unknown) => void;
+}) {
   const [text, setText] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
   const [seen, setSeen] = useState(value);
@@ -185,7 +196,7 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
       return;
     }
     setError(null);
-    if (n !== value) setInput({ ...asRecord(input), [field.key]: n });
+    if (n !== value) commit(n);
   };
 
   return (
@@ -223,9 +234,15 @@ function IntInput({ field, value }: { field: IntField; value: number }) {
   );
 }
 
-function StringInput({ field, value }: { field: StringField; value: string }) {
-  const setInput = useSessionStore((s) => s.setInput);
-  const input = useSessionStore((s) => s.input);
+function StringInput({
+  field,
+  value,
+  commit,
+}: {
+  field: StringField;
+  value: string;
+  commit: (value: unknown) => void;
+}) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
@@ -234,7 +251,7 @@ function StringInput({ field, value }: { field: StringField; value: string }) {
   }
   const apply = () => {
     const next = text.slice(0, field.maxLength);
-    if (next !== value) setInput({ ...asRecord(input), [field.key]: next });
+    if (next !== value) commit(next);
   };
   return (
     <label className="flex flex-col gap-1 text-xs">
@@ -357,48 +374,95 @@ function SelectInput({ field, value }: { field: SelectField; value: string }) {
   );
 }
 
-export function InputPanel({ schema }: { schema: InputSchema }) {
+/**
+ * Where a typed value goes while the input is staged.
+ *
+ * Editing and running used to be one act: a value applied on blur and the drawing changed under
+ * you, which is why an invalid one had to be explained by a line under the canvas — the only
+ * place that knew the drawing and the box had come apart. Staged, the gap is said at the control
+ * that caused it, and Run is the only commit.
+ *
+ * Only the typed fields stage. A size slider, a graph kind and a select cannot produce an illegal
+ * value and their whole point is the feedback, so they still act at once.
+ */
+export interface InputStaging {
+  /** Values typed but not yet run, by field key. */
+  staged: Record<string, unknown>;
+  stage: (key: string, value: unknown) => void;
+}
+
+export function InputPanel({ schema, staging }: { schema: InputSchema; staging?: InputStaging }) {
   const input = useSessionStore((s) => s.input);
+  const setInput = useSessionStore((s) => s.setInput);
   const regenerate = useSessionStore((s) => s.regenerate);
   const record = asRecord(input);
-  const [editing, setEditing] = useState(false);
-  // Only the value list hides behind Edit. A size slider, a graph kind or a select is one row
-  // that says what it does, and putting those behind a button would cost a click for nothing.
+  // In a popover the editor is why the popover was opened, so it is already open. In the rail it
+  // was closed by default: a two-row textarea there read as the most important thing in the card
+  // by sheer area, on a page whose pitch is the sentence above it.
+  const [editing, setEditing] = useState(staging !== undefined);
   const hasValues = schema.fields.some((f) => f.kind === 'intArray');
+  const commit = (key: string, value: unknown): void => {
+    if (staging) staging.stage(key, value);
+    else setInput({ ...record, [key]: value });
+  };
+  /** What a typed field shows: the staged value if there is one, else what ran. */
+  const shown = (key: string): unknown =>
+    staging !== undefined && key in staging.staged ? staging.staged[key] : record[key];
   return (
-    <div className="flex flex-col gap-2.5 p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="panel-title">Input</span>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={regenerate} className="btn" title="New random input (R)">
-            Randomize
-          </button>
-          {hasValues && (
-            <button
-              type="button"
-              className="btn"
-              aria-expanded={editing}
-              onClick={() => {
-                setEditing((v) => !v);
-              }}
-            >
-              {editing ? 'Done' : 'Edit'}
+    <div className="flex flex-col gap-2.5">
+      {staging === undefined && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="panel-title">Input</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={regenerate} className="btn" title="New random input (R)">
+              Randomize
             </button>
-          )}
+            {hasValues && (
+              <button
+                type="button"
+                className="btn"
+                aria-expanded={editing}
+                onClick={() => {
+                  setEditing((v) => !v);
+                }}
+              >
+                {editing ? 'Done' : 'Edit'}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {schema.fields.map((field) => {
         if (field.kind === 'intArray') {
-          const raw = record[field.key];
+          const raw = shown(field.key);
           const values = Array.isArray(raw)
             ? raw.filter((v): v is number => typeof v === 'number')
             : [];
-          return <IntArrayInput key={field.key} field={field} value={values} editing={editing} />;
+          return (
+            <IntArrayInput
+              key={field.key}
+              field={field}
+              value={values}
+              editing={editing}
+              commit={(v) => {
+                commit(field.key, v);
+              }}
+            />
+          );
         }
         if (field.kind === 'string') {
-          const raw = record[field.key];
+          const raw = shown(field.key);
           const value = typeof raw === 'string' ? raw : field.default;
-          return <StringInput key={field.key} field={field} value={value} />;
+          return (
+            <StringInput
+              key={field.key}
+              field={field}
+              value={value}
+              commit={(v) => {
+                commit(field.key, v);
+              }}
+            />
+          );
         }
         if (field.kind === 'graph') {
           const kindRaw = record[`${field.key}Kind`];
@@ -414,9 +478,18 @@ export function InputPanel({ schema }: { schema: InputSchema }) {
           return <SelectInput key={field.key} field={field} value={value} />;
         }
         if (field.kind === 'int') {
-          const raw = record[field.key];
+          const raw = shown(field.key);
           const value = typeof raw === 'number' ? raw : field.default;
-          return <IntInput key={field.key} field={field} value={value} />;
+          return (
+            <IntInput
+              key={field.key}
+              field={field}
+              value={value}
+              commit={(v) => {
+                commit(field.key, v);
+              }}
+            />
+          );
         }
         return null;
       })}
