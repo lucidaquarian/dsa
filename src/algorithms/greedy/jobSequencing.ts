@@ -85,10 +85,17 @@ export const jobSequencing = defineAlgorithm({
       }
       if (placed === -1) {
         refused++;
+        // Jobs are considered richest first, so an occupant is worth at least as much as the
+        // job being refused — not necessarily more. Two jobs paying the same is enough to make
+        // the stronger claim false, and that claim is the page's whole case for the order.
+        const occupants = Array.from({ length: job.deadline }, (_, s) => taken[s]).map(
+          (id) => jobs.find((one) => one.id === id)?.profit ?? 0,
+        );
+        const dearer = occupants.every((profit) => profit > job.profit);
         t.line(5)
           .say(
-            `Every slot up to ${String(job.deadline)} is already taken by something worth more, ` +
-              `so ${job.id} cannot run at all.`,
+            `Every slot up to ${String(job.deadline)} is already taken by something worth ` +
+              `${dearer ? 'more' : 'at least as much'}, so ${job.id} cannot run at all.`,
           )
           .note(`${job.id} refused`);
         show();

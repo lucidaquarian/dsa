@@ -6,7 +6,17 @@ export interface KeysInput {
   m: number;
 }
 
-export function keysSchema(defaultM = 7): InputSchema {
+/**
+ * The widest table the multiplication page draws. The division page wants a prime and stops at
+ * 13; multiplication hashing wants a power of two and generates 16, which the clamp in
+ * `cleanKeys` used to cut back to 13 — so that page animated a table of 13 slots while its own
+ * Edit panel showed m = 16. A page's declared ceiling and the clamp its `run` applies have to
+ * be the same number, so both are read off this one.
+ */
+export const M_LIMIT = 16;
+const M_PRIME_LIMIT = 13;
+
+export function keysSchema(defaultM = 7, maxM = M_PRIME_LIMIT): InputSchema {
   return {
     fields: [
       {
@@ -17,7 +27,7 @@ export function keysSchema(defaultM = 7): InputSchema {
         range: [0, 99],
         distinct: true,
       },
-      { kind: 'int', key: 'm', label: 'Table size m', range: [2, 13], default: defaultM },
+      { kind: 'int', key: 'm', label: 'Table size m', range: [2, maxM], default: defaultM },
     ],
   };
 }
@@ -94,6 +104,9 @@ export function parseWords(text: string, unique = true): string[] {
 }
 
 /** Keys deduplicated in order; the table size clamped to the schema range. */
-export function cleanKeys(input: KeysInput): KeysInput {
-  return { keys: [...new Set(input.keys)], m: Math.max(2, Math.min(13, Math.floor(input.m))) };
+export function cleanKeys(input: KeysInput, maxM = M_PRIME_LIMIT): KeysInput {
+  return {
+    keys: [...new Set(input.keys)],
+    m: Math.max(2, Math.min(maxM, Math.floor(input.m))),
+  };
 }
