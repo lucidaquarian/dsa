@@ -1,6 +1,6 @@
 import { defineAlgorithm } from '@/engine/registry';
 import { HashTracer } from '@/engine/tracer';
-import { cleanKeys, generateKeys, keysSchema, type KeysInput } from './input';
+import { cleanKeys, generateKeys, keysSchema, M_LIMIT, type KeysInput } from './input';
 import { chainStats, markCollisions } from './shared';
 
 const source = `const A = (Math.sqrt(5) - 1) / 2; // 0.618…, Knuth's choice
@@ -34,10 +34,11 @@ export const hashMultiplication = defineAlgorithm({
   complexity: { time: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' }, space: 'O(m)' },
   tags: ['hash-function', 'golden-ratio', 'chaining', 'collisions'],
   source: { ts: source },
-  inputSchema: keysSchema(8),
+  // Up to 16, because the generator offers a power of two: that is the case this hash is for.
+  inputSchema: keysSchema(8, M_LIMIT),
   generateInput: (seed) => generateKeys(seed, [8, 10, 16][seed % 3]),
   run(input: KeysInput) {
-    const { keys, m } = cleanKeys(input);
+    const { keys, m } = cleanKeys(input, M_LIMIT);
     const t = HashTracer.empty(m, 'chaining');
     t.line(8)
       .say(`An empty table with m = ${m} buckets. m need not be prime here: A does the mixing.`)
