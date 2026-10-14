@@ -15,6 +15,8 @@ export interface GraphInputOptions {
   directed?: boolean;
   weighted?: boolean;
   weightRange?: [number, number];
+  /** False on a page that cannot take a pair joined both ways; see `GraphField`. */
+  antiparallel?: boolean;
 }
 
 export function graphSchema(o: GraphInputOptions): InputSchema {
@@ -28,8 +30,26 @@ export function graphSchema(o: GraphInputOptions): InputSchema {
     directed: o.directed,
     weighted: o.weighted,
     weightRange: o.weightRange,
+    antiparallel: o.antiparallel,
   };
   return { fields: [field] };
+}
+
+/**
+ * A preset, oriented the way the page that offers it reads graphs.
+ *
+ * Presets are stored one way and offered on pages that need them another: `classic-7` is stored
+ * undirected, and floyd-warshall, graph-transpose and transitive-closure all read it as directed
+ * (each one's `run` sets `directed: true` on the spec before using it). Both doors into a page —
+ * the generator and the Edit panel's dropdown — have to apply the page's own orientation, or the
+ * page's schema refuses the graph its own dropdown just set.
+ */
+export function presetFor(name: string, o: { directed?: boolean }): GraphSpec | undefined {
+  const preset = PRESETS[name];
+  if (preset === undefined || o.directed === undefined || o.directed === preset.directed) {
+    return preset;
+  }
+  return { ...preset, directed: o.directed };
 }
 
 /** Seeded input: alternates over the offered kinds so random play shows each generator. */
@@ -42,7 +62,7 @@ export function generateGraphInput(
   const kinds = [...o.kinds, ...(o.presets ?? []).map((p) => `preset:${p}`)];
   const kind = kinds[seed % kinds.length] ?? o.kinds[0] ?? 'connected';
   const graph = kind.startsWith('preset:')
-    ? (PRESETS[kind.slice(7)] ?? generateGraph('connected', seed, size.default))
+    ? (presetFor(kind.slice(7), o) ?? generateGraph('connected', seed, size.default))
     : generateGraph(kind as GraphKind, seed, size.default, {
         directed: o.directed,
         weighted: o.weighted,

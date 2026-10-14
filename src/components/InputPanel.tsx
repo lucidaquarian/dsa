@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { generateGraph, PRESETS } from '@/algorithms/graphs/generate';
+import { generateGraph } from '@/algorithms/graphs/generate';
+import { presetFor } from '@/algorithms/graphs/input';
 import { createRng, randomSeed } from '@/engine/random';
 import type {
   InputSchema,
@@ -283,7 +284,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
   const input = useSessionStore((s) => s.input);
   const options = [...field.kinds, ...(field.presets ?? []).map((p) => `preset:${p}`)];
   const build = (nextKind: string, nextSize: number) => {
-    const preset = nextKind.startsWith('preset:') ? PRESETS[nextKind.slice(7)] : undefined;
+    const preset = nextKind.startsWith('preset:') ? presetFor(nextKind.slice(7), field) : undefined;
     const known = field.kinds.find((k) => k === nextKind) ?? field.kinds[0] ?? 'connected';
     const graph =
       preset ??

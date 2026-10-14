@@ -49,10 +49,31 @@ function selectionByKey(values: number[]): number[] {
   return out;
 }
 
-function keepsArrivalOrder(out: number[]): boolean {
-  return out.every(
-    (v, i) => i === 0 || key(out[i - 1] ?? 0) !== key(v) || arrival(out[i - 1] ?? 0) < arrival(v),
-  );
+/**
+ * The equal-key pairs a sort left in the other order from the one they went in, as the indices
+ * of the second of each pair.
+ *
+ * Stability is a statement about the input's order. The generator always labels a value with
+ * its own position, so there the units digit and the input order are the same thing — but a
+ * hand-typed row need not be: `[11, 10, 20, 30]` says 10 arrived first and presents 11 first,
+ * and the page, reading the labels alone, called that the sort's doing and named an index
+ * nothing had moved to. Two identical values were worse: same key, same label, so neither
+ * `arrival(prev) < arrival(v)` nor `arrival(prev) > arrival(v)` held of them, and the page
+ * chose its sentence with the first predicate and filled the indices in from the second. On
+ * `[10, 10, 20, 30]` it announced that the order "broke at indices" and then had nothing to
+ * name. One function for both halves, measured against the input, cannot disagree with itself.
+ */
+function reorderedPairs(before: readonly number[], after: readonly number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < after.length; i++) {
+    const prev = after[i - 1] ?? 0;
+    const here = after[i] ?? 0;
+    if (key(prev) !== key(here)) continue;
+    // `indexOf` for both, so two copies of one value compare equal and count as in order:
+    // nothing can tell them apart in the output either.
+    if (before.indexOf(prev) > before.indexOf(here)) out.push(i);
+  }
+  return out;
 }
 
 /**
@@ -68,7 +89,7 @@ function generateStabilityInput(seed: number, size = 9): SortInput {
   for (let attempt = 0; attempt < 12; attempt++) {
     const keys = Array.from({ length: size }, () => rng.int(1, 3));
     const values = keys.map((k, i) => k * 10 + i);
-    if (!keepsArrivalOrder(selectionByKey(values))) return { values };
+    if (reorderedPairs(values, selectionByKey(values)).length > 0) return { values };
   }
   const forced = Array.from({ length: size }, (_, i) => (i < 2 ? 3 : rng.int(1, 2)));
   forced[size - 1] = 1;
@@ -167,22 +188,11 @@ export const stabilityDemo = defineAlgorithm({
       }
     }
 
-    const kept = (out: number[]): boolean =>
-      out.every(
-        (v, i) =>
-          i === 0 || key(out[i - 1] ?? 0) !== key(v) || arrival(out[i - 1] ?? 0) < arrival(v),
-      );
-
-    const stableKept = kept(stable);
-    const unstableKept = kept(unstable);
-    const broken = unstable
-      .map((_, i) => i)
-      .filter(
-        (i) =>
-          i > 0 &&
-          key(unstable[i - 1] ?? 0) === key(unstable[i] ?? 0) &&
-          arrival(unstable[i - 1] ?? 0) > arrival(unstable[i] ?? 0),
-      );
+    // One rule for the sentence and the indices in it: the list is empty exactly when the
+    // sentence says nothing was disturbed.
+    const broken = reorderedPairs(values, unstable);
+    const stableKept = reorderedPairs(values, stable).length === 0;
+    const unstableKept = broken.length === 0;
 
     t.line(8)
       .say(
@@ -192,7 +202,14 @@ export const stabilityDemo = defineAlgorithm({
           (unstableKept
             ? 'On this particular input nothing was disturbed; try another and it will be.'
             : `Here the arrival order broke at ${broken.length === 1 ? 'index' : 'indices'} ` +
-              `${broken.join(', ')} — the units digits run backwards.`),
+              `${broken.join(', ')} — ${
+                // True on every generated input, where a value's label is its own position. A
+                // typed row need not be in label order, and then the pair is out of the order it
+                // went in without the digits reading backwards, so the clause says which it is.
+                broken.every((i) => arrival(unstable[i - 1] ?? 0) > arrival(unstable[i] ?? 0))
+                  ? 'the units digits run backwards'
+                  : 'those values came out in the other order from the one they went in'
+              }.`),
       )
       .panels(
         u({ type: 'markSorted', indices: Array.from({ length: n }, (_, i) => i) }),

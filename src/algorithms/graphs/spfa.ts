@@ -124,13 +124,19 @@ export const spfa = defineAlgorithm({
       pops.set(u, seen);
       showQueue();
 
-      if (seen >= n) {
+      // The start's first trip through the queue is its initialisation, not an improvement, so
+      // it is not charged against the bound. Counting it made a one-node graph a negative cycle:
+      // one node, no arcs, no improvement at all, and that single initial pop already satisfied
+      // `1 >= 1`. For every larger graph the bound was already sound, which is why only n = 1
+      // showed it.
+      const charged = seen - (u === s ? 1 : 0);
+      if (charged >= n) {
         negativeCycle = true;
         t.line(10)
           .say(
-            `${t.label(u)} has come off the queue ${plural(seen, 'time')}. A node cannot improve ` +
-              `more than ${String(n - 1)} times unless going round some cycle keeps lowering the ` +
-              'total, so there is a negative cycle and no shortest path exists.',
+            `${t.label(u)} has been improved and re-queued ${plural(charged, 'time')}. A node ` +
+              `cannot improve more than ${String(n - 1)} times unless going round some cycle ` +
+              'keeps lowering the total, so there is a negative cycle and no shortest path exists.',
           )
           .highlightNode([u], 'error');
         break;

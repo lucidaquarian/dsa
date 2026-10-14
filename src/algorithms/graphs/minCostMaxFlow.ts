@@ -68,6 +68,10 @@ export const minCostMaxFlow = defineAlgorithm({
     size: OPTS.size,
     directed: true,
     weighted: true,
+    // Unlike the four max-flow pages, this one prices what it sends, and the shared residual
+    // network cannot tell an undo from a real arc running the same way. The layered generator
+    // never produces such a pair; the editor and a link can.
+    antiparallel: false,
   }),
   generateInput: (seed) =>
     generateGraphInput(seed, {

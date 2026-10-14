@@ -107,13 +107,20 @@ describe('Fibonacci', () => {
   it('quotes one growth rate for all three cases, because there is only one', () => {
     const { best, average, worst } = fibRecursive.complexity.time;
     expect([best, average, worst]).toEqual(['O(φⁿ)', 'O(φⁿ)', 'O(φⁿ)']);
-    // And the quoted rate is the one the page's own call count follows: doubling n multiplies the
-    // calls by about φ² ≈ 2.6, not by 2² = 4.
+    // And the quoted rate is the one the page's own call count follows: three more levels
+    // multiply the calls by about φ³ ≈ 4.2, not by 2³ = 8.
+    //
+    // Measured at 4 and 7 rather than 7 and 14. The field declares n up to 7 and `run` now
+    // honours that bound, because trusting `input.n` is how a page handed an input with no n at
+    // all recursed on NaN until the engine stopped it. The ratio converges quickly enough for
+    // three levels to show it, and the test above pins the count exactly at every n in range.
     const calls = (n: number): number =>
       Number(result(lastComposite(fibRecursive.run({ n }))).calls ?? 0);
-    const ratio = calls(14) / calls(7);
-    expect(ratio).toBeGreaterThan(Math.pow(1.618, 7) * 0.9);
-    expect(ratio).toBeLessThan(Math.pow(1.618, 7) * 1.1);
+    expect(calls(4)).toBe(2 * refFib(5) - 1);
+    expect(calls(7)).toBe(2 * refFib(8) - 1);
+    const ratio = calls(7) / calls(4);
+    expect(ratio).toBeGreaterThan(Math.pow(1.618, 3) * 0.9);
+    expect(ratio).toBeLessThan(Math.pow(1.618, 3) * 1.1);
   });
 
   it('the memo tree records a hit for every subproblem above the leaves exactly once', () => {

@@ -156,11 +156,35 @@ export interface GraphField {
   directed?: boolean;
   weighted?: boolean;
   weightRange?: [number, number];
+  /**
+   * False when the page cannot take a pair of nodes joined in both directions.
+   *
+   * The residual network the flow pages share gives one number to each ordered pair, which is
+   * exactly right for the max-flow question: with real arcs both ways that number is
+   * cap(v,u) − f(v,u) + f(u,v), the residual capacity. It cannot carry a price, though.
+   * Traversing B→A is either sending real flow at B→A's own cost or undoing flow on A→B at
+   * minus A→B's cost, and `min-cost-max-flow` has one number to put either in — so it priced
+   * an undo at the forward arc's cost and published a total cost of −5 on a two-node network
+   * whose only maximum flow costs 4. The max-flow pages are unaffected and still accept such a
+   * network.
+   */
+  antiparallel?: boolean;
 }
 export type InputField = IntArrayField | IntField | StringField | SelectField | GraphField;
 
 export interface InputSchema {
   fields: InputField[];
+  /**
+   * One rule about the input as a whole, for what no single field can say.
+   *
+   * `segmented-sieve` is the case that needed it: a window start and a window end, each legal on
+   * its own anywhere in its range, and every pair legal too except for the width between them.
+   * Every step of that page holds a snapshot of every cell in the window, so the trace grows
+   * with the square of the width — measured at 3.3GB for 4,000 numbers, and the 9,199 the two
+   * fields allow ran an 8GB heap out after two minutes. A field cannot see its neighbour, so the
+   * schema says it here. Returns the message to show, or null when the input keeps to the rule.
+   */
+  check?: (input: Record<string, unknown>) => string | null;
 }
 
 export interface Complexity {
