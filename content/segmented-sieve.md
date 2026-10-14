@@ -17,7 +17,7 @@ procedure SEGMENTED(lo, hi)
   base ← SIEVE(⌊√hi⌋)                    // every prime that can matter
   composite ← array of hi − lo + 1 falses
   for p in base
-    start ← max(p × p, ⌈lo / p⌉ × p)     // first multiple inside the window
+    start ← max(p × p, ⌈lo / p⌉ × p)     // first multiple at or above lo and p²
     for m from start to hi step p
       composite[m − lo] ← true           // offset, not the number
   return every k in lo..hi with composite[k − lo] false

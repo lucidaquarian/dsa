@@ -81,14 +81,22 @@ export const exponentialSearch = defineAlgorithm({
 
     let lo = bound >> 1;
     let hi = Math.min(bound, n - 1);
+    // Only the right half of the bracket was ruled out unseen. When the doubling ran at all it
+    // read 0, 1, 2, ... up to `lo`, every one of them below the target, so that side is ruled
+    // out by what those probes saw rather than without looking at it — which is why the clause
+    // about it is gated on `lo`, zero being the case where the doubling never ran.
     t.line(6)
       .say(
         bound >= n
           ? `The bound ran past the end of the array, so the search settles on indices ` +
               `${String(lo)} to ${String(hi)} — the last stretch that could hold it.`
           : `${String(t.get(hi))} at index ${String(hi)} is at or past ${String(target)}, so it ` +
-              `can only be between indices ${String(lo)} and ${String(hi)}. Everything outside ` +
-              'that has been ruled out without being looked at.',
+              `can only be between indices ${String(lo)} and ${String(hi)}. Nothing past ` +
+              `${String(hi)} has been looked at` +
+              (lo > 0
+                ? `, and the doubling probes that got here all came in below ${String(target)}, ` +
+                  `so nothing before index ${String(lo)} can hold it.`
+                : '.'),
       )
       .range('bound', lo, hi);
     t.highlight([], 'compare');

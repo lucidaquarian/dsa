@@ -105,19 +105,22 @@ export const caseAnalysis = defineAlgorithm({
           : comparisons > guess.best && comparisons < guess.worst;
     /**
      * Where the count actually landed. A shuffle can come out on an endpoint, and 52 of the 891
-     * (size, seed) pairs the fields allow do: 30 of the 99 seeds at the minimum size of 4 cost
-     * exactly n(n−1)/2, and one of them comes out already in order. The sentence asserted the
-     * strict middle on every random input, so on those it said a count lay between two numbers
-     * it was equal to. Insertion sort reaches n−1 only on a sorted array and n(n−1)/2 only on a
-     * reversed one, so naming the shuffle is as safe as naming the count.
+     * (size, seed) pairs the fields allow do: at the minimum size of 4, 25 of the 99 seeds cost
+     * exactly n(n−1)/2 and 5 cost exactly n−1. Neither endpoint pins the arrangement, though,
+     * which is what an earlier draft of this sentence assumed: only 3 of those 25 are reversed
+     * and only 2 of the 5 are in order, because an insertion can also end by running off the
+     * front of the array rather than by meeting a value it does not have to move. So the
+     * sentence names what the count means — every insertion at its own ceiling, or every
+     * insertion stopping after one comparison — and names no arrangement at all.
      */
     const landed =
       comparisons === guess.best
-        ? `the best case's ${String(guess.best)} exactly, because this shuffle came out already ` +
-          `in order`
+        ? `the best case's ${String(guess.best)} exactly: one comparison for each value after ` +
+          `the first, which is the floor, because no insertion can stop before it has compared ` +
+          `once`
         : comparisons === guess.worst
-          ? `the worst case's ${String(guess.worst)} exactly, because this shuffle came out ` +
-            `fully reversed`
+          ? `the worst case's ${String(guess.worst)} exactly: every insertion made as many ` +
+            `comparisons as its own position allows, which is the ceiling`
           : `between the best case's ${String(guess.best)} and the worst case's ` +
             String(guess.worst);
     t.line(11)
