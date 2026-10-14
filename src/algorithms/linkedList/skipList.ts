@@ -328,7 +328,14 @@ export const skipList = defineAlgorithm({
         if (next < 0) {
           t.line(L.look)
             .say(
-              `Nothing further along level ${level}, so there is nothing to compare. Drop a level.`,
+              // Level 0 is the last pass the outer loop runs, so neither way out of a lane can be
+              // followed by a drop there; and since every column reaches level 0, running out of
+              // lane there means standing on the last column of the list.
+              level > 0
+                ? `Nothing further along level ${level}, so there is nothing to compare. Drop a level.`
+                : `Nothing further along level 0, and level 0 holds every key — so ${nameOf(at)} is ` +
+                    `the last column and nothing in the list is past it. No level below to drop to ` +
+                    'either: the walk ends here.',
             )
             .panels(...towerMark(null, 'compare'));
           break;
@@ -340,8 +347,11 @@ export const skipList = defineAlgorithm({
         if (keyAt(next) > target) {
           t.line(L.look)
             .say(
-              `${keyAt(next)} overshoots ${target}. The answer, if there is one, lies between here and ` +
-                'there — so drop a level, where the steps are shorter, and look again from the same place.',
+              level > 0
+                ? `${keyAt(next)} overshoots ${target}. The answer, if there is one, lies between here and ` +
+                    'there — so drop a level, where the steps are shorter, and look again from the same place.'
+                : `${keyAt(next)} overshoots ${target}. Level 0 holds every key, so there is nothing ` +
+                    'between here and there, and no level below to drop to: the walk ends here.',
             )
             .panels(...towerMark(null, 'compare'));
           break;
@@ -373,8 +383,14 @@ export const skipList = defineAlgorithm({
         found
           ? `Level 0 is where every key lives, and the walk ended on ${target}. Found, after ` +
               `${plural(compares, 'comparison')} and ${plural(drops, 'drop')} down through the lanes.`
-          : `The walk ended on ${nameOf(at)} and the next key is past ${target}, so ${target} is not ` +
-              `in the list. That took ${plural(compares, 'comparison')}.`,
+          : // The level-0 lane ended either on an overshoot, where the next key exists and is the
+            // adjacent column, or on running out of columns, where there is no next key to blame.
+            at === count - 1
+            ? `The walk ended on ${nameOf(at)}, the last column on level 0, with no key after it ` +
+              `at all — so ${target} is not in the list. That took ${plural(compares, 'comparison')}.`
+            : `The walk ended on ${nameOf(at)} and the next key on level 0 is ${keyAt(at + 1)}, ` +
+              `past ${target} — and level 0 holds every key, so ${target} is not in the list. ` +
+              `That took ${plural(compares, 'comparison')}.`,
       )
       .panels(...towerMark(at, 'found'));
 
@@ -420,7 +436,8 @@ export const skipList = defineAlgorithm({
     t.line(L.search)
       .say(
         'The search that matters is the one drawn again here: down and right, never left, never ' +
-          'back up. Each drop happens exactly where the next key in the lane overshot the target.',
+          'back up. Each drop happens where the lane runs out: either the next key in it ' +
+          'overshoots the target, or there is no next key at all.',
       )
       .panels(
         ...Array.from({ length: top + 1 }, (_, i) => top - i).flatMap((level) => seen(level)),
