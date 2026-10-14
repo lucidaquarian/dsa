@@ -1,4 +1,5 @@
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import { fibTracer, grid, tree } from './fibShared';
 import { generateN, nSchema, type NInput } from './input';
 
@@ -23,7 +24,10 @@ export const fibRecursive = defineAlgorithm({
   inputSchema: nSchema(7, 6),
   generateInput: (seed) => generateN(seed, 4, 6),
   run(input: NInput) {
-    const n = input.n;
+    // Clamped, not trusted: an input that omits the field is legal (see engine/validate.ts)
+    // and `undefined` here reached the recursion and the grid as NaN — `k <= 1` false for
+    // ever, one event per call until the engine's ceiling stopped it, ten seconds later.
+    const n = clampInt(input.n, 0, 7, 6);
     const t = fibTracer(n, 'calls');
     const calls: number[] = Array.from({ length: n + 1 }, () => 0);
     let total = 0;

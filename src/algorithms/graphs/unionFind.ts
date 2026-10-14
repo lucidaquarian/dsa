@@ -1,5 +1,6 @@
 import { createRng } from '@/engine/random';
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import type { GraphSpec } from '@/engine/reducers/graph';
 import { GraphTracer } from '@/engine/tracer';
 
@@ -105,7 +106,9 @@ export const unionFind = defineAlgorithm({
     return { n, ops: generateUfOps(seed, n) };
   },
   run(input: UnionFindInput) {
-    const n = input.n;
+    // Clamped, not trusted: an input that omits the field is legal (see engine/validate.ts),
+    // and `Array.from({ length: NaN })` is empty while the drawn forest is not.
+    const n = clampInt(input.n, 2, 16, 8);
     const ops = parseUfOps(input.ops, n);
     const t = GraphTracer.fromSpec(forestSpec(n));
     const parent = Array.from({ length: n }, (_, i) => i);

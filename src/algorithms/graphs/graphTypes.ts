@@ -71,6 +71,16 @@ export const graphTypes = defineAlgorithm({
     });
     say();
 
+    if (n === 0) {
+      // Every verdict below is defined on the empty graph — nothing reached of nothing is one
+      // piece, there is no cycle, two colours suffice vacuously — but the opening sentence asks
+      // the tracer for the label of `ids[0] ?? ''`, which throws `Unknown node id: `. A graph
+      // with no nodes is no longer a legal input here; this answers it rather than relying on
+      // the schema to keep it away.
+      t.line(2).say('The graph has no nodes, so there is no shape to describe.').note('empty');
+      return t.finish();
+    }
+
     // ---- connected? -------------------------------------------------------
     const start = ids[0] ?? '';
     const seen = new Set<string>([start]);

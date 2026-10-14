@@ -142,7 +142,8 @@ export const manacher = defineAlgorithm({
     let best = 0;
     for (let i = 1; i < n; i++) if ((p[i] ?? 0) > (p[best] ?? 0)) best = i;
     const radius = p[best] ?? 0;
-    const answer = text.slice((best - radius) / 2, (best + radius) / 2).join('');
+    const answerChars = text.slice((best - radius) / 2, (best + radius) / 2);
+    const answer = answerChars.join('');
     const naive = naiveExpansions(text);
 
     t.line(12)
@@ -160,7 +161,11 @@ export const manacher = defineAlgorithm({
     t.pointer('i', null);
     t.auxiliary('result', 'map', {
       'longest palindrome': answer,
-      'its length': answer.length,
+      // The characters of the answer, not its UTF-16 units: `text` is built with `Array.from`,
+      // so the radius printed in the same breath is a code-point count, and `String#length`
+      // made the panel state a length the same panel contradicted — '😀' of length 2 beside a
+      // largest reach of 1.
+      'its length': answerChars.length,
       'character comparisons': expansions,
       'expanding around every centre': naive,
     });

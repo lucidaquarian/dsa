@@ -123,6 +123,11 @@ export const bidirectionalBfs = defineAlgorithm({
     );
 
     if (s === goal) {
+      // On every other input the opening step armed above is emitted by `mark()` below. This
+      // branch returns before reaching it, so it is emitted here instead: a step armed and never
+      // emitted is what the tracer refuses at the next `line()`, which is why the one answer
+      // this page wrote code to report — a distance of 0 — could not be reached at all.
+      t.highlightNode([s], 'compare');
       t.line(2)
         .say('Start and goal are the same node; the distance is 0.')
         .highlightNode([s], 'found');

@@ -162,6 +162,8 @@ export const ahoCorasick = defineAlgorithm({
   generateInput: generateAhoInput,
   run(input: AhoInput) {
     const text = Array.from(input.text).slice(0, MAX_AHO_TEXT);
+    /** A pattern's width in the same unit as the text and the trie: drawn cells, not UTF-16. */
+    const cpLength = (value: string): number => Array.from(value).length;
     const patterns = cleanPatterns(input.patterns);
     const nodes = buildTrie(patterns);
     const positions = layoutTrie(nodes);
@@ -352,7 +354,13 @@ export const ahoCorasick = defineAlgorithm({
       const found = out.get(current) ?? [];
       for (const pattern of found) {
         matches.push({ end: i, pattern });
-        for (let k = 0; k < pattern.length; k++) matched.push(i - pattern.length + 1 + k);
+        // The pattern is measured in code points, like the text and like the trie: `i` counts
+        // entries of `Array.from(input.text)` and the trie branches on `for (const c of
+        // pattern)`, so `pattern.length` — UTF-16 units — was the one quantity here in a
+        // different unit. One astral character is two units for a single drawn cell, so a match
+        // ending at cell 0 pushed index -1 and the array reducer refused it outright.
+        const width = cpLength(pattern);
+        for (let k = 0; k < width; k++) matched.push(i - width + 1 + k);
       }
       if (found.length > 0) {
         t.line(24)
@@ -387,7 +395,7 @@ export const ahoCorasick = defineAlgorithm({
       matches:
         matches.length === 0
           ? 'none'
-          : matches.map((m) => `${m.pattern}@${String(m.end - m.pattern.length + 1)}`).join(' '),
+          : matches.map((m) => `${m.pattern}@${String(m.end - cpLength(m.pattern) + 1)}`).join(' '),
       'characters read': text.length,
       'failure fallbacks': fallbacks,
     });

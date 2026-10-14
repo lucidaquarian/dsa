@@ -1,5 +1,6 @@
 import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import { GridTracer } from '@/engine/tracer';
 import type { CellRef, CellValue } from '@/engine/trace';
 import {
@@ -42,7 +43,10 @@ export const millerRabin = defineAlgorithm({
   inputSchema: numberSchema,
   generateInput: (seed) => generateWitnessCandidate(seed),
   run(input: NumberInput) {
-    const n = Math.max(3, Math.round(input.n)) | 1;
+    // `clampInt`, not `Math.max`: an input that omits the field is legal (see
+    // engine/validate.ts), and `Math.max(3, NaN) | 1` is 1 — the bitwise OR coerces NaN to 0 and
+    // undoes the clamp — after which `splitOdd(0)` halves zero for ever.
+    const n = clampInt(input.n, 3, 99999, 899) | 1;
     const { d, s } = splitOdd(n - 1);
     const columns = s + 1;
     const cells: CellValue[][] = BASES.map(() => Array.from({ length: columns }, () => null));

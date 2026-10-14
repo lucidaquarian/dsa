@@ -34,7 +34,12 @@ export const buildHeap = defineAlgorithm({
     const firstInternal = Math.floor(n / 2) - 1;
     h.line(2)
       .say(
-        `Leaves (indices ${firstInternal + 1} to ${n - 1}) are already heaps. Sift down each internal node from index ${firstInternal} back to 0.`,
+        // At n = 1 there is no internal node and firstInternal is -1, which must not be
+        // interpolated: it would name an index that does not exist and read as a range
+        // running forwards rather than an empty one.
+        firstInternal < 0
+          ? 'The one node is a leaf, so it is already a heap: the loop has no internal node to sift down.'
+          : `Leaves (indices ${firstInternal + 1} to ${n - 1}) are already heaps. Sift down each internal node from index ${firstInternal} back to 0.`,
       )
       .note('start');
     for (let start = firstInternal; start >= 0; start--) {

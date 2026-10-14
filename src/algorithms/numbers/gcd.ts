@@ -1,5 +1,6 @@
 import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import { GridTracer } from '@/engine/tracer';
 import type { CellRef, CellValue } from '@/engine/trace';
 import { gcdSchema, generatePair, type PairInput } from './input';
@@ -32,8 +33,10 @@ export const extendedGcd = defineAlgorithm({
   inputSchema: gcdSchema,
   generateInput: (seed) => generatePair(seed),
   run(input: PairInput) {
-    const a0 = Math.max(1, Math.round(input.a));
-    const b0 = Math.max(1, Math.round(input.b));
+    // `clampInt`, not `Math.max`: an input that omits a field is legal (see engine/validate.ts),
+    // and `Math.max(1, NaN)` is NaN, which the loop below never leaves — `NaN !== 0` for ever.
+    const a0 = clampInt(input.a, 1, 9999, 1071);
+    const b0 = clampInt(input.b, 1, 9999, 462);
     const rows: [number, number, number, number][] = [];
     {
       let a = a0;

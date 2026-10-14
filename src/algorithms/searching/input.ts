@@ -93,14 +93,28 @@ export function generatePeakInput(seed: number, size = 13): PeakInput {
   const at = rng.int(1, size - 2);
   const peak = rng.int(60, 99);
   const values: number[] = [];
+  /**
+   * A step down that leaves room for the `more` values still to be placed beyond the next one,
+   * each of them at least 1 and each strictly below the one before — the strict decrease on both
+   * sides is what makes the input unimodal, and the floor is what keeps it inside the field.
+   *
+   * The walk used to subtract 2 to 6 with nothing stopping it at the bottom of the declared
+   * range, so a long side ran under 1 and past zero: at the default size of 13, six seeds in the
+   * first three million generate a value the page's own field refuses (82741 is the first, with
+   * a trailing 0), and at size 24, which the schema also allows, about one seed in four does —
+   * the lowest seen being -52. The symptom is the one `schemaAgreement.test.ts` exists for: the
+   * Edit panel refusing the numbers already on screen.
+   */
+  const stepDown = (from: number, more: number): number =>
+    Math.max(1, Math.min(rng.int(2, 6), from - 1 - more));
   let v = peak;
   for (let i = at; i >= 0; i--) {
     values[i] = v;
-    v -= rng.int(2, 6);
+    v -= stepDown(v, i - 1);
   }
   v = peak;
   for (let i = at + 1; i < size; i++) {
-    v -= rng.int(2, 6);
+    v -= stepDown(v, size - 1 - i);
     values[i] = v;
   }
   return { values };

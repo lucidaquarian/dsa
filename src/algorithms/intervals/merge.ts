@@ -90,12 +90,18 @@ export const intervalMerging = defineAlgorithm({
 
       if (next.start <= open.end) {
         const grew = next.end > open.end;
+        // The threshold the code compared against, saved before the stretch overwrites it.
+        // Interpolating `open.end` on both sides of the sentence reports the test as
+        // `next.start <= max(open.end, next.end)`, which would merge intervals that do not
+        // overlap at all; the touching case makes it plainest, where what makes the merge
+        // happen is that 2 is not past 2, not that 2 is not past 7.
+        const wasOpenTo = open.end;
         open.end = Math.max(open.end, next.end);
         t.line(7)
           .say(
             grew
-              ? `${String(next.start)} is not past ${String(open.end)}, so they belong together: ` +
-                  `stretch the block out to ${String(open.end)}.`
+              ? `${String(next.start)} is not past ${String(wasOpenTo)}, so they belong ` +
+                  `together: stretch the block out to ${String(open.end)}.`
               : `${next.id} finishes inside the block already, so the block does not change — ` +
                   'being swallowed whole is still a merge.',
           )
