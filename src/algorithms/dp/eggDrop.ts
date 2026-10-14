@@ -111,14 +111,33 @@ export const eggDrop = defineAlgorithm({
 
     const answer = dp[eggs]?.[floors] ?? 0;
     const linear = floors;
+    // The fewest drops any egg count could need: a drop answers break or hold, so d drops tell
+    // apart at most 2^d outcomes, and there are floors + 1 places the breaking point can sit.
+    // Three eggs reach that bound at every floor count the panel allows and two eggs reach it at
+    // most of them, so the closing sentence has to look before it claims a gap above it.
+    let bound = 0;
+    for (let reach = 1; reach <= floors; reach *= 2) bound += 1;
+    const closing =
+      eggs === 1
+        ? `${plural(answer, 'drop')} for one egg and ${plural(floors, 'floor')}: with nothing ` +
+          `held in reserve, the walk up from the bottom is the whole strategy, so the answer is ` +
+          `the floor count itself.`
+        : `${plural(answer, 'drop')} is enough for ${plural(eggs, 'egg')} and ` +
+          `${plural(floors, 'floor')}, against ${plural(linear, 'drop')} with one egg. No number ` +
+          `of eggs can manage fewer than ${plural(bound, 'drop')} — that is ` +
+          `⌈log₂ ${String(floors + 1)}⌉, since a drop answers only break or hold and there ` +
+          `are ${String(floors + 1)} places the breaking point could sit. ` +
+          (answer === bound
+            ? `Here the eggs reach that bound already: at this size the risk of breaking costs ` +
+              `nothing.`
+            : `Here they do not: a broken egg sends you back to walking one floor at a time, ` +
+              `and that is what holds the answer above it.` +
+              (eggs === 2
+                ? ` With two eggs the count grows like the square root of the floors rather than ` +
+                  `their logarithm.`
+                : ''));
     t.line(13)
-      .say(
-        `${plural(answer, 'drop')} is enough for ${plural(eggs, 'egg')} and ` +
-          `${plural(floors, 'floor')}, against ${plural(linear, 'drop')} with one egg. The ` +
-          `second egg does not halve the search the way binary search would — a broken first egg ` +
-          `sends you back to walking — so the answer sits between log and linear, near ` +
-          `the square root of the floors.`,
-      )
+      .say(closing)
       .highlightCell([[eggs - 1, floors - 1]], 'found');
     t.auxiliary('result', 'map', {
       drops: answer,
