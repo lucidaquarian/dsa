@@ -53,13 +53,26 @@ export function buildResidual(spec: GraphSpec): Residual {
     const id = index.get(key);
     if (id !== undefined) capacity.set(id, weight);
   }
+  const source = ids[0];
+  const sink = ids[ids.length - 1];
+  if (source === undefined || sink === undefined) {
+    // Every page that builds a residual network opens by narrating its source's label, so a
+    // network with no nodes threw `RangeError: Unknown node id: ` from inside the first
+    // sentence — the `?? ''` fallbacks that used to stand here read as if an empty network were
+    // handled, and nothing downstream handled it. A graph below a page's declared minimum is
+    // now refused at both doors (`checkGraph` in engine/validate.ts), so what is left is a
+    // developer calling `run` directly, who is better served by a sentence than by an invented
+    // node id.
+    throw new Error('A flow network needs at least one node.');
+  }
+
   const arc = (from: string, to: string): string | null => index.get(`${from}>${to}`) ?? null;
   const left = (edgeId: string): number => tracer.weight(edgeId);
   let partners = 0;
   return {
     tracer,
-    source: ids[0] ?? '',
-    sink: ids[ids.length - 1] ?? '',
+    source,
+    sink,
     capacity,
     arc,
     ends: (edgeId: string) => ends.get(edgeId) ?? null,

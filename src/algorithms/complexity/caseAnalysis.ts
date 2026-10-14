@@ -103,6 +103,23 @@ export const caseAnalysis = defineAlgorithm({
         : shape === 'reversed'
           ? comparisons === guess.worst
           : comparisons > guess.best && comparisons < guess.worst;
+    /**
+     * Where the count actually landed. A shuffle can come out on an endpoint, and 52 of the 891
+     * (size, seed) pairs the fields allow do: 30 of the 99 seeds at the minimum size of 4 cost
+     * exactly n(n−1)/2, and one of them comes out already in order. The sentence asserted the
+     * strict middle on every random input, so on those it said a count lay between two numbers
+     * it was equal to. Insertion sort reaches n−1 only on a sorted array and n(n−1)/2 only on a
+     * reversed one, so naming the shuffle is as safe as naming the count.
+     */
+    const landed =
+      comparisons === guess.best
+        ? `the best case's ${String(guess.best)} exactly, because this shuffle came out already ` +
+          `in order`
+        : comparisons === guess.worst
+          ? `the worst case's ${String(guess.worst)} exactly, because this shuffle came out ` +
+            `fully reversed`
+          : `between the best case's ${String(guess.best)} and the worst case's ` +
+            String(guess.worst);
     t.line(11)
       .say(
         shape === 'sorted'
@@ -113,8 +130,7 @@ export const caseAnalysis = defineAlgorithm({
             ? `${plural(comparisons, 'comparison')} and ${plural(shifts, 'shift')}. Every value ` +
               `is smaller than everything to its left, so each walks the whole way: ` +
               `n(n−1)/2 = ${String(guess.worst)}. Nothing about the code changed.`
-            : `${plural(comparisons, 'comparison')} and ${plural(shifts, 'shift')} — between ` +
-              `the best case's ${String(guess.best)} and the worst case's ${String(guess.worst)}. ` +
+            : `${plural(comparisons, 'comparison')} and ${plural(shifts, 'shift')} — ${landed}. ` +
               `On average each value walks about half its prefix, which is n²/4 and still ` +
               `quadratic: the average case shares the worst case's order, not the best case's.`,
       )

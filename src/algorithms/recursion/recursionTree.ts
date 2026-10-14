@@ -1,6 +1,7 @@
 import { createRng } from '@/engine/random';
 import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import { TreeTracer } from '@/engine/tracer';
 
 const source = `function fib(n: number): number {
@@ -62,7 +63,12 @@ export const recursionTree = defineAlgorithm({
   },
   run(input: RecursionInput) {
     const fn: Which = input.fn === 'factorial' || input.fn === 'power' ? input.fn : 'fibonacci';
-    const n = Math.max(0, Math.min(8, Math.round(input.n)));
+    // `clampInt`, not `Math.max`/`Math.min`: an input that omits the field is legal (see
+    // engine/validate.ts), and NaN passes through both bounds untouched. `arg <= 1` is then
+    // false for ever, so fibonacci recursed on NaN until the engine's event ceiling stopped it —
+    // around five thousand frames deep, each frame cloning a tree of five thousand nodes, so
+    // the page took minutes to produce the error instead of an animation.
+    const n = clampInt(input.n, 0, 8, 6);
     const t = TreeTracer.empty();
 
     const label = (arg: number): string =>

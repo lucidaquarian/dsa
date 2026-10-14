@@ -67,6 +67,9 @@ export const minCut = defineAlgorithm({
       if (!seen.has(sink)) break;
       const path = routeTo(prev, s, sink);
       const arcs = pathArcs(path);
+      // Source and sink are the same node, so the route has no arc on it: `spare` would keep
+      // its initial Infinity and be added to the published total. See fordFulkerson.
+      if (arcs.length === 0) break;
       const ids: string[] = [];
       let spare = Infinity;
       for (const [u, v] of arcs) {

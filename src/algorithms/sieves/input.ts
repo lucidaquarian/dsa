@@ -37,11 +37,30 @@ export interface SegmentInput {
   high: number;
 }
 
+/**
+ * The widest window the page can animate. Every step holds a snapshot of every cell in the
+ * window, so the trace grows with the square of the width: measured at 109MB for 500 numbers
+ * and 3.3GB for 4,000, and the 9,199 the two fields allow between them ran an 8GB heap out
+ * after two minutes. The generator asks for 40 to 60, and the default is 60.
+ */
+export const MAX_SEGMENT_WIDTH = 200;
+
 export const segmentSchema: InputSchema = {
   fields: [
     { kind: 'int', key: 'low', label: 'Window from', range: [2, 9000], default: 240 },
     { kind: 'int', key: 'high', label: 'Window to', range: [3, 9200], default: 299 },
   ],
+  // Neither field can see the other, and it is the distance between them that has to be bounded.
+  check: (input) => {
+    const low = input.low;
+    const high = input.high;
+    if (typeof low !== 'number' || typeof high !== 'number') return null;
+    const width = Math.round(high) - Math.round(low) + 1;
+    return width > MAX_SEGMENT_WIDTH
+      ? `The window holds ${String(width)} numbers; this page draws at most ` +
+          `${String(MAX_SEGMENT_WIDTH)} at a time.`
+      : null;
+  },
 };
 
 /**

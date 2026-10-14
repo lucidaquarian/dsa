@@ -2,7 +2,15 @@ import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
 import { GridTracer } from '@/engine/tracer';
 import type { CellRef, CellValue } from '@/engine/trace';
-import { COLUMNS, generateSegment, primesUpTo, segmentSchema, type SegmentInput } from './input';
+import { clampInt } from '@/engine/validate';
+import {
+  COLUMNS,
+  generateSegment,
+  MAX_SEGMENT_WIDTH,
+  primesUpTo,
+  segmentSchema,
+  type SegmentInput,
+} from './input';
 
 const source = `function segmented(lo: number, hi: number): number[] {
   const base = sieve(Math.floor(Math.sqrt(hi)));  // every prime that can matter here
@@ -35,8 +43,14 @@ export const segmentedSieve = defineAlgorithm({
   inputSchema: segmentSchema,
   generateInput: (seed) => generateSegment(seed),
   run(input: SegmentInput) {
-    const low = Math.max(2, Math.round(input.low));
-    const high = Math.max(low + 1, Math.round(input.high));
+    const low = clampInt(input.low, 2, 9000, 240);
+    // Bounded: the trace holds a snapshot of every cell in the window at every step, so its
+    // size grows with the square of the width. `segmentSchema` refuses a wider window at both
+    // doors; this keeps a direct `run` call from building a trace that cannot fit in memory.
+    const high = Math.min(
+      clampInt(input.high, low + 1, 9200, low + 59),
+      low + MAX_SEGMENT_WIDTH - 1,
+    );
     const width = high - low + 1;
     const rows = Math.ceil(width / COLUMNS);
     const at = (n: number): CellRef => [Math.floor((n - low) / COLUMNS), (n - low) % COLUMNS];
@@ -95,10 +109,15 @@ export const segmentedSieve = defineAlgorithm({
           crossed.push(at(m));
           crossings++;
         }
+        // The cell being crossed, not the whole list crossed so far: re-sending the accumulated
+        // list on every step made the trace hold 1 + 2 + … + N cell references, quadratic in the
+        // width while the window itself is linear. The carpet of crossed-out cells is re-sent
+        // once per prime instead, below.
         t.line(7)
           .say(`${String(m)} = ${String(p)} × ${String(m / p)}.`)
-          .highlightCell(crossed, 'muted');
+          .highlightCell([at(m)], 'active');
       }
+      t.highlightCell(crossed, 'muted');
     }
 
     const primes: number[] = [];

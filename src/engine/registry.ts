@@ -174,6 +174,17 @@ export type InputField = IntArrayField | IntField | StringField | SelectField | 
 
 export interface InputSchema {
   fields: InputField[];
+  /**
+   * One rule about the input as a whole, for what no single field can say.
+   *
+   * `segmented-sieve` is the case that needed it: a window start and a window end, each legal on
+   * its own anywhere in its range, and every pair legal too except for the width between them.
+   * Every step of that page holds a snapshot of every cell in the window, so the trace grows
+   * with the square of the width — measured at 3.3GB for 4,000 numbers, and the 9,199 the two
+   * fields allow ran an 8GB heap out after two minutes. A field cannot see its neighbour, so the
+   * schema says it here. Returns the message to show, or null when the input keeps to the rule.
+   */
+  check?: (input: Record<string, unknown>) => string | null;
 }
 
 export interface Complexity {

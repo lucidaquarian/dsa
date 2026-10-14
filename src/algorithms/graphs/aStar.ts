@@ -28,16 +28,31 @@ const source = `function aStar(graph: Graph, s: Node, t: Node): Node[] {
 
 const OPTS = { kinds: ['grid'] as const, size: { min: 6, max: 30, default: 20 } };
 
-/** Row and column from a grid node id such as `r3c5`. */
-function cellOf(id: string): [number, number] {
+/** Row and column from a grid node id such as `r3c5`, or null when the id is not a cell. */
+function cellOf(id: string): [number, number] | null {
   const m = /^r(\d+)c(\d+)$/.exec(id);
-  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+  return m === null ? null : [Number(m[1]), Number(m[2])];
 }
 
+/**
+ * Manhattan distance between two grid cells, and zero when either end is not one.
+ *
+ * A* is only guaranteed to find the shortest route while h never overestimates what is left,
+ * and every edge on this page costs 1. An id that is not of the form r<row>c<col> has no
+ * position to measure, and reading it as cell (0, 0) put such a node at the top-left corner of
+ * the maze: for a target added in the graph editor — which names its nodes n0, n1, … — h(r4c4)
+ * came out 8 against a true remaining cost of 1. A* then popped the target with a worse g than
+ * necessary while the cheaper route was still queued behind an inflated f, and the page
+ * announced a ten-hop route as optimal when a nine-hop one existed.
+ *
+ * Zero is the honest guess for a node with no position: it cannot overestimate, and A* with
+ * h = 0 is a uniform-cost search — still correct, only less pointed.
+ */
 export function manhattan(a: string, b: string): number {
-  const [ar, ac] = cellOf(a);
-  const [br, bc] = cellOf(b);
-  return Math.abs(ar - br) + Math.abs(ac - bc);
+  const from = cellOf(a);
+  const to = cellOf(b);
+  if (from === null || to === null) return 0;
+  return Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]);
 }
 
 export const aStar = defineAlgorithm({
