@@ -125,7 +125,16 @@ export const suffixArray = defineAlgorithm({
     rounds.forEach((k, round) => {
       if (round === 0) {
         // The first round needs no pairs: a single character is its own key.
-        const distinct = [...new Set(text)].sort();
+        //
+        // Ranked by code point, which is what the displayed listing says (`c.codePointAt(0)`)
+        // and what the exported `buildSuffixArray` does — and so what `lcp-kasai` and
+        // `longest-repeated-substring` sort by. `Array#sort` on single-character strings
+        // compares UTF-16 code units instead, which puts a high surrogate before U+E000 to
+        // U+FFFF: on a text holding an astral character and U+FFFD the two pages published
+        // opposite orders for the same suffixes, and this page contradicted its own source.
+        const distinct = [...new Set(text)].sort(
+          (a, b) => (a.codePointAt(0) ?? 0) - (b.codePointAt(0) ?? 0),
+        );
         const next = text.map((c) => distinct.indexOf(c));
         sa.sort((a, b) => {
           rankComparisons++;
