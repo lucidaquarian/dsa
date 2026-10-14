@@ -126,6 +126,21 @@ export const dinic = defineAlgorithm({
       .highlightNode([s, sink], 'active');
     show();
 
+    if (s === sink) {
+      // One node, so it is both the source and the sink. `push` then returns the room it was
+      // given without consuming any arc — Infinity — so the blocking-flow loop never saw 0 and
+      // never ended: 20,000 identical "Sent Infinity along a route" steps until the engine's
+      // ceiling tripped and the page produced no trace at all. The other three flow pages
+      // survived the same network only because their round counter caps augmentations, which
+      // Dinic's inner loop has no equivalent of. Such a network is below this page's declared
+      // minimum and refused at both doors now; this answers it rather than spinning.
+      t.line(15)
+        .say(`${name(s)} is both the source and the sink, so there is no flow to send.`)
+        .note('nothing to send');
+      show();
+      return t.finish();
+    }
+
     for (;;) {
       if (phases >= LIMIT) break;
       // ---- the level graph -------------------------------------------------
