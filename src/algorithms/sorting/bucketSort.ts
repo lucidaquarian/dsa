@@ -1,3 +1,4 @@
+import { plural } from '@/engine/describe';
 import { createArraySnapshot } from '@/engine/reducers/array';
 import { createGridSnapshot } from '@/engine/reducers/grid';
 import { defineAlgorithm } from '@/engine/registry';
@@ -64,7 +65,14 @@ export const bucketSort = defineAlgorithm({
     const rangeOf = (slot: number): string => {
       const from = lo + Math.ceil((slot * span) / COUNT);
       const to = lo + Math.ceil(((slot + 1) * span) / COUNT) - 1;
-      return `${String(from)}–${String(to)}`;
+      /**
+       * A band narrower than one whole value holds nothing, and then `to` lands below `from`: on
+       * a typed `5 5 5 5` four of the five rows read "6–5", a range no value could be in. Only an
+       * empty band comes out backwards, and every band that can hold a value is labelled with an
+       * interval containing it, so backwards is exactly how an empty band is recognised — and
+       * 'empty' can never reach the 'falls in' or 'sorted:' lines, which only name an occupied one.
+       */
+      return to < from ? 'empty' : `${String(from)}–${String(to)}`;
     };
 
     const t = CompositeTracer.of(
@@ -89,7 +97,12 @@ export const bucketSort = defineAlgorithm({
       .say(
         `Split the range ${String(lo)} to ${String(hi)} into ${String(COUNT)} equal bands and ` +
           'drop each value into the band it belongs to. No comparisons are involved: the ' +
-          'value itself says which bucket it goes in.',
+          'value itself says which bucket it goes in.' +
+          (span < COUNT
+            ? ` That range covers only ${plural(span, 'whole value')}, so every band is ` +
+              `narrower than one of them: ${plural(span, 'band')} can hold a value and the ` +
+              `other ${plural(COUNT - span, 'band')} nothing at all.`
+            : ''),
       )
       .note('start');
 
