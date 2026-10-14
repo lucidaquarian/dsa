@@ -27,7 +27,11 @@ export const countSetBits = defineAlgorithm({
   inputSchema: countSchema,
   generateInput: (seed) => generateCount(seed),
   run(input: NumberInput) {
-    const start = Math.max(1, Math.min(255, Math.round(input.n)));
+    // 0 is a legal input (`countSchema` declares 0 to 255) and the one that shows the loop's
+    // cost is the number of 1s rather than the width of the number: it makes no rounds at all.
+    // Clamping it up to 1 made the whole page — grid, narration and panel — about 1 instead,
+    // and the trace was byte-identical to the trace for 1.
+    const start = Math.max(0, Math.min(255, Math.round(input.n)));
     const startBits = bitsOf(start);
     const cells: CellValue[][] = [startBits.map((bit) => bit), bitsOf(start - 1).map((bit) => bit)];
     const t = GridTracer.fromCells(cells, { rowLabels: ['n', 'n-1'], colLabels: labels() });
@@ -103,11 +107,17 @@ export const countSetBits = defineAlgorithm({
 
     t.line(7)
       .say(
-        `n is 0, so the loop stops: ${String(start)} has ${plural(count, 'bit')} set. The count ` +
-          `and the number of rounds are the same number, which is the point — the work depends ` +
-          'on how many 1s there are, not on how wide the number is. The last round also shows ' +
-          'why: once a single 1 is left, subtracting 1 turns everything below it on, and the AND ' +
-          'leaves nothing at all.',
+        count === 0
+          ? 'n is 0 before the loop is reached, so it makes no rounds at all and the count ' +
+              'stays 0. That is the cheapest this method can be, and it is the clearest case ' +
+              'of what makes it cheap: the work is one round per 1, and here there are none, ' +
+              `while a scan of all ${String(WIDTH)} columns would still have read ` +
+              `${String(WIDTH)} of them.`
+          : `n is 0, so the loop stops: ${String(start)} has ${plural(count, 'bit')} set. The ` +
+              `count and the number of rounds are the same number, which is the point — the ` +
+              'work depends on how many 1s there are, not on how wide the number is. The last ' +
+              'round also shows why: once a single 1 is left, subtracting 1 turns everything ' +
+              'below it on, and the AND leaves nothing at all.',
       )
       .highlightCell(
         Array.from({ length: WIDTH }, (_, i): CellRef => [0, i]),
