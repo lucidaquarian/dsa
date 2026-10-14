@@ -1,5 +1,6 @@
 import { plural } from '@/engine/describe';
 import { defineAlgorithm } from '@/engine/registry';
+import { clampInt } from '@/engine/validate';
 import { generateN, nSchema, rowTracer, type NInput } from './input';
 
 const source = `function climbStairs(n: number): number {
@@ -22,7 +23,10 @@ export const climbingStairs = defineAlgorithm({
   inputSchema: nSchema(20, 8),
   generateInput: (seed) => generateN(seed, 4, 12),
   run(input: NInput) {
-    const n = input.n;
+    // Clamped, not trusted: an input that omits the field is legal (see engine/validate.ts)
+    // and `undefined` here reached the recursion and the grid as NaN — `k <= 1` false for
+    // ever, one event per call until the engine's ceiling stopped it, ten seconds later.
+    const n = clampInt(input.n, 0, 20, 8);
     const t = rowTracer('ways', n + 1);
     const ways: number[] = [1, 1];
     t.line(2)

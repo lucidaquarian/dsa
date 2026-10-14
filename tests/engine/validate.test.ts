@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '@/algorithms';
 import { encodeInput, MAX_INPUT_CHARS } from '@/engine/share';
 import { MAX_EVENTS } from '@/engine/tracer';
-import { checkGraph, validateInput } from '@/engine/validate';
+import { checkGraph, clampInt, validateInput } from '@/engine/validate';
 import type { GraphField, InputSchema } from '@/engine/registry';
 
 /**
@@ -100,6 +100,73 @@ describe('the link that could take the tab down', () => {
  * which is right for a directed graph and silently wrong for an undirected one — they publish the
  * directed distances with nothing to say the graph was not the graph they were handed.
  */
+/**
+ * `clampInt` and the whole-input rule: the two things `validateInput`'s forgiveness needs.
+ *
+ * A declared field the input does not mention is deliberately legal, so that a link written
+ * against an older version of a page still opens — which leaves every `run` to make something of
+ * `undefined`. The catalogue's usual `Math.max(min, Math.min(max, Math.round(value)))` makes
+ * nothing of it: every comparison with NaN is false, so NaN passes through both bounds. Four
+ * pages then never answered at all.
+ */
+describe('a number clamped for a field that may be missing', () => {
+  it('falls back when there is no usable number', () => {
+    expect(clampInt(undefined, 1, 9, 4)).toBe(4);
+    expect(clampInt(Number.NaN, 1, 9, 4)).toBe(4);
+    expect(clampInt(Number.POSITIVE_INFINITY, 1, 9, 4)).toBe(4);
+    expect(clampInt(Number.NEGATIVE_INFINITY, 1, 9, 4)).toBe(4);
+    expect(clampInt('7', 1, 9, 4)).toBe(4);
+    expect(clampInt(null, 1, 9, 4)).toBe(4);
+    expect(clampInt({}, 1, 9, 4)).toBe(4);
+    // The fallback defaults to the minimum rather than to zero, which may be outside the range.
+    expect(clampInt(undefined, 3, 9)).toBe(3);
+  });
+
+  it('rounds and bounds a number it can use', () => {
+    expect(clampInt(5, 1, 9, 4)).toBe(5);
+    expect(clampInt(5.4, 1, 9, 4)).toBe(5);
+    expect(clampInt(5.6, 1, 9, 4)).toBe(6);
+    expect(clampInt(-20, 1, 9, 4)).toBe(1);
+    expect(clampInt(400, 1, 9, 4)).toBe(9);
+    expect(clampInt(0, 0, 255, 1)).toBe(0);
+  });
+
+  it('never returns something a loop cannot leave', () => {
+    for (const value of [undefined, Number.NaN, 'x', {}, [], true, Number.POSITIVE_INFINITY]) {
+      const n = clampInt(value, 2, 16, 8);
+      expect(Number.isFinite(n), JSON.stringify(value) ?? 'undefined').toBe(true);
+      expect(Number.isInteger(n)).toBe(true);
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(16);
+    }
+  });
+});
+
+describe('a rule about the input as a whole', () => {
+  const schema: InputSchema = {
+    fields: [
+      { kind: 'int', key: 'low', label: 'Window from', range: [2, 900], default: 240 },
+      { kind: 'int', key: 'high', label: 'Window to', range: [3, 920], default: 299 },
+    ],
+    check: (input) => {
+      const low = input.low;
+      const high = input.high;
+      if (typeof low !== 'number' || typeof high !== 'number') return null;
+      return high - low > 50 ? 'too wide' : null;
+    },
+  };
+
+  it('is checked, and only after every field has had its say', () => {
+    expect(validateInput(schema, { low: 2, high: 40 })).toBeNull();
+    expect(validateInput(schema, { low: 2, high: 400 })).toBe('too wide');
+    // A field out of its own range says so, rather than complaining about the pair: the field's
+    // message names the bound the reader has to change.
+    expect(validateInput(schema, { low: 2, high: 9000 })).toMatch(/Window to/);
+    // And a schema without a rule is unaffected.
+    expect(validateInput({ fields: schema.fields }, { low: 2, high: 400 })).toBeNull();
+  });
+});
+
 describe('a graph is measured against what its field declares', () => {
   const field = (over: Partial<GraphField> = {}): GraphField => ({
     kind: 'graph',
