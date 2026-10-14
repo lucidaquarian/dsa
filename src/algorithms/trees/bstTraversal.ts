@@ -43,7 +43,12 @@ export const bstTraversal = defineAlgorithm({
   name: 'Tree traversals',
   category: 'tree',
   structure: 'tree',
-  complexity: { time: { best: 'O(n)', average: 'O(n)', worst: 'O(n)' }, space: 'O(h)' },
+  complexity: {
+    time: { best: 'O(n)', average: 'O(n)', worst: 'O(n)' },
+    // The three recursive orders hold one frame per level; level order holds a queue as wide as
+    // the widest level, which is half the nodes in a complete tree and unrelated to the height.
+    space: 'O(h), O(n) level order',
+  },
   tags: ['traversal', 'recursion', 'queue'],
   source: { ts: source },
   inputSchema: traversalSchema,
