@@ -68,16 +68,22 @@ export const listMergeSort = defineAlgorithm({
       return rest;
     };
 
-    /** Merges two severed runs and returns the head and tail of the result. */
+    /**
+     * Merges two severed runs and returns the head, the tail and the length of the result. The
+     * length is counted here because the second run is short whenever the list runs out, so the
+     * piece is not `width * 2` nodes and nothing outside this function knows how many it is.
+     */
     const merge = (
       left: string | null,
       right: string | null,
-    ): { head: string | null; tail: string | null } => {
+    ): { head: string | null; tail: string | null; size: number } => {
       let a = left;
       let b = right;
       let head: string | null = null;
       let tail: string | null = null;
+      let size = 0;
       const attach = (node: string): void => {
+        size += 1;
         if (tail === null) head = node;
         else t.link(tail, node);
         tail = node;
@@ -100,7 +106,7 @@ export const listMergeSort = defineAlgorithm({
         attach(rest);
         rest = next;
       }
-      return { head, tail };
+      return { head, tail, size };
     };
 
     let head: string | null = t.at('head');
@@ -141,7 +147,7 @@ export const listMergeSort = defineAlgorithm({
           .say(
             right === null
               ? 'An odd run at the end with nothing to merge it against, so it carries over.'
-              : `Merged two runs into ${String(width * 2)} nodes in order.`,
+              : `Merged two runs into one sorted run of ${String(piece.size)} nodes.`,
           )
           .auxiliary('passes', 'map', { pass: passes, width, merges, comparisons });
       }
