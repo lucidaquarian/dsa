@@ -25,7 +25,9 @@ recurse(p):
 
 ## Complexity
 
-One sort by x up front, O(*n* log *n*). Each call then does linear work — filtering the strip and a bounded number of comparisons per strip point — so T(*n*) = 2T(*n*/2) + O(*n*), which is O(*n* log *n*). Space is O(*n*).
+One sort by x up front, O(*n* log *n*). Each call then filters the strip and sorts it by y
+again, so T(*n*) = 2T(*n*/2) + O(*n* log *n*), which is O(*n* log² *n*) — O(*n* log *n*) at
+best, where every strip holds only a few points. Space is O(*n*).
 
 ## When to use
 

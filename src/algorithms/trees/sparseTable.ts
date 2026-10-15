@@ -43,7 +43,9 @@ export const sparseTable = defineAlgorithm({
   category: 'array',
   structure: 'grid',
   complexity: {
-    time: { best: 'O(1)', average: 'O(1)', worst: 'O(n log n)' },
+    // Per query, as on the other range-query pages: two reads whatever the span. The n log n
+    // of the build is the space figure, since every cell of it is kept.
+    time: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' },
     space: 'O(n log n)',
   },
   tags: ['range query', 'precomputation', 'idempotent', 'rmq'],

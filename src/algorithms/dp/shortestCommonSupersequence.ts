@@ -169,7 +169,7 @@ export const shortestCommonSupersequence = defineAlgorithm({
     t.pointer('cur', null);
     t.line(19)
       .say(
-        `Shortest common supersequence: "${out}" (${plural(out.length, 'character')}). Delete "${b.join('')}" from it and "${a.join('')}" is still there, and the other way round.`,
+        `Shortest common supersequence: "${out}" (${plural(out.length, 'character')}). Both "${a.join('')}" and "${b.join('')}" are subsequences of it: cross out the characters written for the other string alone and the one you want is still there, in order.`,
       )
       .auxiliary('result', 'map', {
         supersequence: out,

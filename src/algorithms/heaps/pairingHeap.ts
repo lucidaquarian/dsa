@@ -245,12 +245,21 @@ export const pairingHeap = defineAlgorithm({
       }
     }
     const children = f.childrenOf(root);
+    // The star is what the generated input builds, not what every input builds: a key arriving
+    // smaller than the root takes the old root under it with everything already hanging on it, so
+    // any order but smallest-first can leave rows below the first. `plan` has the shape the loop
+    // above just traced, and the Forest draws a node on the row of its depth.
+    const insertDepth = planDepth(plan, 0);
     f.t
       .line(L.kids)
       .say(
         `${plural(inserts, 'insert')} cost ${plural(inserts, 'comparison')} between them, and left the ` +
-          `root holding ${plural(children.length, 'child', 'children')} in a single flat row. All the ` +
-          'work a pairing heap ever does is deferred to the moment the minimum is taken out.',
+          (insertDepth <= 1
+            ? `root holding ${plural(children.length, 'child', 'children')} in a single flat row. `
+            : `root holding ${plural(children.length, 'child', 'children')}, with the deepest node ` +
+              `${plural(insertDepth, 'level')} below it: every key that arrived smaller than the ` +
+              'root took the old root — and whatever was already hanging on it — underneath. ') +
+          'All the work a pairing heap ever does is deferred to the moment the minimum is taken out.',
       )
       .auxiliary('cost', 'map', { inserts, 'root children': children.length });
 

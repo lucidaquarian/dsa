@@ -129,16 +129,25 @@ export const kasaiLcp = defineAlgorithm({
       t.setCell(step.rank, 1, step.lcp);
 
       if (step.lcp > 0) {
+        // `step.start` is the walk's index into the text, so `start + 1 === n` is the last round:
+        // there is no suffix at `start + 1` to move to and nothing left to carry into.
+        const last = step.start + 1 === n;
         t.line(11)
           .say(
-            `Moving to suffix ${String(step.start + 1)} drops the first character of both, so ` +
-              `their shared prefix can lose at most one: carry ${String(step.lcp - 1)} into the ` +
-              'next round. That bound is why the total work is linear — the carried value ' +
-              'falls by one per step and rises only when a comparison succeeds.',
+            last
+              ? `Suffix ${String(step.start)} is the last one in text order, so the walk stops ` +
+                  'here and there is no next round for the carry to reach. That carry is why ' +
+                  'the total work is linear — it falls by one per step and rises only when a ' +
+                  'comparison succeeds.'
+              : `Moving to suffix ${String(step.start + 1)} drops the first character of both, ` +
+                  `so their shared prefix can lose at most one: carry ${String(step.lcp - 1)} ` +
+                  'into the next round. That bound is why the total work is linear — the ' +
+                  'carried value falls by one per step and rises only when a comparison ' +
+                  'succeeds.',
           )
           // Emitted, not merely armed: the next step arms its own sentence, so the one
           // explaining why the whole pass is linear was thrown away on every round.
-          .note('carry it forward');
+          .note(last ? 'no next round to carry into' : 'carry it forward');
       }
     }
 

@@ -87,11 +87,22 @@ export const heavyLightDecomposition = defineAlgorithm({
       heavy.set(v, best);
       const edge = t.edgeBetween(v, best);
       if (edge !== null) heavyEdges.push(edge);
+      // `best` is replaced only on a strict `>`, so when children tie at the top it ends as the
+      // first of them in `kids` order rather than a unique largest. The sentence prints the
+      // sizes, so it has to say which of the two it is looking at.
+      const top = size.get(best) ?? 0;
+      const tied = kids.filter((c) => (size.get(c) ?? 0) === top).length;
       t.line(6)
         .say(
           `Below ${name(v)} the children hold ${kids
             .map((c) => `${name(c)} ${size.get(c) ?? 0}`)
-            .join(', ')}. ${name(best)} carries the most, so ${name(v)}–${name(best)} is heavy.`,
+            .join(', ')}. ` +
+            (tied > 1
+              ? `${plural(tied, 'child', 'children')} carry ${top}, and no child carries more, ` +
+                `so the first of them takes the heavy edge: ${name(v)}–${name(best)}. Which ` +
+                `one is arbitrary — the bound only needs the heavy child to be no smaller than ` +
+                `its siblings.`
+              : `${name(best)} carries the most, so ${name(v)}–${name(best)} is heavy.`),
         )
         .highlightEdge([...heavyEdges], 'active');
     }

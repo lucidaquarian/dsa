@@ -65,7 +65,16 @@ export const buildHeap = defineAlgorithm({
         }
         if (smallest === i) {
           h.line(10)
-            .say(`${h.get(i)} is already the smallest of the three. Done with this subtree.`)
+            .say(
+              // Nothing is removed on this page, so `n` is the whole array throughout and is the
+              // bound both comparisons above are guarded by: it decides whether index i has two
+              // children, one, or none.
+              l >= n
+                ? `Index ${i} is a leaf, so ${h.get(i)} has nowhere further to fall. Done with this subtree.`
+                : r < n
+                  ? `${h.get(i)} is already no larger than both children. Done with this subtree.`
+                  : `${h.get(i)} is already no larger than its only child. Done with this subtree.`,
+            )
             .note('stop');
           break;
         }

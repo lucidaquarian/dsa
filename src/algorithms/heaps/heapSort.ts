@@ -59,7 +59,16 @@ export const heapSort = defineAlgorithm({
         }
         if (largest === i) {
           h.line(15)
-            .say(`${h.get(i)} is the largest of the three. Stop.`)
+            .say(
+              // `size` bounds both comparisons above, so it decides how many children the node
+              // has here. In phase 2 the indices at or past it still show sorted values in the
+              // array, which is why the leaf arm says "in the heap" rather than "no children".
+              l >= size
+                ? `Index ${i} has no children in the heap, so ${h.get(i)} stays where it is. Stop.`
+                : r < size
+                  ? `${h.get(i)} is at least as large as both children. Stop.`
+                  : `${h.get(i)} is at least as large as its only child. Stop.`,
+            )
             .note('stop');
           return;
         }
