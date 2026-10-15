@@ -152,26 +152,37 @@ describe('ternary search: an input the page generates for itself', () => {
 
   it('stays inside it, and unimodal, across sizes and seeds', () => {
     let checked = 0;
+    // Checked in plain code and asserted once. The same 16,000 inputs went through `expect` per
+    // element before — about a million calls — which took 6.3 seconds on an idle machine and
+    // timed out on a busy one, making the slowest test in the suite the one most likely to fail
+    // for a reason that is not about the code. Collecting offenders is also a better failure:
+    // it names every seed that breaks the rule rather than the first.
+    const offenders: string[] = [];
     for (const size of [3, 4, 13, 24]) {
       for (let seed = 0; seed < 4000; seed++) {
         const values = generatePeakInput(seed, size).values;
         checked++;
-        expect(values.length, `size ${String(size)} seed ${String(seed)}`).toBe(size);
+        const at = `size ${String(size)} seed ${String(seed)}`;
+        if (values.length !== size) {
+          offenders.push(`${at}: ${String(values.length)} values`);
+          continue;
+        }
         const peakAt = values.indexOf(Math.max(...values));
         for (let i = 1; i < values.length; i++) {
           const before = values[i - 1] ?? 0;
           const here = values[i] ?? 0;
-          const label = `size ${String(size)} seed ${String(seed)} at ${String(i)}`;
           // Strictly up to the peak and strictly down after it: a flat pair would make the
           // search's "which side holds the peak" question unanswerable.
-          if (i <= peakAt) expect(here, label).toBeGreaterThan(before);
-          else expect(here, label).toBeLessThan(before);
-          expect(here, label).toBeGreaterThanOrEqual(1);
-          expect(here, label).toBeLessThanOrEqual(99);
-          expect(Number.isInteger(here), label).toBe(true);
+          if (i <= peakAt ? here <= before : here >= before) {
+            offenders.push(`${at} at ${String(i)}: ${String(before)} then ${String(here)}`);
+          }
+          if (here < 1 || here > 99 || !Number.isInteger(here)) {
+            offenders.push(`${at} at ${String(i)}: ${String(here)} is outside 1 to 99`);
+          }
         }
       }
     }
+    expect(offenders.slice(0, 10)).toEqual([]);
     expect(checked).toBe(16000);
   });
 });
