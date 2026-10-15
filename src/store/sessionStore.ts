@@ -4,7 +4,7 @@ import { PlaybackController } from '@/engine/playback';
 import { randomSeed } from '@/engine/random';
 import type { AlgorithmMeta } from '@/engine/registry';
 import type { Trace } from '@/engine/trace';
-import { validateInput } from '@/engine/validate';
+import { completeInput, validateInput } from '@/engine/validate';
 
 export interface SessionState {
   algorithm: AlgorithmMeta | null;
@@ -90,9 +90,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setInput(input) {
     const { algorithm, controller } = get();
     if (!algorithm) return;
-    const { trace, error } = runSafely(algorithm, input);
+    // Completed against the input on screen, which is whole: the panel sends every field, but a
+    // caller that sends only the one it changed would otherwise hand the page an input with a
+    // hole in it, and `completeInput` is where that stops being each page's problem.
+    const whole = completeInput(get().input, input);
+    const { trace, error } = runSafely(algorithm, whole);
     if (trace) controller.load(trace);
-    set({ input, trace, error });
+    set({ input: whole, trace, error });
   },
 
   restore(id, seed, override) {
@@ -101,13 +105,18 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       set({ algorithm: null, trace: null, input: null, error: `Unknown algorithm: ${id}` });
       return;
     }
-    const input = override ?? algorithm.generateInput(seed);
+    const seededInput = algorithm.generateInput(seed);
+    // A link's input is an overlay on its own seed, not a replacement for it: the keys it names
+    // win, and a key it leaves out comes from the seed sitting beside it in the URL. Every link
+    // this app writes carries a whole input, so this only fires for one hand-edited or left over
+    // from an older shape of the page — which used to reach `run` with a hole in it.
+    const input = override === undefined ? seededInput : completeInput(seededInput, override);
     const first = runSafely(algorithm, input, { trusted: override === undefined });
     // A link whose input the page will not accept still opens the page: the seed is in the URL
     // beside it and reproduces something runnable, which is a better answer than an empty canvas
     // and a message. The message stays, so it is clear that what is drawn is not what was linked.
     if (first.trace === null && override !== undefined) {
-      const seeded = algorithm.generateInput(seed);
+      const seeded = seededInput;
       const fallback = runSafely(algorithm, seeded, { trusted: true });
       if (fallback.trace) {
         get().controller.load(fallback.trace);

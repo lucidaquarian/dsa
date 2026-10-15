@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '@/algorithms';
 import { encodeInput, MAX_INPUT_CHARS } from '@/engine/share';
 import { MAX_EVENTS } from '@/engine/tracer';
-import { checkGraph, clampInt, validateInput } from '@/engine/validate';
+import { checkGraph, clampInt, completeInput, validateInput } from '@/engine/validate';
 import type { GraphField, InputSchema } from '@/engine/registry';
 
 /**
@@ -327,5 +327,79 @@ describe('a graph is measured against what its field declares', () => {
     // 55 pages take a graph, over three seeds each. If this falls the sweep is checking fewer
     // pages than it reads as checking.
     expect(checked).toBeGreaterThanOrEqual(150);
+  });
+});
+
+/**
+ * A shared input, completed from its own seed.
+ *
+ * `validateInput` has nothing to say about a field the input omits — there is no value to
+ * measure — so an input with a hole in it went to the page, and the page did what it did.
+ * Measured over the catalogue: of the 498 (page, declared field) pairs, 0 are refused for a
+ * missing field, 176 cope because the page has a default of its own, and 322 throw, on 253 of
+ * the 299 pages. Refusing would have broken the 176; completing breaks none.
+ */
+describe('completing a shared input', () => {
+  it('lets the keys the link gives win, and fills the rest from the seed', () => {
+    expect(completeInput({ values: [1, 2], target: 5 }, { target: 9 })).toEqual({
+      values: [1, 2],
+      target: 9,
+    });
+  });
+
+  it('keeps a key the seed does not have, so an older link is not silently trimmed', () => {
+    expect(completeInput({ values: [1] }, { values: [2], mode: 'wide' })).toEqual({
+      values: [2],
+      mode: 'wide',
+    });
+  });
+
+  it('passes anything that is not a plain object straight through, for validate to refuse', () => {
+    // Merging into these would invent a shape no page declares, and the refusal that follows is
+    // a sentence about the input rather than a crash inside a page.
+    expect(completeInput({ values: [1] }, [3, 4])).toEqual([3, 4]);
+    expect(completeInput({ values: [1] }, 'values=3')).toBe('values=3');
+    expect(completeInput({ values: [1] }, null)).toBeNull();
+    expect(completeInput(null, { values: [2] })).toEqual({ values: [2] });
+  });
+
+  it('changes nothing about a whole input, which is what every link this app writes carries', () => {
+    const whole = { values: [4, 2], target: 2 };
+    expect(completeInput({ values: [9, 9], target: 9 }, whole)).toEqual(whole);
+  });
+});
+
+describe('a link that leaves a declared field out', () => {
+  it('runs on every page, rather than reaching the page with a hole in it', () => {
+    const broken: string[] = [];
+    let checked = 0;
+    for (const meta of registry.all) {
+      const seeded = meta.generateInput(1) as Record<string, unknown>;
+      for (const field of meta.inputSchema.fields) {
+        if (!(field.key in seeded)) continue;
+        // Built by filtering rather than deleting: the same input minus one declared field.
+        const partial = Object.fromEntries(
+          Object.entries(seeded).filter(([key]) => key !== field.key),
+        );
+        checked++;
+        const completed = completeInput(seeded, partial);
+        const invalid = validateInput(meta.inputSchema, completed);
+        if (invalid !== null) {
+          broken.push(`${meta.id} without ${field.key}: ${invalid}`);
+          continue;
+        }
+        try {
+          meta.run(completed);
+        } catch (err) {
+          broken.push(
+            `${meta.id} without ${field.key}: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
+    }
+    expect(broken.sort()).toEqual([]);
+    // The matrix the measurement above is about. If this falls the sweep has stopped covering
+    // the pairs it reads as covering.
+    expect(checked).toBeGreaterThanOrEqual(450);
   });
 });

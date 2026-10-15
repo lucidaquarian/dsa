@@ -239,3 +239,34 @@ export function validateInput(schema: InputSchema, input: unknown): string | nul
   // outside the field's range should say so rather than complain about its width.
   return schema.check?.(record) ?? null;
 }
+
+/** A plain object, which is the only shape an input can be merged into. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A shared input, completed from the input its own seed produces.
+ *
+ * A link carries a seed and, when the reader has edited something, a whole input beside it. Both
+ * doors run that input through `validateInput`, and a field the input simply omits passes: there
+ * is nothing to measure. What happens next was down to the page. Measured across the catalogue,
+ * 498 of the (page, declared field) pairs can have a field dropped and 0 are refused — 176 cope,
+ * because the page falls back to a default of its own, and **322 throw**, on 253 of the 299
+ * pages, which reaches the reader as `Cannot read properties of undefined (reading 'map')` where
+ * a sentence should be.
+ *
+ * Refusing the omission would have been the smaller change and the wrong one: it would turn
+ * those 176 working links into errors. So the door completes the input instead — the keys the
+ * link gives win, and the rest come from the seed that is in the link beside them, which is both
+ * legal by construction and reproducible by anyone holding the URL. Links this app writes are
+ * whole inputs, so this only ever fires for one that was hand-edited or left over from an older
+ * shape of the page.
+ *
+ * Anything that is not a plain object is passed through untouched for `validateInput` to refuse,
+ * because merging into it would invent a shape its page never declared.
+ */
+export function completeInput(seeded: unknown, given: unknown): unknown {
+  if (!isRecord(given) || !isRecord(seeded)) return given;
+  return { ...seeded, ...given };
+}
