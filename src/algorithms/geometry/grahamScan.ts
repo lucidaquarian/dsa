@@ -131,7 +131,11 @@ export const grahamScan = defineAlgorithm({
         const dropped = edges.pop();
         if (dropped === undefined) break;
         t.line(9)
-          .say(`Pop ${labelFor(top)}: it is inside the hull, and nothing can put it back.`)
+          .say(
+            `Pop ${labelFor(top)}: the chain can run straight from ${labelFor(below)} to ` +
+              `${labelFor(idx)} without it, so it is no corner of the hull, and nothing can ` +
+              `put it back.`,
+          )
           .removeEdge(dropped);
         report();
       }
@@ -160,16 +164,19 @@ export const grahamScan = defineAlgorithm({
       'path',
     );
 
-    const inside = points.map((_, i) => i).filter((i) => !stack.includes(i));
+    // Exactly the points the pops dropped, and the turn test rules each of them out as a corner
+    // without saying where it sits: a point along an edge is on the ring, not inside it.
+    const leftOut = points.map((_, i) => i).filter((i) => !stack.includes(i));
     t.line(12)
       .say(
-        `${plural(stack.length, 'corner')}, and ${plural(inside.length, 'point')} left inside. ` +
-          `Every point was pushed once and popped at most once, so the scan itself is linear; ` +
-          `the sort is what makes the whole thing n log n. Collinear points are dropped here — ` +
-          `the turn test rejects a cross product of zero — so the hull carries corners only.`,
+        `${plural(stack.length, 'corner')}, and ${plural(leftOut.length, 'point')} left out — ` +
+          `inside the ring or along one of its edges. Every point was pushed once and popped at ` +
+          `most once, so the scan itself is linear; the sort is what makes the whole thing ` +
+          `n log n. Collinear points are dropped here — the turn test rejects a cross product ` +
+          `of zero — so the hull carries corners only.`,
       )
       .highlightNode(
-        inside.map((i) => idFor(i)),
+        leftOut.map((i) => idFor(i)),
         'muted',
       );
     report();

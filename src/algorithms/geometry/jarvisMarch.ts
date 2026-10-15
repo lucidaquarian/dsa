@@ -139,7 +139,7 @@ export const jarvisMarch = defineAlgorithm({
 
       t.line(12)
         .say(
-          `Every point is left of ${labelFor(p)}→${labelFor(q)}, so ${labelFor(q)} is the next ` +
+          `Nothing lies right of ${labelFor(p)}→${labelFor(q)}, so ${labelFor(q)} is the next ` +
             `corner. Finding it cost one sweep of the whole set.`,
         )
         .removeEdge(candidateEdge);
