@@ -40,7 +40,15 @@ export const listMergeSort = defineAlgorithm({
     const n = t.chain().length;
 
     if (n < 2) {
-      t.line(2).say('A list of one node is already sorted.').note('too small');
+      // `listSchema`'s size starts at 0, so the guard covers two cases and only ever described
+      // one of them: a reader who empties the Values box was told about a node that is not there.
+      t.line(2)
+        .say(
+          n === 0
+            ? 'An empty list is already sorted: there is nothing to merge, and nothing to merge it with.'
+            : 'A list of one node is already sorted.',
+        )
+        .note('too small');
       t.auxiliary('passes', 'map', { passes: 0, merges: 0 });
       return t.finish();
     }

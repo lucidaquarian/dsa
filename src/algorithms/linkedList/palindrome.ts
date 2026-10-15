@@ -37,7 +37,13 @@ export const listPalindrome = defineAlgorithm({
 
     if (n < 2) {
       t.line(2)
-        .say(`A list of ${String(n)} reads the same either way.`)
+        // Same two cases as the guard on the merge-sort page, and the count was being printed
+        // without the noun: "A list of 0 reads the same either way."
+        .say(
+          n === 0
+            ? 'An empty list reads the same either way.'
+            : 'A list of one node reads the same either way.',
+        )
         .note('trivially a palindrome');
       t.auxiliary('check', 'map', { palindrome: true });
       return t.finish();

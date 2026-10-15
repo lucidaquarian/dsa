@@ -8,6 +8,7 @@ import {
 import { listMergeSort } from '@/algorithms/linkedList/mergeSortList';
 import { listMergeTwo } from '@/algorithms/linkedList/mergeTwo';
 import { listMiddle } from '@/algorithms/linkedList/middle';
+import { listPalindrome } from '@/algorithms/linkedList/palindrome';
 import { listNthFromEnd } from '@/algorithms/linkedList/nthFromEnd';
 import type { AlgorithmMeta } from '@/engine/registry';
 import type { LinkedSnapshot, Trace } from '@/engine/trace';
@@ -254,5 +255,53 @@ describe.each([
         .map((h) => h.style);
       expect(left, `seed ${seed}`).not.toContain('compare');
     }
+  });
+});
+
+/**
+ * The two guards that answer a list too short to work on.
+ *
+ * `listSchema`'s size starts at 0, so "a list this short" is two cases, and both pages described
+ * one of them: merge sort told an emptied Values box that "a list of one node is already sorted",
+ * and the palindrome page printed the count with the noun missing — "A list of 0 reads the same
+ * either way". What is pinned here is that each page names the list it was actually given, and
+ * that the figures beside the sentence agree with it.
+ */
+describe('a list too short to sort', () => {
+  const only = (meta: AlgorithmMeta, values: number[]): string => {
+    const said = meta
+      .run({ values })
+      .events.flatMap((e) => ('message' in e && typeof e.message === 'string' ? [e.message] : []));
+    expect(said, `${meta.id} on ${String(values.length)} nodes answers in one frame`).toHaveLength(
+      1,
+    );
+    return said[0] ?? '';
+  };
+
+  it('tells an empty list it is empty, and a single node it is single', () => {
+    expect(only(listMergeSort, [])).toMatch(/^An empty list is already sorted/);
+    expect(only(listMergeSort, [7])).toBe('A list of one node is already sorted.');
+    expect(only(listPalindrome, [])).toBe('An empty list reads the same either way.');
+    expect(only(listPalindrome, [7])).toBe('A list of one node reads the same either way.');
+    // Neither sentence may name a node count the list has not got.
+    expect(only(listMergeSort, [])).not.toMatch(/one node|1 node/);
+    expect(only(listPalindrome, [])).not.toMatch(/\b0\b|one node/);
+  });
+
+  it('reports no work done, on either page and either size', () => {
+    for (const values of [[], [7]]) {
+      const passes = last(listMergeSort.run({ values })).auxiliary?.passes;
+      expect(passes, `merge sort on ${String(values.length)} nodes`).toMatchObject({
+        state: { passes: 0, merges: 0 },
+      });
+    }
+  });
+
+  it('still answers the question on an empty list', () => {
+    // The sentences above are only honest if the verdict behind them is right: an empty list is
+    // a palindrome, and the page has to say so rather than decline.
+    expect(last(listPalindrome.run({ values: [] })).auxiliary?.check).toMatchObject({
+      state: { palindrome: true },
+    });
   });
 });
