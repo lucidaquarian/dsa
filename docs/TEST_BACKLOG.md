@@ -178,3 +178,44 @@ The layers below were routine up to PR #32 and are skipped from PR #33 onwards.
 The intended order when this work is picked up: property sweeps first (they
 subsume most of the edge-case battery through shrinking), then intermediate-state
 invariants, then cross-algorithm agreement, and component tests last.
+
+## Three catalogue-wide invariants, and why none of them is written
+
+Several rows above say a fix "is an instance of" a rule that ought to be checked
+once for the whole catalogue instead of page by page. Three of those rules keep
+coming up, and all three were attempted and put down. The reasons are worth
+keeping, because each reads like a morning's work and is not.
+
+**1. No page's declared `space` is better than what it uses.** Attempted by
+measuring the peak number of entries across the `auxiliary` structures a page
+emits, at the smallest and the largest input its schema allows, and comparing the
+growth against the declared string. Of the 40 pages declaring `O(1)`, four show
+auxiliaries growing with the input — and three of those four are correct as
+declared: `linked-list-traverse`'s `out`, `bst-insert`'s `in-order` and the
+threaded tree's `walk` are displays of progress, not the algorithm's memory. The
+fourth, the threaded tree's `stack`, is memory, but it belongs to the
+comparison the page is drawing rather than to the walk it declares. So the
+measurement conflates what the page draws with what the algorithm holds, and a
+test built on it would ask for three wrong corrections out of four. What would
+unblock it is an engine-level distinction between an auxiliary that is the
+algorithm's working memory and one that is a view of its progress — a change to
+`t.auxiliary` and to every call of it, which is a change to the engine's
+vocabulary and not a test.
+
+**2. A page that runs two algorithms declares the worse case of the two.**
+`stability-demo` was corrected under this rule by hand (#154). Mechanising it
+needs the catalogue to say which pages run more than one algorithm, and nothing
+does: `structure: 'composite'` is about panels, not about how many algorithms
+are running, and the race page runs several by design without declaring
+anything. A `runs: string[]` field on the pages that do would make the rule
+checkable, and is worth considering the next time a composite page is added.
+
+**3. A declared figure describes the listing the page ships, not the textbook
+algorithm of that name.** This is the rule behind the corrections in #154 and
+#157 — quick sort's uncapped recursion, closest pair re-sorting its strip,
+Kruskal copying the edge list. Checking it means reading the displayed `source`
+and deciding what it costs, which is the one part of this that is not
+mechanisable at all. The closest achievable thing is narrower and still useful:
+assert for each declared figure that *some* sentence or comment on the page
+derives it, so a figure can never be changed without a stated reason. That is a
+file of its own and nobody has written it.
