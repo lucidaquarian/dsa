@@ -182,7 +182,7 @@ tests pick it up from there.
 
 ## 6. Write the explainer
 
-Add `content/<id>.md`, shown in the Learn tab. Use exactly these sections, in
+Add `content/<id>.md`, shown in the Learn drawer. Use exactly these sections, in
 this order, each as a `##` heading: Intuition, Pseudocode (one fenced block),
 Complexity (derive the registry's bounds, do not just restate them), When to
 use, Pitfalls. Aim for 180 to 320 words. `tests/content.test.ts` checks that

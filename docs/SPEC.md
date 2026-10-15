@@ -89,14 +89,18 @@ algogarden/
 │   │   ├── SpeedSlider.tsx
 │   │   ├── Scrubber.tsx
 │   │   ├── CodePanel.tsx
-│   │   ├── ExplanationPanel.tsx
+│   │   ├── CodePane.tsx          # the listing beside the drawing; the live line on a phone
+│   │   ├── StepBand.tsx          # the sentence, the step number, the line that ran
+│   │   ├── StepAxis.tsx          # phase labels under the scrubber, from `note` events
+│   │   ├── LearnDrawer.tsx       # explainer, complexity, tags — the algorithm, not the step
+│   │   ├── InputButton.tsx       # the input popover: typed fields stage, Run commits
 │   │   ├── InputPanel.tsx        # random / custom input per algorithm
 │   │   ├── ComplexityBadge.tsx
 │   │   ├── AlgorithmSidebar.tsx
 │   │   └── Layout.tsx
 │   ├── store/
-│   │   ├── playbackStore.ts
-│   │   └── sessionStore.ts
+│   │   └── sessionStore.ts       # the playback cursor lives in engine/playback.ts,
+│   │                             # read through hooks/usePlayback.ts
 │   ├── content/
 │   │   └── <algorithmId>.md      # long-form explanation, complexity, use cases
 │   ├── theme/
@@ -267,20 +271,37 @@ Must be legible in both light and dark mode.
 
 ## 7. UI layout
 
+A step is three things — what moved, which line moved it, and why — so they
+share one card and the sentence spans the other two. Everything that is true of
+the algorithm rather than of this step is a drawer underneath.
+
 Desktop (≥ 1024 px):
 
 ```
-┌───────────────┬───────────────────────────────────────┬──────────────────┐
-│ Sidebar       │ Visualization canvas                  │ Code panel       │
-│ (categories → │                                       │ (line highlight) │
-│  algorithms)  │                                       ├──────────────────┤
-│               │                                       │ Explanation      │
-│               ├───────────────────────────────────────┤ (current step +  │
-│               │ ⏮ ◀ ▶ ▶▶  [====scrubber====] speed ×1 │  complexity)     │
-└───────────────┴───────────────────────────────────────┴──────────────────┘
+┌───────────────┬────────────────────────────────────────────────────────────┐
+│ Sidebar       │ Topics › Sorting · Bubble sort · Stage 1 · O(n²) average   │
+│ (categories → │                        Input ▾   Quiz   Learn   Share   ?  │
+│  algorithms)  ├──────────────────────────────────────────┬─────────────────┤
+│               │ Visualization canvas                     │ Running now     │
+│               │                                          │ (line highlight)│
+│               │ legend                                   │                 │
+│               ├──────────────────────────────────────────┴─────────────────┤
+│               │ Step 12 of 48                                      line 7  │
+│               │ The sentence for this step, spanning the drawing and the    │
+│               │ listing it explains.                                       │
+│               ├────────────────────────────────────────────────────────────┤
+│               │ ⏮ ◀ ▶ ▶▶ [==scrubber, phase ticks==] ×1                    │
+│               ├────────────────────────────────────────────────────────────┤
+│               │ Learn drawer — explainer, complexity grid, tags (when open) │
+└───────────────┴────────────────────────────────────────────────────────────┘
 ```
 
-Mobile: stack vertically — canvas, controls, code (collapsible), explanation.
+Mobile: the drawing and the sentence are the one card that must never be
+scrolled apart; under them the live line of code, tappable to open the whole
+listing; the transport is pinned to the foot of the screen so play is always
+under a thumb. The input is a popover on its own button at both sizes, where the
+difference between *edited* and *run* can be said: typed fields stage and Run is
+the only commit, with a dot on the button while an edit is waiting.
 
 Keyboard: `Space` play/pause, `←`/`→` step, `Home`/`End` restart/finish, `R` new random input.
 
@@ -292,7 +313,7 @@ Deliverables:
 1. Project scaffold (Vite, TS strict, Tailwind, ESLint, Prettier, Vitest).
 2. `trace.ts`, `playback.ts`, `registry.ts` with unit tests.
 3. `ArrayRenderer`.
-4. `PlaybackControls`, `Scrubber`, `SpeedSlider`, `CodePanel`, `ExplanationPanel`, `InputPanel`.
+4. `PlaybackControls`, `Scrubber`, `SpeedSlider`, `CodePanel`, `ExplanationPanel`, `InputPanel`. (`ExplanationPanel` was later split into `StepBand` and `LearnDrawer`, and `InputPanel` moved into `InputButton`'s popover — see §7 for the layout that replaced this one.)
 5. Algorithms: bubble, insertion, selection, merge, quick (Lomuto), plus linear and binary search.
 6. `docs/ADDING_AN_ALGORITHM.md`.
 
@@ -378,7 +399,7 @@ Nothing else should need to change. If adding an algorithm requires touching a r
 - Users writing arbitrary code (Monaco editor) — later.
 - Canvas/WebGL rendering — later, only if arrays > 500.
 - Multi-language code panels (Python, Java) — later; design `source` as `Record<language, string>` from the start so it's cheap to add.
-- Accounts, progress tracking, backend.
+- Accounts and any backend. Progress tracking did ship, in Phase 5 — watched pages, stage progress and quiz scores — but entirely in `localStorage`, with no account and nothing sent anywhere.
 
 ## 12. First tasks
 

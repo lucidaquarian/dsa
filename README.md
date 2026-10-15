@@ -13,8 +13,10 @@ explainer, and a quiz that pauses to ask what happens next.
   step highlights the line of code it is running and says in words what it
   did. Speed runs from ×0.25 to ×8.
 - **Change the input.** Type your own values, resize the array, pick a graph
-  shape, or take a new random one. The run regenerates immediately.
-- **Learn tab.** A written explainer per algorithm: the intuition,
+  shape, or take a new random one, from a popover on the Input button. A typed
+  value waits for Run — a dot on the button says an edit has not run yet — while
+  a slider or a graph shape, which cannot be wrong, takes effect at once.
+- **Learn drawer.** A written explainer per algorithm: the intuition,
   pseudocode, where the complexity comes from, when to use it, and the
   mistakes people make.
 - **Quiz mode.** Playback stops before a decisive step and asks what happens
@@ -66,7 +68,7 @@ input ──▶ algorithm (instrumented) ──▶ trace: events + one snapshot 
                                               │
                     ┌─────────────────────────┼─────────────────────────┐
                     ▼                         ▼                         ▼
-            structure renderer           code panel             explanation panel
+            structure renderer           code pane                 step band
       (array, tree, graph, grid, …)   (highlights the line)   (narration for the step)
 ```
 
