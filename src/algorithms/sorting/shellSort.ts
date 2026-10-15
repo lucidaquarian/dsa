@@ -57,7 +57,7 @@ export const shellSort = defineAlgorithm({
             : `Gap of ${String(gap)}: sort the values ${String(gap)} apart, as if they were ` +
                 'separate lists interleaved through the array.',
         )
-        .note(`gap ${String(gap)}`);
+        .phase(`gap ${String(gap)}`);
 
       for (let i = gap; i < n; i++) {
         const v = t.get(i);

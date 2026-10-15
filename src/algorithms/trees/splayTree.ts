@@ -101,7 +101,7 @@ export const splayTree = defineAlgorithm({
         if (above === null) {
           t.line(10)
             .say(`Zig: ${val(x)} is a child of the root, so one rotation finishes the climb.`)
-            .note('zig');
+            .phase('zig');
           rotate(p, liftDir(x).dir, 10);
           continue;
         }
@@ -111,7 +111,7 @@ export const splayTree = defineAlgorithm({
             .say(
               `Zig-zig: ${val(x)}, ${val(p)} and ${val(g)} lean the same way. Rotate the grandparent first.`,
             )
-            .note('zig-zig');
+            .phase('zig-zig');
           rotate(g, liftDir(p).dir, 12);
           rotate(p, liftDir(x).dir, 13);
         } else {
@@ -119,7 +119,7 @@ export const splayTree = defineAlgorithm({
             .say(
               `Zig-zag: ${val(x)} bends back the other way. Rotate the parent, then the grandparent.`,
             )
-            .note('zig-zag');
+            .phase('zig-zag');
           rotate(p, liftDir(x).dir, 15);
           rotate(g, liftDir(x).dir, 16);
         }

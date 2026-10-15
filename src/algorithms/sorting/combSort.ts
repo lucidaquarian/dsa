@@ -60,7 +60,7 @@ export const combSort = defineAlgorithm({
                 'the wide gaps already tidied.'
             : `Shrink the gap to ${String(gap)} and compare every pair that far apart.`,
         )
-        .note(`gap ${String(gap)}`);
+        .phase(`gap ${String(gap)}`);
 
       for (let i = 0; i + gap < n; i++) {
         comparisons++;

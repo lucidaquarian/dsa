@@ -74,7 +74,7 @@ export const amortizedDoubling = defineAlgorithm({
           `${plural(start, 'value')}, and each push is charged ${String(CHARGE)} whatever it ` +
           `actually costs — the difference goes into the bank.`,
       )
-      .note(`capacity ${String(capacity)}`);
+      .phase(`capacity ${String(capacity)}`);
     report(0);
 
     for (let i = 0; i < pushes; i++) {
@@ -90,7 +90,7 @@ export const amortizedDoubling = defineAlgorithm({
               `${String(capacity)}, and everything already there has to be copied across: ` +
               `${plural(length, 'copy', 'copies')} on top of the write.`,
           )
-          .note(`capacity ${String(capacity)}`);
+          .phase(`capacity ${String(capacity)}`);
         report(cost);
         spikes.push(i);
       }

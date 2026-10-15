@@ -140,7 +140,7 @@ export const mergeSortTree = defineAlgorithm({
           `${plural(levels, 'level')} holding ${plural(stored, 'value')} in total — n log n ` +
           'space, the price of keeping every merge.',
       )
-      .note('built');
+      .phase('built');
 
     // ---- query ---------------------------------------------------------------------------
     const muted: CellRef[] = [];
@@ -243,7 +243,7 @@ export const mergeSortTree = defineAlgorithm({
           'breaks into whole blocks the tree already holds sorted, and each block answers with ' +
           'a binary search rather than a scan.',
       )
-      .note('query');
+      .phase('query');
     report();
     const total = query(0, n - 1, 0);
 

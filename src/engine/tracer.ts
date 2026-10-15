@@ -260,6 +260,16 @@ export class ArrayTracer extends Tracer<'array'> {
     this.emit({ type: 'note', text });
   }
 
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
+  }
+
   clear(): void {
     this.emit({ type: 'clear' });
   }
@@ -319,6 +329,16 @@ export class GridTracer extends Tracer<'grid'> {
 
   note(text: string): void {
     this.emit({ type: 'note', text });
+  }
+
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
   }
 
   clear(): void {
@@ -420,6 +440,16 @@ export class LinkedTracer extends Tracer<'linked'> {
 
   note(text: string): void {
     this.emit({ type: 'note', text });
+  }
+
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
   }
 
   clear(): void {
@@ -551,6 +581,16 @@ export class TreeTracer extends Tracer<'tree'> {
     this.emit({ type: 'note', text });
   }
 
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
+  }
+
   clear(): void {
     this.emit({ type: 'clear' });
   }
@@ -587,6 +627,16 @@ export class CompositeTracer extends Tracer<'composite'> {
 
   note(text: string): void {
     this.emit({ type: 'note', text });
+  }
+
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
   }
 }
 
@@ -684,6 +734,16 @@ export class GraphTracer extends Tracer<'graph'> {
     this.emit({ type: 'note', text });
   }
 
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
+  }
+
   clear(): void {
     this.emit({ type: 'clear' });
   }
@@ -770,6 +830,16 @@ export class HashTracer extends Tracer<'hash'> {
 
   note(text: string): void {
     this.emit({ type: 'note', text });
+  }
+
+  /**
+   * Names the place in the algorithm this step begins: 'gap 7', 'runs of 2', 'size 3'. Only a
+   * phase is drawn as a tick under the scrubber, so emit one where a reader scrubbing to that
+   * point would want to know where they have landed — two to eight over a run, each naming
+   * somewhere rather than something. `note` above is for everything else and is drawn nowhere.
+   */
+  phase(text: string): void {
+    this.emit({ type: 'note', text, phase: true });
   }
 
   clear(): void {

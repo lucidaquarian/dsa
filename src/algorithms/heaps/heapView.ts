@@ -177,6 +177,11 @@ export class HeapView {
     this.t.note(text);
   }
 
+  /** Passed through for the same reason as `note`: see `Tracer.phase`. */
+  phase(text: string): void {
+    this.t.phase(text);
+  }
+
   finish(): Trace<'composite'> {
     return this.t.finish();
   }

@@ -5,19 +5,23 @@ import { phaseTicks } from '@/components/StepAxis';
 /**
  * What the scrubber can say about where you are.
  *
- * Pages mark their own turning points with `t.note(...)` and nothing read them, so a position on
- * the axis meant a fraction of a trace and nothing else. The ticks read those notes — but only
- * where there are enough of them to be phases and few enough to fit, which is a minority of the
- * catalogue and is measured here rather than assumed:
+ * A page names a place in its algorithm with `t.phase(...)` — 'gap 7', 'runs of 2', 'size 3' — and
+ * the axis labels the scrubber with those, so a position on it is a place in the algorithm rather
+ * than a fraction of a trace.
  *
- *   122 of the 299 pages emit no note at all,
- *    75 emit exactly one — almost always 'start', at a step the axis's left end already is,
- *   102 emit between two and thirty-seven, of which 29 are few enough to label.
+ * It used to read `t.note(...)`, the general per-step marker, on the rule that two to eight notes
+ * with at least two distinct texts had to be a phase structure. That rule is unsound, and this is
+ * the measurement that showed it. Swept over seeds 1 to 6, it labelled 39 pages — and **18 of them
+ * had an axis on some inputs and none on others**, because a step marker that happens to fire two
+ * or three times in a run is indistinguishable from a phase from the outside:
  *
- * The rest are step markers rather than phases — 'move' thirty-one times on tower-of-hanoi,
- * 'push' seventeen times on a-star — and labelling them would put 'push, push, push' under the
- * slider, which is worse than labelling nothing. Giving those pages real phases is a content
- * pass, not a layout one.
+ *   prime-factorisation, seed 2: 'skip 3 | skip 4 | skip 6 | skip 7 | skip 8 | skip 9'
+ *   dfs-iterative, seed 3:      'skip | done'
+ *   union-find, seed 1:         'union | swap | union'
+ *
+ * No count can tell those from phases, so the page says which it means. What the axis keeps is the
+ * arithmetic it still needs: an opening phase at step 1 says nothing the left end does not, a
+ * repeated label is the same phase carrying on, and more than eight do not fit under a slider.
  */
 
 const traceFor = (id: string, seed = 1) => {
@@ -28,11 +32,19 @@ const traceFor = (id: string, seed = 1) => {
 
 const ticksFor = (id: string, seed = 1) => phaseTicks(traceFor(id, seed));
 
-/** Every note the page emits, in order — what the ticks are drawn from. */
-const raw = (id: string, seed = 1) =>
+/** Every marker the page emits, phase or not — the channel the ticks are drawn from, and its rest. */
+const markers = (id: string, seed = 1) =>
   traceFor(id, seed)
     .events.flatMap((event, i) =>
-      event.type === 'note' ? [{ at: i + 1, label: (event as { text: string }).text }] : [],
+      event.type === 'note'
+        ? [
+            {
+              at: i + 1,
+              label: (event as { text: string }).text,
+              phase: (event as { phase?: true }).phase === true,
+            },
+          ]
+        : [],
     )
     .filter((tick) => tick.at > 1);
 
@@ -53,72 +65,95 @@ describe('the phases under the scrubber', () => {
       'runs of 2',
       'runs of 4',
     ]);
+    expect(ticksFor('held-karp').map((t) => t.label)).toEqual([
+      'size 2',
+      'size 3',
+      'size 4',
+      'size 5',
+    ]);
+    expect(ticksFor('amortized-doubling').map((t) => t.label)).toEqual([
+      'capacity 2',
+      'capacity 4',
+      'capacity 8',
+      'capacity 16',
+    ]);
   });
 
   it('says a repeated phase once', () => {
     // Comb sort's last two passes are both at gap 1 — it keeps going at 1 until a pass swaps
-    // nothing — and the circular list follows next six times before it recognises the head. Both
-    // are one phase carrying on, so the axis names it where it starts and not again after that.
-    const combNotes = raw('comb-sort').filter((t) => t.label === 'gap 1');
-    expect(combNotes).toHaveLength(2);
+    // nothing — so the axis names the phase where it starts and not again after that.
+    expect(markers('comb-sort').filter((t) => t.label === 'gap 1')).toHaveLength(2);
     expect(ticksFor('comb-sort').filter((t) => t.label === 'gap 1')).toHaveLength(1);
-    expect(raw('linked-list-circular').map((t) => t.label)).toEqual([
-      'follow next',
-      'follow next',
-      'follow next',
-      'follow next',
-      'follow next',
-      'follow next',
-      'back where we began',
-    ]);
-    expect(ticksFor('linked-list-circular').map((t) => t.label)).toEqual([
-      'follow next',
-      'back where we began',
-    ]);
   });
 
-  it('does not let the collapse smuggle a step marker in as a phase', () => {
-    // A-star says 'push' at seventeen steps and 'goal' at one. Collapsed first that reads as two
-    // phases, which is a structure the run has not got, so the count is taken before the
-    // collapse and the page stays plain. Measured, collapsing first would label 48 pages
-    // instead of 29, and every one of the nineteen it adds is of this kind.
-    const notes = raw('a-star').map((t) => t.label);
-    expect(notes.length).toBeGreaterThan(8);
-    expect(new Set(notes).size).toBe(2);
-    expect(ticksFor('a-star')).toEqual([]);
-    expect(ticksFor('stack-operations')).toEqual([]);
-    expect(ticksFor('heap-sort')).toEqual([]);
+  it('draws a phase and ignores a marker, on the same page', () => {
+    // Comb sort emits 'start' as a plain note and its gaps as phases. The axis has to read the
+    // flag rather than the count, because on this page both channels are in use at once.
+    const all = markers('comb-sort', 1);
+    expect(all.some((m) => !m.phase)).toBe(false); // 'start' is at step 1 and dropped above
+    const withStart = traceFor('comb-sort', 1).events.filter((e) => e.type === 'note');
+    expect(withStart.some((e) => (e as { phase?: true }).phase !== true)).toBe(true);
+    expect(ticksFor('comb-sort').every((t) => t.label.startsWith('gap'))).toBe(true);
   });
 
-  it('puts each tick at the step whose state the note describes', () => {
-    const meta = registry.byId('shell-sort');
-    if (!meta) throw new Error('no shell-sort');
-    const trace = meta.run(meta.generateInput(1));
+  it('leaves a page plain when its markers are not phases', () => {
+    // Each of these emits notes — some of them a great many — and not one is a phase. Before the
+    // channel existed, the first two were labelled on some seeds and not others.
+    for (const id of [
+      'prime-factorisation',
+      'dfs-iterative',
+      'union-find',
+      'a-star',
+      'tower-of-hanoi',
+      'bubble-sort',
+      'binary-search',
+    ]) {
+      expect(ticksFor(id), id).toEqual([]);
+      expect(
+        markers(id).every((m) => !m.phase),
+        `${id} emits no phase`,
+      ).toBe(true);
+    }
+    // And the point of naming a-star: seventeen 'push' markers, which the old count-based rule
+    // kept out by luck rather than by rule — two of them would have been labelled.
+    expect(markers('a-star').length).toBeGreaterThan(8);
+  });
+
+  it('puts each tick at the step whose state the phase describes', () => {
+    const trace = traceFor('shell-sort');
     for (const tick of phaseTicks(trace)) {
-      // The cursor counts states, not events: at `tick.at` the note's event has just been
-      // applied, so the event one back is the note itself.
+      // The cursor counts states, not events: at `tick.at` the phase's event has just been
+      // applied, so the event one back is the phase itself.
       const event = trace.events[tick.at - 1];
       expect(event?.type).toBe('note');
+      expect((event as { phase?: true } | undefined)?.phase).toBe(true);
       expect((event as { text?: string } | undefined)?.text).toBe(tick.label);
       expect(tick.at).toBeGreaterThan(1);
       expect(tick.at).toBeLessThanOrEqual(trace.events.length);
     }
   });
 
-  it('says nothing on a page with one note, or none', () => {
-    // Bubble sort's only note is the opening one, at a step the left end of the axis already is.
-    expect(ticksFor('bubble-sort')).toEqual([]);
-    expect(ticksFor('binary-search')).toEqual([]);
-  });
-
-  it('says nothing where the notes are step markers rather than phases', () => {
-    // 'move' thirty-one times is not a phase structure, and 33 distinct ones do not fit.
-    expect(ticksFor('tower-of-hanoi')).toEqual([]);
-    expect(ticksFor('prime-factorisation')).toEqual([]);
+  it('shows the same pages an axis whatever the input draws', () => {
+    // The flicker is what gave the old rule away, so it is pinned rather than left to be noticed:
+    // a page with phases has them on every seed, because its structure comes from the algorithm
+    // and not from the values. One page is allowed to vary and has to say why.
+    const VARIES: Record<string, string> = {
+      'splay-tree': 'an access that needs one rotation has one phase, and one is not an axis',
+    };
+    const flickering: string[] = [];
+    for (const meta of registry.all) {
+      const seeds = [1, 2, 3, 4, 5, 6].filter(
+        (seed) => phaseTicks(meta.run(meta.generateInput(seed))).length > 0,
+      );
+      if (seeds.length > 0 && seeds.length < 6 && !(meta.id in VARIES)) {
+        flickering.push(`${meta.id}: ticks on seeds ${seeds.join(', ')} only`);
+      }
+    }
+    expect(flickering.sort()).toEqual([]);
   });
 
   it('never offers more ticks than an axis can label, on any page', () => {
-    let labelled = 0;
+    const labelled: string[] = [];
     for (const meta of registry.all) {
       const trace = meta.run(meta.generateInput(1));
       const ticks = phaseTicks(trace);
@@ -128,13 +163,27 @@ describe('the phases under the scrubber', () => {
           trace.events.length,
         );
         expect(tick.label.length, `${meta.id} tick has a label`).toBeGreaterThan(0);
+        // Twelve characters is what fits under a slider on a phone; the axis hides a crowded
+        // label below `lg`, but it cannot shorten a long one.
+        expect(
+          tick.label.length,
+          `${meta.id}: "${tick.label}" is too long for the axis`,
+        ).toBeLessThanOrEqual(12);
       }
-      if (ticks.length > 0) labelled++;
+      if (ticks.length > 0) labelled.push(meta.id);
     }
-    // 29 at the time of writing. The bound is loose because a new page with notes legitimately
-    // moves it, and tight enough that the rule going wrong in either direction — every page
-    // labelled, or none — fails here rather than being discovered on the page.
-    expect(labelled).toBeGreaterThanOrEqual(20);
-    expect(labelled).toBeLessThanOrEqual(50);
+    // The eight pages migrated to the channel, named rather than counted, because the number is
+    // about to move: the phase-note content pass adds the rest a group at a time, and each of
+    // those changes belongs in this list.
+    expect(labelled.sort()).toEqual([
+      'amortized-doubling',
+      'comb-sort',
+      'held-karp',
+      'list-merge-sort',
+      'merge-sort-tree',
+      'shell-sort',
+      'splay-tree',
+      'top-k',
+    ]);
   });
 });

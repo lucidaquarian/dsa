@@ -11,26 +11,32 @@ export interface Tick {
 const MOST = 8;
 
 /**
- * The phases of a run, taken from the `note` events the page already emits.
+ * The phases of a run, taken from the steps that name one.
  *
- * A page marks its own turning points with `t.note(...)` — "gap 7", "runs of 2", "two children" —
- * and nothing read them. They make the axis mean something: a position on it is a place in the
- * algorithm rather than a fraction of a trace.
+ * A page marks a place in its algorithm with `t.phase(...)` — 'gap 7', 'runs of 2', 'size 3' — and
+ * the axis labels the scrubber with them, so a position on it is a place in the algorithm rather
+ * than a fraction of a trace.
  *
- * Measured across all 299 pages at seed 1: 122 emit no note at all, 75 emit exactly one — almost
- * always 'start', at a step the axis's own left end already is — and the rest emit between two and
- * a hundred and nine. Of those, the pages whose notes read as phases are the minority: 29 of the
- * 299 end up labelled. The others emit a note per step — 'move' thirty-one times on
- * tower-of-hanoi, 'push' seventeen times on a-star — which is a step marker, and an axis
- * labelled 'push, push, push' is worse than one labelled nothing. So the ticks appear where the
- * notes are phases and the axis is left plain everywhere else; making the other pages name their
- * phases is a content pass, not a layout one.
+ * This used to read `t.note(...)`, which is the general per-step marker, on the rule that two to
+ * eight notes with distinct texts had to be a phase structure. That rule is not sound, and
+ * measuring it is what showed it: swept over seeds 1 to 6, 18 of the 39 pages it labelled had an
+ * axis on some inputs and not others, because a step marker that happens to fire two or three
+ * times in a run is indistinguishable from a phase from the outside. `prime-factorisation` read
+ * 'skip 3 | skip 4 | skip 6 | skip 7 | skip 8 | skip 9' at seed 2 and nothing at seed 1; others
+ * read 'skip | done' or 'union | swap | union'. No count can tell the two apart, so the page says
+ * which it means.
+ *
+ * What is left here is the arithmetic the axis still needs: an opening phase at step 1 says
+ * nothing the left end does not, a repeated label is the same phase carrying on, and more than
+ * eight labels do not fit under a slider.
  */
 export function phaseTicks(trace: Trace | null): Tick[] {
   if (!trace) return [];
   const notes: Tick[] = [];
   trace.events.forEach((event, i) => {
     if (event.type !== 'note') return;
+    // Only a step that says it names a place. A plain note is a marker and is drawn nowhere.
+    if ((event as { phase?: unknown }).phase !== true) return;
     const text = (event as { text?: unknown }).text;
     if (typeof text !== 'string' || text === '') return;
     // `i + 1` because the cursor counts states, not events: the note's effect is visible at the
@@ -41,10 +47,8 @@ export function phaseTicks(trace: Trace | null): Tick[] {
   // is. Dropped before the count, so a page with 'start' plus two phases still gets its ticks.
   const phases = notes.filter((tick) => tick.at > 1);
   const distinct = new Set(phases.map((tick) => tick.label)).size;
-  // Counted before the collapse below, deliberately: a page that says 'push' seventeen times has
-  // seventeen markers and no phases, and collapsing first would let it in as 'push, goal' — two
-  // ticks claiming a structure the run does not have. Measured, collapsing first takes the
-  // labelled set from 29 pages to 48, and the nineteen it adds are all of that kind.
+  // One phase is not a structure to label, and more than eight do not fit under a slider. Both
+  // are now about what an axis can show rather than about guessing what the page meant.
   if (phases.length < 2 || phases.length > MOST || distinct < 2) return [];
   // Among the pages that are in, a pass that repeats its own label — comb sort's second 'gap 1'
   // pass — is the same phase carrying on, and printing the word twice over crowds the one tick

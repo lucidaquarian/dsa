@@ -27,7 +27,14 @@ export type AuxiliaryKind = 'queue' | 'stack' | 'set' | 'map' | 'array';
 /** Events available to every structure kind. */
 export type CommonEvent =
   | { type: 'auxiliary'; name: string; kind: AuxiliaryKind; state: unknown }
-  | { type: 'note'; text: string }
+  /**
+   * A marker on a step. `phase` means it names a place in the algorithm — a gap, a pass, a size —
+   * rather than a thing that just happened, and only those are drawn as ticks under the scrubber.
+   * The distinction cannot be inferred: a step marker that happens to fire two or three times in
+   * a run looks exactly like a phase structure from the outside, which is how 18 pages came to
+   * show an axis reading 'skip | done' on some inputs and nothing on others.
+   */
+  | { type: 'note'; text: string; phase?: true }
   | { type: 'clear' };
 
 export type ArrayEvent =
