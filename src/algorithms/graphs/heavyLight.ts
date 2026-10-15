@@ -73,6 +73,14 @@ export const heavyLightDecomposition = defineAlgorithm({
           'light. The heavy edges fall into chains, and a path query becomes a walk over chains.',
       )
       .highlightNode([root], 'active');
+    // Three phases, in the order of the three sections below: pick the heavy child of every node,
+    // read the chains off those edges, then answer one path query with them.
+    t.line(1)
+      .say(
+        'First of three parts: one heavy child chosen below every node that has children. ' +
+          'Nothing is grouped into a chain yet, and no query has been asked.',
+      )
+      .phase('heavy edges');
 
     // ---- heavy children -----------------------------------------------------
     const heavy = new Map<string, string>();
@@ -116,6 +124,12 @@ export const heavyLightDecomposition = defineAlgorithm({
       .highlightEdge(lightEdges, 'muted');
 
     // ---- chains, and the light edges above each node ------------------------
+    t.line(11)
+      .say(
+        'Second of three parts: the heavy edges are all chosen, so the chains can be read ' +
+          'straight off them, and each node can be told how many light edges lie above it.',
+      )
+      .phase('chains');
     const head = new Map<string, string>([[root, root]]);
     const light = new Map<string, number>([[root, 0]]);
     let firstLight = true;
@@ -188,6 +202,12 @@ export const heavyLightDecomposition = defineAlgorithm({
           'answer needed the pair in advance.',
       )
       .highlightNode([from, to], 'compare');
+    t.line(15)
+      .say(
+        'Last of three parts. Everything above was the decomposition and none of it knew the ' +
+          'pair; from here the run only walks the chains it already has.',
+      )
+      .phase('query');
 
     let jumps = 0;
     while ((head.get(a) ?? a) !== (head.get(b) ?? b)) {

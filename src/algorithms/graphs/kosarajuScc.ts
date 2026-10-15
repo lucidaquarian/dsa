@@ -64,8 +64,17 @@ export const kosarajuScc = defineAlgorithm({
         order.map((id) => t.label(id)),
       );
     };
-    t.line(2).say('First pass: walk the graph and note the order nodes finish in.').note('start');
+    t.line(2).say('First pass: walk the graph and note the order nodes finish in.');
     showOrder();
+    // The two passes are the phases, and there are only ever these two: one note each rather
+    // than one per DFS tree or per component, so a graph of a dozen singleton components — a
+    // dag — still gets them.
+    t.line(2)
+      .say(
+        'Nothing about the components is decided here. All this pass produces is the order the ' +
+          'nodes finish in, and the second pass reads that order backwards.',
+      )
+      .phase('finish order');
 
     const dfs1 = (u: string): void => {
       seen.add(u);
@@ -83,10 +92,9 @@ export const kosarajuScc = defineAlgorithm({
         }
       }
       order.push(u);
-      t.setNodeMeta(u, 'f', order.length);
       t.line(6)
         .say(`${t.label(u)} has no unvisited neighbours left: it finishes ${String(order.length)}.`)
-        .note('finish');
+        .setNodeMeta(u, 'f', order.length);
       showOrder();
       t.pointer('u', u);
     };
@@ -95,7 +103,7 @@ export const kosarajuScc = defineAlgorithm({
       if (seen.has(s)) continue;
       t.line(8)
         .say(`Start the first pass from ${t.label(s)}.`)
-        .note('root');
+        .highlightNode([...seen], 'active');
       dfs1(s);
     }
 
@@ -113,6 +121,13 @@ export const kosarajuScc = defineAlgorithm({
 
     const assigned = new Set<string>();
     const components: string[][] = [];
+    const showComponents = () => {
+      t.auxiliary(
+        'components',
+        'array',
+        components.map((c) => c.map((id) => t.label(id)).join(' ')),
+      );
+    };
     const dfs2 = (u: string, component: string[]): void => {
       assigned.add(u);
       component.push(u);
@@ -136,32 +151,27 @@ export const kosarajuScc = defineAlgorithm({
     for (const u of [...order].reverse()) {
       if (assigned.has(u)) continue;
       const component: string[] = [];
-      t.line(18)
-        .say(`${t.label(u)} finished latest of what is left: it starts the next component.`)
-        .note('component');
+      t.line(18).say(
+        `${t.label(u)} finished latest of what is left: it starts the next component.`,
+      );
+      showComponents();
       dfs2(u, component);
       const style = STYLES[components.length % STYLES.length] ?? 'compare';
       done.set(style, [...(done.get(style) ?? []), ...component]);
       components.push(component);
-      t.line(20)
-        .say(
-          `Component ${String(components.length)}: ${component.map((id) => t.label(id)).join(', ')}.`,
-        )
-        .auxiliary(
-          'components',
-          'array',
-          components.map((c) => c.map((id) => t.label(id)).join(' ')),
-        );
+      t.line(20).say(
+        `Component ${String(components.length)}: ${component.map((id) => t.label(id)).join(', ')}.`,
+      );
+      showComponents();
     }
 
-    t.pointer('u', null);
     t.highlightEdge([], 'compare');
     t.line(22)
       .say(
         `${components.length} strongly connected component${components.length === 1 ? '' : 's'}. ` +
           'Both passes agree on them, which is the point of the reversal.',
       )
-      .note('done');
+      .pointer('u', null);
     return t.finish();
   },
 });

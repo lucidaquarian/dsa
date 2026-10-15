@@ -42,6 +42,10 @@ export const floodFill = defineAlgorithm({
         `Start at the top-left cell, whose value is ${old}. Every connected cell with value ${old} will become ${FILL_COLOR}.`,
       )
       .pointer('start', start);
+    // No phase labels here, deliberately: one sweep of one stack, with nothing to be in the
+    // middle of. The per-cell 'push' / 'oob' / 'filled' markers this loop used to emit were step
+    // markers — usually dozens of them, which the axis drops, but on a draw whose region is a
+    // handful of cells they thinned out to five and it labelled them.
     const stack: CellRef[] = [start];
     const show = () => {
       t.auxiliary('stack', 'stack', [...stack].reverse().map(key));
@@ -58,12 +62,14 @@ export const floodFill = defineAlgorithm({
         .say(`Pop (${i}, ${j}).`)
         .auxiliary('stack', 'stack', [...stack].reverse().map(key));
       if (!inBounds) {
-        t.line(7).say(`(${i}, ${j}) is outside the grid. Skip.`).note('oob');
+        t.line(7).say(`(${i}, ${j}) is outside the grid. Skip.`);
+        show();
         continue;
       }
       t.pointer('cur', cell);
       if (Number(t.cell(i, j)) === FILL_COLOR) {
-        t.line(8).say(`(${i}, ${j}) is already filled. Skip.`).note('filled');
+        t.line(8).say(`(${i}, ${j}) is already filled. Skip.`);
+        show();
         continue;
       }
       if (Number(t.cell(i, j)) !== old) {
@@ -76,7 +82,7 @@ export const floodFill = defineAlgorithm({
       t.line(9).say(`Fill (${i}, ${j}) with ${FILL_COLOR}.`).setCell(i, j, FILL_COLOR);
       t.highlightCell(filled, 'path');
       stack.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
-      t.line(10).say('Push the four neighbours.').note('push');
+      t.line(10).say('Push the four neighbours.');
       show();
     }
     t.pointer('cur', null);

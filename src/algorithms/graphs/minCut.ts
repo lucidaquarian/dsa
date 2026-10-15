@@ -80,6 +80,9 @@ export const minCut = defineAlgorithm({
       }
       for (const [u, v] of arcs) r.push(u, v, spare);
       total += spare;
+      // The first of the page's two phases, named where it starts: a break above leaves the loop
+      // altogether, so this is reached once, on the first round that actually sends anything.
+      if (round === 0) t.line(2).phase('augment');
       t.line(2)
         .say(
           `Send ${String(spare)} along ${path.map((id) => name(id)).join(' → ')}. ` +
@@ -89,12 +92,15 @@ export const minCut = defineAlgorithm({
       t.auxiliary('flow', 'map', { ...flowTable(r), total });
     }
 
+    // The second phase: the augmenting rounds are above, and this is the walk that reads the cut
+    // off the residual.
     t.line(2)
       .say(
         `The flow is maximum at ${String(total)}. Now ask which nodes ${name(s)} can still reach ` +
           'along arcs with capacity to spare.',
       )
       .highlightEdge([], 'path');
+    t.line(2).phase('reachable');
 
     const side = new Set([s]);
     t.line(3)
@@ -164,14 +170,15 @@ export const minCut = defineAlgorithm({
       }),
     );
 
+    // Not a note: this is the closing sentence, at the step the right end of the axis already
+    // marks — the mirror of an opening label at step 1. The two ticks name the two phases.
     t.line(10)
       .say(
         `Their capacities add to ${String(capacity)}, the same as the maximum flow of ` +
           `${String(flowValue(r))}. No cut can be smaller, because every unit of flow has to ` +
           'cross it, and no flow can be larger, because the cut is the bottleneck.',
       )
-      .note('max-flow min-cut');
-    t.auxiliary('flow', 'map', { ...flowTable(r), total, cut: capacity });
+      .auxiliary('flow', 'map', { ...flowTable(r), total, cut: capacity });
     return t.finish();
   },
 });

@@ -137,8 +137,16 @@ describe('the phases under the scrubber', () => {
     // The flicker is what gave the old rule away, so it is pinned rather than left to be noticed:
     // a page with phases has them on every seed, because its structure comes from the algorithm
     // and not from the values. One page is allowed to vary and has to say why.
+    // A page whose phase COUNT comes from the input, not from the algorithm, legitimately has an
+    // axis on some draws and not others — one phase is not an axis. Each one is named with the
+    // reason, measured, so the flicker that gave the old note-reading rule away cannot come back
+    // unnoticed: an unexplained page fails here.
     const VARIES: Record<string, string> = {
-      'splay-tree': 'an access that needs one rotation has one phase, and one is not an axis',
+      'splay-tree': 'an access needing one rotation has one phase',
+      'connected-components': 'the phase count is the component count; 1 on a connected draw',
+      'bellman-ford': 'rounds run until nothing changes, which is one round on most draws',
+      'hopcroft-karp': 'phases run until no augmenting path; a matching found in one has one',
+      johnson: 'a negative cycle ends the run after "potentials", so the other two never happen',
     };
     const flickering: string[] = [];
     for (const meta of registry.all) {
@@ -172,18 +180,41 @@ describe('the phases under the scrubber', () => {
       }
       if (ticks.length > 0) labelled.push(meta.id);
     }
-    // The eight pages migrated to the channel, named rather than counted, because the number is
-    // about to move: the phase-note content pass adds the rest a group at a time, and each of
-    // those changes belongs in this list.
+    // Measured on seed 1, which is why the three pages in VARIES that have no axis there —
+    // bellman-ford, connected-components and johnson — are in that map and not in this list.
+    // Named rather than counted, so each group of the content pass has to extend this list
+    // deliberately and a page that loses its phases shows up as a removal rather than a number
+    // that quietly slipped. The eight migrated with the channel, plus the graph families.
     expect(labelled.sort()).toEqual([
       'amortized-doubling',
+      'bfs',
+      'boruvka',
+      'centroid-decomposition',
       'comb-sort',
+      'dinic',
+      'edmonds-karp',
+      'floyd-warshall',
+      'ford-fulkerson',
+      'graph-transpose',
+      'heavy-light-decomposition',
       'held-karp',
+      'hopcroft-karp',
+      'hungarian',
+      'lca-binary-lifting',
       'list-merge-sort',
       'merge-sort-tree',
+      'min-cut',
+      'mst-verification',
+      'planarity-check',
+      'prufer-code',
+      'rerooting-dp',
+      'second-best-mst',
       'shell-sort',
       'splay-tree',
       'top-k',
+      'transitive-closure',
+      'tree-diameter',
+      'two-sat',
     ]);
   });
 });

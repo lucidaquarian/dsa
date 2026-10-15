@@ -106,10 +106,14 @@ export const tarjanScc = defineAlgorithm({
         t.line(9)
           .say(`Edge ${t.label(u)} → ${t.label(v)}.`)
           .highlightEdge([edgeId], 'compare');
+        // Not a note, here or on the cross edge below: one per edge examined is a step marker,
+        // and together they put 'root, recurse' under the slider on the seeds where few enough
+        // of them fire. What is left is the per-root 'root', which is one label however often
+        // it fires, so the page is plain on every input rather than on some of them.
         if (!disc.has(v)) {
           t.line(11)
             .say(`${t.label(v)} is undiscovered: go deeper.`)
-            .note('recurse');
+            .highlightEdge([edgeId], 'compare');
           dfs(v);
           const next = Math.min(low.get(u) ?? 0, low.get(v) ?? 0);
           const changed = next !== low.get(u);
@@ -137,7 +141,7 @@ export const tarjanScc = defineAlgorithm({
         } else {
           t.line(13)
             .say(`${t.label(v)} is finished and in another component: ignore this edge.`)
-            .note('cross');
+            .highlightEdge([edgeId], 'compare');
         }
       }
       // the arrow belongs to the edge that was being examined, not to the pops that follow

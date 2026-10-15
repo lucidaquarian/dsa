@@ -151,15 +151,17 @@ export const dinic = defineAlgorithm({
       // appear on the drawing several frames before the phase counter catches up with them.
       showLevels(level);
       for (const id of t.ids()) t.setNodeMeta(id, 'L', level.get(id) ?? null);
+      // The phases of the run are Dinic's own phases: one level graph and the blocking flow on it.
       t.line(4)
         .say(
           `Phase ${String(phases)}: breadth-first from ${name(s)} over arcs that still have room, ` +
             `labelling each node with how many arcs away it is.`,
         )
-        .highlightNode(
-          t.ids().filter((id) => level.has(id)),
-          'visited',
-        );
+        .phase(`phase ${String(phases)}`);
+      t.highlightNode(
+        t.ids().filter((id) => level.has(id)),
+        'visited',
+      );
       showLevels(level);
 
       if (!level.has(sink)) {

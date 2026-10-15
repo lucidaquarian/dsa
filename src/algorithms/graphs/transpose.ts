@@ -3,7 +3,7 @@ import { createGraphSnapshot } from '@/engine/reducers/graph';
 import { createGridSnapshot } from '@/engine/reducers/grid';
 import { defineAlgorithm } from '@/engine/registry';
 import { CompositeTracer } from '@/engine/tracer';
-import type { EventMap, PanelEvent } from '@/engine/trace';
+import type { CellRef, EventMap, PanelEvent } from '@/engine/trace';
 import { generateGraphInput, graphSchema, type GraphInput } from './input';
 
 const source = `function transpose(g: Graph): Graph {
@@ -84,15 +84,29 @@ export const graphTranspose = defineAlgorithm({
           'a node’s ancestors rather than its descendants.',
       )
       .note('every arrow turned round');
+    // The table marked while the sentence is about it. Not a note: the degrees are already in
+    // the opening snapshot, so this step announces rather than does, and a label here would sit
+    // a step from the axis's left end and leave the reversal pass — most of the run — unnamed.
     t.line(8)
       .say(
         `Before reversing, count the degrees. Out-degree is how many edges leave a node, ` +
           `in-degree how many arrive. Across the whole graph both sums equal the number of ` +
           `edges, because every edge is counted once at each end.`,
       )
-      .note('degrees first');
+      .panels(
+        m({
+          type: 'highlightCell',
+          cells: ids.flatMap((_, i): CellRef[] => [
+            [0, i],
+            [1, i],
+          ]),
+          style: 'compare',
+        }),
+      );
 
+    // Two phases: the reversal pass, one step per edge, and then the row swap that stands for it.
     let reversed = 0;
+    t.line(3).phase('reverse');
     // createGraphSnapshot names edges by their position in the spec, so the id is the index.
     spec.edges.forEach((e, edgeIndex) => {
       const a = index.get(e.from);
@@ -134,6 +148,7 @@ export const graphTranspose = defineAlgorithm({
         g({ type: 'highlightNode', ids: [], style: 'compare' }),
         m({ type: 'highlightCell', cells: [], style: 'compare' }),
       );
+    t.line(9).phase('the swap');
 
     const sorted = [...outDeg].sort((a, b) => b - a);
     const sinks = ids.filter((_, i) => (outDeg[i] ?? 0) === 0).length;

@@ -133,6 +133,10 @@ export const planarityCheck = defineAlgorithm({
     const limit = 3 * V - 6;
     const over = V >= 3 && E > limit;
     if (over) found.push('more edges than Euler allows');
+    // The phases are the questions this page asks in turn: what Euler forbids, then the
+    // subdivisions stripped out, then each of Kuratowski's two graphs, then the verdict. Each
+    // note goes immediately before the work it names, this one included.
+    t.line(4).phase('Euler');
     t.line(4)
       .say(
         `A planar graph on ${String(V)} nodes has at most 3V − 6 = ${String(limit)} edges, ` +
@@ -168,6 +172,7 @@ export const planarityCheck = defineAlgorithm({
           `point in the middle of an edge, and joining its neighbours up loses nothing.`,
       )
       .highlightNode([], 'error');
+    t.line(6).phase('suppress');
     let suppressed = 0;
     let fresh = 0;
     for (;;) {
@@ -200,7 +205,7 @@ export const planarityCheck = defineAlgorithm({
     if (suppressed === 0) {
       t.line(6)
         .say('No node has exactly two neighbours, so there is nothing to strip.')
-        .note('none');
+        .highlightNode([], 'swap');
     }
 
     // ---- Kuratowski's two graphs, looked for directly -----------------------------------------
@@ -212,6 +217,7 @@ export const planarityCheck = defineAlgorithm({
           `Look for the graphs themselves — ${plural(fives.length, 'set')} of five nodes to try.`,
       )
       .highlightNode([], 'swap');
+    t.line(7).phase('find K5');
     let k5: string[] | null = null;
     let nearFive: { ids: string[]; score: number } = { ids: [], score: -1 };
     for (const five of fives) {
@@ -247,6 +253,7 @@ export const planarityCheck = defineAlgorithm({
         `And K3,3: ${plural(pairs.length, 'way')} to split six of these nodes three against three.`,
       )
       .highlightNode(k5 ?? [], 'found');
+    t.line(10).phase('find K3,3');
     let k33: [string[], string[]] | null = null;
     let nearSplit: { ids: string[]; score: number } = { ids: [], score: -1 };
     for (const [a, b] of pairs) {
@@ -300,6 +307,7 @@ export const planarityCheck = defineAlgorithm({
               (TRUTH[input.example] ?? ''),
       )
       .highlightNode(witness, found.length > 0 ? 'error' : 'compare');
+    t.line(13).phase('verdict');
     t.highlightEdge(witnessEdges, found.length > 0 ? 'error' : 'compare');
     if (found.length > 0 && TRUTH[input.example] !== undefined) {
       t.line(13)

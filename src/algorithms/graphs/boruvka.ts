@@ -55,12 +55,15 @@ export const boruvka = defineAlgorithm({
       )
       .note('init');
     paintComponents(t, dsu.groups(ids));
+    // Each round is two sweeps — survey every component's cheapest exit, then merge them all at
+    // once — and the axis is marked with both halves.
     while (components > 1) {
       round++;
       const cheapest = new Map<string, string>();
       t.line(6)
         .say(`Round ${round}: find each component's cheapest edge to another component.`)
-        .auxiliary('round', 'map', { round, components });
+        .phase(`round ${round}`);
+      t.auxiliary('round', 'map', { round, components });
       for (const id of t.edgeIds()) {
         const e = t.state.edges[id];
         if (!e) continue;
@@ -95,7 +98,8 @@ export const boruvka = defineAlgorithm({
       }
       t.line(14)
         .say(`Add the ${picks.length} chosen edge${picks.length === 1 ? '' : 's'} and merge.`)
-        .highlightEdge(picks, 'compare');
+        .phase('merge');
+      t.highlightEdge(picks, 'compare');
       for (const id of picks) {
         const e = t.state.edges[id];
         if (!e) continue;

@@ -59,14 +59,19 @@ export const treeDiameter = defineAlgorithm({
       return t.finish();
     }
 
-    /** Breadth-first, narrating each layer, returning the last node reached. */
-    const sweep = (s: string, line: number, what: string): Sweep => {
+    /**
+     * Breadth-first, narrating each layer, returning the last node reached.
+     *
+     * The phases are the page's four stages: the two sweeps, then the path, then the centre.
+     */
+    const sweep = (s: string, line: number, what: string, phase: string): Sweep => {
       const parent = new Map<string, string>();
       const depth = new Map<string, number>([[s, 0]]);
       const queue = [s];
       let far = s;
       const reached: string[] = [s];
       t.line(line).say(what).pointer('from', s);
+      t.line(line).phase(phase);
       while (queue.length > 0) {
         const u = queue.shift();
         if (u === undefined) break;
@@ -96,7 +101,12 @@ export const treeDiameter = defineAlgorithm({
       )
       .setNodeMeta(start, 'd', 0);
 
-    const first = sweep(start, 2, `Sweep out from ${name(start)}, which was picked arbitrarily.`);
+    const first = sweep(
+      start,
+      2,
+      `Sweep out from ${name(start)}, which was picked arbitrarily.`,
+      'sweep 1',
+    );
     t.line(2)
       .say(
         `${name(first.far)} is the furthest node from ${name(start)}, at ${String(
@@ -106,7 +116,7 @@ export const treeDiameter = defineAlgorithm({
       .highlightNode([first.far], 'active');
 
     for (const id of ids) t.setNodeMeta(id, 'd', null);
-    const second = sweep(first.far, 3, `Now sweep out from ${name(first.far)} itself.`);
+    const second = sweep(first.far, 3, `Now sweep out from ${name(first.far)} itself.`, 'sweep 2');
     const length = second.depth.get(second.far) ?? 0;
 
     const path: string[] = [];
@@ -119,6 +129,7 @@ export const treeDiameter = defineAlgorithm({
         )} edges: ${path.map((id) => name(id)).join(' – ')}.`,
       )
       .highlightNode(path, 'path');
+    t.line(5).phase('the path');
     const edges: string[] = [];
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1];
@@ -151,6 +162,7 @@ export const treeDiameter = defineAlgorithm({
               .join(' and ')} — a tree has one centre or two, never more.`,
       )
       .highlightNode(centre, 'found');
+    t.line(6).phase('centre');
     t.line(6).auxiliary('result', 'map', {
       diameter: length,
       radius: Math.ceil(length / 2),

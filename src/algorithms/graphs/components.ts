@@ -43,12 +43,20 @@ export const connectedComponents = defineAlgorithm({
     let count = 0;
     const members = (k: number) => [...comp].filter(([, c]) => c === k).map(([id]) => id);
     t.line(2).say('No node has a component yet.').note('start');
+    // Each component is a sweep of its own, so the components are the phases — and a graph that
+    // is all one piece has a single sweep and no phases to mark.
     for (const s of t.ids()) {
       if (comp.has(s)) continue;
       count++;
       t.line(6)
         .say(`${t.label(s)} is unassigned: start component ${count}.`)
         .pointer('s', s);
+      t.line(6)
+        .say(
+          `Component ${String(count)} begins. The sweep below reaches everything joined to ` +
+            `${t.label(s)} and nothing else, so it cannot touch a component already closed.`,
+        )
+        .phase(`comp ${String(count)}`);
       const stack: string[] = [s];
       while (stack.length > 0) {
         const u = stack.pop();

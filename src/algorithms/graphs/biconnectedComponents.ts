@@ -107,7 +107,8 @@ export const biconnectedComponents = defineAlgorithm({
 
       for (const { edgeId, to: v } of t.neighbors(u)) {
         if (edgeId === incoming) {
-          t.line(8).say('That is the edge we arrived on: skip it.').note('incoming');
+          t.line(8).say('That is the edge we arrived on: skip it.');
+          show();
           continue;
         }
         if (disc.has(v)) {
@@ -121,12 +122,11 @@ export const biconnectedComponents = defineAlgorithm({
               .highlightEdge([edgeId], 'compare');
             show();
           } else {
-            t.line(9)
-              .say(
-                `${t.label(v)} is below us, so ${edgeName(edgeId)} was already pushed from its ` +
-                  `other end. Pushing it twice would put one edge in two blocks.`,
-              )
-              .note('seen');
+            t.line(9).say(
+              `${t.label(v)} is below us, so ${edgeName(edgeId)} was already pushed from its ` +
+                `other end. Pushing it twice would put one edge in two blocks.`,
+            );
+            show();
           }
           const next = Math.min(low.get(u) ?? 0, disc.get(v) ?? 0);
           low.set(u, next);
@@ -143,7 +143,7 @@ export const biconnectedComponents = defineAlgorithm({
         show();
         t.line(15)
           .say(`Down into ${t.label(v)}.`)
-          .note('recurse');
+          .pointer('u', v);
         dfs(v, edgeId);
         const next = Math.min(low.get(u) ?? 0, low.get(v) ?? 0);
         low.set(u, next);
@@ -172,19 +172,23 @@ export const biconnectedComponents = defineAlgorithm({
             )
             .highlightEdge([], 'compare');
           show();
-          t.line(20)
-            .say(`Block ${String(blocks.length)}: ${plural(block.length, 'edge')}.`)
-            .note('block');
+          t.line(20).say(`Block ${String(blocks.length)}: ${plural(block.length, 'edge')}.`);
           paint(block);
         }
       }
     };
 
+    // No phase labels here, deliberately. The blocks would be the obvious candidate and there
+    // can be one per edge, and the DFS roots are a single root on every kind but `disconnected`.
+    // Neither is a phase structure the scrubber can show. The per-step markers this search used
+    // to emit ('root', 'recurse', 'incoming', 'seen', 'block') were worse than nothing: at the
+    // smallest graph the schema allows they came to eight, which is inside the band the axis
+    // labels, so a three-node draw filled the scrubber with eight step markers.
     for (const s of t.ids()) {
       if (disc.has(s)) continue;
       t.line(24)
         .say(`Start from ${t.label(s)}.`)
-        .note('root');
+        .pointer('u', s);
       dfs(s, null);
     }
 

@@ -98,18 +98,27 @@ export const mstVerification = defineAlgorithm({
         `The test is one cycle per left-out edge: ${plural(spare.length, 'edge')} to check. ` +
           `Adding one closes exactly one cycle, and no edge on that cycle may be heavier than it.`,
       )
-      .note('plan');
+      .auxiliary('check', 'map', { weight, cycles: spare.length, witnesses: 0 });
 
     const witnesses: { add: string; drop: string; saving: number }[] = [];
+    // One cycle per left-out edge, and each is a self-contained test: the cycles are the phases.
+    let cycles = 0;
     for (const f of spare) {
       const path = treePath(spec, tree, f.from, f.to);
       if (!path) continue;
+      cycles += 1;
       t.line(5)
         .say(
           `${edgeLabel(t, f.id)} closes the cycle through ` +
             `${path.nodes.map((id) => t.label(id)).join(' – ')}.`,
         )
         .highlightEdge([...tree], 'path');
+      t.line(5)
+        .say(
+          `Cycle ${String(cycles)}: a self-contained test. Whatever it finds says nothing ` +
+            `about the other left-out edges, which are checked the same way in turn.`,
+        )
+        .phase(`cycle ${String(cycles)}`);
       t.highlightEdge(path.edges, 'active');
       t.highlightEdge([f.id], 'compare');
       t.highlightNode(path.nodes, 'visited');

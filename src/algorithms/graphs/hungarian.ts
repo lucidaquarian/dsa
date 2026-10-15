@@ -95,6 +95,16 @@ export const hungarian = defineAlgorithm({
     }
 
     // ---- and then in each column --------------------------------------------------------------
+    // The row reduction is the axis's left end; the phases after it are the column reduction and
+    // each round of the cover-and-adjust loop. The sentence is the tick's own: a bare note would
+    // leave the frame showing the last row's narration, so the reader who clicks 'col reduce'
+    // would be told about a row.
+    t.line(8)
+      .say(
+        'Every row now has a zero in it. Do the same down each column: whatever a job costs at ' +
+          'best comes off that column too, and the cheapest choice is still the cheapest.',
+      )
+      .phase('col reduce');
     for (let j = 0; j < n; j++) {
       const m = Math.min(...Array.from({ length: n }, (_, i) => at(i, j)));
       t.line(9)
@@ -174,7 +184,8 @@ export const hungarian = defineAlgorithm({
             `every covered column, and an assignment takes one cell per row and per column — so ` +
             `every total shifts by the same amount and the best one is unchanged.`,
         )
-        .highlightCell([], 'compare');
+        .phase(`adjust ${String(rounds + 1)}`);
+      t.highlightCell([], 'compare');
       t.highlightCell([], 'swap');
       rounds++;
       cover = minimumCover(a);

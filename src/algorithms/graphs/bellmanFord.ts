@@ -67,11 +67,28 @@ export const bellmanFord = defineAlgorithm({
       .say(`Distance to ${t.label(s)} is 0. Relax every edge up to ${n - 1} times.`)
       .setNodeMeta(s, 'd', 0);
     t.pointer('target', target);
+    // The rounds are the phases: each one relaxes every edge once, and the last tick is the round
+    // that changed nothing, which is what proves the distances final.
+    //
+    // Only the first seven are labelled. The loop runs up to n - 1 rounds and the schema allows
+    // n = 12, so twelve labels is reachable, and past eight the axis drops the lot — the ticks
+    // would disappear on exactly the graphs where knowing the round matters most. 'converged'
+    // still closes the axis wherever the run stops.
+    const ROUNDS_LABELLED = 7;
     for (let round = 1; round < n; round++) {
       let changed = false;
       t.line(3)
         .say(`Round ${round} of at most ${n - 1}.`)
         .auxiliary('round', 'map', { round, changed: false });
+      if (round <= ROUNDS_LABELLED) {
+        t.line(3)
+          .say(
+            `Every edge is about to be tried once more. By the end of this round every shortest ` +
+              `path of ${String(round)} edge${round === 1 ? '' : 's'} or fewer is settled, ` +
+              `whatever order the edges are relaxed in.`,
+          )
+          .phase(`round ${String(round)}`);
+      }
       for (const id of edges) {
         const e = t.state.edges[id];
         if (!e) continue;
@@ -84,7 +101,7 @@ export const bellmanFord = defineAlgorithm({
         if (du === undefined) {
           t.line(7)
             .say(`${t.label(e.from)} has no distance yet. Skip.`)
-            .note('skip');
+            .auxiliary('round', 'map', { round, changed });
           continue;
         }
         const cur = dist.get(e.to);
@@ -101,7 +118,7 @@ export const bellmanFord = defineAlgorithm({
         } else {
           t.line(8)
             .say(`${du} + ${w} = ${du + w} is not better than ${cur}.`)
-            .note('keep');
+            .auxiliary('round', 'map', { round, changed });
         }
       }
       t.highlightEdge([], 'compare');

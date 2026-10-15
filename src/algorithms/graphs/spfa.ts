@@ -116,6 +116,12 @@ export const spfa = defineAlgorithm({
     t.highlightNode([s], 'active');
     showQueue();
 
+    // No phase labels here, deliberately. The queue is the whole structure: there are no rounds
+    // to be in the middle of, and a node can come off it at any point in the run. The per-edge
+    // 'queued' / 'keep' markers this loop used to emit were step markers, not phases — on a
+    // sparse draw they thinned out to between two and eight and the scrubber read
+    // 'queued, keep, queued, keep', which names nothing. Bellman-Ford, which does have rounds,
+    // labels them.
     while (queue.length > 0) {
       const u = queue.shift();
       if (u === undefined) break;
@@ -181,18 +187,15 @@ export const spfa = defineAlgorithm({
               )
               .highlightNode([nb.to], 'compare');
           } else {
-            t.line(14)
-              .say(`${t.label(nb.to)} is already waiting, so nothing is added.`)
-              .note('queued');
+            t.line(14).say(`${t.label(nb.to)} is already waiting, so nothing is added.`);
           }
           showQueue();
         } else {
-          t.line(12)
-            .say(
-              `${String(du)} + ${String(w)} = ${String(du + w)} is no better than ` +
-                `${cur === undefined ? '∞' : String(cur)}. Nothing to do.`,
-            )
-            .note('keep');
+          t.line(12).say(
+            `${String(du)} + ${String(w)} = ${String(du + w)} is no better than ` +
+              `${cur === undefined ? '∞' : String(cur)}. Nothing to do.`,
+          );
+          showQueue();
         }
       }
       t.highlightEdge([], 'compare');

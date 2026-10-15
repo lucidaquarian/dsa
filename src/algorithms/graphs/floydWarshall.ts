@@ -104,6 +104,7 @@ export const floydWarshall = defineAlgorithm({
       .say('Start from the weight matrix: 0 on the diagonal, edge weights, ∞ elsewhere.')
       .note('init');
     let updates = 0;
+    // The phases are the k rounds: each one lets every pair route through one more node.
     for (let k = 0; k < n; k++) {
       const kid = ids[k] ?? '';
       t.line(3)
@@ -115,6 +116,13 @@ export const floydWarshall = defineAlgorithm({
           m({ type: 'highlightCell', cells: kCells(k), style: 'visited' }),
           m({ type: 'pointer', name: 'k', cell: [k, k] }),
         );
+      t.line(3)
+        .say(
+          `Only pairs outside row ${labels[k]} and column ${labels[k]} can move in this round: ` +
+            `those two are what every comparison reads, and neither of them changes while ` +
+            `${labels[k]} is the node being allowed.`,
+        )
+        .phase(`via ${labels[k] ?? ''}`);
       for (let i = 0; i < n; i++) {
         if (i === k) continue;
         for (let j = 0; j < n; j++) {

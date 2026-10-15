@@ -97,15 +97,26 @@ export const transitiveClosure = defineAlgorithm({
           'compare, only "is there a route", so plus becomes and, and less-than becomes or.',
       )
       .note('reachability, not distance');
+    // The diagonal, marked while the sentence is about it. Not a note: this is the second of the
+    // two opening sentences, and an opening label sits where the axis's left end already is —
+    // the first one escapes the drop at step 1 only by being first. The axis is the `via` rounds
+    // below, and on a seven-node graph there are seven of them, which is the whole of its budget.
     t.line(3)
       .say(
         'Start from the direct edges, and set the diagonal: every node reaches itself by going ' +
           'nowhere. That is not a special case bolted on — it is what makes a path of length ' +
           'zero count, and without it a node with no self-loop would be unreachable from itself.',
       )
-      .note('the diagonal');
+      .panels(
+        m({
+          type: 'highlightCell',
+          cells: ids.map((_, i): CellRef => [i, i]),
+          style: 'visited',
+        }),
+      );
 
     let added = 0;
+    // One phase per round of the outer loop: `via C` is the round that allows routes through C.
     for (let k = 0; k < n; k++) {
       const kid = ids[k] ?? '';
       t.line(4)
@@ -118,6 +129,7 @@ export const transitiveClosure = defineAlgorithm({
           m({ type: 'highlightCell', cells: kCells(k), style: 'visited' }),
           m({ type: 'pointer', name: 'k', cell: [k, k] }),
         );
+      t.line(4).phase(`via ${labels[k] ?? ''}`);
 
       for (let i = 0; i < n; i++) {
         if (i === k) continue;
