@@ -119,10 +119,11 @@ export const slidingWindowMax = defineAlgorithm({
     t.line(11)
       .say(
         `${plural(maxima.length, 'window')}, ${plural(maxima.length, 'answer')}: ` +
-          `${maxima.join(', ')}. Each index entered the deque once and left once — ` +
-          `${plural(evictions, 'value')} dropped for being too small and ` +
-          `${plural(expiries, 'value')} for sliding out of range — so the whole sweep is O(n) ` +
-          'however wide the window is.',
+          `${maxima.join(', ')}. Each index entered the deque once and left at most once — ` +
+          `${plural(evictions, 'value')} dropped for being too small, ` +
+          `${plural(expiries, 'value')} for sliding out of range, and ` +
+          `${plural(deque.length, 'index', 'indices')} still waiting at the end — so the whole ` +
+          'sweep is O(n) however wide the window is.',
       )
       .highlight(deque.slice(), 'found');
     t.auxiliary('maxima', 'array', maxima.slice());

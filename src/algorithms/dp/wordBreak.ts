@@ -108,15 +108,25 @@ export const wordBreak = defineAlgorithm({
 
     const answer = ok[n] === true;
     const cut = answer ? piecesTo(n) : [];
+    // The count branches the pronoun as well as the noun. One green prefix read as "1 shorter
+    // prefix can be, and they are still green", and the text field reaches that count on its own:
+    // "catx" and "sandx" both land on it.
     t.line(12)
       .say(
         answer
           ? `"${text}" splits as ${cut.join(' + ')}. Every prefix was priced once and reused, ` +
               `which is what stops this being the exponential search it looks like: without the ` +
               `table you would re-cut the same prefix on every path that reaches it.`
-          : `"${text}" cannot be split. Notice that some prefixes could be — the table is not ` +
-              `all false — and that is exactly why a greedy cut fails here: taking the longest ` +
-              `word you can at each step walks into a dead end this table sees around.`,
+          : `"${text}" cannot be split: ` +
+              (good.length === 0
+                ? `no dictionary word even begins it, so every length came out false. `
+                : good.length === 1
+                  ? `one shorter prefix can be, and it is still green — but no dictionary ` +
+                    `word carries it to the end. `
+                  : `${good.length} shorter prefixes can be, and they are still green — but ` +
+                    `no dictionary word carries any of them to the end. `) +
+              `The table still priced each length once, which is what makes a dead end cheap to ` +
+              `prove: without it you would re-cut the same prefix on every path that reaches it.`,
       )
       .highlight([], 'compare');
     // The probe groups are cleared before the answer is drawn. Left on, the last window tried

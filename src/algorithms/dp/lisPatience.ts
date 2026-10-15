@@ -64,15 +64,27 @@ export const lisPatience = defineAlgorithm({
       t.pointer('mid', null);
       t.highlightCell([], 'compare');
       const extends_ = lo === tails.length;
+      // The search is a lower bound, so on exit tails[lo] >= x: either lo is past the end, or the
+      // value already sitting there is x and the write changes nothing, or it is strictly larger
+      // and the row really does improve. Read it before the write or the three cannot be told
+      // apart, and the middle one was being narrated as the last.
+      const previous = tails[lo];
       tails[lo] = x;
       t.line(9)
         .say(
           extends_
             ? `${x} is larger than every tail: start a new pile, length ${tails.length}.`
-            : `${x} replaces tails[${lo}]: a subsequence of length ${lo + 1} can now end lower.`,
+            : previous === x
+              ? `tails[${lo}] is already ${x}: the row does not change, since a subsequence of length ${lo + 1} already ends at ${x}.`
+              : `${x} replaces tails[${lo}] = ${String(previous)}: a subsequence of length ${lo + 1} can now end lower.`,
         )
         .setCell(1, lo, x);
-      t.highlightCell([[1, lo]], extends_ ? 'found' : 'swap');
+      // Amber is the colour a displacement gets, and a write that put back the value already
+      // there displaced nothing: it is left out of the group rather than recoloured, because the
+      // group is per style and the amber the last real displacement left behind would otherwise
+      // still be the style the renderer resolves for this cell. The tails prefix, painted below,
+      // then gives it back the colour it already had.
+      t.highlightCell(previous === x ? [] : [[1, lo]], extends_ ? 'found' : 'swap');
       t.highlightCell(
         Array.from({ length: tails.length }, (_, k) => [1, k]),
         'sorted',

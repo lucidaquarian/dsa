@@ -152,10 +152,24 @@ export const bronKerbosch = defineAlgorithm({
         .say(
           pivot === null
             ? 'Nothing is left to pivot on.'
-            : `Pivot on ${t.label(pivot)}: it neighbours more of P than any other candidate. ` +
-                `Any maximal clique from here contains ${t.label(pivot)} or one of its ` +
-                `non-neighbours, so only ${plural(candidates.length, 'node')} need branching on ` +
-                `instead of ${plural(p.size, 'node')}.`,
+            : // P can be empty here while X is not: the return above fires only when both are.
+              // The pivot is then a node of X covering none of P, the loop below runs over
+              // nothing, and the two arms that compare sizes would be talking about nodes that
+              // are not there.
+              p.size === 0
+              ? `Pivot on ${t.label(pivot)}: P is empty, so there is nothing to branch on. X ` +
+                `is not, so ${listed(r)} is not maximal — a node already dealt with here ` +
+                `extends it.`
+              : candidates.length < p.size
+                ? `Pivot on ${t.label(pivot)}: no node in P or X neighbours more of P than it ` +
+                  `does. Any maximal clique from here contains ${t.label(pivot)} or one of its ` +
+                  `non-neighbours, so branching narrows from ${plural(p.size, 'node')} to ` +
+                  `${plural(candidates.length, 'node')}.`
+                : `Pivot on ${t.label(pivot)}: no node in P or X neighbours more of P than it ` +
+                  `does, and it neighbours none of P at all. Any maximal clique from here ` +
+                  `contains ${t.label(pivot)} or one of its non-neighbours, but with no edge ` +
+                  `joining two nodes of P that rules nothing out. Every node of P still has to ` +
+                  `be branched on.`,
         )
         .pointer('pivot', pivot);
 

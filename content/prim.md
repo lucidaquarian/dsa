@@ -31,7 +31,7 @@ procedure PRIM(graph, start)
 
 - Each edge is pushed at most twice, once per endpoint, and each push or pop costs `O(log E)`, which is `O(log V)` since `E ≤ V²`, giving `O(E log V)`.
 - The heap work has no input-dependent shortcut, so best, average and worst coincide.
-- The heap can hold up to `E` entries at once, so space is `O(V + E)`, more than Kruskal's `O(V)`.
+- The heap can hold up to `E` entries at once, so space is `O(V + E)` — the same order as Kruskal's, which sorts a copy of the edge list.
 
 ## When to use
 
