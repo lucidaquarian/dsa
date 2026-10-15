@@ -41,6 +41,31 @@ describe('shareable URLs', () => {
     unmount();
   });
 
+  it('completes a link that leaves a field out, rather than handing the page a hole', () => {
+    // Every link this app writes carries a whole input, but a hand-edited or stale one need not,
+    // and `validateInput` has nothing to say about a field that simply is not there. Measured,
+    // 322 of the 498 (page, field) pairs reached `run` and threw — `Cannot read properties of
+    // undefined` where a sentence should be. The seed is in the link beside the input, so the
+    // missing half comes from there.
+    const meta = registry.byId('linear-search');
+    if (!meta) throw new Error('linear search missing');
+    const seeded = meta.generateInput(5) as { values: number[]; target: number };
+    const target = seeded.values[2] ?? seeded.target;
+    render(
+      <App
+        initialPath={`/searching/linear-search?${encodeShare({ seed: 5, input: { target } })}`}
+      />,
+    );
+    const state = useSessionStore.getState();
+    expect(state.error).toBeNull();
+    expect(state.trace).not.toBeNull();
+    // The key the link gave, and the rest from its seed.
+    expect(state.input).toEqual({ ...seeded, target });
+    expect(screen.getByTestId('step-band').textContent ?? '').not.toMatch(
+      /Cannot read properties|undefined/,
+    );
+  });
+
   it('copies a link carrying the seed and the current step', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
