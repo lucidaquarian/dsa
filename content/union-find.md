@@ -32,7 +32,7 @@ procedure UNION(a, b)
 
 - Best case is `O(1)`: a `find` on a root, or on a node already compressed to the root, stops immediately.
 - Union by rank bounds tree height by `log n`, so a single operation is at worst `O(log n)`.
-- With path compression, a long sequence averages `O(α(n))` per operation, where the inverse Ackermann function stays below 5 for any practical `n`.
+- Union by rank and path compression together — what the listing above runs — average `O(α(n))` per operation over a long sequence, the inverse Ackermann function, below 5 for any practical `n`. Neither alone reaches it: compression without ranking averages `O(log n)`.
 - Space is `O(n)` for the `parent` and `rank` arrays.
 
 ## When to use
