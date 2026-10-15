@@ -163,8 +163,14 @@ export const mColouring = defineAlgorithm({
           t.setNodeMeta(id, 'c', null);
           t.line(12)
             .say(
-              `Nothing worked below ${t.label(id)} with colour ${String(c)}, so take it back and ` +
-                `try the next one. This is the step that makes it a search rather than a rule.`,
+              `Nothing worked below ${t.label(id)} with colour ${String(c)}, so take it back` +
+                // The loop condition is `c < m`, so colour c + 1 is attempted only while it
+                // exists. On the undo of the last colour the loop ends instead, and the next
+                // thing the reader sees is the dead end below.
+                (c + 1 < m
+                  ? ` and try colour ${String(c + 1)}.`
+                  : `. There is no colour ${String(c + 1)} to try.`) +
+                ` This is the step that makes it a search rather than a rule.`,
             )
             .pointer('u', id);
           paint(id);

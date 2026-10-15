@@ -53,7 +53,7 @@ export const segmentIntersection = defineAlgorithm({
   category: 'geometry',
   structure: 'graph',
   complexity: {
-    time: { best: 'O(n log n)', average: 'O((n + k) log n)', worst: 'O((n + k) log n)' },
+    time: { best: 'O(n log n)', average: 'O((n + k)²)', worst: 'O((n + k)²)' },
     space: 'O(n + k)',
   },
   tags: ['sweep-line', 'geometry', 'events', 'orientation-test'],
@@ -169,10 +169,21 @@ export const segmentIntersection = defineAlgorithm({
         check(first, status[at + 1], 'as it arrives', 10);
       } else if (e.kind === 'right') {
         const at = status.indexOf(first);
+        // Read the two neighbours once, before the splice, and hand the same pair to both the
+        // sentence and `check`: at an end of the height order one side is missing, and then the
+        // segment's leaving joins nothing.
+        const beside = status[at - 1];
+        const other = status[at + 1];
         t.line(12)
-          .say(`x = ${String(sweepX)}: ${first} ends, so the two it sat between become neighbours.`)
+          .say(
+            beside !== undefined && other !== undefined
+              ? `x = ${String(sweepX)}: ${first} ends, so ${beside} and ${other} — the two it ` +
+                  `sat between — become neighbours.`
+              : `x = ${String(sweepX)}: ${first} ends. Nothing sat on one side of it, so its ` +
+                  `leaving brings no new pair together.`,
+          )
           .highlightNode([`${first}R`], 'active');
-        check(status[at - 1], status[at + 1], 'once the segment between them has gone', 12);
+        check(beside, other, 'once the segment between them has gone', 12);
         status.splice(at, 1);
         showStatus();
         showActive();

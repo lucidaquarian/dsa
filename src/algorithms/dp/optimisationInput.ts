@@ -86,9 +86,11 @@ export function referenceMerge(weights: readonly number[]): MergeReference {
 /**
  * Piles uneven enough that the split point actually moves.
  *
- * Equal piles put every optimum in the middle, so the window never has to slide and the page
- * shows a bound that was never binding. Requiring the optima of the widest spans to differ, and
- * the window to save at least a third of the splits, keeps both halves of the lesson on screen.
+ * Piles that are all alike put the optimum of every three-pile span at the same place relative to
+ * the span, so the split point never moves as the page walks the diagonal, and the bracket
+ * sliding is the lesson rather than the bracket existing. Requiring the length-three spans to put
+ * their optimum at more than one offset from their own left end, and the window to leave at most
+ * 70% of the splits the full search tries, keeps both halves of the lesson on screen.
  */
 export function generateMerge(seed: number): MergeInput {
   const rng = createRng(seed);

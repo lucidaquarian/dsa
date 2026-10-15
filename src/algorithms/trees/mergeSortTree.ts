@@ -162,6 +162,9 @@ export const mergeSortTree = defineAlgorithm({
     /** Counts the values above `x` in one whole block by binary search over its row. */
     const countAbove = (lo: number, hi: number, depth: number): number => {
       const len = hi - lo + 1;
+      // `probes` runs across the whole query, so a sentence about one block has to subtract what
+      // the blocks before it spent.
+      const start = probes;
       let low = 0;
       let high = len;
       t.line(11)
@@ -191,16 +194,24 @@ export const mergeSortTree = defineAlgorithm({
         report();
       }
       const found = len - low;
+      // Each turn of the loop reads one position of the block, and the window never returns to a
+      // position it has read, so this is the count of values the block actually gave up.
+      const read = probes - start;
+      const unread = len - read;
       answer += found;
       blocks.push(span(lo, hi));
       for (let k = low; k < len; k++) counted.push([depth, lo + k]);
       t.line(11)
         .say(
-          found === 0
-            ? `Nothing in ${span(lo, hi)} is above ${x}. The block contributed 0 after ` +
-                `${plural(probes, 'probe')} in total, without reading most of it.`
-            : `${plural(found, 'value')} in ${span(lo, hi)} ${found === 1 ? 'is' : 'are'} above ${x}, and the binary ` +
-                `search found that without looking at ${plural(len - 1, 'other value', 'other values')} one by one.`,
+          (found === 0
+            ? `Nothing in ${span(lo, hi)} is above ${x}: ${plural(read, 'probe')} put the start ` +
+              `of the suffix past the end of the block.`
+            : `${plural(found, 'value')} in ${span(lo, hi)} ${found === 1 ? 'is' : 'are'} above ` +
+              `${x}, and ${plural(read, 'probe')} found where that suffix starts.`) +
+            (unread === 0
+              ? ' Halving skipped nothing here: the search read every value in the block.'
+              : ` ${plural(unread, 'value')} in the block ${unread === 1 ? 'was' : 'were'} ` +
+                'never read.'),
         )
         .highlightCell([...counted], 'found');
       report();

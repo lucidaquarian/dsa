@@ -32,9 +32,11 @@ while events remain:
 
 ## Complexity
 
-There are 2n endpoint events and one per crossing, k of them. Each does a constant number of tests, so O((n + k) log n) against the O(n²) of every pair. That is a win only when k is small: with k near n²/2 the sweep does the same work
-plus bookkeeping, and at the sizes on screen it often tests more pairs than the naive check. Both
-counts are reported so the comparison is visible rather than claimed.
+There are 2n endpoint events and one per crossing, k of them. Each does a constant number of
+tests, but on plain arrays the splices cost O((n + k)²), against the O(n²) of every pair.
+The sweep tests fewer pairs only when k is small: with k near n²/2 it tests as many pairs
+plus bookkeeping, and at the sizes on screen it often tests more pairs than the naive check.
+Both counts are reported so the comparison is visible rather than claimed.
 
 ## When to use
 

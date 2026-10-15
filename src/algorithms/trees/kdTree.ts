@@ -321,11 +321,21 @@ export const kdTree = defineAlgorithm({
       if (near === null && far === null) return;
       const which =
         node.axis === 'x' ? (gap < 0 ? 'left of' : 'right of') : gap < 0 ? 'below' : 'above';
+      // A zero gap puts q on the line, where `near` resolves to the greater-coordinate child; and
+      // the early return above only fires when BOTH children are null, so `near` alone can be.
+      const tie = node.axis === 'x' ? 'right-hand' : 'upper';
       t.line(16)
         .say(
           `q is at ${node.axis} = ${coordinate(q, node.axis)} and the line is at ${node.at}, so ` +
-            `q lies ${which} it. Search that side first: whatever it holds makes the best ` +
-            'possible cutoff for the other one.',
+            (gap === 0
+              ? `q lies exactly on it. Neither side is nearer, and the walk still has to pick ` +
+                `one: a tie goes to the ${tie} side. `
+              : `q lies ${which} it. `) +
+            (near === null
+              ? 'There is nothing on that side to search, so the only question left is whether ' +
+                'the other one is worth opening.'
+              : 'Search that side first: whatever it holds makes the best possible cutoff for ' +
+                'the other one.'),
         )
         .panels(...paint());
       search(near);

@@ -157,7 +157,7 @@ export const radixTree = defineAlgorithm({
   structure: 'graph',
   complexity: {
     time: { best: 'O(k)', average: 'O(k)', worst: 'O(k)' },
-    space: 'O(number of branch points)',
+    space: 'O(total length of the words), in O(number of words) nodes',
   },
   tags: ['trie', 'radix-tree', 'patricia', 'compression'],
   source: { ts: source },
