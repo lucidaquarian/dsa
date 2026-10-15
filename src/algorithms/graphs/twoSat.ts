@@ -141,6 +141,9 @@ export const twoSat = defineAlgorithm({
           `stored as a clause at all — it is stored as the two implications it forces.`,
       )
       .auxiliary('clauses', 'array', formula.clauses.map(clauseText));
+    // The four stages of the reduction, in order: draw the implications, find the components,
+    // check each variable against its negation, then read the assignment off the numbering.
+    t.line(2).phase('implications');
 
     const implication = (from: number, to: number, line: number, message: string): string => {
       const key = `${nodeOf(from)}>${nodeOf(to)}`;
@@ -187,6 +190,7 @@ export const twoSat = defineAlgorithm({
           `component is exactly a set of literals that all reach each other.`,
       )
       .highlightEdge([], 'compare');
+    t.line(7).phase('components');
     components.forEach((group, k) => {
       t.line(7)
         .say(
@@ -204,6 +208,7 @@ export const twoSat = defineAlgorithm({
           `variable share a component with its own negation?`,
       )
       .highlightNode([], 'active');
+    t.line(8).phase('verdict');
 
     let clash: number | null = null;
     for (let i = 1; i <= formula.vars; i++) {
@@ -251,6 +256,7 @@ export const twoSat = defineAlgorithm({
             `the lower component, so x${i} is ${value ? 'true' : 'false'}.`,
         )
         .highlightNode([...chosen], 'found');
+      if (i === 1) t.line(13).phase('read off');
     }
 
     const assignment = values.map((value, k) => `x${k + 1}=${value ? 'T' : 'F'}`).join(' ');

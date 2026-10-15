@@ -41,12 +41,39 @@ export const bfs = defineAlgorithm({
       .say(`Start at ${t.label(start)} with distance 0.`)
       .setNodeMeta(start, 'd', 0);
     t.line(3).say('Put the start node in the queue.').auxiliary('queue', 'queue', q());
+    // The phases are the levels: the queue holds distance d then distance d + 1 and never both
+    // out of order, so the run is a walk out from the start one ring at a time.
+    //
+    // The labels are bounded where the input is not. How many levels there are is the start
+    // node's eccentricity, and the schema bounds the node count, not the distances: a twelve-node
+    // path is eleven levels, past the eight the axis will label, so the ticks would vanish on
+    // exactly the runs that take longest to follow. Past the seventh, one label stands for the
+    // rest. At the other end, a graph whose every node is one hop from the start has a single
+    // level and no phase structure to show, and the axis is then plain by the same rule.
+    const DEEPEST_LABELLED = 7;
+    let level = 0;
+    let deepLabelled = false;
     while (queue.length > 0) {
       const u = queue.shift();
       if (u === undefined) break;
+      const d = dist.get(u) ?? 0;
+      const opens = d > level;
+      if (opens) level = d;
       t.line(5)
-        .say(`Dequeue ${t.label(u)} (distance ${dist.get(u)}).`)
+        .say(`Dequeue ${t.label(u)} (distance ${d}).`)
         .pointer('u', u);
+      if (opens && (d <= DEEPEST_LABELLED || !deepLabelled)) {
+        if (d > DEEPEST_LABELLED) deepLabelled = true;
+        t.line(5)
+          .say(
+            `${t.label(u)} is the first node at distance ${String(d)}: everything nearer the ` +
+              'start is already off the queue, which is what makes this a walk outwards one ' +
+              'ring at a time.',
+          )
+          .phase(
+            d <= DEEPEST_LABELLED ? `level ${String(d)}` : `level ${String(DEEPEST_LABELLED + 1)}+`,
+          );
+      }
       t.auxiliary('queue', 'queue', q());
       t.visit(u);
       for (const { edgeId, to: v } of t.neighbors(u)) {

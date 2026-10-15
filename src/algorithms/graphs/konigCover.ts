@@ -91,7 +91,8 @@ export const konigCover = defineAlgorithm({
     t.auxiliary('pairs', 'array', pairLabels(t, match));
 
     const free = sides.left.filter((u) => !held.has(u));
-    t.line(3)
+    const opening = t
+      .line(3)
       .say(
         free.length === 0
           ? 'Every node on the left is matched, so the walk starts nowhere and the cover is ' +
@@ -99,8 +100,17 @@ export const konigCover = defineAlgorithm({
           : `${free.map((id) => name(id)).join(', ')} on the left ${free.length === 1 ? 'is' : 'are'} ` +
               'unmatched. Walk out from there, along unmatched edges going right and matched edges ' +
               'coming back, and see what can be reached.',
-      )
-      .highlightNode(free, 'error');
+      );
+    /**
+     * Only the branch that has a walk is labelled. With every left node matched the queue starts
+     * empty and the loop below never runs, so there is no walk for a label to name and the two
+     * events after this one are the whole of the stretch a 'walk out' tick would bracket. That
+     * leaves 'cover' on its own there, and one note is a plain axis — the right outcome for a run
+     * whose only stage is reading the cover off. A matched left side is the common draw rather
+     * than the exception: at the schema's smallest bipartite graphs it is every seed.
+     */
+    if (free.length > 0) opening.phase('walk out');
+    t.highlightNode(free, 'error');
 
     const seen = new Set(free);
     const queue = [...free];
@@ -137,12 +147,15 @@ export const konigCover = defineAlgorithm({
         if (!inCover.has(u) && !inCover.has(v)) uncovered.add(edgeId);
 
     t.pointer('at', null);
+    // The axis marks the stages the reader cannot see the start of: the walk, where there is one,
+    // and the cover, read off once the walk is done.
     t.line(14)
       .say(
         `Reached: ${[...seen].map((id) => name(id)).join(', ') || 'nothing'}. Take the left nodes ` +
           'the walk did *not* reach, and the right nodes it did.',
       )
-      .highlightNode([...seen], 'muted');
+      .phase('cover');
+    t.highlightNode([...seen], 'muted');
     t.line(14)
       .say(
         `The cover is ${cover.map((id) => name(id)).join(', ')} — ${String(cover.length)} nodes ` +

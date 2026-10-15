@@ -87,6 +87,8 @@ export const pruferCode = defineAlgorithm({
     showCode();
 
     // ---- encoding -----------------------------------------------------------
+    // The two halves are the phases: strip the tree to a code, then build the tree back from it.
+    t.line(4).phase('encode');
     for (let step = 0; step < n - 2; step++) {
       const leaf = ids.find((id) => alive.has(id) && degree.get(id) === 1);
       if (leaf === undefined) break;
@@ -134,7 +136,8 @@ export const pruferCode = defineAlgorithm({
           `${plural(busiestNeed, 'edge')}; a node absent from the code wants exactly one, which ` +
           'is what makes it a leaf.',
       )
-      .highlightNode([], 'compare');
+      .phase('decode');
+    t.highlightNode([], 'compare');
 
     const used = new Set<string>();
     const rebuilt: string[] = [];

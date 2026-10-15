@@ -122,7 +122,7 @@ export const fordFulkerson = defineAlgorithm({
       }
       t.line(21)
         .say(`${name(u)} leads nowhere with capacity to spare.`)
-        .note('dead end');
+        .pointer('at', u);
       return null;
     };
 
@@ -179,9 +179,10 @@ export const fordFulkerson = defineAlgorithm({
         )
         .highlightEdge(ids, 'found');
       total += spare;
+      // One phase per augmenting round: the label is the flow the round leaves behind.
       t.line(9)
         .say(`The flow is now ${String(total)}.`)
-        .note('total');
+        .phase(`flow ${String(total)}`);
       show(path);
     }
 

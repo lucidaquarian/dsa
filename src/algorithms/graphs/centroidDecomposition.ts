@@ -91,6 +91,9 @@ export const centroidDecomposition = defineAlgorithm({
     };
 
     const queue: Piece[] = [{ nodes: ids, level: 0 }];
+    // One phase per level: the pieces come off the queue in level order, and each level holds
+    // pieces at most half the size of the one above it, so there are log n of them.
+    let marked = -1;
     for (const piece of queue) {
       const { nodes, level } = piece;
       const k = nodes.length;
@@ -110,6 +113,10 @@ export const centroidDecomposition = defineAlgorithm({
                 `${plural(level, 'centroid')} already removed above it.`,
         )
         .highlightNode(nodes, 'active');
+      if (level > marked) {
+        marked = level;
+        t.line(2).phase(`level ${String(level)}`);
+      }
 
       // Sizes rooted anywhere in the piece; the walk below turns them into the centroid.
       const rooted = rootAt(

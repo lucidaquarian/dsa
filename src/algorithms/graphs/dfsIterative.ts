@@ -58,9 +58,12 @@ export const dfsIterative = defineAlgorithm({
         .pointer('u', u);
       show();
       if (visited.has(u)) {
+        // Not a note: one per already-visited pop is a step marker, and a handful of them plus
+        // the closing 'done' is exactly the 'skip, done' axis the tick rule exists to refuse.
+        // This page has one pass and no phases, so it is left plain on every input.
         t.line(7)
           .say(`${t.label(u)} was already visited. Skip it.`)
-          .note('skip');
+          .pointer('u', u);
         continue;
       }
       visited.add(u);

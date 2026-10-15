@@ -92,13 +92,16 @@ export const johnson = defineAlgorithm({
     real.forEach((id, i) => {
       t.addEdge(`q${String(i)}`, q, id, 0);
     });
+    // The three stages are the phases: find the potential, reweight by it, then run Dijkstra
+    // from every node.
     t.line(3)
       .say(
         `Add a node q joined to every other by an arc of weight zero. It cannot change any ` +
           `distance between two real nodes — nothing leads back into it — but it does give every ` +
           `node a well-defined shortest distance from somewhere.`,
       )
-      .highlightNode([q], 'active');
+      .phase('potentials');
+    t.highlightNode([q], 'active');
     showPotential();
 
     // ---- Bellman-Ford from q ----------------------------------------------
@@ -131,6 +134,11 @@ export const johnson = defineAlgorithm({
     }
 
     // ---- the negative cycle check -----------------------------------------
+    // This branch returns before 'reweight' and 'all pairs' are reached, so a graph with a
+    // negative cycle is left holding 'potentials' alone and the axis stays plain. That is the
+    // right outcome — the two stages the other labels name never happen — but it is a routine
+    // draw rather than a rare one, since the weight range runs down to -3: seven of the first
+    // sixty generated seeds take it, seed 1 among them.
     const stillFalling = arcs.filter(
       (arc) => (h.get(arc.from) ?? 0) + (weight.get(arc.edgeId) ?? 0) < (h.get(arc.to) ?? 0),
     );
@@ -182,14 +190,23 @@ export const johnson = defineAlgorithm({
           `h(u) + w, or the sweep above would have shortened it further. The lowest here is ` +
           `${String(lowest === Number.POSITIVE_INFINITY ? 0 : lowest)}.`,
       )
-      .highlightEdge(
-        arcs.map((arc) => arc.edgeId),
-        'path',
-      );
+      .phase('reweight');
+    t.highlightEdge(
+      arcs.map((arc) => arc.edgeId),
+      'path',
+    );
     showPotential();
 
     // ---- Dijkstra from every node -----------------------------------------
     t.highlightEdge([], 'path');
+    // Its own sentence, for the same reason: a bare note would leave this frame narrated by the
+    // reweighting step above it, and the tick says the run has moved on from that.
+    t.line(12)
+      .say(
+        `Now one run of Dijkstra from each of the ${plural(real.length, 'node')} in turn, over ` +
+          `the reweighted arcs, and the shift taken back off each answer at the end of the run.`,
+      )
+      .phase('all pairs');
     for (const start of real) {
       const dist = new Map<string, number>([[start, 0]]);
       const settled = new Set<string>();

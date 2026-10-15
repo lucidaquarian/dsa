@@ -116,11 +116,27 @@ export const edmondsKarp = defineAlgorithm({
       .highlightNode([s, sink], 'active');
     show([]);
 
+    // The rounds are the phases: one search plus one augmentation each, and the last of them is
+    // the search that finds no route, which is what makes the flow maximum.
+    //
+    // Only the first seven are labelled. The round count is augmentations plus one and `LIMIT`
+    // is far above the eight ticks the axis will show, so a dense draw at the top of the schema
+    // reaches nine and the axis drops every tick rather than showing the first eight.
+    const ROUNDS_LABELLED = 7;
     for (;;) {
       if (rounds++ >= LIMIT) break;
       t.line(4)
         .say(`Search out from ${name(s)}, one arc further each time, over what has spare capacity.`)
         .highlightEdge([], 'path');
+      if (rounds <= ROUNDS_LABELLED) {
+        t.line(4)
+          .say(
+            `Round ${String(rounds)}: one breadth-first search, then an augmentation along ` +
+              `what it found if it reached ${name(sink)} at all. The flow stands at ` +
+              `${String(total)} going in.`,
+          )
+          .phase(`round ${String(rounds)}`);
+      }
       t.highlightNode([s], 'active');
       const reached: string[] = [s];
       const { seen, prev } = spareSearch(r, s, (u, v, edgeId) => {
@@ -178,9 +194,7 @@ export const edmondsKarp = defineAlgorithm({
         )
         .highlightEdge(ids, 'found');
       total += spare;
-      t.line(16)
-        .say(`The flow is now ${String(total)}.`)
-        .note('total');
+      t.line(16).say(`The flow is now ${String(total)}.`);
       show(path);
     }
 

@@ -108,6 +108,14 @@ export const lcaBinaryLifting = defineAlgorithm({
           'the climb.',
       )
       .setNodeMeta(root, 'depth', 0);
+    // The two phases: the tables are built once for the whole tree, and then a query reads them.
+    // Which half of the run you are in is the thing worth knowing on this page.
+    t.line(2)
+      .say(
+        'The tables come first and they do not depend on the question: the whole tree is walked ' +
+          'once, and only then is a pair asked about.',
+      )
+      .phase('build');
 
     // `order` grows while it is walked, which is what settles parents before children
     for (const u of order) {
@@ -138,6 +146,12 @@ export const lcaBinaryLifting = defineAlgorithm({
         `Now the question: what is the lowest node that has both ${name(a)} and ${name(b)} below it?`,
       )
       .highlightNode([a, b], 'active');
+    t.line(18)
+      .say(
+        'The tables are finished and nothing below adds to them. From here on the run only ' +
+          'reads: every step is a jump already recorded above.',
+      )
+      .phase('query');
     t.auxiliary('query', 'map', {
       a: `${name(a)} (depth ${String(depth.get(a) ?? 0)})`,
       b: `${name(b)} (depth ${String(depth.get(b) ?? 0)})`,

@@ -95,13 +95,15 @@ export const rerootingDp = defineAlgorithm({
     // ---- pass one: gather, deepest first ------------------------------------
     const size = new Map<string, number>();
     const down = new Map<string, number>();
+    // The two passes are the phases: gather subtree totals upwards, then hand answers downwards.
     t.line(3)
       .say(
         `Root the tree at ${name(root)} and work upwards. For each node, once its children are ` +
           'settled, its own subtree total is one step for every node below it plus whatever ' +
           'those children already totalled.',
       )
-      .highlightNode([], 'compare');
+      .phase('gather up');
+    t.highlightNode([], 'compare');
 
     for (const v of postOrder(rooted)) {
       let s = 1;
@@ -144,7 +146,8 @@ export const rerootingDp = defineAlgorithm({
           'off the part that came up out of the child itself — otherwise that side would be ' +
           'counted from both ends.',
       )
-      .highlightNode([], 'found');
+      .phase('hand down');
+    t.highlightNode([], 'found');
 
     const answered = [root];
     for (const v of rooted.order) {

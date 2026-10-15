@@ -92,6 +92,14 @@ export const hopcroftKarp = defineAlgorithm({
             'shortest augmenting path is.',
         )
         .highlightNode([...layer.keys()], 'error');
+      // The phases the algorithm is named for: a sweep and its claims, O(√V) times over.
+      t.line(5)
+        .say(
+          `Phase ${String(phase)}: the layers are fixed, and every augmenting path claimed from ` +
+            `here is exactly as long as the shortest one — which is what lets a whole batch of ` +
+            `them be taken at once.`,
+        )
+        .phase(`phase ${String(phase)}`);
       for (const [id, depth] of layer) t.setNodeMeta(id, 'layer', depth);
 
       while (queue.length > 0) {

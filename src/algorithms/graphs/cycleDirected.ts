@@ -62,16 +62,20 @@ export const cycleDirected = defineAlgorithm({
           t.auxiliary('result', 'map', { cycle: true });
           return true;
         }
+        // Neither is a note: one per edge examined is a step marker, and the pair of them under
+        // the slider reads 'start, recurse' — the axis the tick rule exists to refuse. What is
+        // left is the per-root 'start', which is one label however often it fires, so the page
+        // is plain on every input. A single recursive search has no phases to name.
         if (c === undefined) {
           t.line(7)
             .say(`${t.label(v)} is white: recurse.`)
-            .note('recurse');
+            .highlightEdge([edgeId], 'compare');
           if (dfs(v)) return true;
           t.pointer('u', u);
         } else {
           t.line(7)
             .say(`${t.label(v)} is black (finished): nothing to do.`)
-            .note('black');
+            .highlightEdge([edgeId], 'compare');
         }
       }
       color.set(u, 'black');

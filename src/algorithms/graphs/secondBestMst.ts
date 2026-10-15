@@ -50,8 +50,10 @@ export const secondBestMst = defineAlgorithm({
     // ---- the minimum spanning tree, by Kruskal ------------------------------------------------
     const dsu = new Dsu(spec.nodes.map((node) => node.id));
     const tree: string[] = [];
+    // Two phases: Kruskal builds the tree, then every edge left out is tried in its place.
     t.line(2).say('Build the minimum spanning tree first: cheapest edge that joins two pieces.');
     t.highlightEdge([], 'path');
+    t.line(2).phase('the tree');
     for (const e of [...edges].sort((a, b) => a.weight - b.weight || byEdgeIndex(a.id, b.id))) {
       if (dsu.union(e.from, e.to)) {
         tree.push(e.id);
@@ -74,6 +76,7 @@ export const secondBestMst = defineAlgorithm({
           `one edge swapped, so try each of the ${plural(spare.length, 'edge')} left out.`,
       )
       .highlightEdge([...tree], 'path');
+    t.line(3).phase('swaps');
 
     // ---- each left-out edge closes one cycle; drop the heaviest edge on it --------------------
     let best = Number.POSITIVE_INFINITY;
@@ -110,9 +113,12 @@ export const secondBestMst = defineAlgorithm({
         best = swapped;
         bestAdd = f.id;
         bestDrop = path.heaviest.id;
+        // Not a note: "the cheapest so far" is a running minimum that can change at any step of
+        // the swaps pass, so on the axis it reads as a step marker beside the two phases — and
+        // one per improvement would eventually push the count past what the axis will label.
         t.line(11)
           .say(`${String(swapped)} is the cheapest second tree so far.`)
-          .note('best');
+          .highlightEdge([f.id], 'compare');
       }
     }
 
