@@ -247,16 +247,16 @@ export const rope = defineAlgorithm({
 
     let leftAcc: string | null;
     let rightAcc: string | null;
-    if (offset === 0) {
-      leftAcc = null;
-      rightAcc = cutLeaf;
-      t.line(19).say(
-        `Position ${cut} falls exactly on the start of the leaf "${leafText}", so no leaf has to ` +
-          'be cut and not one character is copied. That is the cheap case; the interesting one ' +
-          'is a cut landing in the middle of a piece.',
-      );
-      t.highlightNode([cutLeaf], 'active');
-    } else if (offset === leafText.length) {
+    // Two arms, not three. `offset` starts at `cut`, which is clamped to at least 1; the descent
+    // either leaves it alone (going left) or subtracts a weight it is strictly greater than
+    // (going right), so it is at least 1 at the leaf. A third arm for `offset === 0` — "the cut
+    // falls on the start of this leaf" — was unreachable, and the case it was written for arrives
+    // here instead: a cut on a leaf boundary is `offset === leafText.length` of the leaf before
+    // it. Line 19 of the listing — `if (i === 0) return [null, node]` — stays, because the
+    // function needs it for a caller that asks to split at 0; it is this page's clamp, not the
+    // algorithm, that never asks. Widen the clamp and the sweep in `numbersTheSentenceNamed`
+    // fails on the arm below quoting "0 characters in", which is where the arm goes back.
+    if (offset === leafText.length) {
       leftAcc = cutLeaf;
       rightAcc = null;
       t.line(20).say(

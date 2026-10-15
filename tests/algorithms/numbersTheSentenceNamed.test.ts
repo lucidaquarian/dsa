@@ -458,3 +458,76 @@ describe('Z-algorithm: which way the comparison loop ended', () => {
     expect(narrower).toBeGreaterThan(0);
   });
 });
+
+/**
+ * The split has two cases, and the page's own input range is why.
+ *
+ * `split` in the listing has three arms — the cut at the start of a leaf, at its end, and inside
+ * it — and the page carried narration for all three. The first was unreachable: `cut` is clamped
+ * to at least 1, and the descent either leaves `offset` alone or subtracts a weight it is
+ * strictly greater than, so `offset` is at least 1 when it arrives at the leaf. A cut on a leaf
+ * boundary shows up as `offset === leafText.length` on the leaf before it, which is the second
+ * arm. So the dead arm is gone, and this is what keeps it gone honestly: every input the panel
+ * allows is swept, and the frame has to say one of the two surviving things.
+ */
+describe('the rope split, over every input the panel allows', () => {
+  // Five characters is where a tree starts: `ropePieces` cuts in threes and folds a leftover
+  // single character into the piece before it, so anything shorter is one leaf and the page says
+  // so instead of splitting. The short cases are asserted below rather than quietly skipped.
+  const texts = ['abcde', 'abcdef', 'stringtrees', 'abcdefghijklmnop'];
+
+  /** The whole range the panel offers, read off the schema rather than assumed. */
+  const positions = (): number[] => {
+    const field = rope.inputSchema.fields.find((f) => f.key === 'at');
+    if (field?.kind !== 'int') throw new Error('rope has no int field for the split position');
+    const [lo, hi] = field.range;
+    return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  };
+
+  it('lands on a leaf end or inside a leaf, never anywhere else', () => {
+    let boundary = 0;
+    let inside = 0;
+    for (const text of texts) {
+      // Taken from the schema, so if the range is ever widened to include 0 — the one input the
+      // deleted arm existed for — this sweep reaches it and fails on the frame that is missing.
+      for (const at of positions()) {
+        const trace = rope.run({ text, at });
+        const said = messages(trace).filter(
+          (m) => m.includes('falls exactly on') || m.includes('The cut lands inside the leaf'),
+        );
+        expect(said, `${text} at ${String(at)} says what the cut hit, once`).toHaveLength(1);
+        const only = said[0] ?? '';
+        if (only.includes('falls exactly on')) {
+          // The surviving boundary arm, and it must be the end of a leaf: the start-of-leaf
+          // wording is what was deleted, so seeing it again means the clamp has moved.
+          expect(only, `${text} at ${String(at)}`).toMatch(/exactly on the end of the leaf/);
+          boundary++;
+        } else {
+          // Not just which arm spoke: the figure it quotes. A cut at the start of a leaf would
+          // reach this arm too and read "0 characters in", which is the falsehood the deleted
+          // arm existed to avoid — so the offset has to be strictly inside the leaf it names.
+          const parts = /inside the leaf "([^"]*)", (\d+) characters? in/.exec(only);
+          expect(parts, `${text} at ${String(at)} names the leaf and how far in`).not.toBeNull();
+          const leaf = parts?.[1] ?? '';
+          const into = Number(parts?.[2]);
+          expect(into, `${text} at ${String(at)} is past the leaf's start`).toBeGreaterThan(0);
+          expect(into, `${text} at ${String(at)} is before the leaf's end`).toBeLessThan(
+            leaf.length,
+          );
+          inside++;
+        }
+      }
+    }
+    // Both arms reached, so neither assertion above is passing for want of a case.
+    expect(boundary, 'some cut falls on a leaf boundary').toBeGreaterThan(0);
+    expect(inside, 'some cut falls inside a leaf').toBeGreaterThan(0);
+  });
+
+  it('says so instead, on a text too short to have a tree', () => {
+    for (const text of ['ab', 'abc', 'rope']) {
+      const said = messages(rope.run({ text, at: 1 }));
+      expect(said, `${text} explains itself in one frame`).toHaveLength(1);
+      expect(said[0], text).toMatch(/fits in one leaf/);
+    }
+  });
+});
