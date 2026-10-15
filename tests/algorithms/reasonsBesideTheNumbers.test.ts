@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { registry } from '@/algorithms';
 import { amortizedUnionFind } from '@/algorithms/complexity/amortizedUnionFind';
@@ -75,6 +77,30 @@ describe('Why path compression pays for itself: the bound the listing earns', ()
     }
     // union-find itself still quotes it, and still earns it, so the guard is checking something.
     expect(withAlpha).toContain('union-find');
+  });
+
+  /**
+   * The same conflation one file over. The explainers carry the derivation the declared figure
+   * only asserts, so an explainer that credits α(n) to path compression on its own teaches the
+   * false half of this directly — which `content/union-find.md` did, on the page that does run
+   * both heuristics and so had the right figure for the wrong reason.
+   */
+  it('never credits α(n) to compression alone in an explainer', () => {
+    const dir = path.resolve(process.cwd(), 'content');
+    const claims: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+      const text = readFileSync(path.join(dir, file), 'utf8');
+      if (!text.includes('α(n)')) continue;
+      // The sentence is the unit a reader takes the claim from, so it is the unit checked: the
+      // one that says α(n) has to be the one that names what earns it.
+      for (const sentence of text.split(/(?<=\.)\s/)) {
+        if (!sentence.includes('α(n)')) continue;
+        claims.push(`${file}: ${sentence.slice(0, 60)}`);
+        expect(sentence, `${file} credits α(n) without naming rank or size`).toMatch(/rank|size/i);
+      }
+    }
+    // Vacuity guard: if no explainer quotes it any more, this test is not checking anything.
+    expect(claims.length, 'some explainer still quotes α(n)').toBeGreaterThan(0);
   });
 });
 
