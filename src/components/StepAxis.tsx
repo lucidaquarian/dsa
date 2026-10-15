@@ -60,11 +60,30 @@ export function phaseTicks(trace: Trace | null): Tick[] {
  * off the step it names at each end — and the ends are where the phases are.
  */
 export function StepAxis({ ticks, total, thumb }: { ticks: Tick[]; total: number; thumb: number }) {
-  const placed = useMemo(
-    () =>
-      ticks.filter((tick) => tick.at <= total).map((tick) => ({ ...tick, pc: tick.at / total })),
-    [ticks, total],
-  );
+  const placed = useMemo(() => {
+    /*
+     * Crowding is a property of where the phases fall, not of the screen: comb sort's first three
+     * gaps are all inside the first fifth of its run, and at 390px — where the track is the width
+     * of the screen rather than of a card — three labels in 70px are written over each other.
+     * Measured by `scripts/layout-check.mjs`, which reads the label boxes out of Chromium.
+     *
+     * So a label closer than a label's width to the last one kept is dropped below `lg` and kept
+     * above it, which is the one place a percentage can stand in for a measurement: 9% of a
+     * phone's track is about the 32px a label needs, and 9% of a desktop's is far more than it,
+     * so nothing legible is lost at the top end. The tick is dropped whole rather than left as a
+     * bare rule, because a rule with no word against it says less than the gap it leaves.
+     */
+    const out: (Tick & { pc: number; crowded: boolean })[] = [];
+    let lastKept = -1;
+    for (const tick of ticks) {
+      if (tick.at > total) continue;
+      const pc = tick.at / total;
+      const crowded = lastKept >= 0 && pc - lastKept < 0.09;
+      if (!crowded) lastKept = pc;
+      out.push({ ...tick, pc, crowded });
+    }
+    return out;
+  }, [ticks, total]);
   if (total === 0 || placed.length === 0) return null;
   return (
     <div className="relative h-[13px]" aria-hidden="true" data-testid="step-axis">
@@ -77,7 +96,8 @@ export function StepAxis({ ticks, total, thumb }: { ticks: Tick[]; total: number
             key={`${String(tick.at)}-${tick.label}`}
             className={
               'border-border-strong text-ink-muted absolute top-0 text-[10px] whitespace-nowrap ' +
-              (flip ? '-translate-x-full border-r pr-1' : 'border-l pl-1')
+              (flip ? '-translate-x-full border-r pr-1' : 'border-l pl-1') +
+              (tick.crowded ? ' hidden lg:inline' : '')
             }
             style={{
               left: `calc(${String(tick.pc * 100)}% + ${String((0.5 - tick.pc) * thumb)}px)`,
