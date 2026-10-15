@@ -273,7 +273,10 @@ export const consistentHashing = defineAlgorithm({
         .say(
           `${what}: ${plural(movedKeys.length, 'key')} of ${keys.length} changed server. ` +
             `Placing the same keys with hash(key) % n would have moved ` +
-            `${plural(modMoved.length, 'key')}, because every remainder changes when n does. ` +
+            `${plural(modMoved.length, 'key')}, because that rule gives a key no home of its ` +
+            'own: the server is read out of the list at the position the remainder lands on, so ' +
+            'a change in n re-derives every placement rather than leaving settled keys where ' +
+            'they are. ' +
             'Only the keys in the arcs that actually changed hands have to move here.',
         )
         .auxiliary('moved', 'map', {

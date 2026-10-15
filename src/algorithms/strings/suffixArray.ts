@@ -195,9 +195,10 @@ export const suffixArray = defineAlgorithm({
       .say(
         `Sorted: the suffixes in order are ${sa
           .map((i) => `"${text.slice(i).join('')}"`)
-          .join(', ')}. Only the first round read the text at all — ` +
-          `${plural(n, 'character')}, once each. Every round after it compared pairs of numbers, ` +
-          `${plural(rankComparisons, 'comparison')} in total, and a comparison of two numbers ` +
+          .join(', ')}. Only the first round read the text at all, turning each of its ` +
+          `${plural(n, 'character')} into a rank, and not one of the sorts ` +
+          `compared anything but numbers: ${plural(rankComparisons, 'comparison')} in all, ` +
+          `counting every round including the first, and a comparison of two numbers ` +
           `costs the same whatever the suffixes look like. Sorting them as strings instead would ` +
           `have read ${plural(naive.comparisons, 'character')}: fewer comparisons, but each one ` +
           'unbounded, because two suffixes sharing a long prefix make a single comparison do a ' +

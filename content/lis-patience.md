@@ -4,7 +4,7 @@
 
 The patience method keeps a compact summary instead: `tails[k]` is the smallest possible last element of an increasing subsequence of length `k + 1`.
 
-The `tails` array is always sorted, so the place for a new value `x` is found by binary search: the first tail not less than `x`. If `x` exceeds every tail it extends the longest chain and the array grows; otherwise it replaces the tail found, tightening that length.
+The `tails` array is always sorted, so the place for a new value `x` is found by binary search: the first tail not less than `x`. If `x` exceeds every tail it extends the longest chain and the array grows; otherwise it overwrites the tail found, which tightens that length unless the same value was already there.
 
 On the canvas, watch the binary search narrow `lo` and `hi`, then either append or overwrite. The array only ever grows in length, and its contents are not in general a valid subsequence of the input.
 

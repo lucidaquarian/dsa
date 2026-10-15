@@ -122,7 +122,7 @@ export const orderStatisticsTree = defineAlgorithm({
 
     t.line(9)
       .say(
-        `Now: which key is the ${ordinal(k)} smallest? Without the sizes this needs an in-order walk, which reads the whole tree. With them it is a descent, because at every node the size of the left subtree says exactly how many keys come before it.`,
+        `Now: which key is the ${ordinal(k)} smallest? Without the sizes this needs an in-order walk, counting keys off until the ${ordinal(k)} turns up, which can mean reading every key in the tree. With them it is a descent whatever k is, because at every node the size of the left subtree says exactly how many keys come before it.`,
       )
       .highlightNode([root], 'visited');
     while (cur !== null) {

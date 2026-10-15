@@ -132,8 +132,9 @@ export const stackArray = defineAlgorithm({
     t.line(3)
       .say(
         `Finished with ${plural(top, 'value')} on the stack, in the first ${String(top)} ` +
-          `${top === 1 ? 'slot' : 'slots'} of ${plural(capacity, 'slot')}. Every operation was a ` +
-          'single index move and at most one write.',
+          `${top === 1 ? 'slot' : 'slots'} of ${plural(capacity, 'slot')}. No operation cost more ` +
+          'than one index move and one write: a push that fits does both, a pop with something ' +
+          'to return moves the index only, and peek — like anything refused — moves nothing at all.',
       )
       .highlight(used(), 'found');
     t.auxiliary('log', 'array', output.slice());

@@ -161,14 +161,20 @@ export const medianStream = defineAlgorithm({
     t.auxiliary('medians', 'array', []);
 
     for (const value of input.values) {
-      const goesLow = low.size === 0 || value <= low.peek();
+      // The branch is decided before the push, so the top it compared against has to be read
+      // before it too: after `low.push(value)` the top of an empty half is the value itself.
+      const lowTop = low.size > 0 ? low.peek() : null;
+      const goesLow = lowTop === null || value <= lowTop;
       if (goesLow) low.push(value);
       else high.push(value);
       t.line(6)
         .say(
           goesLow
-            ? `${String(value)} is no larger than ${String(low.peek() === value ? value : low.peek())}` +
-                ', the top of the lower half, so it belongs in that half.'
+            ? lowTop === null
+              ? `The lower half is empty, so there is nothing to compare ${String(value)} with: ` +
+                'it starts that half.'
+              : `${String(value)} is no larger than ${String(lowTop)}, the top of the lower half, ` +
+                'so it belongs in that half.'
             : `${String(value)} is larger than the top of the lower half, so it belongs in the ` +
                 'upper one.',
         )

@@ -142,7 +142,8 @@ export const twoThreeFourTree = defineAlgorithm({
                     `${list(node.keys)}. Still within the limit of three keys, so the insert ends ` +
                     `here with no split at all.`
                 : `${key} goes in and the leaf now holds ${list(node.keys)}: four keys, a ` +
-                    `5-node, which a 2-3-4 tree does not allow even for a moment.`,
+                    `temporary 5-node, which a 2-3-4 tree does not allow. The split that fixes ` +
+                    `it comes before the insert is over.`,
             )
             .highlightNode([draw.circle(key, 0)], 'active');
         },

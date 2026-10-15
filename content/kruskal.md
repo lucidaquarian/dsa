@@ -28,7 +28,7 @@ procedure KRUSKAL(graph)
 - Sorting the edges costs `O(E log E)` and dominates; since `E ≤ V²` this equals `O(E log V)` up to a constant.
 - The scan performs at most `2E` finds and `V - 1` unions, effectively linear with path compression and union by rank.
 - The early break helps in practice, but the sort has already happened, so best, average and worst stay `O(E log E)`.
-- Space is `O(V)` for the disjoint-set arrays and the output; the sorted copy is temporary.
+- Space is `O(V + E)`: `O(V)` for the disjoint-set arrays and the output, plus the sorted copy of the edge list, which is allocated whole before the scan starts — the early break shortens the scan, not the copy.
 
 ## When to use
 

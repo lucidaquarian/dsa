@@ -21,6 +21,14 @@ const source = `function radixSortMSD(a: number[], place: number): number[] {
 const VALUES = 'Values';
 const BUCKETS = 'Buckets';
 
+/** A value and the index it occupies in the array, which the recursion carries with it. */
+interface Carried {
+  value: number;
+  index: number;
+}
+
+const names = (group: readonly Carried[]): string => group.map((x) => String(x.value)).join(', ');
+
 export const radixMsd = defineAlgorithm({
   id: 'radix-msd',
   name: 'Radix sort (most significant digit)',
@@ -77,22 +85,29 @@ export const radixMsd = defineAlgorithm({
     let filled: CellRef[] = [];
     const order: number[] = [];
 
-    /** Sort one stretch of the array in place, splitting on `place`, then recursing. */
-    const split = (group: number[], place: number, at: number, depth: number): void => {
+    /**
+     * The listing recurses on bucket arrays and writes nothing back until the flatten on line 6,
+     * so for the whole recursion the Values panel still holds the input. A bucket's members are
+     * therefore where they started: bucketing walks the group in order and the buckets are read
+     * in order, so every group is a subsequence of the input. Carrying each value's own index
+     * alongside it is what lets the panel point at the values a sentence names — overlaying the
+     * stretch a group is *going* to occupy marked cells that still held something else.
+     */
+    const split = (group: readonly Carried[], place: number, depth: number): void => {
       deepest = Math.max(deepest, depth);
       if (group.length <= 1 || place < 0) {
-        for (const v of group) order.push(v);
+        for (const x of group) order.push(x.value);
         if (group.length > 0) {
           t.line(2)
             .say(
               group.length === 1
-                ? `${String(group[0])} is alone in its bucket, so it is already in place.`
-                : `${group.map(String).join(', ')} share every digit, so their order is settled.`,
+                ? `${String(group[0]?.value)} is alone in its bucket, so it is already in place.`
+                : `${names(group)} share every digit, so their order is settled.`,
             )
             .panels(
               a({
                 type: 'highlight',
-                indices: group.map((_, i) => at + i),
+                indices: group.map((x) => x.index),
                 style: 'sorted',
               }),
             );
@@ -105,39 +120,49 @@ export const radixMsd = defineAlgorithm({
       // silent frames of cells disappearing one at a time
       t.line(4)
         .say(
-          `Split ${group.map(String).join(', ')} on the ${name} digit` +
+          `Split ${names(group)} on the ${name} digit` +
             (depth === 0 ? '.' : ` — these all share the digits above it.`),
         )
         .panels(
-          a({ type: 'range', name: 'group', from: at, to: at + group.length - 1 }),
+          a({ type: 'highlight', indices: group.map((x) => x.index), style: 'compare' }),
           ...filled.map(([row, col]) => g({ type: 'setCell', row, col, value: null })),
         );
       filled = [];
 
       const heights = Array.from({ length: 10 }, () => 0);
-      const buckets: number[][] = Array.from({ length: 10 }, () => []);
-      for (const v of group) {
-        const d = digitAt(v, place);
+      const buckets: Carried[][] = Array.from({ length: 10 }, () => []);
+      for (const x of group) {
+        const d = digitAt(x.value, place);
         const col = heights[d] ?? 0;
         heights[d] = col + 1;
-        buckets[d]?.push(v);
+        buckets[d]?.push(x);
         filled.push([d, col]);
         placements++;
         t.line(5)
-          .say(`${String(v)} has ${name} digit ${String(d)}.`)
-          .panels(g({ type: 'setCell', row: d, col, value: v }));
+          .say(`${String(x.value)} has ${name} digit ${String(d)}.`)
+          .panels(g({ type: 'setCell', row: d, col, value: x.value }));
       }
 
-      let cursor = at;
-      for (const bucket of buckets) {
-        split(bucket, place - 1, cursor, depth + 1);
-        cursor += bucket.length;
-      }
+      for (const bucket of buckets) split(bucket, place - 1, depth + 1);
     };
 
-    split(values, top, 0, 0);
-    for (let i = 0; i < n; i++)
-      t.line(6).panels(a({ type: 'set', index: i, value: order[i] ?? 0 }));
+    split(
+      values.map((value, index) => ({ value, index })),
+      top,
+      0,
+    );
+    // The last split's overlays sit on the cells it named, and the flatten is about to put other
+    // values in them, so they come off with the first write-back and not after the last one.
+    for (let i = 0; i < n; i++) {
+      const clear: PanelEvent[] =
+        i === 0
+          ? [
+              a({ type: 'highlight', indices: [], style: 'compare' }),
+              a({ type: 'highlight', indices: [], style: 'sorted' }),
+            ]
+          : [];
+      t.line(6).panels(...clear, a({ type: 'set', index: i, value: order[i] ?? 0 }));
+    }
 
     t.line(8)
       .say(
@@ -146,10 +171,7 @@ export const radixMsd = defineAlgorithm({
           'first digit are never looked at again, which is why MSD is what you use on strings ' +
           'of very different lengths.',
       )
-      .panels(
-        a({ type: 'highlight', indices: [], style: 'sorted' }),
-        a({ type: 'markSorted', indices: Array.from({ length: n }, (_, i) => i) }),
-      );
+      .panels(a({ type: 'markSorted', indices: Array.from({ length: n }, (_, i) => i) }));
     t.auxiliary('work', 'map', {
       placements,
       'levels deep': deepest,

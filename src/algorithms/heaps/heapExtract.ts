@@ -63,7 +63,15 @@ export const heapExtract = defineAlgorithm({
         const r = l + 1;
         let smallest = i;
         h.line(8)
-          .say(`Children of index ${i} are at ${l}${r < h.size() ? ` and ${r}` : ''}.`)
+          .say(
+            // The two comparisons below are guarded by `< h.size()`, so a sentence naming
+            // children the heap no longer has would promise comparisons that never come.
+            l >= h.size()
+              ? `Index ${i} is a leaf: a left child would sit at ${l}, past the end of the ${h.size()}-element heap, so there is nothing to compare.`
+              : r < h.size()
+                ? `Children of index ${i} are at ${l} and ${r}.`
+                : `Index ${i} has one child, at ${l}: a right child would sit at ${r}, past the end of the heap.`,
+          )
           .note('children');
         if (l < h.size()) {
           h.line(10)
@@ -79,7 +87,13 @@ export const heapExtract = defineAlgorithm({
         }
         if (smallest === i) {
           h.line(12)
-            .say(`${h.get(i)} is not larger than its children. Stop.`)
+            .say(
+              l >= h.size()
+                ? `${h.get(i)} has no children, so it stays where it is. Stop.`
+                : r < h.size()
+                  ? `${h.get(i)} is not larger than either child. Stop.`
+                  : `${h.get(i)} is not larger than its only child. Stop.`,
+            )
             .note('stop');
           break;
         }

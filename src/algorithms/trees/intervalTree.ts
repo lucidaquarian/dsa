@@ -166,6 +166,9 @@ export const intervalTree = defineAlgorithm({
 
     const stab = (id: string): void => {
       const [lo, hi] = span(id);
+      // Read before the miss message, because a childless node has nothing beneath it to offer.
+      const left = t.left(id);
+      const right = t.right(id);
       seenIds.push(id);
       t.line(10)
         .say(`Reached ${label(lo, hi)}.`)
@@ -177,12 +180,16 @@ export const intervalTree = defineAlgorithm({
           .highlightNode([...hits], 'found');
       } else {
         t.line(11)
-          .say(`${label(lo, hi)} does not cover ${point}, but something beneath it still might.`)
+          .say(
+            left === null && right === null
+              ? `${label(lo, hi)} does not cover ${point}, and it is a leaf, so there is ` +
+                  `nothing beneath it either.`
+              : `${label(lo, hi)} does not cover ${point}, but something beneath it still might.`,
+          )
           .highlightNode([...hits], 'found');
       }
       report();
 
-      const left = t.left(id);
       if (left !== null) {
         if (maxOf(left) >= point) {
           t.line(12)
@@ -202,7 +209,6 @@ export const intervalTree = defineAlgorithm({
           );
         }
       }
-      const right = t.right(id);
       if (right !== null) {
         if (point >= lo) {
           t.line(13)

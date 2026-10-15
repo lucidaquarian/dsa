@@ -54,12 +54,22 @@ export const kadane = defineAlgorithm({
       here = restart ? value : extended;
       if (restart) start = i;
 
+      /**
+       * `restart` is strict, so the equal case falls to the extend branch. It arrives exactly
+       * when the run carried in sums to 0, and then the two candidates the frame prints side by
+       * side are the same number — which is why the tie needs its own sentence rather than one
+       * calling a figure better than itself.
+       */
       t.line(4)
         .say(
           restart
             ? `Ending at ${String(value)}: carrying ${String(extended - value)} forward would ` +
                 `only make it worse, so start again here.`
-            : `Ending at ${String(value)}: extending gives ${String(here)}, better than ` +
+            : extended === value
+              ? `Ending at ${String(value)}: the run carried in sums to 0, so extending gives ` +
+                `${String(here)} — exactly what ${String(value)} alone gives. The tie counts as ` +
+                'an extension, so the run on show keeps its earlier start.'
+              : `Ending at ${String(value)}: extending gives ${String(here)}, better than ` +
                 `${String(value)} alone.`,
         )
         .highlight([i], 'compare');
