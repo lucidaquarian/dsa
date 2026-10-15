@@ -16,7 +16,7 @@
  * Usage: node scripts/layout-check.mjs [--port 4319] [--keep-server]
  */
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -55,7 +55,11 @@ async function serve() {
   const server = spawn(
     'npx',
     ['vite', 'preview', '--port', String(port), '--host', '127.0.0.1', '--strictPort'],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    // Its own process group, so the whole tree goes when it is killed: `npx` forks the real
+    // server, and killing the wrapper alone leaves that child holding the port and this
+    // script's stdio pipes open — which is what kept the event loop alive after the last
+    // check had already passed.
+    { stdio: ['ignore', 'pipe', 'pipe'], detached: true },
   );
   const dead = new Promise((_, reject) => {
     server.on('exit', (code) => {
@@ -244,9 +248,50 @@ async function axisLabels(page, size) {
   return true;
 }
 
+const started = Date.now();
+const step = (what) => {
+  const line = `${String(Math.round((Date.now() - started) / 100) / 10).padStart(5)}s  ${what}\n`;
+  // Written unbuffered: if this run hangs and is killed, a buffered line is a line lost, and
+  // where it got to is the one thing worth knowing.
+  appendFileSync(process.env.LAYOUT_LOG ?? '/dev/stdout', line);
+};
+
 async function main() {
+  step('starting the preview server');
   const server = await serve();
-  const browser = await chromium.launch({ executablePath });
+  step('server up');
+  // Nothing here needs the network, and in a sandbox that refuses egress Chromium's own startup
+  // calls — the component updater, the connectivity check to www.google.com — stall the launch
+  // until something gives up. A layout check that depends on how a proxy refuses a connection is
+  // not a layout check, so the browser is told not to make them and the resolver is blackholed.
+  step('launching the browser');
+  const browser = await chromium.launch({
+    executablePath,
+    args: [
+      '--disable-background-networking',
+      '--disable-component-update',
+      '--disable-domain-reliability',
+      '--disable-sync',
+      '--disable-default-apps',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--no-proxy-server',
+    ],
+    // And the proxy out of its environment: the flags above are not enough on their own, because
+    // Chromium inherits HTTPS_PROXY from this shell and its connectivity check then blocks inside
+    // a proxy that refuses it. The page under test is served from 127.0.0.1 and needs none of it.
+    env: {
+      ...process.env,
+      HTTP_PROXY: '',
+      HTTPS_PROXY: '',
+      ALL_PROXY: '',
+      http_proxy: '',
+      https_proxy: '',
+      all_proxy: '',
+      NO_PROXY: '127.0.0.1,localhost',
+      no_proxy: '127.0.0.1,localhost',
+    },
+  });
   let axisSeen = false;
   try {
     for (const size of WIDTHS) {
@@ -255,14 +300,19 @@ async function main() {
         hasTouch: size.touch,
         isMobile: size.touch,
       });
+      step(`${size.name}: context open`);
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       // Comb sort, because it is one of the pages whose notes read as phases, so the axis has
       // labels to measure. Bubble sort's axis is plain by design.
-      await page.goto(`${base}/sorting/comb-sort?seed=1`, { waitUntil: 'networkidle' });
+      // `domcontentloaded` and then the canvas, rather than `networkidle`: the readiness signal
+      // that matters here is the drawing being on the page, and waiting for the network to go
+      // quiet means waiting for requests that, in a sandbox with egress refused, never settle.
+      await page.goto(`${base}/sorting/comb-sort?seed=1`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('[data-testid="canvas"] *', { timeout: 15000 });
       await page.waitForTimeout(250);
+      step(`${size.name}: page drawn`);
       await stepPage(page, size);
       if (await axisLabels(page, size)) axisSeen = true;
       if (size.touch) await touchTargets(page, size);
@@ -279,8 +329,8 @@ async function main() {
     await browser.close();
     if (args.includes('--keep-server')) {
       console.log(`preview server left running on ${base}`);
-    } else {
-      server.kill('SIGTERM');
+    } else if (server.pid !== undefined) {
+      process.kill(-server.pid, 'SIGTERM');
     }
   }
 
@@ -292,6 +342,9 @@ async function main() {
     process.exit(1);
   }
   console.log('all passed');
+  // Said and done. The exit is explicit because a gate step that has printed its result
+  // and then hangs looks exactly like one still working.
+  process.exit(0);
 }
 
 await main();
