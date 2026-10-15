@@ -307,9 +307,17 @@ export const rope = defineAlgorithm({
       // The replacement is made before the old node goes, so the tree keeps a root while the
       // seam is rebuilt; deleting first leaves every fragment loose and the drawing shrinks to
       // the strip along the top for as long as that takes.
-      if (step.side === 'left') rightAcc = concat(rightAcc, sibling, 25, message);
-      else leftAcc = concat(sibling, leftAcc, 28, message);
-      created++;
+      // Counted at the call site, not inside `concat`: `build` calls it too, and those nodes are
+      // the original tree rather than nodes the split made. `sibling` is never null — every node
+      // on `path` is internal, so both its children exist — so the only null operand is the
+      // accumulator, and `concat` returns the other side untouched without making a node.
+      if (step.side === 'left') {
+        if (rightAcc !== null) created++;
+        rightAcc = concat(rightAcc, sibling, 25, message);
+      } else {
+        if (leftAcc !== null) created++;
+        leftAcc = concat(sibling, leftAcc, 28, message);
+      }
       t.line(step.side === 'left' ? 25 : 28).deleteNode(step.id);
       nodes.delete(step.id);
       if (k === 0 && leftAcc !== null) t.line(17).setRoot(leftAcc);
@@ -318,13 +326,24 @@ export const rope = defineAlgorithm({
     const leftText = ropeText(nodes, leftAcc);
     const rightText = ropeText(nodes, rightAcc);
     if (leftAcc !== null && t.root !== leftAcc) t.line(17).setRoot(leftAcc);
+    // `copied` is set only where a leaf is split, so `copied === 0` is exactly the boundary cut
+    // the branch above has just described: no leaf was destroyed, and both summaries below would
+    // otherwise claim one was.
     t.line(17)
       .say(
-        `Two ropes: "${leftText}" and "${rightText}". Between them they still hold every leaf ` +
-          `the original had except the one that was cut. ${plural(copied, 'character')} copied ` +
-          `and ${plural(created, 'node')} made, against ${plural(text.length, 'character')} a ` +
-          'flat string would have had to copy to split the same way. The second rope has no ' +
-          'parent, so it is drawn on its own above the first.',
+        copied === 0
+          ? `Two ropes: "${leftText}" and "${rightText}". The cut fell on a leaf boundary, so ` +
+              `between them they hold every leaf the original had, whole: ` +
+              `${plural(created, 'node')} made and not one character moved, against ` +
+              `${plural(text.length, 'character')} a flat string would have had to copy to ` +
+              'split the same way. The second rope has no parent, so it is drawn on its own ' +
+              'above the first.'
+          : `Two ropes: "${leftText}" and "${rightText}". Between them they still hold every ` +
+              `leaf the original had except the one that was cut. ` +
+              `${plural(copied, 'character')} copied and ${plural(created, 'node')} made, ` +
+              `against ${plural(text.length, 'character')} a flat string would have had to copy ` +
+              'to split the same way. The second rope has no parent, so it is drawn on its own ' +
+              'above the first.',
       )
       .highlightNode([], 'compare');
 
@@ -349,8 +368,12 @@ export const rope = defineAlgorithm({
       .say(
         `The rope now spells "${ropeText(nodes, root)}" — the original rotated about position ` +
           `${cut}. Doing that to a flat string means writing out all ` +
-          `${plural(text.length, 'character')}; the rope wrote ${plural(copied, 'character')}, ` +
-          `the one piece the cut fell inside, and rearranged ${plural(created, 'node')}. That is ` +
+          `${plural(text.length, 'character')}; the rope ` +
+          (copied === 0
+            ? 'wrote nothing at all — the cut fell between two pieces, so no piece had to be ' +
+              `split — and rearranged ${plural(created, 'node')}. That is `
+            : `wrote ${plural(copied, 'character')}, the one piece the cut fell inside, and ` +
+              `rearranged ${plural(created, 'node')}. That is `) +
           'the trade: indexing costs a walk instead of an offset, and every edit costs the ' +
           'height of the tree instead of the length of the string.',
       )

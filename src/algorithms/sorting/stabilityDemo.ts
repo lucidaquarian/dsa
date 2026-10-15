@@ -101,8 +101,13 @@ export const stabilityDemo = defineAlgorithm({
   name: 'Stable and unstable, side by side',
   category: 'sorting',
   structure: 'composite',
+  /**
+   * The page runs both sorts on every input, so its cost in each case is the worse of the two.
+   * Insertion sort's O(n) best never shows through: the selection pass beside it scans n(n-1)/2
+   * pairs whatever the data, and the single block a page carries has to name the one that shows.
+   */
   complexity: {
-    time: { best: 'O(n)', average: 'O(n²)', worst: 'O(n²)' },
+    time: { best: 'O(n²)', average: 'O(n²)', worst: 'O(n²)' },
     space: 'O(1)',
   },
   tags: ['stability', 'comparison', 'side-by-side'],

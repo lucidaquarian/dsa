@@ -100,10 +100,17 @@ export const convexHullTrick = defineAlgorithm({
       evaluated.push([row, head.index]);
       t.line(7)
         .say(
-          `Query at x = ${String(x)}. The line that answered the last query, L${String(
-            head.index,
-          )}, is worth ${String(current)} here — the walk starts where it left off, never back ` +
-            `at the beginning.`,
+          // The hull is seeded with one line and only grows once a query has been answered, so
+          // the first query has no query behind it and nothing further along to step to.
+          i === 1
+            ? `Query at x = ${String(x)}. The hull holds one line so far, L${String(
+                head.index,
+              )}, so the pointer starts on its only entry: worth ${String(current)} here, with ` +
+                `nothing yet to walk to.`
+            : `Query at x = ${String(x)}. The line that answered the last query, L${String(
+                head.index,
+              )}, is worth ${String(current)} here — the walk starts where it left off, never ` +
+                `back at the beginning.`,
         )
         .setCell(row, head.index, current);
 

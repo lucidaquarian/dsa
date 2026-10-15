@@ -547,15 +547,29 @@ function pivotLines(trace: Trace<'graph'>): string[] {
   return lines;
 }
 
-/** The node a pivot line names and the two counts it quotes, pulled back out of the sentence. */
-function pivotCounts(line: string): { label: string; branch: number; pool: number } | null {
-  const parts =
-    /^Pivot on (\S+): .*so only (\d+) nodes? need branching on instead of (\d+) nodes?\.$/.exec(
-      line,
-    );
-  return parts === null
-    ? null
-    : { label: parts[1] ?? '', branch: Number(parts[2]), pool: Number(parts[3]) };
+/**
+ * What a pivot line claims about the set it branches on, pulled back out of the sentence. The
+ * page has two arms for a call with something in P: one quotes the two sizes, and one — for a
+ * pivot that neighbours nothing in P, where there is no reduction to quote — says every node of
+ * P is branched on instead.
+ */
+type PivotClaim =
+  | { label: string; kind: 'narrows'; branch: number; pool: number }
+  | { label: string; kind: 'all of P' };
+
+function pivotCounts(line: string): PivotClaim | null {
+  const narrowed =
+    /^Pivot on (\S+): .*so branching narrows from (\d+) nodes? to (\d+) nodes?\.$/.exec(line);
+  if (narrowed !== null) {
+    return {
+      label: narrowed[1] ?? '',
+      kind: 'narrows',
+      branch: Number(narrowed[3]),
+      pool: Number(narrowed[2]),
+    };
+  }
+  const all = /^Pivot on (\S+): .*Every node of P still has to be branched on\.$/.exec(line);
+  return all === null ? null : { label: all[1] ?? '', kind: 'all of P' };
 }
 
 const labelsOf = (spec: GraphSpec): ((id: string) => string) => {
@@ -651,14 +665,24 @@ describe('Bron-Kerbosch', () => {
         if (pivot === null || call.pool.length === 0) return;
         const at = `${name}, call ${String(i + 1)}`;
         const quoted = pivotCounts(lines[i] ?? '');
-        expect(quoted, `${at}: the pivot line names a node and two counts`).not.toBeNull();
+        expect(quoted, `${at}: the pivot line says what it branches on`).not.toBeNull();
         expect(quoted?.label, `${at} pivots on the member of P or X covering the most of P`).toBe(
           label(pivot),
         );
-        expect(quoted?.branch, `${at} branches on P minus the pivot's neighbours`).toBe(
-          call.branch.length,
-        );
-        expect(quoted?.pool, `${at} compares that against the whole of P`).toBe(call.pool.length);
+        if (quoted?.kind === 'narrows') {
+          expect(quoted.branch, `${at} branches on P minus the pivot's neighbours`).toBe(
+            call.branch.length,
+          );
+          expect(quoted.pool, `${at} compares that against the whole of P`).toBe(call.pool.length);
+          expect(call.branch.length, `${at} says branching narrowed`).toBeLessThan(
+            call.pool.length,
+          );
+        } else {
+          // The arm that quotes no sizes says every node of P is branched on, and here it is.
+          expect(call.branch.length, `${at} says every node of P is branched on`).toBe(
+            call.pool.length,
+          );
+        }
 
         const pivotNear = near.get(pivot) ?? new Set<string>();
         const branch = new Set(call.branch);

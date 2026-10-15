@@ -28,7 +28,7 @@ procedure WINDOW_MAXIMA(a, k)
 
 ## Complexity
 
-O(n) time: each index enters the deque once and leaves once, whatever k is. O(k) space. Rescanning is O(nk); a heap of the window is O(n log k) and needs lazy deletion to handle expiry.
+O(n) time: each index enters the deque once and leaves at most once, whatever k is. O(k) space. Rescanning is O(nk); a heap of the window is O(n log k) and needs lazy deletion to handle expiry.
 
 ## When to use
 
