@@ -48,12 +48,10 @@ export function parseIntArray(
 function IntArrayInput({
   field,
   value,
-  editing,
   commit,
 }: {
   field: IntArrayField;
   value: number[];
-  editing: boolean;
   commit: (value: unknown) => void;
 }) {
   const setInput = useSessionStore((s) => s.setInput);
@@ -115,53 +113,46 @@ function IntArrayInput({
         <span className="w-6 text-right tabular-nums">{size}</span>
       </label>
       {/*
-        Closed, the values are a line of text rather than a box you could type in. The panel sits
-        at the foot of the rail under the narration and the code, and a two-row textarea there
-        read as the most important thing in the card by sheer area — on a page whose pitch is the
-        sentence above it. Open, it is exactly the editor it was.
+        The editor is open, because the popover it sits in was opened to edit. It used to be
+        closed behind an Edit button: the panel was then the last card in the rail, under the
+        narration and the code, and a two-row textarea there read as the loudest thing in the
+        card by sheer area — on a page whose pitch is the sentence above it. Nothing is behind a
+        button here, so nothing has to be opened.
       */}
-      {editing ? (
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="text-ink-muted">
-            {field.label}{' '}
-            <span>
-              ({field.range[0]}–{field.range[1]}
-              {field.distinct ? ', distinct' : ''}
-              {field.sorted ? ', ascending' : ''})
-            </span>
+      <label className="flex flex-col gap-1 text-xs">
+        <span className="text-ink-muted">
+          {field.label}{' '}
+          <span>
+            ({field.range[0]}–{field.range[1]}
+            {field.distinct ? ', distinct' : ''}
+            {field.sorted ? ', ascending' : ''})
           </span>
-          <textarea
-            aria-label={field.label}
-            value={text}
-            rows={2}
-            // Focused on open, so Edit puts the caret where the button promised it would.
-            autoFocus
-            onChange={(e) => {
-              setText(e.target.value);
-            }}
-            onBlur={apply}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                apply();
-              }
-            }}
-            className="field p-2 font-mono text-xs"
-          />
-          {error && (
-            <span role="alert" style={{ color: 'var(--color-state-error)' }}>
-              {error}
-            </span>
-          )}
-        </label>
-      ) : (
-        <p
-          className="text-ink-muted font-mono text-[11px] leading-relaxed"
-          data-testid="input-values"
-        >
-          {value.join(' ')}
-        </p>
-      )}
+        </span>
+        <textarea
+          aria-label={field.label}
+          value={text}
+          rows={2}
+          // Focused on open: the popover was opened to type, so the caret starts where the
+          // typing goes.
+          autoFocus
+          onChange={(e) => {
+            setText(e.target.value);
+          }}
+          onBlur={apply}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              apply();
+            }
+          }}
+          className="field p-2 font-mono text-xs"
+        />
+        {error && (
+          <span role="alert" style={{ color: 'var(--color-state-error)' }}>
+            {error}
+          </span>
+        )}
+      </label>
     </div>
   );
 }
@@ -391,47 +382,14 @@ export interface InputStaging {
   stage: (key: string, value: unknown) => void;
 }
 
-export function InputPanel({ schema, staging }: { schema: InputSchema; staging?: InputStaging }) {
+export function InputPanel({ schema, staging }: { schema: InputSchema; staging: InputStaging }) {
   const input = useSessionStore((s) => s.input);
-  const setInput = useSessionStore((s) => s.setInput);
-  const regenerate = useSessionStore((s) => s.regenerate);
   const record = asRecord(input);
-  // In a popover the editor is why the popover was opened, so it is already open. In the rail it
-  // was closed by default: a two-row textarea there read as the most important thing in the card
-  // by sheer area, on a page whose pitch is the sentence above it.
-  const [editing, setEditing] = useState(staging !== undefined);
-  const hasValues = schema.fields.some((f) => f.kind === 'intArray');
-  const commit = (key: string, value: unknown): void => {
-    if (staging) staging.stage(key, value);
-    else setInput({ ...record, [key]: value });
-  };
   /** What a typed field shows: the staged value if there is one, else what ran. */
   const shown = (key: string): unknown =>
-    staging !== undefined && key in staging.staged ? staging.staged[key] : record[key];
+    key in staging.staged ? staging.staged[key] : record[key];
   return (
     <div className="flex flex-col gap-2.5">
-      {staging === undefined && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="panel-title">Input</span>
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={regenerate} className="btn" title="New random input (R)">
-              Randomize
-            </button>
-            {hasValues && (
-              <button
-                type="button"
-                className="btn"
-                aria-expanded={editing}
-                onClick={() => {
-                  setEditing((v) => !v);
-                }}
-              >
-                {editing ? 'Done' : 'Edit'}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       {schema.fields.map((field) => {
         if (field.kind === 'intArray') {
           const raw = shown(field.key);
@@ -443,9 +401,8 @@ export function InputPanel({ schema, staging }: { schema: InputSchema; staging?:
               key={field.key}
               field={field}
               value={values}
-              editing={editing}
               commit={(v) => {
-                commit(field.key, v);
+                staging.stage(field.key, v);
               }}
             />
           );
@@ -459,7 +416,7 @@ export function InputPanel({ schema, staging }: { schema: InputSchema; staging?:
               field={field}
               value={value}
               commit={(v) => {
-                commit(field.key, v);
+                staging.stage(field.key, v);
               }}
             />
           );
@@ -486,7 +443,7 @@ export function InputPanel({ schema, staging }: { schema: InputSchema; staging?:
               field={field}
               value={value}
               commit={(v) => {
-                commit(field.key, v);
+                staging.stage(field.key, v);
               }}
             />
           );

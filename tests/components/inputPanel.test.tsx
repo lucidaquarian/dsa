@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InputPanel, asRecord, parseIntArray } from '@/components/InputPanel';
+import type { InputSchema } from '@/engine/registry';
 import type { IntArrayField } from '@/engine/registry';
-import type { Trace } from '@/engine/trace';
 import { useSessionStore } from '@/store/sessionStore';
 
 const field: IntArrayField = {
@@ -48,29 +49,88 @@ describe('asRecord', () => {
   });
 });
 
-describe('InputPanel int field', () => {
+/**
+ * The panel, in the only mode it has.
+ *
+ * It used to have two: a standalone card in the rail, where a typed value applied the moment the
+ * box lost focus, and the staged mode the popover uses. The rail is gone, so the standalone mode
+ * had no caller and these tests were exercising a path no reader could reach — and asserting the
+ * old contract while they did it. The harness below supplies the staging the popover supplies and
+ * prints what was staged, so what the tests read is what the panel handed over.
+ *
+ * The division under test: a typed field stages and waits for Run; a control that cannot produce
+ * an illegal value — the size slider, a graph kind or preset, a select — still acts at once,
+ * because watching it change is the point of it.
+ */
+function Harness({ schema }: { schema: InputSchema }) {
+  const [staged, setStaged] = useState<Record<string, unknown>>({});
+  return (
+    <>
+      <InputPanel
+        schema={schema}
+        staging={{
+          staged,
+          stage: (key, value) => {
+            setStaged((prev) => ({ ...prev, [key]: value }));
+          },
+        }}
+      />
+      <pre data-testid="staged">{JSON.stringify(staged)}</pre>
+    </>
+  );
+}
+
+const staged = (): Record<string, unknown> =>
+  JSON.parse(screen.getByTestId('staged').textContent ?? '{}') as Record<string, unknown>;
+
+const stored = (key: string): unknown => asRecord(useSessionStore.getState().input)[key];
+
+describe('a typed field stages, and says why it will not', () => {
   beforeEach(() => {
     useSessionStore.getState().select('linear-search', 1);
   });
 
-  it('applies a valid target and rejects an out-of-range one', () => {
+  it('stages a valid target without running it', () => {
     const schema = useSessionStore.getState().algorithm?.inputSchema;
     if (!schema) throw new Error('missing schema');
-    render(<InputPanel schema={schema} />);
+    const before = stored('target');
+    const trace = useSessionStore.getState().trace;
+    render(<Harness schema={schema} />);
     const box = screen.getByRole('spinbutton', { name: 'Target' });
     fireEvent.change(box, { target: { value: '7' } });
     fireEvent.blur(box);
-    expect(asRecord(useSessionStore.getState().input).target).toBe(7);
-    const again = screen.getByRole('spinbutton', { name: 'Target' });
-    fireEvent.change(again, { target: { value: '500' } });
-    fireEvent.blur(again);
+    expect(staged()).toEqual({ target: 7 });
+    // Nothing ran: the store still holds the input the drawing was made from.
+    expect(stored('target')).toBe(before);
+    expect(useSessionStore.getState().trace).toBe(trace);
+  });
+
+  it('stages nothing when the value is out of range, and says so beside the field', () => {
+    const schema = useSessionStore.getState().algorithm?.inputSchema;
+    if (!schema) throw new Error('missing schema');
+    render(<Harness schema={schema} />);
+    const box = screen.getByRole('spinbutton', { name: 'Target' });
+    fireEvent.change(box, { target: { value: '500' } });
+    fireEvent.blur(box);
     expect(screen.getByRole('alert')).toHaveTextContent('outside the allowed range');
-    expect(asRecord(useSessionStore.getState().input).target).toBe(7);
+    expect(staged()).toEqual({});
+  });
+
+  it('stages a string field on blur', () => {
+    useSessionStore.getState().select('balanced-brackets', 1);
+    const schema = useSessionStore.getState().algorithm?.inputSchema;
+    if (!schema) throw new Error('missing schema');
+    render(<Harness schema={schema} />);
+    const box = screen.getByRole('textbox', { name: 'Expression' });
+    fireEvent.change(box, { target: { value: '([)]' } });
+    fireEvent.blur(box);
+    expect(staged()).toEqual({ expression: '([)]' });
+    expect(stored('expression')).not.toBe('([)]');
   });
 });
 
-describe('InputPanel graph field', () => {
-  it('regenerates the graph when the kind changes and offers presets', () => {
+describe('a control that cannot be wrong acts at once', () => {
+  it('regenerates the graph when the kind changes, and offers presets', () => {
     const field = {
       kind: 'graph' as const,
       key: 'graph',
@@ -80,130 +140,95 @@ describe('InputPanel graph field', () => {
       size: { min: 3, max: 10, default: 6 },
     };
     useSessionStore.getState().select('bubble-sort', 1);
-    render(<InputPanel schema={{ fields: [field] }} />);
+    render(<Harness schema={{ fields: [field] }} />);
     fireEvent.change(screen.getByRole('combobox', { name: 'Graph' }), { target: { value: 'dag' } });
-    const after = asRecord(useSessionStore.getState().input);
-    expect((after.graph as { directed: boolean }).directed).toBe(true);
-    expect(after.graphKind).toBe('dag');
+    expect((stored('graph') as { directed: boolean }).directed).toBe(true);
+    expect(stored('graphKind')).toBe('dag');
     fireEvent.change(screen.getByRole('combobox', { name: 'Graph' }), {
       target: { value: 'preset:classic-7' },
     });
-    expect(
-      (asRecord(useSessionStore.getState().input).graph as { nodes: unknown[] }).nodes,
-    ).toHaveLength(7);
-  });
-});
-
-describe('InputPanel string and select fields', () => {
-  it('applies a string field on blur', () => {
-    useSessionStore.getState().select('balanced-brackets', 1);
-    const schema = useSessionStore.getState().algorithm?.inputSchema;
-    if (!schema) throw new Error('missing schema');
-    render(<InputPanel schema={schema} />);
-    const box = screen.getByRole('textbox', { name: 'Expression' });
-    fireEvent.change(box, { target: { value: '([)]' } });
-    fireEvent.blur(box);
-    expect(asRecord(useSessionStore.getState().input).expression).toBe('([)]');
+    expect((stored('graph') as { nodes: unknown[] }).nodes).toHaveLength(7);
+    // Immediate, so there is nothing waiting to be run.
+    expect(staged()).toEqual({});
   });
 
   it('applies a select field immediately', () => {
     useSessionStore.getState().select('linked-list-insert', 1);
     const schema = useSessionStore.getState().algorithm?.inputSchema;
     if (!schema) throw new Error('missing schema');
-    render(<InputPanel schema={schema} />);
+    render(<Harness schema={schema} />);
     fireEvent.change(screen.getByRole('combobox', { name: 'Position' }), {
       target: { value: 'tail' },
     });
-    expect(asRecord(useSessionStore.getState().input).position).toBe('tail');
+    expect(stored('position')).toBe('tail');
+    expect(staged()).toEqual({});
+  });
+
+  it('applies the size slider immediately, and leaves no staged text behind it', () => {
+    useSessionStore.getState().select('bubble-sort', 1);
+    render(<Harness schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />);
+    fireEvent.change(screen.getByRole('slider', { name: 'Values size' }), {
+      target: { value: '8' },
+    });
+    expect(stored('values')).toHaveLength(8);
+    expect(staged()).toEqual({});
   });
 });
 
-/**
- * The values editor sits behind an Edit button, so every test that types into it opens it
- * first. The panel is the foot of the algorithm page's rail, under the narration and the code,
- * and a two-row textarea there read as the loudest thing in the card by sheer area.
- */
-function openEditor(): HTMLElement {
-  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-  return screen.getByRole('textbox', { name: 'Values' });
-}
-
-describe('InputPanel', () => {
+describe('the values editor', () => {
   beforeEach(() => {
     useSessionStore.getState().select('bubble-sort', 1);
   });
 
-  it('shows the values as text until asked to edit them', () => {
-    render(
-      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
-    );
-    expect(screen.queryByRole('textbox', { name: 'Values' })).toBeNull();
-    const values = asRecord(useSessionStore.getState().input).values;
-    expect(screen.getByTestId('input-values')).toHaveTextContent((values as number[]).join(' '));
-    const edit = screen.getByRole('button', { name: 'Edit' });
-    expect(edit).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(edit);
+  const wide = { ...field, size: { min: 2, max: 60, default: 16 } };
+
+  it('is open, because the popover it sits in was opened to edit', () => {
+    render(<Harness schema={{ fields: [wide] }} />);
     expect(screen.getByRole('textbox', { name: 'Values' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Done' })).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('offers no Edit button where there are no values to edit', () => {
-    // A size slider or a select is one row that says what it does; hiding it would cost a click
-    // for nothing.
-    render(
-      <InputPanel
-        schema={{ fields: [{ kind: 'int', key: 'n', label: 'N', range: [1, 9], default: 4 }] }}
-      />,
-    );
+    // The Edit disclosure and the static line of values belonged to the panel in the rail.
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByTestId('input-values')).toBeNull();
   });
 
-  it('shows an error and keeps the trace when edited values are invalid', () => {
-    const before = useSessionStore.getState().trace;
-    render(
-      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
-    );
-    const box = openEditor();
+  it('shows the values that ran, and then the ones typed over them', () => {
+    render(<Harness schema={{ fields: [wide] }} />);
+    const box = screen.getByRole('textbox', { name: 'Values' });
+    expect(box).toHaveValue((stored('values') as number[]).join(', '));
+    fireEvent.change(box, { target: { value: '3, 1, 2' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(staged()).toEqual({ values: [3, 1, 2] });
+    expect(screen.getByRole('textbox', { name: 'Values' })).toHaveValue('3, 1, 2');
+  });
+
+  it('shows an error and stages nothing when the values are invalid', () => {
+    const trace = useSessionStore.getState().trace;
+    render(<Harness schema={{ fields: [wide] }} />);
+    const box = screen.getByRole('textbox', { name: 'Values' });
     fireEvent.change(box, { target: { value: '5, 500' } });
     fireEvent.blur(box);
     expect(screen.getByRole('alert')).toHaveTextContent('outside the allowed range');
-    expect(useSessionStore.getState().trace).toBe(before);
+    expect(staged()).toEqual({});
+    expect(useSessionStore.getState().trace).toBe(trace);
   });
 
-  it('applies valid edited values and re-runs the algorithm', () => {
-    render(
-      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
-    );
-    const box = openEditor();
-    fireEvent.change(box, { target: { value: '3, 1, 2' } });
-    fireEvent.keyDown(box, { key: 'Enter' });
-    const { input, trace } = useSessionStore.getState();
-    expect(input).toEqual({ values: [3, 1, 2] });
-    expect((trace as Trace<'array'>).initial.elements.map((e) => e.value)).toEqual([3, 1, 2]);
-  });
-
-  it('discards un-applied edits when the session is regenerated', () => {
-    render(
-      <InputPanel schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />,
-    );
-    const box = openEditor();
+  it('follows the session input when something else changes it', () => {
+    render(<Harness schema={{ fields: [wide] }} />);
+    const box = screen.getByRole('textbox', { name: 'Values' });
     fireEvent.change(box, { target: { value: '9, 9, 9' } });
     act(() => {
       useSessionStore.getState().regenerate();
     });
     const fresh = screen.getByRole('textbox', { name: 'Values' });
-    expect(fresh).toHaveValue(
-      asRecord(useSessionStore.getState().input).values?.toString().replaceAll(',', ', '),
-    );
+    expect(fresh).toHaveValue((stored('values') as number[]).join(', '));
     expect(fresh).not.toHaveValue('9, 9, 9');
   });
 
   it('does not crash when the session input is not an object', () => {
     useSessionStore.setState({ input: null });
-    render(<InputPanel schema={{ fields: [field] }} />);
-    const box = openEditor();
+    render(<Harness schema={{ fields: [field] }} />);
+    const box = screen.getByRole('textbox', { name: 'Values' });
     fireEvent.change(box, { target: { value: '4, 2' } });
     fireEvent.blur(box);
-    expect(useSessionStore.getState().input).toEqual({ values: [4, 2] });
+    expect(staged()).toEqual({ values: [4, 2] });
   });
 });
