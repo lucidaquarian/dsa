@@ -52,6 +52,8 @@ Node 22 and pnpm 10. Then open the address Vite prints.
 | `pnpm lint` | ESLint over the repository |
 | `pnpm format` | Prettier write (`pnpm format:check` to verify) |
 | `pnpm evidence <category>/<id>` | Screenshots, a playback GIF, and check output for one algorithm page |
+| `pnpm check:layout` | The layout measured in Chromium at 390, 768, 1280 and 1920 (needs a build first) |
+| `bash scripts/strip-trailers.sh` | Removes the tool trailers 58 old commits carry, verifies the rewrite touched only messages, and prints the push command without running it |
 
 Set `BASE_PATH` when building for a sub-path, for example
 `BASE_PATH=/dsa/ pnpm build` for GitHub Pages.
@@ -120,12 +122,19 @@ supersede parts of it, along with the phased build order.
 
 ## Tests and conventions
 
-`pnpm test` runs 453 tests: reducers and the tracer per event type, playback
-under a fake clock, property-based checks on every algorithm with
+`pnpm test` runs 2,485 tests in 174 files: reducers and the tracer per event
+type, playback under a fake clock, property-based checks on every algorithm with
 `fast-check`, snapshot invariants (a BST stays ordered, an AVL tree stays
-balanced), the quiz and race engines, colour contrast computed from the
-palette, and smoke tests for the renderers. CI runs lint, format, types,
-tests and the build on every pull request.
+balanced), the quiz and race engines, colour contrast computed from the palette,
+smoke tests for the renderers, and — the largest group — the claims each page
+makes about its own run, checked against the trace it emitted rather than against
+its own wording.
+
+There is no CI. `.github/workflows/ci.yml` is `workflow_dispatch` only, so
+nothing runs on a push or a pull request: **the gate is the local run**, and
+`pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and `pnpm build`
+all pass before a commit is made. `pnpm check:layout` is a sixth command for
+changes to the layout, because the widths it measures need a browser.
 
 Strict TypeScript with no `any`, algorithms deterministic given a seed,
 snapshots never mutated after they are emitted, and every engine or
