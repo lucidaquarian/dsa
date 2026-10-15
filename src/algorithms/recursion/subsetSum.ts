@@ -33,6 +33,10 @@ export const subsetSumBacktracking = defineAlgorithm({
     const rest = suffixSums(values);
     const chosen: number[] = [];
     let nodes = 0;
+    // Calls that returned false without recursing — which is not the same as branches cut, since
+    // an arrival at the end of the list is counted here too and had nothing below it to cut.
+    // That is why the closing sentence and the panel row say the walk turned back rather than
+    // that it cut anything.
     let pruned = 0;
 
     const show = (sum: number): void => {
@@ -40,7 +44,7 @@ export const subsetSumBacktracking = defineAlgorithm({
         target,
         'sum so far': sum,
         taken: chosen.length === 0 ? '—' : chosen.map((i) => String(values[i] ?? 0)).join(' + '),
-        'branches cut': pruned,
+        'turned back at': pruned,
       });
     };
 
@@ -123,19 +127,26 @@ export const subsetSumBacktracking = defineAlgorithm({
 
     if (found) {
       t.highlight(chosen, 'found');
+      // The three reasons are why a call turns back, so they are named only when a call did. A
+      // target met by taking values straight down the list turns back at none, and listing the
+      // reasons beside that nought would be a claim about no call at all.
       t.line(4)
         .say(
           `Found: ${chosen.map((i) => String(values[i] ?? 0)).join(' + ')} = ${String(target)}. ` +
-            `The walk looked at ${plural(nodes, 'partial subset')}, cutting ` +
-            `${plural(pruned, 'branch', 'branches')} before they were explored. A full walk would ` +
-            `visit ${String(2 ** (values.length + 1) - 1)} partial subsets to reach the ` +
-            `${String(2 ** values.length)} complete ones.`,
+            `The walk looked at ${plural(nodes, 'partial subset')} and turned back at ` +
+            `${String(pruned)} of them without looking any deeper` +
+            (pruned > 0
+              ? ': the sum had passed the target, the values left could not reach it, or the ' +
+                'list had run out.'
+              : '.') +
+            ` A full walk would visit ${String(2 ** (values.length + 1) - 1)} partial subsets ` +
+            `to reach the ${String(2 ** values.length)} complete ones.`,
         )
         .auxiliary('result', 'map', {
           found: true,
           subset: chosen.map((i) => String(values[i] ?? 0)).join(' + '),
           'partial subsets tried': nodes,
-          'branches cut': pruned,
+          'turned back at': pruned,
         });
       return t.finish();
     }
@@ -144,13 +155,13 @@ export const subsetSumBacktracking = defineAlgorithm({
       .say(
         `No subset adds to ${String(target)}. That is a proof, not a failure to find one: every ` +
           `branch was either followed or shown to be hopeless. ${plural(nodes, 'partial subset')} ` +
-          `looked at and ${plural(pruned, 'branch', 'branches')} cut, against the ` +
-          `${String(2 ** (values.length + 1) - 1)} a full walk would visit.`,
+          `looked at, turning back at ${String(pruned)} of them without looking any deeper, ` +
+          `against the ${String(2 ** (values.length + 1) - 1)} a full walk would visit.`,
       )
       .auxiliary('result', 'map', {
         found: false,
         'partial subsets tried': nodes,
-        'branches cut': pruned,
+        'turned back at': pruned,
       });
     return t.finish();
   },

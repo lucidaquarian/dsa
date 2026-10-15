@@ -182,7 +182,7 @@ describe('Subset sum by backtracking', () => {
     for (const seed of SEEDS) {
       const input = subsetSumBacktracking.generateInput(seed);
       const state = auxOf(lastOf(subsetSumBacktracking.run(input)).auxiliary.result?.state);
-      expect(Number(state['branches cut']), `seed ${String(seed)}`).toBeGreaterThan(0);
+      expect(Number(state['turned back at']), `seed ${String(seed)}`).toBeGreaterThan(0);
       expect(Number(state['partial subsets tried'])).toBeLessThan(2 ** input.values.length);
     }
   });

@@ -33,7 +33,7 @@ export const amortizedUnionFind = defineAlgorithm({
   category: 'complexity',
   structure: 'graph',
   complexity: {
-    time: { best: 'O(1)', average: 'O(α(n))', worst: 'O(n)' },
+    time: { best: 'O(1)', average: 'O(log n)', worst: 'O(n)' },
     space: 'O(n)',
   },
   tags: ['amortised', 'path-compression', 'disjoint-set', 'union-find'],

@@ -22,7 +22,7 @@ export const ternarySearch = defineAlgorithm({
   category: 'searching',
   structure: 'array',
   complexity: {
-    time: { best: 'O(1)', average: 'O(log n)', worst: 'O(log n)' },
+    time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' },
     space: 'O(1)',
   },
   tags: ['unimodal', 'thirds', 'no-order-required'],

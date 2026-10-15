@@ -16,7 +16,7 @@ const source = `function segmented(lo: number, hi: number): number[] {
   const base = sieve(Math.floor(Math.sqrt(hi)));  // every prime that can matter here
   const composite = new Array(hi - lo + 1).fill(false);
   for (const p of base) {
-    let start = Math.max(p * p, Math.ceil(lo / p) * p);   // first multiple inside the window
+    let start = Math.max(p * p, Math.ceil(lo / p) * p);   // first multiple at or above lo and p²
     for (let m = start; m <= hi; m += p) {
       composite[m - lo] = true;                   // offset, not the number itself
     }
@@ -86,7 +86,8 @@ export const segmentedSieve = defineAlgorithm({
       );
 
     for (const p of base) {
-      const first = Math.max(p * p, Math.ceil(low / p) * p);
+      const firstMult = Math.ceil(low / p) * p;
+      const first = Math.max(p * p, firstMult);
       if (first > high) {
         t.line(5)
           .say(
@@ -96,11 +97,24 @@ export const segmentedSieve = defineAlgorithm({
           .note(`${String(p)} misses`);
         continue;
       }
+      // The smallest multiple of p the window holds that this pass will not reach, p itself
+      // aside: there is one exactly when it falls before `first`, which can only happen when
+      // `first` is p squared — though p squared alone does not settle it, since at low = 280,
+      // high = 299, p = 17 the first multiple at or above 280 is 289 as well and nothing is
+      // skipped. Saying why those are skipped on a prime that skips none would be a claim about
+      // nothing, so the clause is gated on that comparison and not on p squared.
+      const earliest = firstMult === p ? firstMult + p : firstMult;
       t.line(5)
         .say(
-          `For ${String(p)}, start at ${String(first)} — the first multiple of ${String(p)} ` +
-            `inside the window. The array index is ${String(first - low)}, not ${String(first)}: ` +
-            'the offset is what keeps the memory small.',
+          `For ${String(p)}, start at ${String(first)} — the later of ${String(p)}² and the ` +
+            `first multiple of ${String(p)} at or above ${String(low)}.` +
+            (earliest < first
+              ? ` Every multiple of ${String(p)} below ${String(p)}² except ${String(p)} itself ` +
+                `has a prime factor smaller than ${String(p)}, so an earlier base prime has ` +
+                'already crossed out the ones in here.'
+              : '') +
+            ` The array index is ${String(first - low)}, not ${String(first)}: the offset is ` +
+            'what keeps the memory small.',
         )
         .highlightCell([at(first)], 'active');
       for (let m = first; m <= high; m += p) {
