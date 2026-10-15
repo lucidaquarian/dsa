@@ -93,8 +93,13 @@ export const coinChangeGreedy = defineAlgorithm({
           `Greedy is stuck with ${String(left)} still owed and no coin small enough. ` +
             (fewest === null
               ? `No combination pays ${String(amount)} exactly, so nothing was missed.`
-              : `And yet ${plural(fewest, 'coin')} would have done it — taking the largest ` +
-                'first spent the small change too early.'),
+              : // Each coin's `while` runs until the coin is larger than what is left, and `left`
+                // only falls, so a remainder here is below every denomination: greedy never had
+                // small change to spend early, and the order it took the big coins in is the
+                // whole of what went wrong.
+                `And yet ${plural(fewest, 'coin')} would have done it. The amount is payable; ` +
+                'taking the largest coin that fit, over and over, is what left a remainder ' +
+                'below every coin in the set.'),
         )
         .auxiliary('result', 'map', {
           'greedy paid': false,

@@ -105,12 +105,26 @@ export const activitySelection = defineAlgorithm({
     t.highlightCell([], 'compare');
     const byStart = greedyPick('earliest start', list);
     const byLength = greedyPick('shortest first', list);
+    // `generateActivities` keeps only a draw where both rival rules come in strictly worse, but a
+    // typed-in timetable need not: a day of activities that never overlap is taken whole by all
+    // three keys. So the verdict is counted off the three runs rather than asserted. Equal counts
+    // are not the same set: on most tying timetables at least one key picks different activities,
+    // so the tie branch claims the count and nothing more.
+    const fellShort = [byStart.length, byLength.length].filter((k) => k < taken.length).length;
     t.line(11)
       .say(
         `${plural(taken.length, 'activity', 'activities')}: ${taken.map((i) => i.id).join(', ')}, ` +
           `and no set of ${plural(taken.length + 1, 'activity', 'activities')} fits. ` +
           `Taking whatever starts first would have got ${String(byStart.length)}; taking the ` +
-          `shortest first, ${String(byLength.length)}. Same greed, different key, worse answer.`,
+          `shortest first, ${String(byLength.length)}. ` +
+          (fellShort === 2
+            ? 'Same greed, different key, worse answer.'
+            : fellShort === 1
+              ? 'Same greed, different key: one of the two matched it here and the other fell ' +
+                'short. Which of them falls short depends on the timetable.'
+              : 'Same greed, different key, same count. All three reach it on this timetable, ' +
+                'though not necessarily by picking the same activities, which is a fact about ' +
+                'the timetable and not about the keys.'),
       )
       .pathCell(taken.flatMap(cellsOf));
     t.auxiliary('picked', 'map', {

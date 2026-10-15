@@ -90,7 +90,12 @@ export const queueCircular = defineAlgorithm({
             isWrap
               ? `enqueue(${String(op.value)}) goes to slot ${String(at)} — past the end of the ` +
                   `array and round to the front of it. Nothing was copied; the modulo did it all. ` +
-                  `The live values are now in two runs, which is what "circular" looks like.`
+                  // Wrapping into the last free slot leaves every slot live, which is one block
+                  // and no gap — the closing frame says "every slot" of it for the same reason.
+                  (size + 1 === capacity
+                    ? `That was the last free slot, so every slot is now live: the order still ` +
+                      `wraps round to 0, but there is no gap left to see.`
+                    : `The live values are now in two runs, which is what "circular" looks like.`)
               : `enqueue(${String(op.value)}) goes to slot ${String(at)}, just past the last one.`,
           )
           .set(at, op.value);

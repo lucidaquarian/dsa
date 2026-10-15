@@ -86,20 +86,26 @@ export const minStack = defineAlgorithm({
     for (const op of ops) {
       if (op.name === 'push' && op.value !== undefined) {
         const value = op.value;
-        const best =
-          minima.length === 0 ? value : Math.min(value, minima[minima.length - 1] ?? value);
+        // The minimum already recorded at the depth below, hoisted out so the narration can tell
+        // a strict improvement from a tie. `best === value` cannot: it is true of both.
+        const below = minima.length === 0 ? null : (minima[minima.length - 1] ?? value);
+        const best = below === null ? value : Math.min(value, below);
         const vid = `v${String(counter)}`;
         const mid = `m${String(counter)}`;
         counter++;
         t.line(6)
           .say(
-            minima.length === 0
+            below === null
               ? `push(${String(value)}) onto an empty stack, so ${String(value)} is also the minimum.`
-              : best === value
-                ? `push(${String(value)}): smaller than the ${String(minima[minima.length - 1] ?? 0)} ` +
-                  'below, so it becomes the new minimum.'
-                : `push(${String(value)}): the minimum stays ${String(best)}, which is recorded ` +
-                  'again at this depth rather than looked up later.',
+              : value < below
+                ? `push(${String(value)}): smaller than the ${String(below)} below, so it becomes ` +
+                  'the new minimum.'
+                : value === below
+                  ? `push(${String(value)}): ties the ${String(below)} below, so the minimum is ` +
+                    'unchanged. It is recorded again at this depth, so popping this copy does ' +
+                    'not lose it.'
+                  : `push(${String(value)}): the minimum stays ${String(best)}, which is recorded ` +
+                    'again at this depth rather than looked up later.',
           )
           .panels(
             m({ type: 'highlightNode', ids: [], style: 'found' }),
