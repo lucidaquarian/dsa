@@ -15,7 +15,14 @@ export function Scrubber() {
   // The phases the page marked for itself, where it marked enough of them to read as phases.
   const ticks = useMemo(() => phaseTicks(trace), [trace]);
   return (
-    <div className="relative flex flex-1 items-center gap-3">
+    /*
+     * Its own row below `lg`. Sharing the pinned transport row with the controls and the speed
+     * picker left the track 68px wide at 390px — measured by `scripts/layout-check.mjs`, which is
+     * also where the six phase labels of comb sort were found written over each other inside those
+     * 68px. The scrubber is the control a thumb reaches for most, so on a phone it gets the width
+     * and the buttons keep the row above it.
+     */
+    <div className="relative flex w-full items-center gap-3 lg:w-auto lg:flex-1">
       {/*
         The thumb travels between its own half-widths, not the full track, so a tooltip placed at
         a flat percentage drifts off it — by seven pixels at each end, which is the whole point of

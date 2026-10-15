@@ -16,8 +16,9 @@ import { App } from '@/App';
  *
  * The remedy is a `@media (pointer: coarse)` block, so this reads the CSS and holds the sizes in
  * it at the minimum. It cannot check the rendered box: jsdom loads no stylesheet and evaluates no
- * media query, so what is asserted here is that the rule says 24 or more, and the measurement
- * itself lives in the pull request and the backlog.
+ * media query, so what is asserted here is that the rule says 24 or more. The box itself is
+ * measured by `pnpm check:layout`, which reads it out of Chromium under a coarse pointer at 390
+ * and 768 — this file is still the one that fails fast when the rule is deleted.
  */
 
 const css = readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
