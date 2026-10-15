@@ -158,7 +158,7 @@ export const heldKarp = defineAlgorithm({
           `Now the sets of ${String(size)} cities. Each is built from a set of ${String(size - 1)} ` +
             'that is already worked out, which is why the sizes go in order.',
         )
-        .note(`size ${String(size)}`);
+        .phase(`size ${String(size)}`);
       for (const mask of subsets) {
         if (members(mask).length !== size) continue;
         for (const last of members(mask)) {

@@ -134,7 +134,7 @@ export const listMergeSort = defineAlgorithm({
           `Pass ${String(passes)}: merge neighbouring runs of ${String(width)} into runs of ` +
             `${String(width * 2)}.`,
         )
-        .note(`runs of ${String(width)}`);
+        .phase(`runs of ${String(width)}`);
 
       while (rest !== null) {
         runs++;

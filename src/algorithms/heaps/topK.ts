@@ -96,7 +96,7 @@ export const topK = defineAlgorithm({
             `${String(value)} goes in: fewer than ${String(k)} values are being kept, so there is ` +
               'nothing to compare it against yet.',
           )
-          .note('fill');
+          .phase('fill');
         h.append(value);
         siftUp(h.size() - 1);
         continue;
@@ -128,7 +128,7 @@ export const topK = defineAlgorithm({
       if (h.size() > 1) siftDown();
       h.line(8)
         .say(`${String(value)} takes its place.`)
-        .note('insert');
+        .phase('insert');
       h.append(value);
       siftUp(h.size() - 1);
     }
