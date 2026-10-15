@@ -81,13 +81,34 @@ export const largestRectangle = defineAlgorithm({
          * bar, so it counts the popped bar and everything between the two — not merely the run
          * that was on the stack, which is the easy way to get this one short.
          */
+        const settled =
+          `${String(heights[top] ?? 0)} at index ${String(top)} has met something shorter, so ` +
+          `its rectangle is settled: it spreads from ${String(left + 1)} to ` +
+          `${String(i - 1)}, which is ${plural(width, 'bar')} wide, for an area of ` +
+          `${String(heights[top] ?? 0)} × ${String(width)} = ${String(area)}.`;
+        /**
+         * The pop test takes equal heights too, so a bar can come off against its own twin, and
+         * then the span just measured is not the rectangle it will end up with: the loop stops on
+         * the next bar (the stack below is strictly shorter), bar `i` is pushed onto the same
+         * barrier, and is popped further right. The whole width of a run of equal bars is only
+         * ever credited to its last bar, so the frame may promise a wider span and not the widest.
+         * That wider span is also why the best-so-far note is interpolated here rather than
+         * appended: after the clause about bar `i` it is the nearest span a bare "that" can name,
+         * and it is the one area on the frame that is not the best so far.
+         */
+        const matched =
+          `${String(heights[top] ?? 0)} at index ${String(top)} has met something exactly as ` +
+          `tall. Equal counts as met, so it comes off now against a span from ` +
+          `${String(left + 1)} to ${String(i - 1)}, ${plural(width, 'bar')} wide, for an area ` +
+          `of ${String(heights[top] ?? 0)} × ${String(width)} = ${String(area)}.` +
+          (area > best ? ' That area is the best so far.' : '') +
+          ` That is not its widest rectangle — index ${String(i)} is the same height and sits ` +
+          'on the same left barrier, so a wider span is credited to that bar when it is settled.';
         t.line(9)
           .say(
-            `${String(heights[top] ?? 0)} at index ${String(top)} has met something shorter, so ` +
-              `its rectangle is settled: it spreads from ${String(left + 1)} to ` +
-              `${String(i - 1)}, which is ${plural(width, 'bar')} wide, for an area of ` +
-              `${String(heights[top] ?? 0)} × ${String(width)} = ${String(area)}.` +
-              (area > best ? ' That is the best so far.' : ''),
+            (heights[top] ?? 0) === height
+              ? matched
+              : settled + (area > best ? ' That is the best so far.' : ''),
           )
           .highlight([top], area > best ? 'found' : 'muted');
         if (area > best) {

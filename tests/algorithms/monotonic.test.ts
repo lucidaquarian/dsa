@@ -265,7 +265,7 @@ describe('Sliding window maximum', () => {
     }
   });
 
-  /** Every index leaves the deque exactly once, either as too small or by sliding out. */
+  /** Every index leaves at most once — as too small, by sliding out, or not at all. */
   it('accounts for every index that entered the deque', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const input = generateWindowInput(seed);
