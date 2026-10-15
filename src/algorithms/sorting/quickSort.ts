@@ -25,9 +25,17 @@ export const quickSort = defineAlgorithm({
   name: 'Quick sort (Lomuto)',
   category: 'sorting',
   structure: 'array',
+  /**
+   * The listing recurses on both sides unconditionally, with no smaller-side-first choice and no
+   * loop on the larger side, so the stack is as deep as the longest chain of nested partitions —
+   * n − 1 on the sorted input Lomuto's last-value pivot degenerates on, which is the same input
+   * the O(n²) worst case is about. `space` names the worst case everywhere else in the
+   * catalogue, so it names this one. Intro sort declares O(log n) on the same recursion shape
+   * because its listing caps the depth and falls back to heap sort past it; this one does not.
+   */
   complexity: {
     time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n²)' },
-    space: 'O(log n)',
+    space: 'O(n)',
   },
   tags: ['comparison', 'in-place', 'divide-and-conquer', 'unstable', 'recursive'],
   source: { ts: source },

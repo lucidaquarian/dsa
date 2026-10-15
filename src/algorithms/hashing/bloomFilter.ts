@@ -192,6 +192,17 @@ export const bloomFilter = defineAlgorithm({
       t.auxiliary('filter', 'map', stats());
     }
 
+    /**
+     * The added item whose own positions cover every one of `bits`, if any item does. `owner`
+     * holds only the first item to reach a bit, so a filter can hold an item that set all of a
+     * stranger's bits by itself and still show a different owner for each of them.
+     */
+    const soleSetter = (bits: number[]): string | undefined =>
+      items.find((candidate) => {
+        const own = new Set(bloomPositions(candidate, k, m));
+        return bits.every((p) => own.has(p));
+      });
+
     /** One query: the k arrows, then the verdict. Returns true when the filter says "maybe". */
     const ask = (item: string, expectMember: boolean): boolean => {
       const positions = bloomPositions(item, k, m);
@@ -223,12 +234,24 @@ export const bloomFilter = defineAlgorithm({
           .highlightSlot(positions, 'found');
         return true;
       }
+      const sole = soleSetter(distinct);
       t.line(L.all)
         .say(
           `All ${plural(k, 'bit')} are 1, so the filter answers "possibly present" — but ` +
             `"${item}" was never added. ${plural(distinct.length, 'bit')} to check, ` +
-            `${distinct.join(', ')}, and ${culprits.map((c) => `"${c}"`).join(', ')} had set ` +
-            'every one of them between them. That is a false positive: no single item set them all.',
+            `${distinct.join(', ')}, and ` +
+            (culprits.length === 1
+              ? `"${culprits[0] ?? ''}" alone had already set every one of them. `
+              : `${culprits.map((c) => `"${c}"`).join(', ')} had set every one of them between ` +
+                'them. ') +
+            // Several owners do not mean several items were needed, so only `sole` may decide
+            // whether to say no single item set them all: a bit remembers the first setter alone.
+            (sole === undefined
+              ? 'That is a false positive: no single item set them all.'
+              : culprits.length === 1
+                ? 'That is a false positive: the filter stores bits, not which item set them.'
+                : `That is a false positive — and "${sole}" had set every one of them on its ` +
+                  'own as well: the filter stores bits, not which item set them.'),
         )
         .highlightSlot(positions, 'error');
       t.highlightEntry(
@@ -257,6 +280,8 @@ export const bloomFilter = defineAlgorithm({
     }
 
     const fpBits = wrong.length === 0 ? [] : bloomPositions(wrong[wrong.length - 1] ?? '', k, m);
+    const fpCulprits = [...new Set(fpBits.map((p) => owner.get(p) ?? ''))];
+    const fpSole = wrong.length === 0 ? undefined : soleSetter([...new Set(fpBits)]);
     t.clear();
     t.auxiliary('filter', 'map', stats());
     t.line(L.all)
@@ -267,7 +292,14 @@ export const bloomFilter = defineAlgorithm({
           (wrong.length === 0
             ? 'None of the queries hit that today.'
             : `${wrong.map((w) => `"${w}"`).join(', ')} did. The items marked purple are the ones ` +
-              'that had already set every bit it checks — no single one of them set them all. ' +
+              'that had already set every bit it checks' +
+              (fpCulprits.length === 1
+                ? `, and they are all "${fpCulprits[0] ?? ''}": one item had set them all on ` +
+                  'its own. '
+                : fpSole === undefined
+                  ? ' — no single one of them set them all. '
+                  : ` — and "${fpSole}" had set every one of them on its own as well: purple ` +
+                    'marks the first item to reach a bit, not the only one that set it. ') +
               'More bits or fewer items push the rate down; nothing removes it.'),
       )
       .highlightSlot(fpBits, 'error');

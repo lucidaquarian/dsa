@@ -86,8 +86,15 @@ export const bitMaskOps = defineAlgorithm({
           (action === 'check'
             ? 'A test keeps that one column and throws the other seven away, so whatever is ' +
               'left is the answer.'
-            : 'Setting, clearing and toggling change that one column and leave the other seven ' +
-              'exactly as they were, which is the whole point of a mask.'),
+            : // Setting a bit already set, or clearing one already clear, leaves the number alone,
+              // and the closing step counts 0 columns changed: promising a change here would
+              // contradict it on the same run.
+              nBits[target] === outBits[target]
+              ? 'Setting, clearing and toggling act on that one column and leave the other seven ' +
+                `exactly as they were. Here that is already the ${String(outBits[target] ?? 0)} ` +
+                `${clearing ? 'clearing' : 'setting'} would write, so the number comes out unchanged.`
+              : 'Setting, clearing and toggling change that one column and leave the other seven ' +
+                'exactly as they were, which is the whole point of a mask.'),
       )
       .highlightCell([[0, target]], 'compare');
 

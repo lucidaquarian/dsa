@@ -132,7 +132,7 @@ export const closestPair = defineAlgorithm({
   category: 'geometry',
   structure: 'composite',
   complexity: {
-    time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)' },
+    time: { best: 'O(n log n)', average: 'O(n log² n)', worst: 'O(n log² n)' },
     space: 'O(n)',
   },
   tags: ['geometry', 'divide-and-conquer', 'recursion', 'sorting', 'nearest-neighbour'],
@@ -320,16 +320,26 @@ export const closestPair = defineAlgorithm({
           .panels(...paint());
 
         let stripWon = false;
+        // Every point has a distinct x and `order` is sorted by x, so this is exactly membership
+        // of the left half: the one point at x === lineX is `order[mid]`, which the split
+        // narrates as on the line or right of it.
+        const leftOfLine = (index: number): boolean => pointOf(points, index).x < lineX;
         for (let i = 0; i < inStrip.length; i++) {
           for (let j = i + 1; j < inStrip.length; j++) {
             const a = inStrip[i] ?? 0;
             const b = inStrip[j] ?? 0;
             if (pointOf(points, b).y - pointOf(points, a).y >= d) break;
+            // The strip is filtered out of both halves and the scan tests only the y gap, so a
+            // pair from one half is measured too; it cannot win, but nothing here skips it.
+            const sameHalf = leftOfLine(a) === leftOfLine(b);
             const squared = measure(
               18,
               a,
               b,
-              'Across the line, and close enough in y to be worth measuring:',
+              sameHalf
+                ? 'Both in the same half, so it cannot beat d, but the strip scan only looks ' +
+                    'at the y gap:'
+                : 'One point in each half, and close enough in y to be worth measuring:',
             );
             if (squared < (best?.squared ?? Infinity)) stripWon = true;
             best = closer(best, { a, b, squared });

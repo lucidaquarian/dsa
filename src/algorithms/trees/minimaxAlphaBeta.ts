@@ -184,11 +184,17 @@ export const minimaxAlphaBeta = defineAlgorithm({
           best = Math.min(best, value);
           b = Math.min(b, best);
         }
+        // `best` keeps an earlier sibling's value when this child fails to improve it, and then
+        // the child is not the reason for the bound and cannot be narrated as if it were.
+        const bound = maximising(depth) ? 'at least' : 'at most';
+        const worse = maximising(depth) ? 'less than' : 'more than';
         t.line(maximising(depth) ? 16 : 17)
           .say(
-            `That child is worth ${value}, so ${player(depth)} here is ${
-              maximising(depth) ? 'at least' : 'at most'
-            } ${best}. The window is now ${show(a)} to ${show(b)}.`,
+            (value === best
+              ? `That child is worth ${value}, so ${player(depth)} here is ${bound} ${best}.`
+              : `That child is worth ${value}, ${worse} the ${best} an earlier child already ` +
+                `offered, so ${player(depth)} here is still ${bound} ${best}.`) +
+              ` The window is now ${show(a)} to ${show(b)}.`,
           )
           .auxiliary('window', 'map', { alpha: show(a), beta: show(b) });
         if (a >= b) {

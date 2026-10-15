@@ -129,6 +129,17 @@ export const zAlgorithm = defineAlgorithm({
           )
           .aux([...z]);
         t.compare(z[i] ?? 0, i + (z[i] ?? 0) < n ? i + (z[i] ?? 0) : n - 1);
+      } else if (i + (z[i] ?? 0) >= n) {
+        // The other way the loop at line 6 can end: its `i + z[i] < s.length` half failed, so no
+        // character was read and the amortisation lesson below has nothing to count.
+        t.line(6)
+          .say(
+            'There is no next character to try: the box runs to the last character of the ' +
+              `string, so z[${String(i)}] stops at ${String(z[i] ?? 0)} — all of what is left ` +
+              'from here, which the box already guarantees is a copy of the prefix. Not one ' +
+              'comparison was made.',
+          )
+          .aux([...z]);
       } else {
         t.line(6)
           .say(

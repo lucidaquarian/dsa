@@ -138,20 +138,32 @@ export const graphTranspose = defineAlgorithm({
     const sorted = [...outDeg].sort((a, b) => b - a);
     const sinks = ids.filter((_, i) => (outDeg[i] ?? 0) === 0).length;
     const sources = ids.filter((_, i) => (inDeg[i] ?? 0) === 0).length;
+    // This step runs after the swap above, so row 0 ("out") now holds the transpose's
+    // out-degrees and `sorted` — built from the original's — is the contents of row 1. Both the
+    // sentence and the marked cells have to be read in those terms: a source is a zero in row 0
+    // and a sink a zero in row 1, which is also why the two sets of cells are marked separately.
+    const marked = sources + sinks;
     t.line(8)
       .say(
-        `The out-degree sequence, largest first, is ${sorted.join(', ')} — a signature of the ` +
-          `shape rather than of the labels, so two graphs drawn differently but built the same ` +
-          `way share it. This one has ${plural(sources, 'source')} with nothing arriving and ` +
-          `${plural(sinks, 'sink')} with nothing leaving; in the transpose those two counts ` +
-          'trade places as well.',
+        `Largest first, the out-degrees of the graph you started with are ${sorted.join(', ')} ` +
+          `— a signature of the shape rather than of the labels, so two graphs drawn ` +
+          `differently but built the same way share it. Since the swap those same numbers sit ` +
+          `in the row marked "in", in node order: an edge out of a node in the original is an ` +
+          `edge into it in the transpose. ` +
+          (marked === 0
+            ? 'Every node here has something arriving and something leaving, so there is no ' +
+              'source or sink to mark.'
+            : `The original's ${plural(sources, 'source')} with nothing arriving and ` +
+              `${plural(sinks, 'sink')} with nothing leaving are the zeroes marked here, and ` +
+              `in the transpose they trade roles too.`),
       )
       .panels(
         m({
           type: 'highlightCell',
-          cells: ids.flatMap((_, i) =>
-            (outDeg[i] ?? 0) === 0 || (inDeg[i] ?? 0) === 0 ? [[0, i] as [number, number]] : [],
-          ),
+          cells: [
+            ...ids.flatMap((_, i) => ((inDeg[i] ?? 0) === 0 ? [[0, i] as [number, number]] : [])),
+            ...ids.flatMap((_, i) => ((outDeg[i] ?? 0) === 0 ? [[1, i] as [number, number]] : [])),
+          ],
           style: 'found',
         }),
       );

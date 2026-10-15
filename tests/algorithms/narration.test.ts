@@ -87,13 +87,13 @@ describe('no page drops a step it armed', () => {
   /**
    * Three sites the sweep could not see, because a generator does not make the input that
    * reaches them: a mask at position 0 (no shifts to carry the sentence), the XOR swap of two
-   * equal numbers (no column ever changes), and a query that is not in the text. The catalogue
-   * suite found all three the moment the tracer started refusing the overwrite.
+   * equal numbers (whose middle step writes no cell), and a query that is not in the text. The
+   * catalogue suite found all three the moment the tracer started refusing the overwrite.
    */
   it('shows the sentences that only a particular input reaches', () => {
     const cases: [string, Record<string, unknown>, string][] = [
       ['bit-mask-ops', { n: 12, position: 0, action: 'set' }, 'which is just 1'],
-      ['bit-tricks', { trick: 'swap', values: [9, 9] }, 'the two rows already agree'],
+      ['bit-tricks', { trick: 'swap', values: [9, 9] }, 'Here no column changes: row b'],
       ['suffix-tree', { text: 'banana', query: 'zzz' }, 'is not a substring of'],
     ];
     for (const [id, input, fragment] of cases) {
