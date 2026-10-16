@@ -43,6 +43,10 @@ export const ternarySearch = defineAlgorithm({
     let hi = n - 1;
     const discarded: number[] = [];
     let rounds = 0;
+    // Two regimes with a single changeover between them: rounds that throw away a third, and
+    // then a short walk of what is left. Naming each round instead would be one label per step,
+    // and the round number is already the step number.
+    let opening = true;
 
     t.line(2)
       .say(
@@ -60,12 +64,13 @@ export const ternarySearch = defineAlgorithm({
       const m2 = hi - third;
       rounds++;
 
-      t.line(5)
-        .say(
-          `Split what is left into thirds: probe ${String(m1)} holding ${String(t.get(m1))} and ` +
-            `${String(m2)} holding ${String(t.get(m2))}.`,
-        )
-        .highlight([m1, m2], 'compare');
+      t.line(5).say(
+        `Split what is left into thirds: probe ${String(m1)} holding ${String(t.get(m1))} and ` +
+          `${String(m2)} holding ${String(t.get(m2))}.`,
+      );
+      if (opening) t.phase('thirds');
+      opening = false;
+      t.highlight([m1, m2], 'compare');
       t.range('candidates', lo, hi);
       t.auxiliary('range', 'map', { from: lo, to: hi, width: hi - lo + 1, rounds });
 
@@ -101,7 +106,8 @@ export const ternarySearch = defineAlgorithm({
         `Down to ${String(hi - lo + 1)} ${hi - lo === 0 ? 'value' : 'values'}, which is few ` +
           'enough that thirds no longer help. Just look at them.',
       )
-      .range('candidates', lo, hi);
+      .phase('last few');
+    t.range('candidates', lo, hi);
     t.highlight([], 'compare');
     t.auxiliary('range', 'map', { from: lo, to: hi, width: hi - lo + 1, rounds });
 

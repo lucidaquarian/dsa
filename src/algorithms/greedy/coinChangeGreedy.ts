@@ -61,9 +61,14 @@ export const coinChangeGreedy = defineAlgorithm({
 
     for (let i = 0; i < coins.length; i++) {
       const coin = coins[i] ?? 0;
+      // One turn of this loop is one denomination, and that is the phase: the reader's position
+      // in the run is which coin is being spent, not which of its copies. The highlight follows
+      // the note rather than riding on it, because a note is an event of its own — the sentence
+      // stays on screen for both steps.
       t.line(3)
         .say(`Largest coin not yet exhausted: ${String(coin)}.`)
-        .highlight([i], 'active');
+        .phase(`coin ${String(coin)}`);
+      t.highlight([i], 'active');
       if (coin > left) {
         t.line(4)
           .say(`${String(coin)} is more than the ${String(left)} still owed. Move on.`)

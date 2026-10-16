@@ -247,6 +247,7 @@ export const closestPair = defineAlgorithm({
       hi: number,
       parent: string | null,
       side: 'left' | 'right',
+      depth: number,
     ): Pair | null => {
       const id = `c${nodeCount++}`;
       const size = hi - lo;
@@ -257,17 +258,20 @@ export const closestPair = defineAlgorithm({
       slab = band(xOf(lo), xOf(hi - 1));
       strip = [];
       divide = [];
-      t.line(size <= 3 ? 7 : 6)
-        .say(
-          `A call on ${plural(size, 'point')}: ${order.slice(lo, hi).map(name).join(', ')}, ` +
-            `the columns x ${xOf(lo)} to ${xOf(hi - 1)}.`,
-        )
-        .panels(
-          c({ type: 'createNode', id, value: size }),
-          ...attach,
-          c({ type: 'highlightNode', ids: [id], style: 'active' }),
-          ...paint(),
-        );
+      t.line(size <= 3 ? 7 : 6).say(
+        `A call on ${plural(size, 'point')}: ${order.slice(lo, hi).map(name).join(', ')}, ` +
+          `the columns x ${xOf(lo)} to ${xOf(hi - 1)}.`,
+      );
+      // The run divides into three stretches the reader can be lost inside — the left half's
+      // whole recursion, the right half's, and the strip that joins them — so only the two
+      // calls the top level makes are named, not every call the recursion makes.
+      if (depth === 1) t.phase(`${side} half`);
+      t.panels(
+        c({ type: 'createNode', id, value: size }),
+        ...attach,
+        c({ type: 'highlightNode', ids: [id], style: 'active' }),
+        ...paint(),
+      );
 
       let best: Pair | null = null;
 
@@ -288,8 +292,8 @@ export const closestPair = defineAlgorithm({
               `${plural(hi - mid, 'point')} on it or right of it.`,
           )
           .panels(...paint());
-        best = closer(best, recurse(lo, mid, id, 'left'));
-        best = closer(best, recurse(mid, hi, id, 'right'));
+        best = closer(best, recurse(lo, mid, id, 'left', depth + 1));
+        best = closer(best, recurse(mid, hi, id, 'right', depth + 1));
 
         slab = band(xOf(lo), xOf(hi - 1));
         divide = column(lineX);
@@ -310,14 +314,14 @@ export const closestPair = defineAlgorithm({
           .filter((index) => Math.abs(pointOf(points, index).x - lineX) < d)
           .sort((a, b) => pointOf(points, a).y - pointOf(points, b).y);
         strip = band(Math.ceil(lineX - d + 1e-9), Math.floor(lineX + d - 1e-9));
-        t.line(14)
-          .say(
-            `Such a pair is within d = ${d.toFixed(2)} of the line in x, so both its points are ` +
-              `in the strip x ${(lineX - d).toFixed(2)} to ${(lineX + d).toFixed(2)}. That is ` +
-              `${plural(inStrip.length, 'point')}: ${inStrip.map(name).join(', ') || 'none'}. ` +
-              'Sorted by y, because that is the direction the strip is long in.',
-          )
-          .panels(...paint());
+        t.line(14).say(
+          `Such a pair is within d = ${d.toFixed(2)} of the line in x, so both its points are ` +
+            `in the strip x ${(lineX - d).toFixed(2)} to ${(lineX + d).toFixed(2)}. That is ` +
+            `${plural(inStrip.length, 'point')}: ${inStrip.map(name).join(', ') || 'none'}. ` +
+            'Sorted by y, because that is the direction the strip is long in.',
+        );
+        if (depth === 0) t.phase('strip');
+        t.panels(...paint());
 
         let stripWon = false;
         // Every point has a distinct x and `order` is sorted by x, so this is exactly membership
@@ -382,7 +386,7 @@ export const closestPair = defineAlgorithm({
       return answer;
     };
 
-    const answer = recurse(0, n, null, 'left');
+    const answer = recurse(0, n, null, 'left', 0);
     slab = [];
     strip = [];
     divide = [];

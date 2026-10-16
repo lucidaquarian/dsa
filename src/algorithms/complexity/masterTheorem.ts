@@ -77,6 +77,8 @@ export const masterTheorem = defineAlgorithm({
         }
       }
       totals[`level ${String(d - 1)}`] = short(levels[d - 1] ?? 0);
+      // The argument is made a level at a time, so the levels are the phases: the label sits
+      // where one level's total has been read off and the next one starts being drawn.
       t.line(4)
         .say(
           size <= 1
@@ -86,10 +88,11 @@ export const masterTheorem = defineAlgorithm({
                 `${String(size)}, each costing ${short(each)}. Level ${String(d - 1)} came to ` +
                 `${short(levels[d - 1] ?? 0)}.`,
         )
-        .highlightNode(
-          next.map((c) => c.id),
-          'active',
-        );
+        .phase(`level ${String(d)}`);
+      t.highlightNode(
+        next.map((c) => c.id),
+        'active',
+      );
       report();
       frontier = next;
     }

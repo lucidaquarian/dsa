@@ -126,9 +126,14 @@ export const pointInPolygon = defineAlgorithm({
           .highlightEdge([edgeId], 'compare');
         if (!spans) continue;
         const where = a.x + ((q.y - a.y) / (b.y - a.y)) * (b.x - a.x);
+        // The step carries its sentence and nothing else, so it re-states the comparison the
+        // edge is already under rather than emitting a note: a note here would be one marker per
+        // spanning edge — six of them on the chevron and the arrowhead, reading 'BC at x=8 | CD
+        // at x=4 | BC at x=8 | ...' under the slider — which is a step marker repeated, not a
+        // phase, and the sentence above already says where the edge meets the ray.
         t.line(7)
           .say(`${la}${lb} meets the ray at x = ${short(where)}.`)
-          .note(`${la}${lb} at x=${short(where)}`);
+          .highlightEdge([edgeId], 'compare');
         if (where > q.x) {
           crossings++;
           counted.push(edgeId);
