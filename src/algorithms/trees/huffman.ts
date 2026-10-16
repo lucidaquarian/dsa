@@ -125,6 +125,14 @@ export const huffmanTree = defineAlgorithm({
     }
 
     let merges = 0;
+    // Two phases after the frequency count: the merges that build the tree, then the walk that
+    // reads the codes off the finished shape.
+    t.line(3)
+      .say(
+        `${plural(symbols.length, 'symbol')} to code. Take the two lightest things left and ` +
+          'join them under a new node, over and over, until one tree is left.',
+      )
+      .phase('merge');
     /**
      * Rebuilt from the remaining items each round rather than kept in a heap. The page is about
      * which two are chosen and what the merge does to the shape, not about the heap mechanics,
@@ -161,19 +169,38 @@ export const huffmanTree = defineAlgorithm({
     if (!root) return t.finish();
     t.setRoot(root.id);
 
-    /** Walk the finished tree to read each symbol's code off its path. */
+    /**
+     * Walk the finished tree to read each symbol's code off its path, one step per leaf.
+     *
+     * The walk used to run silently and the codes appeared all at once in the closing frame,
+     * which left the sentence describing a pass the animation never showed — and left the
+     * 'codes' marker below on a frame with nothing after it rather than on a phase.
+     */
     const codes = new Map<string, string>();
     const walk = (id: string, prefix: string): void => {
       const left = t.left(id);
       const right = t.right(id);
       if (left === null && right === null) {
         const symbol = leafSymbol.get(id) ?? String(t.value(id));
-        codes.set(symbol, prefix === '' ? '0' : prefix);
+        const code = prefix === '' ? '0' : prefix;
+        codes.set(symbol, code);
+        t.line(11)
+          .say(
+            `${symbol} is at the end of ${code}: ${plural(code.length, 'bit')} for a symbol ` +
+              `that appears ${plural(freq.get(symbol) ?? 0, 'time')}.`,
+          )
+          .auxiliary('codes', 'map', Object.fromEntries(codes));
         return;
       }
       if (left !== null) walk(left, `${prefix}0`);
       if (right !== null) walk(right, `${prefix}1`);
     };
+    t.line(12)
+      .say(
+        'Now read the codes off the finished shape: left is 0 and right is 1, so the path down ' +
+          "to a leaf is that symbol's code.",
+      )
+      .phase('codes');
     walk(root.id, '');
 
     const fixedBits = Math.max(1, Math.ceil(Math.log2(symbols.length)));
@@ -191,15 +218,16 @@ export const huffmanTree = defineAlgorithm({
     t.highlightNode([], 'active');
     t.line(11)
       .say(
-        `Reading left as 0 and right as 1 down to each leaf gives the codes. No symbol sits on ` +
-          `the path to another — leaves have no descendants — so no code is a prefix of any ` +
-          `other, and that is what a decoder needs. ${plural(merges, 'merge')} built the tree.`,
+        `No symbol sits on the path to another — leaves have no descendants — so no code is a ` +
+          `prefix of any other, and that is what a decoder needs. ` +
+          `${plural(merges, 'merge')} built the tree.`,
       )
       .highlightNode(
         items.map((i) => i.id),
         'found',
       );
-    t.auxiliary('codes', 'map', Object.fromEntries(codes));
+    // The codes panel is not written again here: the walk above filled it a leaf at a time, and
+    // setting it to the same map once more is a step with nothing in it.
     t.auxiliary('cost', 'map', {
       symbols: symbols.length,
       'fixed-length bits': fixed,

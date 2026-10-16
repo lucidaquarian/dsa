@@ -84,12 +84,20 @@ export const minCostPath = defineAlgorithm({
     t.line(3)
       .say('dp starts as a copy of the costs; each cell will add the cheaper of its two ways in.')
       .panels(dp({ type: 'note', text: 'copy' }));
+    // The phases are the rows of the fill, and then the walk back from the far corner.
+    //
+    // This page sits exactly on the axis's ceiling. `Rows` is capped at 7 by the schema, which
+    // makes seven row labels plus 'walk back' — eight, the most ticks StepAxis will draw. One
+    // more row and `phaseTicks` returns nothing at all, so the axis goes dark on the biggest
+    // inputs instead of thinning out. Whoever widens that field has to coarsen these labels in
+    // the same change: rows in pairs, or the fill marked once rather than per row.
     for (let r = 0; r < R; r++) {
       for (let c = 0; c < C; c++) {
         if (r === 0 && c === 0) {
           t.line(6)
             .say(`The start costs its own value, ${grid[0]?.[0] ?? 0}.`)
-            .panels(dp({ type: 'highlightCell', cells: [[0, 0]], style: 'sorted' }));
+            .phase('row 0');
+          t.panels(dp({ type: 'highlightCell', cells: [[0, 0]], style: 'sorted' }));
           continue;
         }
         const up = r > 0 ? (table[r - 1]?.[c] ?? Infinity) : Infinity;
@@ -100,15 +108,15 @@ export const minCostPath = defineAlgorithm({
         const own = grid[r]?.[c] ?? 0;
         const total = own + Math.min(up, left);
         const from = up <= left ? 'above' : 'the left';
-        t.line(9)
-          .say(
-            `(${r}, ${c}) costs ${own}; reach it from ${from} for ${Math.min(up, left)}: ${own} + ${Math.min(up, left)} = ${total}.`,
-          )
-          .panels(
-            cost({ type: 'pointer', name: 'cur', cell: [r, c] }),
-            dp({ type: 'pointer', name: 'cur', cell: [r, c] }),
-            dp({ type: 'dependency', target: [r, c], sources }),
-          );
+        t.line(9).say(
+          `(${r}, ${c}) costs ${own}; reach it from ${from} for ${Math.min(up, left)}: ${own} + ${Math.min(up, left)} = ${total}.`,
+        );
+        if (c === 0) t.phase(`row ${r}`);
+        t.panels(
+          cost({ type: 'pointer', name: 'cur', cell: [r, c] }),
+          dp({ type: 'pointer', name: 'cur', cell: [r, c] }),
+          dp({ type: 'dependency', target: [r, c], sources }),
+        );
         const row = table[r];
         if (row) row[c] = total;
         t.panels(
@@ -139,12 +147,13 @@ export const minCostPath = defineAlgorithm({
           .map(([a, b]) => `(${a},${b})`)
           .join(' → ')}.`,
       )
-      .panels(
-        cost({ type: 'pointer', name: 'cur', cell: null }),
-        dp({ type: 'pointer', name: 'cur', cell: null }),
-        dp({ type: 'pathCell', cells: path }),
-        cost({ type: 'pathCell', cells: path }),
-      );
+      .phase('walk back');
+    t.panels(
+      cost({ type: 'pointer', name: 'cur', cell: null }),
+      dp({ type: 'pointer', name: 'cur', cell: null }),
+      dp({ type: 'pathCell', cells: path }),
+      cost({ type: 'pathCell', cells: path }),
+    );
     t.auxiliary('result', 'map', { cost: best, steps: path.length - 1 });
     return t.finish();
   },

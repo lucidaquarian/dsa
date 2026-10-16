@@ -73,7 +73,14 @@ export const longestPalindromicSubsequence = defineAlgorithm({
     t.highlightCell(done, 'sorted');
 
     // Longer intervals depend on shorter ones, so the table fills by interval length, not by row.
+    // That length is the phase the axis names: one round per width, then the walk back in.
     for (let len = 2; len <= n; len++) {
+      t.line(5)
+        .say(
+          `Now every interval ${len} characters wide. Each one is answered from the intervals ` +
+            `inside it, which the shorter widths have already settled.`,
+        )
+        .phase(`span ${String(len)}`);
       for (let i = 0; i + len - 1 < n; i++) {
         const j = i + len - 1;
         const ci = s[i] ?? '';
@@ -132,7 +139,8 @@ export const longestPalindromicSubsequence = defineAlgorithm({
       .say(
         `dp[0][${n - 1}] = ${best} covers the whole string. Walk the interval inwards to read the palindrome itself.`,
       )
-      .pathCell(path);
+      .phase('walk in');
+    t.pathCell(path);
     while (lo <= hi) {
       const cl = s[lo] ?? '';
       const ch = s[hi] ?? '';

@@ -62,11 +62,22 @@ export const expressionTree = defineAlgorithm({
     };
 
     t.line(2).say(
-      'Evaluating postfix with a stack of numbers throws the expression away as it goes. Push ' +
-        'subtrees instead of numbers and the same single pass leaves a tree behind — one that ' +
-        'can be evaluated again, printed in any order, or rewritten.',
+      'Evaluating postfix with a stack of numbers throws the expression away as it goes.',
     );
     show(-1);
+    // Two stages, and the two notes name them: the single pass that builds the tree, then the
+    // walk that evaluates it. 'evaluate' is the boundary worth scrubbing to. 'build' is not: it
+    // sits two steps in, at a place the axis's left end already stands for, and it is here to
+    // clear the two-label minimum in `phaseTicks` so that 'evaluate' is drawn at all. The three
+    // malformed-input exits below therefore say their failure on the result panel rather than in
+    // a note. A note there would pair with 'build' and leave a bad expression with an axis
+    // reading 'build, stack underflow' — an error channel dressed up as a phase channel.
+    t.line(2)
+      .say(
+        'Push subtrees instead of numbers and the same single pass leaves a tree behind — one ' +
+          'that can be evaluated again, printed in any order, or rewritten.',
+      )
+      .phase('build');
 
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i] ?? '';
@@ -76,8 +87,7 @@ export const expressionTree = defineAlgorithm({
         if (!Number.isFinite(value)) {
           t.line(4)
             .say(`${token} is neither a number nor an operator, so this is not valid postfix.`)
-            .note('invalid token');
-          t.auxiliary('result', 'map', { valid: false, at: i });
+            .auxiliary('result', 'map', { valid: false, at: i });
           return t.finish();
         }
         t.line(4).say(`${token} is a value. It becomes a leaf, and a leaf is a complete subtree.`);
@@ -95,8 +105,7 @@ export const expressionTree = defineAlgorithm({
       if (rightId === undefined || leftId === undefined) {
         t.line(5)
           .say(`${token} needs two subtrees below it and the stack does not have them.`)
-          .note('stack underflow');
-        t.auxiliary('result', 'map', { valid: false, at: i });
+          .auxiliary('result', 'map', { valid: false, at: i });
         return t.finish();
       }
 
@@ -137,8 +146,7 @@ export const expressionTree = defineAlgorithm({
           `The input ran out with ${plural(stack.length + (root === undefined ? 0 : 1), 'subtree')} ` +
             'left rather than one, so this was not a complete postfix expression.',
         )
-        .note('incomplete');
-      t.auxiliary('result', 'map', { valid: false });
+        .auxiliary('result', 'map', { valid: false });
       return t.finish();
     }
 
@@ -184,6 +192,10 @@ export const expressionTree = defineAlgorithm({
           'operator has no operands until its subtrees are numbers.',
       )
       .highlightNode([], 'found');
+    // The note trails the step rather than riding it: `phaseTicks` puts its tick on the note's
+    // own step, and a note changes nothing, so a note that led would mark the step before —
+    // still showing the build's finished tree lit up.
+    t.phase('evaluate');
     const answer = evaluate(root);
     t.highlightNode([], 'compare');
 

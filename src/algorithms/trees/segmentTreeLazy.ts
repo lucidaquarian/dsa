@@ -122,11 +122,15 @@ export const segmentTreeLazy = defineAlgorithm({
     let pushes = 0;
     let touched = 0;
 
+    // Two phases: the range update that parks tags, then the query that forces them down.
+    t.line(14)
+      .say('The tree is already built and every node holds the sum of its slice.')
+      .highlightNode([nodeId(1)], 'active');
     t.line(14)
       .say(
-        `The tree is already built and every node holds the sum of its slice. Now add ${addend} to every value in ${uSpan}. Walking down to each of those ${plural(uTo - uFrom + 1, 'leaf', 'leaves')} would cost as much as touching the array, so the trick is to stop early and leave a note.`,
+        `Now add ${addend} to every value in ${uSpan}. Walking down to each of those ${plural(uTo - uFrom + 1, 'leaf', 'leaves')} would cost as much as touching the array, so the trick is to stop early and leave a note.`,
       )
-      .highlightNode([nodeId(1)], 'active');
+      .phase(`update ${uSpan}`);
 
     /** `apply`: the slice's sum rises immediately, and the children are told later, or never. */
     const apply = (
@@ -273,7 +277,8 @@ export const segmentTreeLazy = defineAlgorithm({
       .say(
         `Now ask for the sum of ${qSpan}. This is where the tags are collected: any node the query wants to open must first hand its tag to its children.`,
       )
-      .highlightNode([], 'muted');
+      .phase(`query ${qSpan}`);
+    t.highlightNode([], 'muted');
     const answer = query(1, 0, n - 1);
     t.auxiliary('lazy', 'map', {
       added: `+${addend} across ${uSpan}`,

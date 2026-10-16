@@ -63,6 +63,16 @@ export const treeIndependentSet = defineAlgorithm({
           `ever collides with its own children. Root the tree at ${name(root)} and work upwards.`,
       )
       .highlightNode(ids, 'compare');
+    // Two phases: the pass up that prices every subtree, then the walk back down that reads the
+    // set out. Each label gets a step of its own with the line and the sentence that explain the
+    // pass it opens, the same shape as 'walk down' below — a tick over a step that says nothing
+    // is a label with no page behind it.
+    t.line(3)
+      .say(
+        `The pass goes in post-order, so a node is reached only once all its children are ` +
+          `settled: it starts at the leaves and works up to ${name(root)}.`,
+      )
+      .phase('work up');
 
     const settled: string[] = [];
     for (const v of postOrder(rooted)) {
@@ -114,7 +124,8 @@ export const treeIndependentSet = defineAlgorithm({
           `whole tree, so the largest independent set has ${plural(best, 'node')} — but which ` +
           `nodes they are is still only implied. Walk back down to read them out.`,
       )
-      .highlightNode([], 'compare');
+      .phase('walk down');
+    t.highlightNode([], 'compare');
     t.highlightNode([], 'active');
     t.highlightNode([], 'visited');
 

@@ -201,14 +201,19 @@ export const kdTree = defineAlgorithm({
 
     const nodes = buildKdTree(points, span);
 
+    // Two phases: the tree is built once, then one nearest-neighbour query walks it.
     t.line(1)
       .say(
         `${plural(n, 'point')} in the plane, and one question asked of them over and over: ` +
-          'which is nearest to somewhere? A k-d tree answers it by cutting the plane in two, ' +
-          'then cutting each half in two again, so that most of the points can be dismissed ' +
-          'without ever being measured.',
+          'which is nearest to somewhere?',
       )
       .panels(...paint());
+    t.line(3)
+      .say(
+        'A k-d tree answers it by cutting the plane in two, then cutting each half in two ' +
+          'again, so that most of the points can be dismissed without ever being measured.',
+      )
+      .phase('build');
 
     // ---- build ---------------------------------------------------------------------------
     const parentOf = new Map<number, { parent: number; side: 'left' | 'right' }>();
@@ -274,11 +279,11 @@ export const kdTree = defineAlgorithm({
       .panels(...paint());
 
     // ---- nearest neighbour ---------------------------------------------------------------
+    // The mark goes on the plane first. The sentence that names the cell has to be on the step
+    // that draws it, and the label has to be on a step at or after it: a reader scrubbing to the
+    // tick would otherwise read about a `?` and a q that are not there yet.
     t.line(12)
-      .say(
-        `Now ask for the point nearest to q, the cell marked (${q.x}, ${q.y}). Measuring all ` +
-          `${plural(n, 'point')} would answer it; the tree is here to answer it with fewer.`,
-      )
+      .say(`Now ask for the point nearest to q, the cell marked (${q.x}, ${q.y}).`)
       .panels(
         // Only into an empty cell: a query typed onto a point must not paint the point away.
         ...(cells[qCell[0]]?.[qCell[1]] === null
@@ -287,6 +292,12 @@ export const kdTree = defineAlgorithm({
         g({ type: 'pointer', name: 'q', cell: qCell }),
         ...paint(),
       );
+    t.line(12)
+      .say(
+        `Measuring all ${plural(n, 'point')} would answer it; the tree is here to answer it ` +
+          'with fewer.',
+      )
+      .phase('nearest');
 
     /** No candidate yet. The index is out of range on purpose, so a stray read is visible. */
     const NOTHING = { index: -1, squared: Number.POSITIVE_INFINITY };

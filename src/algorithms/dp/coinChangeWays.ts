@@ -43,11 +43,13 @@ export const coinChangeWays = defineAlgorithm({
     t.line(3).say('With no coins there is one way to make 0 and none to make anything else.');
     for (let a = 0; a <= amount; a++) t.setCell(0, a, a === 0 ? 1 : 0);
     t.highlightCell([[0, 0]], 'sorted');
+    // The phases are the coins: one row per denomination the table is allowed to use.
     coins.forEach((coin, k) => {
       const row = k + 1;
       t.line(4)
         .say(`Now allow coin ${coin}. Amounts below ${coin} keep their counts.`)
-        .pointer('coin', [row, 0]);
+        .phase(`coin ${coin}`);
+      t.pointer('coin', [row, 0]);
       for (let a = 0; a < Math.min(coin, amount + 1); a++) t.setCell(row, a, ways[a] ?? 0);
       for (let a = coin; a <= amount; a++) {
         const without = ways[a] ?? 0;

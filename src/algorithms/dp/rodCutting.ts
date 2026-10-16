@@ -61,13 +61,16 @@ export const rodCutting = defineAlgorithm({
       )
       .highlightCell(done, 'visited');
 
+    // One phase per rod length: each length is priced from the shorter rods already in the table,
+    // so the axis names the length being worked on rather than the step reached.
     for (let len = 1; len <= n; len++) {
       const limit = Math.min(len, k);
       t.line(4)
         .say(
           `A rod of length ${len}. Every plan starts by cutting off a first piece, and there ${limit === 1 ? 'is' : 'are'} only ${plural(limit, 'length')} it could be. Whatever is left is a shorter rod, already solved.`,
         )
-        .pointer('len', [0, len]);
+        .phase(`len ${String(len)}`);
+      t.pointer('len', [0, len]);
       for (let piece = 1; piece <= limit; piece++) {
         const price = prices[piece - 1] ?? 0;
         const rest = best[len - piece] ?? 0;
@@ -85,7 +88,14 @@ export const rodCutting = defineAlgorithm({
             .say(
               `${value} beats everything tried so far, so length ${len} keeps first piece ${piece}.`,
             )
-            .note('better');
+            // The verdict keeps the winning plan's arrow up rather than writing the cut row here.
+            // Writing it here would be a change to what the page does, which a pass that only
+            // labels phases has no business making: the cut row is filled at the end of the round
+            // below, after the `best` cell it explains, and a mid-round write would both invert
+            // that order and make the end-of-round write a step in which nothing changes. The
+            // arrow is transient — it is read from the event, not the snapshot — so the table
+            // itself is untouched and the trace keeps the shape it had before the labels.
+            .dependency([0, len], [[0, len - piece]]);
         }
       }
       t.setCell(0, len, best[len] ?? 0);

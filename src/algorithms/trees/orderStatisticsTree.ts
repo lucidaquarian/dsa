@@ -102,10 +102,22 @@ export const orderStatisticsTree = defineAlgorithm({
         .setNodeMeta(cur, 's', 1 + left + right);
     };
 
-    for (const key of values) {
+    values.forEach((key, i) => {
       path.length = 0;
       insert(t.root, key, null, 'left');
-    }
+      // The build is four fifths of this run and the two questions are at the end of it, so the
+      // axis needs a marker here too. It goes on the step after the first key lands, which is
+      // where the build begins; a marker on the opening step is one the axis's left end is.
+      if (i === 0) {
+        t.line(5)
+          .say(
+            'Every key from here lands by an ordinary search-tree descent. The extra work is ' +
+              'on the way back up, where each node the key passed recomputes how many keys sit ' +
+              'in its own subtree.',
+          )
+          .phase('build');
+      }
+    });
     const root = t.root ?? nid(values[0] ?? 0);
     t.line(6)
       .say(
@@ -120,11 +132,16 @@ export const orderStatisticsTree = defineAlgorithm({
     let want = k;
     let selected: number | null = null;
 
+    // The second of three phases: the build above, then the two questions the stored sizes
+    // answer. Both labels carry a number and they are different kinds of number — a position for
+    // select, a key for rank — so the ordinal says which: 'select 7th' asks for the key at a
+    // position, 'rank 49' asks for the position of a key.
     t.line(9)
       .say(
         `Now: which key is the ${ordinal(k)} smallest? Without the sizes this needs an in-order walk, counting keys off until the ${ordinal(k)} turns up, which can mean reading every key in the tree. With them it is a descent whatever k is, because at every node the size of the left subtree says exactly how many keys come before it.`,
       )
-      .highlightNode([root], 'visited');
+      .phase(`select ${ordinal(k)}`);
+    t.highlightNode([root], 'visited');
     while (cur !== null) {
       selectPath.push(cur);
       const left = sizeOf(t.left(cur));
@@ -178,7 +195,8 @@ export const orderStatisticsTree = defineAlgorithm({
       .say(
         `The opposite question uses the same numbers: where does ${target} come in the sorted order? Walk down as if searching for it, and every time the walk goes right, add up everything it just stepped over.`,
       )
-      .highlightNode([], 'visited');
+      .phase(`rank ${String(target)}`);
+    t.highlightNode([], 'visited');
     while (walk !== null) {
       rankPath.push(walk);
       const left = sizeOf(t.left(walk));

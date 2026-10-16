@@ -114,6 +114,11 @@ export const persistentSegmentTree = defineAlgorithm({
         'visited',
       );
 
+    // One phase per version, which is what the page is about: the axis says where each version's
+    // copied path begins. Version 0 is the single opening step and needs no label of its own.
+    // Each note trails the step that sets its version's picture rather than riding it, because
+    // `phaseTicks` puts its tick on the note's own step and a note changes nothing: a note that
+    // led would mark the step before, still carrying the previous version's highlight.
     for (let v = 1; v < arrays.length; v++) {
       const update = updates[v - 1] ?? { at: 0, value: 1 };
       const path: number[] = [];
@@ -125,6 +130,7 @@ export const persistentSegmentTree = defineAlgorithm({
             `change, so only those are copied. Everything else is pointed at where it already is.`,
         )
         .highlightNode([], 'visited');
+      t.phase(`version ${String(v)}`);
       // The recursion returns the new nodes from the bottom up: the leaf on line 2, then each
       // ancestor on line 6, which can only read `left.sum + right.sum` once the child below it
       // has already come back. Walking `path` root-first would show the new root before the

@@ -54,7 +54,9 @@ export const knapsack1d = defineAlgorithm({
             ? `Item ${row}: weight ${it.w}, value ${it.v}. It is heavier than the capacity ${cap}, so no cell can take it: the row is copied.`
             : `Item ${row}: weight ${it.w}, value ${it.v}. Go from capacity ${cap} down to ${it.w} so each dp[c − w] read is still the value before this item.`,
         )
-        .pointer('item', [row, 0]);
+        // The phases are the items: each row is the whole dp array after one more of them.
+        .phase(`item ${row}`);
+      t.pointer('item', [row, 0]);
       for (let c = 0; c < Math.min(it.w, cap + 1); c++) t.setCell(row, c, dp[c] ?? 0);
       for (let c = cap; c >= it.w; c--) {
         const keep = dp[c] ?? 0;

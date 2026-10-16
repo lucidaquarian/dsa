@@ -75,30 +75,34 @@ export const shortestCommonSupersequence = defineAlgorithm({
         t.pointer('i', [i, 0]);
         t.pointer('j', [0, j]);
         let value: number;
+        let sources: CellRef[];
         if (ca === cb) {
           const diagonal = dp[i - 1]?.[j - 1] ?? 0;
           value = diagonal + 1;
-          t.line(7)
-            .say(
-              `"${ca}" = "${cb}": one written character serves both strings, so dp[${i - 1}][${j - 1}] + 1 = ${value}. This is a character the longest common subsequence keeps, and it is the only kind that is ever paid for once.`,
-            )
-            .dependency([i, j], [[i - 1, j - 1]]);
+          sources = [[i - 1, j - 1]];
+          t.line(7).say(
+            `"${ca}" = "${cb}": one written character serves both strings, so dp[${i - 1}][${j - 1}] + 1 = ${value}. This is a character the longest common subsequence keeps, and it is the only kind that is ever paid for once.`,
+          );
         } else {
           const fromA = dp[i - 1]?.[j] ?? 0;
           const fromB = dp[i]?.[j - 1] ?? 0;
           value = 1 + Math.min(fromA, fromB);
-          t.line(8)
-            .say(
-              `"${ca}" ≠ "${cb}": one of them has to be written on its own, so 1 + min(write "${ca}" after ${fromA}, write "${cb}" after ${fromB}) = ${value}. The subsequence table discards the loser here; this one keeps it.`,
-            )
-            .dependency(
-              [i, j],
-              [
-                [i - 1, j],
-                [i, j - 1],
-              ],
-            );
+          sources = [
+            [i - 1, j],
+            [i, j - 1],
+          ];
+          t.line(8).say(
+            `"${ca}" ≠ "${cb}": one of them has to be written on its own, so 1 + min(write "${ca}" after ${fromA}, write "${cb}" after ${fromB}) = ${value}. The subsequence table discards the loser here; this one keeps it.`,
+          );
         }
+        // Two phases: the table is filled, then walked back to spell the merge out.
+        // Only 'walk back' marks the turn between them, and a single tick is no axis at all,
+        // so the fill is labelled too — at its first interior cell, 6% of the track at the
+        // widest input the schema allows. That is close to what the axis's left end already
+        // says, and it is chosen anyway: 'fill table … walk back' names the shape of the page
+        // and holds on every seed, which a tick on the turn alone cannot do.
+        if (i === 1 && j === 1) t.phase('fill table');
+        t.dependency([i, j], sources);
         const row = dp[i];
         if (row) row[j] = value;
         t.setCell(i, j, value);
@@ -121,7 +125,8 @@ export const shortestCommonSupersequence = defineAlgorithm({
       .say(
         `dp[${m}][${n}] = ${total}, and ${m} + ${n} − ${shared} = ${total}: the longest common subsequence is ${plural(shared, 'character')} long, and those are exactly the characters written once rather than twice. Walk back to spell the merge out.`,
       )
-      .pathCell(path);
+      .phase('walk back');
+    t.pathCell(path);
     while (i > 0 && j > 0) {
       const ca = a[i - 1] ?? '';
       const cb = b[j - 1] ?? '';

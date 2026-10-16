@@ -62,14 +62,16 @@ export const intervalTree = defineAlgorithm({
     };
 
     // ---- build ---------------------------------------------------------------------------
+    // Two phases: the tree is built once, then one stabbing query walks it. 'start' is at step 1,
+    // where the axis's left end already is, so it stays a plain marker; the build is marked on
+    // the first interval's own step, below, rather than on a sentence in front of it.
     t.line(2)
       .say(
         'A plain search tree on the interval starts answers "which interval begins here". It ' +
           'cannot answer "which intervals cover this point", because an interval that begins ' +
-          'far to the left may still reach it. Each node is therefore also told the largest ' +
-          'endpoint anywhere beneath it.',
+          'far to the left may still reach it.',
       )
-      .note('build');
+      .note('start');
 
     for (const [lo, hi] of intervals) {
       const fresh = t
@@ -83,6 +85,14 @@ export const intervalTree = defineAlgorithm({
             `${label(lo, hi)} is the first interval, so it is the root, and its own end ${hi} is the largest endpoint below it.`,
           )
           .setRoot(fresh);
+        // The build, named where it begins: the root is in, and the augmentation this sentence
+        // describes is line 3's work, which every insert from here on does on the way down.
+        t.line(3)
+          .say(
+            'Each node is also told the largest endpoint anywhere beneath it, and every insert ' +
+              'from here fixes that number up on the way down.',
+          )
+          .phase('build');
         continue;
       }
       let cur: string = t.root;
@@ -232,7 +242,8 @@ export const intervalTree = defineAlgorithm({
         `Now the query: which intervals cover ${point}? The walk starts at the root and each ` +
           'node makes one comparison per child before deciding whether to look inside it.',
       )
-      .highlightNode([], 'active');
+      .phase(`stab ${String(point)}`);
+    t.highlightNode([], 'active');
     report();
     stab(root);
 
