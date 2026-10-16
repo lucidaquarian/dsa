@@ -78,8 +78,14 @@ export const matrixSpiral = defineAlgorithm({
     // needs only two guards, because there an empty `for` simply does nothing; here an empty
     // pass would leave a sentence armed and never shown. Hence a guard on both dimensions
     // before every pass, which is also the honest thing to narrate.
+
+    // Each ring is a phase of the walk, which is what the scrubber labels. A matrix one or two
+    // rows or columns thick is a single ring, so it has no phases to name and is left plain.
+    let ring = 0;
     while (top <= bottom && left <= right) {
-      t.line(6).say(`Read row ${String(top)} from left to right.`);
+      t.line(6)
+        .say(`Read row ${String(top)} from left to right.`)
+        .phase(`ring ${String(ring)}`);
       for (let c = left; c <= right; c++) take(top, c);
       top++;
 
@@ -100,6 +106,7 @@ export const matrixSpiral = defineAlgorithm({
         for (let r = bottom; r >= top; r--) take(r, left);
       }
       left++;
+      ring++;
     }
 
     t.line(17)

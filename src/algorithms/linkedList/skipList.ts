@@ -301,6 +301,19 @@ export const skipList = defineAlgorithm({
       }),
       ev(level, { type: 'highlightEdge', edges: [...(walked.get(level) ?? [])], style: 'path' }),
     ];
+    // The phases of a run: one per lane the search drops through, then the flat walk at the end.
+    //
+    // The lanes are counted, and the express descent is short by construction — that is what the
+    // lanes are for — so two consecutive drops often fall inside the 9% of the track `StepAxis`
+    // needs for a label, and below `lg` one of them is dropped: on seed 1 the axis reads
+    // 'level 3, level 2, level 1, flat walk' with level 0 missing, and on seed 3 it loses level 1.
+    // Left as it is. The labels are each true of the step they sit on, and the loss is the one
+    // the rule was written to make: comb sort — the page named in `StepAxis`'s own comment — loses
+    // 'gap 7' from 'gap 10, gap 7, gap 5, gap 3, gap 2, gap 1' on every one of its first six
+    // seeds, and amortised doubling loses 'capacity 4' from a doubling sequence on all of its.
+    // Thinning a counted descent below `lg` is what the catalogue already does with its own
+    // exemplar; the alternative here is to stop naming the lanes, which would cost every reader
+    // above `lg` the one structure this page is about.
     for (let level = top; level >= 0; level--) {
       visited.set(level, [at]);
       t.line(L.level)
@@ -316,6 +329,9 @@ export const skipList = defineAlgorithm({
           ...seen(level),
           ...(level === top ? [] : [ev(level + 1, { type: 'pointer', name: 'here', id: null })]),
         );
+      // After the panels event, not before it: the lane the label names is the lane `here` is
+      // standing on at the step the tick points at.
+      t.phase(`level ${String(level)}`);
       if (level < top) drops += 1;
       for (;;) {
         let next = -1;
@@ -405,6 +421,7 @@ export const skipList = defineAlgorithm({
         ev(0, { type: 'highlightNode', ids: [], style: 'path' }),
         ev(0, { type: 'highlightEdge', edges: [], style: 'path' }),
       );
+    t.phase('flat walk');
     let flat = 0;
     const flatSeen: number[] = [0];
     const flatEdges: [string, string][] = [];

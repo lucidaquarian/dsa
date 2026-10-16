@@ -122,13 +122,16 @@ export const bucketSort = defineAlgorithm({
         );
     }
 
+    // Scatter, then sort each bucket, then read them out. The scatter is the stretch the axis's
+    // own left end already is, so only the two turns after it are ticks.
     t.line(8)
       .say(
         'Every value is in a band. Now sort each bucket on its own — with the values spread ' +
           'evenly each bucket holds only a handful, so even a quadratic sort inside a bucket ' +
           'costs almost nothing.',
       )
-      .panels(a({ type: 'highlight', indices: [], style: 'compare' }));
+      .phase('sort buckets');
+    t.line(8).panels(a({ type: 'highlight', indices: [], style: 'compare' }));
 
     let comparisons = 0;
     for (let slot = 0; slot < COUNT; slot++) {
@@ -166,7 +169,8 @@ export const bucketSort = defineAlgorithm({
         'Finally, read the buckets out in order. Because the bands are already in order, ' +
           'joining them end to end is all the merging this needs.',
       )
-      .panels(g({ type: 'highlightCell', cells: [], style: 'sorted' }));
+      .phase('read out');
+    t.line(9).panels(g({ type: 'highlightCell', cells: [], style: 'sorted' }));
 
     const out = buckets.flat();
     for (let i = 0; i < n; i++) {

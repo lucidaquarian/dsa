@@ -92,6 +92,10 @@ export const longestRepeatedSubstring = defineAlgorithm({
     for (let r = 0; r < n; r++) {
       t.panels(tbl({ type: 'setCell', row: r, col: 0, value: suffixLabel(text, sa[r] ?? 0) }));
     }
+    // The run falls into three stretches, and the scrubber names the last two: the suffixes in
+    // sorted order, then the overlap of each neighbouring pair, then the walk down that column.
+    // The first needs no tick — it starts where the axis does, which the axis drops.
+    t.phase('overlaps');
     for (let r = 0; r + 1 < n; r++) {
       t.panels(tbl({ type: 'setCell', row: r, col: 1, value: lcp[r] ?? 0 }));
     }
@@ -100,6 +104,7 @@ export const longestRepeatedSubstring = defineAlgorithm({
     t.panels(tbl({ type: 'setCell', row: n - 1, col: 1, value: '-' }));
 
     let best = 0;
+    t.phase('scan lcp');
     for (let r = 0; r + 1 < n; r++) {
       const here = lcp[r] ?? 0;
       // Read before `best` can move: afterwards `lcp[best]` is this round's overlap, so the

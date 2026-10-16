@@ -76,6 +76,18 @@ export const anagramCheck = defineAlgorithm({
     const tally = letters.map(() => 0);
     let read = 0;
 
+    // The two passes are the run's two halves, and the scrubber names each: the tally goes up
+    // over the first word and back down over the second. These stand on their own rather than
+    // riding the step each introduces, because a note is an emit and would take the line and the
+    // sentence off the letter being read; the first also stands apart from the opening above,
+    // because a note on the very first step marks where the axis already starts and is dropped.
+    //
+    // Two empty words are legal — the fields have no minimum — and reach here rather than taking
+    // the length shortcut, which only fires when the lengths differ. Both passes are then empty,
+    // so the names would sit on two stretches with nothing in them; gated, the five-step run
+    // goes plain. The lengths agree by now, so the first word's length settles both.
+    const namePhases = a.length > 0;
+    if (namePhases) t.phase('count a');
     for (const c of a) {
       const at = column.get(c) ?? 0;
       counts[at] = (counts[at] ?? 0) + 1;
@@ -88,6 +100,7 @@ export const anagramCheck = defineAlgorithm({
     }
 
     const bCounts = letters.map(() => 0);
+    if (namePhases) t.phase('count b');
     for (const c of b) {
       const at = column.get(c) ?? 0;
       bCounts[at] = (bCounts[at] ?? 0) + 1;

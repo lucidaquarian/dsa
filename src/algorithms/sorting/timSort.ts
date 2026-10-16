@@ -98,7 +98,9 @@ export const timSort = defineAlgorithm({
           )
           // Emitted, not merely armed: an element already in place moves nothing, so the
           // insertion pass below can emit nothing at all and take this sentence down with it.
-          .note('extending the run');
+          // A range rather than a note: extending a short run happens once per short run, so
+          // the scrubber would carry the same words several times over and name no phase.
+          .range('run', i, to - 1);
         for (let k = j; k < to; k++) {
           const v = t.get(k);
           let m = k;
@@ -110,7 +112,6 @@ export const timSort = defineAlgorithm({
         }
         extended++;
         j = to;
-        t.line(8).range('run', i, j - 1);
       }
 
       runs.push([i, j]);
@@ -119,6 +120,15 @@ export const timSort = defineAlgorithm({
     t.highlight([], 'path');
     t.auxiliary('runs', 'map', { 'natural runs': natural, extended, merges });
 
+    // Two stages: find the runs, then merge them in rounds that halve how many are left. The
+    // rounds are the phases, named by how many runs go into each — log₂ of the run count, so a
+    // handful however long the array is.
+    //
+    // This step carries no note of its own. The first round's note says the same number one or
+    // two events later — under a percent of the track apart at every size — so a note here
+    // would spend a second tick on the same place and the same count, and be the one a narrow
+    // axis drops. The first round's tick is what marks the end of run-finding. It also means a
+    // run with only one round of merging has a single note and correctly falls back to plain.
     t.line(13)
       .say(
         `${String(runs.length)} ${runs.length === 1 ? 'run' : 'runs'} to work with. Now merge ` +
@@ -127,7 +137,15 @@ export const timSort = defineAlgorithm({
       )
       .highlight([], 'path');
 
+    let round = 0;
     while (runs.length > 1) {
+      round++;
+      t.line(13)
+        .say(
+          `Round ${String(round)}: ${String(runs.length)} runs, merged in neighbouring pairs ` +
+            `down to ${String(Math.ceil(runs.length / 2))}.`,
+        )
+        .phase(`${String(runs.length)} runs`);
       const next: [number, number][] = [];
       for (let k = 0; k < runs.length; k += 2) {
         const left = runs[k];

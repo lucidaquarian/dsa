@@ -122,7 +122,15 @@ export const suffixArray = defineAlgorithm({
       i + k < n ? (rank[i + k] ?? 0) : -1,
     ];
 
+    // One note per doubling round, so the scrubber names the prefix length being sorted by:
+    // k=1, k=2, k=4, and so on until a round covers the whole suffix.
+    //
+    // Opened here rather than closing the round's own narration: a note is an emit, so a chained
+    // one would take the line and the sentence for itself and leave the first `setCell` of the
+    // round's column — the step that draws the round — silent. The sorting between emits
+    // nothing, so the note is the round's first event either way and the tick does not move.
     rounds.forEach((k, round) => {
+      t.phase(`k=${String(k)}`);
       if (round === 0) {
         // The first round needs no pairs: a single character is its own key.
         //

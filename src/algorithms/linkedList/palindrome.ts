@@ -57,7 +57,19 @@ export const listPalindrome = defineAlgorithm({
           'the two halves towards each other.',
       )
       .pointer('slow', chain[0] ?? null);
-    t.pointer('fast', chain[0] ?? null);
+    // The three phases the opening names: find the middle, reverse the back half, then walk the
+    // two halves towards each other. All three on every input the algorithm actually runs on,
+    // down to two nodes — the n < 2 guard above returns a two-step trace, which has no axis to
+    // label whatever it emits, rather than a run that reaches some of its phases and not others.
+    // That is the distinction `stepAxis.test.ts` pins: floyd's second pointer walk and
+    // nth-from-end's in-step walk are skipped on inputs the generator produces, so those pages
+    // flicker and are left plain; this one does not.
+    t.line(2)
+      .say(
+        'Fast starts on the same node and moves two for every one of slow, so slow finishes halfway.',
+      )
+      .pointer('fast', chain[0] ?? null);
+    t.phase('find middle');
 
     let slow = chain[0] ?? null;
     let fast: string | null = chain[0] ?? null;
@@ -79,7 +91,8 @@ export const listPalindrome = defineAlgorithm({
           'follows, so the back half now runs the other way and can be walked alongside the ' +
           'front.',
       )
-      .pointer('fast', null);
+      .phase('reverse back');
+    t.pointer('fast', null);
 
     // reverse the back half by relinking, then sever the front from it
     const backIds: string[] = [];
@@ -93,9 +106,15 @@ export const listPalindrome = defineAlgorithm({
     const lastBack = backIds[backIds.length - 1];
     const firstBack = backIds[0];
     if (firstBack) t.link(firstBack, null);
-    t.pointer('back', lastBack ?? null);
+    t.line(8)
+      .say(
+        'The back half is severed and reversed, so its last node is now its front. One pointer ' +
+          'starts there and one at the head, and they walk towards each other.',
+      )
+      .pointer('back', lastBack ?? null);
     t.pointer('front', chain[0] ?? null);
     t.pointer('slow', null);
+    t.phase('walk in');
 
     let front: string | null = chain[0] ?? null;
     let back: string | null = lastBack ?? null;

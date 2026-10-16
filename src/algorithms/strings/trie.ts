@@ -199,6 +199,12 @@ export const trie = defineAlgorithm({
           'nodes for it.',
       )
       .auxiliary('result', 'map', { ...result });
+    // The five phases below, named for the scrubber. Each note stands on its own rather than
+    // closing the chain that introduces its phase, because a note is an emit: a chained one
+    // takes the line and the sentence for itself and leaves the step that draws the change
+    // silent. This first one is also emitted after the opening step rather than on it: a note on
+    // the very first step marks where the axis already starts, and is dropped.
+    t.phase('insert');
 
     const drawn = new Set<string>(['']);
     const ends: string[] = [];
@@ -281,6 +287,7 @@ export const trie = defineAlgorithm({
     };
 
     // Phase two: is the query a whole word?
+    t.phase('word?');
     t.line(11)
       .say(
         `The trie now holds ${plural(words.length, 'word')} in ${plural(nodes.size, 'node')}. ` +
@@ -319,6 +326,7 @@ export const trie = defineAlgorithm({
     }
 
     // Phase three: the same walk, asked a weaker question.
+    t.phase('prefix?');
     t.line(24)
       .say(
         `Now the same walk for the prefix "${prefixQuery}". The steps are identical; the ` +
@@ -352,6 +360,9 @@ export const trie = defineAlgorithm({
 
     // Phase four: autocomplete, which is the whole subtree under the prefix node.
     const completions: string[] = [];
+    // Ahead of the branch, not once in each arm: both arms open with a step either way, so the
+    // note lands on the same event whichever is taken and the tick does not move with the input.
+    t.phase('complete');
     if (prefixPath === null) {
       t.line(26)
         .say(
@@ -400,6 +411,7 @@ export const trie = defineAlgorithm({
       .auxiliary('result', 'map', { ...result });
 
     // Phase five: delete. Unmarking is the easy half; the work is pruning back up afterwards.
+    t.phase('delete');
     t.line(36)
       .say(
         `Finally, deleting "${removeQuery}". The walk down is the one already seen. The work is ` +

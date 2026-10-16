@@ -37,7 +37,17 @@ export const dynamicArray = defineAlgorithm({
           `spare. This one starts with room for ${String(capacity)}. When it fills, the store ` +
           'is replaced by a bigger one and everything is copied across.',
       )
-      .note('empty, capacity ' + String(capacity));
+      // Each capacity the store reaches is a phase of the run, which is what the scrubber
+      // labels: the pushes between two resizes are the cheap ones the doubling pays for.
+      //
+      // This opening one is at step 1, so the axis drops it and the ticks are the doublings.
+      // That means the axis is plain whenever fewer than two doublings happen, which legal
+      // input reaches easily — `capacity` is editable over [1, 8] and `values` holds 3 to 20,
+      // so capacity 8 with 3 values never doubles at all and capacity 8 with 16 values doubles
+      // once. Defensible, since a run with no doubling has no doubling to name, but the seed
+      // sweep is no evidence of it either way: `generatePushInput` pins capacity to 1 and the
+      // value count to 11 on every seed, so every seed shows four ticks.
+      .phase(`capacity ${String(capacity)}`);
     t.auxiliary('store', 'map', { length: 0, capacity, copies: 0, resizes: 0 });
 
     for (const value of input.values) {
@@ -45,11 +55,13 @@ export const dynamicArray = defineAlgorithm({
       if (length === capacity) {
         capacity *= 2;
         resizes++;
-        t.line(3).say(
-          `The store is full at ${String(length)}. Doubling it to ${String(capacity)} — the ` +
-            'size is doubled rather than nudged up, and that choice is what makes the average ' +
-            'push cheap.',
-        );
+        t.line(3)
+          .say(
+            `The store is full at ${String(length)}. Doubling it to ${String(capacity)} — the ` +
+              'size is doubled rather than nudged up, and that choice is what makes the average ' +
+              'push cheap.',
+          )
+          .phase(`capacity ${String(capacity)}`);
         t.highlight(
           Array.from({ length }, (_, i) => i),
           'swap',
