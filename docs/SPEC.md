@@ -91,7 +91,7 @@ algogarden/
 │   │   ├── CodePanel.tsx
 │   │   ├── CodePane.tsx          # the listing beside the drawing; the live line on a phone
 │   │   ├── StepBand.tsx          # the sentence, the step number, the line that ran
-│   │   ├── StepAxis.tsx          # phase labels under the scrubber, from `note` events
+│   │   ├── StepAxis.tsx          # phase labels under the scrubber, from `phase` events
 │   │   ├── LearnDrawer.tsx       # explainer, complexity, tags — the algorithm, not the step
 │   │   ├── InputButton.tsx       # the input popover: typed fields stage, Run commits
 │   │   ├── InputPanel.tsx        # random / custom input per algorithm
