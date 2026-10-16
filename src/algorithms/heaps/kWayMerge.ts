@@ -174,6 +174,23 @@ export const kWayMerge = defineAlgorithm({
         .panels(...heapEvents(), g({ type: 'highlightCell', cells: [[i, 0]], style: 'compare' }));
     });
 
+    /**
+     * The phase is the size of the heap, which is the number of lists still holding a value: it
+     * starts at one entry per list and steps down only when a list runs out, never otherwise.
+     * That is the one thing about this merge that changes over the run, so it is what the axis
+     * has to label — the steps in between are all the same step.
+     */
+    if (heap.length > 0) {
+      t.line(3)
+        .say(
+          // "At most one per list", not one per list: a list that arrived empty never handed
+          // anything over, so the count is a ceiling rather than a headcount.
+          `The fronts are all in, so the heap holds ${plural(heap.length, 'entry', 'entries')} — ` +
+            'at most one per list, which is the most it will ever hold.',
+        )
+        .phase(`heap of ${String(heap.length)}`);
+    }
+
     while (heap.length > 0) {
       const top = heap[0];
       if (!top) break;
@@ -216,6 +233,11 @@ export const kWayMerge = defineAlgorithm({
             `List ${String(top.list)} is exhausted, so the heap shrinks to ${plural(heap.length, 'entry', 'entries')}.`,
           )
           .panels(...heapEvents());
+        // The note goes on the step after the panels, not with the sentence: a note changes no
+        // picture, so a tick hung on the sentence step would name a size the heap panel does not
+        // show until the redraw lands. The step it sits on has no sentence of its own and the
+        // band walks back for the one above it, which is the sentence that announced the shrink.
+        t.line(8).phase(heap.length === 0 ? 'heap empty' : `heap of ${String(heap.length)}`);
       }
     }
 

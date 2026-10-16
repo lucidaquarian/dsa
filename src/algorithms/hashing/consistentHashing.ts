@@ -297,10 +297,13 @@ export const consistentHashing = defineAlgorithm({
           'either side of it merge. No other point on the ring moves, so no other key can change ' +
           'owner: the keys that move are exactly the ones that were on the departing server.',
       )
-      .highlightNode(
-        leavingPoints.map((p) => p.id),
-        'swap',
-      );
+      // The run walks the ring, then loses a server, then gains one. Those are its three phases,
+      // and the departure and the arrival are what the page exists to compare.
+      .phase(`${leaving} leaves`);
+    t.line(L.drop).highlightNode(
+      leavingPoints.map((p) => p.id),
+      'swap',
+    );
     for (const p of leavingPoints) dropPoint(p.id);
     t.highlightNode([], 'swap');
     t.highlightNode(
@@ -319,7 +322,8 @@ export const consistentHashing = defineAlgorithm({
         `Now server ${joiner} joins, with the same ${plural(replicas, 'virtual node')}. Each new ` +
           'point splits one arc in two and takes the near half of it.',
       )
-      .highlightNode([], 'swap');
+      .phase(`${joiner} joins`);
+    t.line(L.place).highlightNode([], 'swap');
     for (const p of joinPoints) addPoint(p.id, p.label);
     t.line(L.sort)
       .say(`The ring is sorted again, now with ${plural(points.length + replicas, 'point')} on it.`)

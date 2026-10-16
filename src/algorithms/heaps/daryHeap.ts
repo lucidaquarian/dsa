@@ -137,6 +137,13 @@ export const daryHeap = defineAlgorithm({
       deepest = Math.max(deepest, depth);
     };
 
+    /** How many jumps between levels it takes to reach index `i` from the root. */
+    const levelOf = (i: number): number => {
+      let levels = 0;
+      for (let at = i; at > 0; at = Math.floor((at - 1) / d)) levels++;
+      return levels;
+    };
+
     const lastParent = Math.floor((n - 2) / d);
     t.line(17)
       .say(
@@ -144,11 +151,36 @@ export const daryHeap = defineAlgorithm({
           `the last one backwards. With ${String(d)} children each, only indices 0 to ` +
           `${String(lastParent)} have any — the rest are leaves and are already heaps of one.`,
       )
-      // Emitted, not merely armed: the first sift-down arms its own step before anything has
-      // been emitted, so this sentence was discarded unread.
-      .note('build from the last parent back');
+      /**
+       * Emitted, not merely armed: the first sift-down arms its own step before anything has
+       * been emitted, so this sentence was discarded unread.
+       *
+       * The note's text is the phase, because walking the parents backwards walks the tree a
+       * level at a time: every index between d·i+1 and d·i+d is one level below i, so the run
+       * finishes the deepest row of parents before it starts the one above. That is what the
+       * page is about — d changes the depth and nothing else — and it is the one thing a step
+       * number cannot say. It is few labels either way: the largest heap the schema allows, 24
+       * values, has parents on four levels at d = 2 and on two at d = 5. At d = 5 and four
+       * values there is one level of parents and so no phases, and the axis stays plain.
+       */
+      .phase(lastParent >= 0 ? `level ${String(levelOf(lastParent))}` : 'no parents');
 
-    for (let i = lastParent; i >= 0; i--) siftDown(i);
+    let level = lastParent >= 0 ? levelOf(lastParent) : -1;
+    for (let i = lastParent; i >= 0; i--) {
+      const at = levelOf(i);
+      if (at !== level) {
+        level = at;
+        t.line(17)
+          .say(
+            at === 0
+              ? 'Every level below is a heap now, so only the root is left to sift down.'
+              : `Level ${String(at + 1)} is done. Up a level: the parents at level ${String(at)}, ` +
+                  'each of them now sitting above subtrees that are already heaps.',
+          )
+          .phase(`level ${String(at)}`);
+      }
+      siftDown(i);
+    }
 
     t.pointer('i', null);
     t.highlight([], 'compare');

@@ -252,7 +252,9 @@ export const strassen = defineAlgorithm({
           `dg = ${plain[5] ?? 0}, cf = ${plain[6] ?? 0}, dh = ${plain[7] ?? 0}. Count them: ` +
           'eight multiplications for a 2×2 product, and n³ of them for an n×n one.',
       )
-      .note('the obvious eight');
+      // Shortened from 'the obvious eight': this is a tick under the scrubber now, and a label
+      // wider than about twelve characters runs into its neighbour there.
+      .phase('the eight');
 
     let mults = 0;
     const mul = (p: number, q: number): number => {
@@ -280,17 +282,20 @@ export const strassen = defineAlgorithm({
         );
     });
 
+    // The second half of the run: the seven products are done, and from here every step is an
+    // entry of the answer being added up out of them.
     t.line(9)
       .say(
         `That is ${plural(mults, 'multiplication')}, and the obvious method needs 8. ` +
           'Nothing has been computed yet that looks like an answer — the seven products are ' +
           'combinations chosen so that the answers fall out of adding them.',
       )
-      .panels(
-        left({ type: 'highlightCell', cells: [], style: 'compare' }),
-        right({ type: 'highlightCell', cells: [], style: 'compare' }),
-        rows({ type: 'highlightCell', cells: [], style: 'active' }),
-      );
+      .phase('combine');
+    t.line(9).panels(
+      left({ type: 'highlightCell', cells: [], style: 'compare' }),
+      right({ type: 'highlightCell', cells: [], style: 'compare' }),
+      rows({ type: 'highlightCell', cells: [], style: 'active' }),
+    );
 
     const answer: number[] = [];
     for (const entry of COMBINE) {

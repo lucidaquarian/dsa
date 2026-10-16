@@ -69,13 +69,16 @@ export const sieveOfEratosthenes = defineAlgorithm({
           .highlightCell([at(p)], 'muted');
         continue;
       }
+      // One pass per prime, which is the shape of the run: the ticks under the scrubber name the
+      // prime whose multiples are being struck out, not the number the step happens to be on.
       t.line(3)
         .say(
           `${String(p)} survived, so it is prime. Cross out its multiples — starting at ` +
             `${String(p)}² = ${String(p * p)}, because anything smaller has a smaller factor and ` +
             'was crossed out already.',
         )
-        .highlightCell([at(p)], 'active');
+        .phase(`cross ${String(p)}`);
+      t.line(3).highlightCell([at(p)], 'active');
       for (let m = p * p; m <= limit; m += p) {
         visits++;
         if (!composite[m]) {

@@ -259,7 +259,15 @@ export const fibonacciHeap = defineAlgorithm({
       .say(
         `Now take out ${node(heap, minId).key}. Its children — it has none, every tree is a single ` +
           'node — would join the root list, and then the bill for all those cheap inserts comes due.',
-      );
+      )
+      /**
+       * The phases are the three stages this run is built from — extract-min, the consolidation
+       * inside it, and decrease-key — because the page's whole claim is about which stage the
+       * work lands in. Step by step a link made while consolidating and a cut made for a
+       * decrease-key look nothing alike but tell you nothing about which bill is being paid;
+       * the axis saying so is the point. The inserts need no tick: they are its left end.
+       */
+      .phase('extract-min');
     f.mark([], 'found');
     f.point('min', null);
     f.deleteRoot(minId);
@@ -275,6 +283,10 @@ export const fibonacciHeap = defineAlgorithm({
           'binomial heap does — only all of it at once, and only now.',
       )
       .auxiliary('table', 'map', {});
+    // The note after the table, not with the sentence: the degree table is the picture the phase
+    // is named for, and a note draws nothing, so a tick on the sentence step would scrub to a
+    // step with no table at all.
+    f.t.line(L.table).phase('consolidate');
     const byDegree = new Map<number, string>();
     let links = 0;
     let compares = 0;
@@ -381,6 +393,7 @@ export const fibonacciHeap = defineAlgorithm({
     const parentOf = (id: string): string | null => node(heap, id).parent;
 
     if (target !== null && cutA !== null) {
+      let stageMarked = false;
       const doCut = (victim: string, newKey: number): void => {
         const parent = parentOf(victim);
         f.t
@@ -391,6 +404,14 @@ export const fibonacciHeap = defineAlgorithm({
               'order is broken here and nowhere else.',
           );
         f.mark([victim], 'compare');
+        // The first cut is where the last phase starts; the second one is inside it, not a phase
+        // of its own, so the note is emitted once — and after the mark rather than before it, so
+        // that the tick's step shows the victim marked and every cut emits the same steps as the
+        // one before it.
+        if (!stageMarked) {
+          stageMarked = true;
+          f.t.line(L.setKey).phase('decrease-key');
+        }
         node(heap, victim).key = newKey;
         f.relabel(victim, String(newKey));
         if (parent !== null) {

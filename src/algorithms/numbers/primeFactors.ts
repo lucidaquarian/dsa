@@ -57,9 +57,12 @@ export const primeFactors = defineAlgorithm({
     for (let d = 2; d * d <= left; d++) {
       tried++;
       if (left % d !== 0) {
-        t.line(3)
-          .say(`${String(d)} does not divide ${String(left)}.`)
-          .note(`skip ${String(d)}`);
+        // No note on a candidate that divides nothing. One per candidate is a step marker, not a
+        // phase, and it is not harmlessly ignored: the count lands inside the 2..8 window
+        // whenever the trial divisions happen to be few, so 3405 of the 19999 legal n — n = 6640
+        // among them — used to label the axis `skip 3 | skip 4 | skip 6 | skip 7`. The sentence
+        // rides the auxiliary emit that already follows instead of an event of its own.
+        t.line(3).say(`${String(d)} does not divide ${String(left)}.`);
         show(d);
         continue;
       }

@@ -287,6 +287,26 @@ export const pairingHeap = defineAlgorithm({
           'level, and the row is half as long.',
       );
     f.mark([...orphans], 'active');
+    /**
+     * The two folds are the phases of this page, and they are what the axis is for here: step
+     * by step the two look alike — a comparison, then a tree hung off the smaller key — so
+     * without a label there is nothing on screen to say which of them is running. The inserts
+     * before them need no tick; they are the left end of the axis already.
+     *
+     * Each note goes on the step after its own mark rather than with the sentence: a note draws
+     * nothing, so a tick on the sentence step would scrub to a picture where the row of orphans
+     * the pass is about is not yet lit. The note's step carries no sentence of its own and the
+     * band walks back to the one above it.
+     *
+     * A known limit, pinned in `tests/algorithms/phaseLabels.test.ts`: where the two folds fall
+     * depends on how much work the inserts did first, and at the schema maximum with descending
+     * keys — `values: [21, 20, ..., 10]`, twelve keys — every insert sinks the whole heap, so the
+     * run reaches 278 events and all three ticks land in its last 3.5% (97.1%, 98.2%, 99.6%).
+     * Past the axis's 0.82 flip they all hang leftward from within a few pixels of one another
+     * and overprint. Ascending and shuffled keys at the same size are spread (24%, 45%, 99%).
+     * A page cannot see its own run length, so this is the axis's to thin out, not this file's.
+     */
+    f.t.line(L.pass1).phase('first pass');
     const paired: string[] = [];
     for (let i = 0; i + 1 < orphans.length; i += 2) {
       const a = orphans[i] ?? '';
@@ -331,6 +351,7 @@ export const pairingHeap = defineAlgorithm({
       );
     let acc = paired[paired.length - 1] ?? '';
     f.mark([acc], 'found');
+    f.t.line(L.acc).phase('second pass');
     for (let i = paired.length - 2; i >= 0; i--) {
       const here = paired[i] ?? '';
       const ka = keyOf.get(here) ?? 0;

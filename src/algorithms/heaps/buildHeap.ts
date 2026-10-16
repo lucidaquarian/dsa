@@ -32,6 +32,20 @@ export const buildHeap = defineAlgorithm({
     const h = new HeapView(input.values);
     const n = h.size();
     const firstInternal = Math.floor(n / 2) - 1;
+    /**
+     * How far index `i` sits below the root, which is the phase of the build.
+     *
+     * Walking the internal nodes backwards walks the tree a row at a time — indices 2i+1 and
+     * 2i+2 are always one row below i — so the run finishes the deepest row of parents before
+     * it starts the row above, and "level 2" says which row is being heapified. That is the
+     * thing a step number cannot say here, and it is the reason the whole build is O(n): almost
+     * every node is on a deep row with almost nowhere to fall.
+     */
+    const levelOf = (i: number): number => {
+      let levels = 0;
+      for (let at = i; at > 0; at = Math.floor((at - 1) / 2)) levels++;
+      return levels;
+    };
     h.line(2)
       .say(
         // At n = 1 there is no internal node and firstInternal is -1, which must not be
@@ -42,10 +56,22 @@ export const buildHeap = defineAlgorithm({
           : `Leaves (indices ${firstInternal + 1} to ${n - 1}) are already heaps. Sift down each internal node from index ${firstInternal} back to 0.`,
       )
       .note('start');
+    // The level the last note named, so one tick is emitted per row rather than per subtree.
+    let level = -1;
     for (let start = firstInternal; start >= 0; start--) {
       h.line(2)
         .say(`Sift down index ${start} (value ${h.get(start)}).`)
         .pointer('i', start);
+      const at = levelOf(start);
+      if (at !== level) {
+        level = at;
+        // On the step after the pointer, which is the first step of the row: the note moves
+        // nothing, so a tick before the pointer would name a row while `i` still sat on the one
+        // below. Hanging it on the stop step instead put the tick at the end of the row's first
+        // subtree — seven steps into the root's ten-step sift at n = 15, which is nowhere near
+        // where the row begins.
+        h.line(2).phase(`level ${String(at)}`);
+      }
       let i = start;
       for (;;) {
         const l = 2 * i + 1;
@@ -75,7 +101,14 @@ export const buildHeap = defineAlgorithm({
                   ? `${h.get(i)} is already no larger than both children. Done with this subtree.`
                   : `${h.get(i)} is already no larger than its only child. Done with this subtree.`,
             )
-            .note('stop');
+            /**
+             * A sentence-only step, as it has always been: one subtree coming to rest changes
+             * nothing on screen, and `note('stop')` used to be what carried the sentence here.
+             * The phase note moved to the row's first step, so the pointer is re-asserted
+             * instead — the step needs an event to exist, and this is the one that leaves the
+             * picture as the sentence found it, with the children it names still compared.
+             */
+            .pointer('i', i);
           break;
         }
         h.line(11)

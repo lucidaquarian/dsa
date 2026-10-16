@@ -119,7 +119,35 @@ export const subsetsEnumeration = defineAlgorithm({
         return;
       }
       t.visit(node.id);
+      /**
+       * The phases. The root asks one question and gets two answers, so the run falls into two
+       * contiguous blocks of exactly equal size at every size the schema allows — every subset
+       * holding the first value, then every subset without it — and nothing of either block
+       * appears anywhere else in the walk. Deeper calls repeat the same step one level down and
+       * are not phases, so the notes are emitted at the root only.
+       *
+       * The guard is `i === 0` rather than `chosen.length === 0`: the branch that leaves a value
+       * out keeps `chosen` empty, so the all-excluded path down the right-hand side of the tree
+       * is still empty-handed at every level, and that guard would fire once per level instead
+       * of once.
+       */
+      if (i === 0) {
+        t.line(6)
+          .say(
+            `First branch: ${String(values[0] ?? 0)} is in. Every subset that holds it comes ` +
+              'next, and none of them turns up again in the other half.',
+          )
+          .phase(`with ${String(values[0] ?? 0)}`);
+      }
       walk(i + 1, [...chosen, values[i] ?? 0]);
+      if (i === 0) {
+        t.line(8)
+          .say(
+            `Second branch: ${String(values[0] ?? 0)} is out. What follows is every subset of ` +
+              'the rest, and it is exactly as big as the half just finished.',
+          )
+          .phase(`without ${String(values[0] ?? 0)}`);
+      }
       walk(i + 1, chosen);
     };
     walk(0, []);

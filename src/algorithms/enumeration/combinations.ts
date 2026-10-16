@@ -152,7 +152,25 @@ export const combinationsEnumeration = defineAlgorithm({
           .highlightNode([node.id], 'active');
       }
       t.visit(node.id);
-      for (const i of children) walk(i + 1, [...chosen, values[i] ?? 0]);
+      for (const i of children) {
+        /**
+         * The phases: the root's loop runs once per value that can be taken first, and each
+         * pass of it holds every combination starting with that value — a contiguous block of
+         * the run, in increasing order, with nothing of it anywhere else. Deeper calls repeat
+         * the same step one level down and are not phases, so the note is emitted at the root
+         * only. There are n − k + 1 of them, which is one when k = n: a single block is not a
+         * structure, and the guard leaves that axis plain.
+         */
+        if (chosen.length === 0 && children.length > 1) {
+          t.line(5)
+            .say(
+              `The first pick is ${String(values[i] ?? 0)}: every combination starting with it ` +
+                'comes next, and the values before it are never looked at again.',
+            )
+            .phase(`first ${String(values[i] ?? 0)}`);
+        }
+        walk(i + 1, [...chosen, values[i] ?? 0]);
+      }
     };
     walk(0, []);
 
