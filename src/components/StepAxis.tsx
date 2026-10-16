@@ -11,6 +11,38 @@ export interface Tick {
 const MOST = 8;
 
 /**
+ * Every `MOST`th phase of a longer run, keeping the first and the last.
+ *
+ * A run with more phases than the axis can label used to get no axis at all, which is the worst
+ * of the three things it could do: the labels do not fit, so either some of them go or all of
+ * them do, and all of them going tells the reader nothing while looking exactly like a page that
+ * never named a phase. Comb sort at the top of its own schema reaches eleven gaps and went
+ * silent; `knuth-optimization` carried a hand-computed `n - 1 <= 8` guard so it could choose to
+ * go plain rather than be blanked, which is the clearest sign the behaviour was wrong — a page
+ * should not have to know this number.
+ *
+ * Thinned by index rather than by position, so what survives is every second or third phase of
+ * the sequence the page named — 'gap 30 | gap 17 | gap 10 | gap 5 | gap 2 | gap 1' — rather than
+ * a set chosen by where the run happened to be slow. The ends are kept because they are the two
+ * the reader can check against the scrubber's own ends.
+ */
+function thin(ticks: Tick[]): Tick[] {
+  if (ticks.length <= MOST) return ticks;
+  const last = ticks.length - 1;
+  const kept: Tick[] = [];
+  for (let i = 0; i < MOST; i++) {
+    const tick = ticks[Math.round((i * last) / (MOST - 1))];
+    if (tick) kept.push(tick);
+  }
+  return kept;
+}
+
+/** A pass that repeats its own label is the same phase carrying on, so it is named once. */
+function collapse(ticks: Tick[]): Tick[] {
+  return ticks.filter((tick, i, all) => i === 0 || all[i - 1]?.label !== tick.label);
+}
+
+/**
  * The phases of a run, taken from the steps that name one.
  *
  * A page marks a place in its algorithm with `t.phase(...)` — 'gap 7', 'runs of 2', 'size 3' — and
@@ -27,8 +59,8 @@ const MOST = 8;
  * which it means.
  *
  * What is left here is the arithmetic the axis still needs: an opening phase at step 1 says
- * nothing the left end does not, a repeated label is the same phase carrying on, and more than
- * eight labels do not fit under a slider.
+ * nothing the left end does not, a repeated label is the same phase carrying on, and a run with
+ * more phases than fit under a slider is thinned down to the ones that do.
  */
 export function phaseTicks(trace: Trace | null): Tick[] {
   if (!trace) return [];
@@ -47,13 +79,13 @@ export function phaseTicks(trace: Trace | null): Tick[] {
   // is. Dropped before the count, so a page with 'start' plus two phases still gets its ticks.
   const phases = notes.filter((tick) => tick.at > 1);
   const distinct = new Set(phases.map((tick) => tick.label)).size;
-  // One phase is not a structure to label, and more than eight do not fit under a slider. Both
-  // are now about what an axis can show rather than about guessing what the page meant.
-  if (phases.length < 2 || phases.length > MOST || distinct < 2) return [];
-  // Among the pages that are in, a pass that repeats its own label — comb sort's second 'gap 1'
-  // pass — is the same phase carrying on, and printing the word twice over crowds the one tick
-  // that meant something without saying anything new.
-  return phases.filter((tick, i, all) => i === 0 || all[i - 1]?.label !== tick.label);
+  // One phase is not a structure to label, and one label repeated is one phase. Neither is a
+  // judgement about what the page meant any more — the page said these are phases.
+  if (phases.length < 2 || distinct < 2) return [];
+  // Collapsed before thinning, because comb sort's second 'gap 1' pass is not a phase competing
+  // for one of the eight places; and again after, because thinning can drop what stood between
+  // two passes that share a label and leave them side by side.
+  return collapse(thin(collapse(phases)));
 }
 
 /**
