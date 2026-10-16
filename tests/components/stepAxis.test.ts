@@ -160,6 +160,39 @@ describe('the phases under the scrubber', () => {
     expect(flickering.sort()).toEqual([]);
   });
 
+  it('draws something on every page that names a phase at all', () => {
+    // The other direction of the same rule. A page that emits phases and never gets an axis out
+    // of them is spending events on nothing, and the named list below cannot see it: that list
+    // says which pages are labelled, not which ones tried. Three pages were in this state when
+    // the check was written and none of them was failing anything —
+    //
+    //   kosaraju-scc:   'finish order' a phase, 'reverse' still a plain marker, one phase, no axis
+    //   tree-serialise: 'rebuild' a phase, 'written' still a plain marker, likewise
+    //   interval-tree:  its opening sentence named a phase, on step 1, where the axis drops it
+    //
+    // — because each page's own comment described two phases while the code emitted one. A page
+    // that legitimately reaches one phase on these seeds says so here, with the reason.
+    const NEVER: Record<string, string> = {
+      'konig-cover':
+        'the walk is only labelled where the matching leaves a free left node, and at the ' +
+        "schema's smallest bipartite graphs the left side is matched on every seed",
+    };
+    const silent: string[] = [];
+    for (const meta of registry.all) {
+      const seeds = [1, 2, 3, 4, 5, 6];
+      const emits = seeds.some((seed) =>
+        meta
+          .run(meta.generateInput(seed))
+          .events.some(
+            (event) => event.type === 'note' && (event as { phase?: true }).phase === true,
+          ),
+      );
+      const draws = seeds.some((seed) => phaseTicks(meta.run(meta.generateInput(seed))).length > 0);
+      if (emits && !draws && !(meta.id in NEVER)) silent.push(`${meta.id}: phases, but no axis`);
+    }
+    expect(silent.sort()).toEqual([]);
+  });
+
   it('never offers more ticks than an axis can label, on any page', () => {
     const labelled: string[] = [];
     for (const meta of registry.all) {
@@ -185,7 +218,8 @@ describe('the phases under the scrubber', () => {
     // Named rather than counted, so each group of the content pass has to extend this list
     // deliberately and a page that loses its phases shows up as a removal rather than a number
     // that quietly slipped. The eight migrated with the channel, then the graph families,
-    // then the trees and the dynamic programming.
+    // then the trees and the dynamic programming, and kosaraju-scc once its second pass
+    // became a phase rather than a plain marker.
     expect(labelled.sort()).toEqual([
       'amortized-doubling',
       'bfs',
@@ -213,6 +247,7 @@ describe('the phases under the scrubber', () => {
       'knapsack-01',
       'knapsack-01-1d',
       'knuth-optimization',
+      'kosaraju-scc',
       'lca-binary-lifting',
       'list-merge-sort',
       'longest-common-subsequence',
