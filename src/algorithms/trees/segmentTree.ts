@@ -63,6 +63,16 @@ export const segmentTree = defineAlgorithm({
     const at = (node: number) => Number(t.value(id(node)));
 
     // ---- build ----------------------------------------------------------------
+    // Three stages, and the two notes name the boundaries into the second and the third. The
+    // build is not one of the labels, and it is the unlabelled majority of the run: it reaches
+    // 55% of the track at its shortest and 85% at its longest across the schema, so both ticks
+    // sit in the back half of the axis and nothing at all is named to the left of them. That is
+    // the page's shape rather than a gap to be filled — the build is one recursion that descends
+    // and returns interleaved, with no single turn a one-word label would be true of.
+    //
+    // Each note trails the step that sets its phase's picture rather than riding it, because
+    // `phaseTicks` puts its tick on the note's own step and a note changes nothing: a note that
+    // led would mark the step before, still showing the phase above it.
     const build = (
       node: number,
       lo: number,
@@ -154,6 +164,7 @@ export const segmentTree = defineAlgorithm({
         `Now set index ${target} to ${fresh}. Only the nodes whose slice contains ${target} can change, and that is one node per level.`,
       )
       .highlightNode([], 'found');
+    t.phase('update');
     const updatedRoot = update(1, 0, n - 1);
     values[target] = fresh;
     t.auxiliary('update', 'map', {
@@ -216,6 +227,7 @@ export const segmentTree = defineAlgorithm({
         `Ask for the sum of ${span}. The walk starts at the root and each node answers with one of three moves: skip it, take it whole, or split.`,
       )
       .highlightNode([], 'path');
+    t.phase('query');
     const answer = query(1, 0, n - 1);
     t.auxiliary('query', 'map', {
       span,

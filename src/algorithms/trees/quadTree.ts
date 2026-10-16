@@ -370,13 +370,22 @@ export const quadTree = defineAlgorithm({
         `${plural(n, 'point')} to store, and one square holding all of them. A quad tree keeps ` +
           'at most one point per square: when a second one arrives, the square splits into four ' +
           'and both points are re-inserted into their quadrants — if they land in the same one, ' +
-          'it splits again. Where the points crowd, the squares get small. ' +
-          `A node is labelled with the side of its square, or with the point that ends up in ` +
-          `it, and its children are drawn ${QUADRANTS.join(', ')} from left to right.`,
+          'it splits again.',
       )
       .panels(q({ type: 'addNode', id: 'q0', label: labelOf(0), pos: unit('q0') }), ...paint());
 
     // ---- insertion -----------------------------------------------------------------------
+    // Two stages, and the two notes name them: every point goes in, then one box is asked
+    // about. 'box query' is the boundary worth scrubbing to. 'insert' is not: it rides the last
+    // step of the preamble, at a place the axis's left end already stands for, and it is here to
+    // clear the two-label minimum in `phaseTicks` so that 'box query' is drawn at all.
+    t.line(1)
+      .say(
+        'Where the points crowd, the squares get small. ' +
+          `A node is labelled with the side of its square, or with the point that ends up in ` +
+          `it, and its children are drawn ${QUADRANTS.join(', ')} from left to right.`,
+      )
+      .phase('insert');
     let edgeCount = 0;
 
     /** Re-plays the silent build, one point at a time, against the tree drawn so far. */
@@ -481,6 +490,10 @@ export const quadTree = defineAlgorithm({
           `${plural(n, 'test')}. The tree answers by throwing away whole quadrants instead.`,
       )
       .panels(...paint());
+    // The note trails the step that outlines the box rather than riding it: `phaseTicks` puts
+    // its tick on the note's own step, and a note changes nothing, so a note that led would mark
+    // the step before — the finished build, with no box drawn yet.
+    t.phase('box query');
 
     const answer: number[] = [];
     let tested = 0;

@@ -78,7 +78,22 @@ export const knuthOptimization = defineAlgorithm({
       .highlightCell([...filled], 'sorted');
     showCost();
 
+    // One phase per span width, which is also the direction the brackets telescope in: the axis
+    // names the diagonal being filled. The step exists to carry that label, so it is emitted only
+    // at the sizes the axis will actually label: n piles make n - 1 diagonals, the axis shows at
+    // most eight phases, and a run that emits nine or ten of them gets no ticks at all. Ten and
+    // eleven piles — the top of `mergeSchema` — are therefore left plain on purpose, rather than
+    // asking for labels and silently overflowing the count.
+    const labelDiagonals = n - 1 <= 8;
     for (let len = 2; len <= n; len++) {
+      if (labelDiagonals) {
+        t.line(4)
+          .say(
+            `Now the spans of ${String(len)} piles, one diagonal of the table. Each one's bracket ` +
+              `comes from the two spans of ${String(len - 1)} that overlap it.`,
+          )
+          .phase(`span ${String(len)}`);
+      }
       for (let i = 0; i + len - 1 < n; i++) {
         const j = i + len - 1;
         const lo = Math.max(i, opt[i]?.[j - 1] ?? i);

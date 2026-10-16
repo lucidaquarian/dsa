@@ -54,6 +54,10 @@ export const palindromePartition = defineAlgorithm({
       // Emitted rather than merely armed. `line()` and `say()` set up the next event, and the
       // first cell of the loop below set up its own before anything had been emitted, so this
       // opening was discarded unread — and line 3 was never pointed at.
+      //
+      // A note rather than a phase, deliberately: this is event 0, the step the axis's own left
+      // end already is, so a tick here would be dropped whatever it said. It is the narration
+      // anchor for line 3 and nothing else.
       .note('the table to fill');
 
     for (let len = 1; len <= n; len++) {
@@ -64,15 +68,15 @@ export const palindromePartition = defineAlgorithm({
         const isPal = ends && inner;
         const row = pal[i];
         if (row) row[j] = isPal;
-        if (len >= 3 && ends) {
-          t.line(7)
-            .say(
-              `"${text.slice(i, j + 1)}": the ends match, and the inside "${text.slice(i + 1, j)}" ` +
-                (inner
-                  ? 'is a palindrome, so this one is too.'
-                  : 'is not, so this one is not either.'),
-            )
-            .dependency([i, j], [[i + 1, j - 1]]);
+        // A slice of three or more characters is the first that has an inside to ask about.
+        const consults = len >= 3 && ends;
+        if (consults) {
+          t.line(7).say(
+            `"${text.slice(i, j + 1)}": the ends match, and the inside "${text.slice(i + 1, j)}" ` +
+              (inner
+                ? 'is a palindrome, so this one is too.'
+                : 'is not, so this one is not either.'),
+          );
         } else {
           t.line(7).say(
             `"${text.slice(i, j + 1)}": ` +
@@ -83,6 +87,11 @@ export const palindromePartition = defineAlgorithm({
                   : 'the ends differ, so no.'),
           );
         }
+        // Two phases: the table, filled by increasing length, and the pass that reads it. This
+        // tick sits where the lengths start consulting the table rather than the characters,
+        // and it takes the line and sentence armed just above it.
+        if (len === 3 && i === 0) t.phase('len ≥ 3');
+        if (consults) t.dependency([i, j], [[i + 1, j - 1]]);
         t.setCell(i, j, isPal ? 'yes' : '·');
         (isPal ? yes : no).push([i, j]);
         // Both groups re-emitted every step: a highlight replaces its style's whole group.
@@ -106,7 +115,7 @@ export const palindromePartition = defineAlgorithm({
         `The table is full. The second pass reads it: \`cuts[j]\` is the fewest cuts the first j ` +
           `characters need, and every question it asks is a cell already answered above.`,
       )
-      .note('reading the table');
+      .phase('read cuts');
     for (let j = 1; j <= n; j++) {
       let best = -1;
       for (let i = 0; i < j; i++)

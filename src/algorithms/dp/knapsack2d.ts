@@ -50,11 +50,14 @@ export const knapsack2d = defineAlgorithm({
       Array.from({ length: cap + 1 }, (_, c) => [0, c]),
       'sorted',
     );
+    // One phase per item: a row is the decision about that item alone, taken against the row
+    // above it, so the axis names the item being decided rather than the step reached.
     for (let i = 1; i <= n; i++) {
       const it = its[i - 1] ?? { w: 1, v: 1 };
       t.line(4)
         .say(`Item ${i}: weight ${it.w}, value ${it.v}. Fill its row for every capacity.`)
-        .pointer('item', [i, 0]);
+        .phase(`item ${String(i)}`);
+      t.pointer('item', [i, 0]);
       for (let c = 0; c <= cap; c++) {
         const skip = dp[i - 1]?.[c] ?? 0;
         t.line(6).say(`Capacity ${c}: skipping item ${i} keeps ${skip}.`).pointer('c', [i, c]);
@@ -69,7 +72,9 @@ export const knapsack2d = defineAlgorithm({
             )
             .dependency([i, c], [[i - 1, c - it.w]]);
         } else {
-          t.line(7).say(`Item ${i} weighs ${it.w}, more than ${c}. It cannot fit.`).note('heavy');
+          // Nothing to weigh up: the row above is copied straight down, so this sentence is
+          // armed and the write below is the step it belongs to.
+          t.line(7).say(`Item ${i} weighs ${it.w}, more than ${c}. It cannot fit.`);
         }
         const row = dp[i];
         if (row) row[c] = best;

@@ -120,12 +120,14 @@ export const minimaxAlphaBeta = defineAlgorithm({
       return best;
     };
 
+    // Three phases: the tree is built, walked once without pruning, then walked again with it.
     t.line(1)
       .say(
         'First without pruning. The walk goes depth-first to the bottom left and comes back up, ' +
           'because a node cannot choose until it knows what its children are worth.',
       )
-      .auxiliary('count', 'map', { leaves: leaves.length, minimax: 0 });
+      .phase('minimax');
+    t.auxiliary('count', 'map', { leaves: leaves.length, minimax: 0 });
     const plainValue = evaluate(root);
     t.line(8)
       .say(
@@ -145,7 +147,8 @@ export const minimaxAlphaBeta = defineAlgorithm({
           'already secured somewhere above, and beta, the best MIN has. Nothing else changes — ' +
           'the leaves and the rules are identical.',
       )
-      .auxiliary('window', 'map', { alpha: '−∞', beta: '+∞' });
+      .phase('alpha-beta');
+    t.auxiliary('window', 'map', { alpha: '−∞', beta: '+∞' });
 
     let cutLeaves = 0;
     let cuts = 0;

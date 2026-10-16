@@ -103,7 +103,13 @@ export const targetSum = defineAlgorithm({
         .say(
           `Bring in ${v}. Every sum in this row counts the subsets of the first ${plural(i, 'value')} that reach it, either by ignoring ${v} or by adding it to a subset ${v} smaller.`,
         )
-        .pointer('value', [i, 0]);
+        // The phases are the rows: each one brings one more value within reach. Named by how
+        // many values are in play rather than by the value itself, which reads less like a
+        // place than the rest of the catalogue's labels do and is still the right choice: the
+        // grid's own row labels are `+5`, `+7`, `+5`, and a repeated value would print the same
+        // tick twice over, which the axis collapses into one — losing a row off the axis.
+        .phase(`first ${i}`);
+      t.pointer('value', [i, 0]);
       for (let s = 0; s <= positive; s++) {
         const without = dp[i - 1]?.[s] ?? 0;
         const withIt = v <= s ? (dp[i - 1]?.[s - v] ?? 0) : 0;

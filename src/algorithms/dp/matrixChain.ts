@@ -76,7 +76,14 @@ export const matrixChain = defineAlgorithm({
       .say(`A single matrix costs nothing to multiply, so the diagonal is 0.`)
       .highlightCell([...filled], 'sorted');
 
+    // The span being priced is the phase: one round per width, each built from the narrower ones.
     for (let len = 2; len <= n; len++) {
+      t.line(5)
+        .say(
+          `Now the spans of ${String(len)} matrices. Wherever one of them is split, both halves ` +
+            `are narrower spans the table already holds a price for.`,
+        )
+        .phase(`span ${String(len)}`);
       for (let i = 0; i + len - 1 < n; i++) {
         const j = i + len - 1;
         let best = Number.POSITIVE_INFINITY;

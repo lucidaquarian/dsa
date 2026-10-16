@@ -58,13 +58,25 @@ export const eggDrop = defineAlgorithm({
       if (row) row[k] = k;
       t.setCell(0, k - 1, k);
       filled.push([0, k - 1]);
+      // The phases are the egg counts: the one-egg row, then one row per extra egg, each read
+      // off the row below it. The marker carries this row's own line and sentence, so scrubbing
+      // to the tick lands on a step that says where it is rather than on a bare event; it sits
+      // after the row's first cell rather than on the opening step, which is where the axis's
+      // own left end already is. The sentence that used to carry the whole of the one-egg
+      // argument is split: why the row walks up belongs here, at its start, and what it cost
+      // belongs below, once the row is filled and lit.
+      if (k === 1)
+        t.line(3)
+          .say(
+            `With one egg you cannot afford to guess: break it and you learn nothing more, so ` +
+              `you must walk up from the bottom one floor at a time.`,
+          )
+          .phase('1 egg');
     }
     t.line(3)
       .say(
-        `With one egg you cannot afford to guess: break it and you learn nothing more, so you ` +
-          `must walk up from the bottom one floor at a time. ${plural(floors, 'floor')} costs ` +
-          `${plural(floors, 'drop')} in the worst case, and that whole row is the reason the ` +
-          `problem is interesting at all.`,
+        `${plural(floors, 'floor')} costs ${plural(floors, 'drop')} in the worst case, and that ` +
+          `whole row is the reason the problem is interesting at all.`,
       )
       .highlightCell([...filled], 'sorted');
 
@@ -85,16 +97,16 @@ export const eggDrop = defineAlgorithm({
         if (row) row[k] = best;
         const broke = dp[e - 1]?.[bestFloor - 1] ?? 0;
         const held = dp[e]?.[k - bestFloor] ?? 0;
-        t.line(8)
-          .say(
-            `${plural(e, 'egg')}, ${plural(k, 'floor')}: try floor ${String(bestFloor)}. If it ` +
-              `breaks you are left with ${plural(e - 1, 'egg')} and ` +
-              `${plural(bestFloor - 1, 'floor')} below (${String(broke)}); if it survives, ` +
-              `${plural(e, 'egg')} and ${plural(k - bestFloor, 'floor')} above ` +
-              `(${String(held)}). You must survive the worse of the two, so ` +
-              `1 + ${String(Math.max(broke, held))} = ${String(best)}.`,
-          )
-          .note(`try floor ${String(bestFloor)}`);
+        t.line(8).say(
+          `${plural(e, 'egg')}, ${plural(k, 'floor')}: try floor ${String(bestFloor)}. If it ` +
+            `breaks you are left with ${plural(e - 1, 'egg')} and ` +
+            `${plural(bestFloor - 1, 'floor')} below (${String(broke)}); if it survives, ` +
+            `${plural(e, 'egg')} and ${plural(k - bestFloor, 'floor')} above ` +
+            `(${String(held)}). You must survive the worse of the two, so ` +
+            `1 + ${String(Math.max(broke, held))} = ${String(best)}.`,
+        );
+        // The floor to try is a per-cell choice, not a phase; the row the cell is in is one.
+        if (k === 1) t.phase(plural(e, 'egg'));
         // Only the cells that are actually drawn get an arrow. dp[e][0] and dp[0][k] are always
         // zero and are left off the grid, so a split that leans on one of them has nothing on
         // screen to point at, and an arrow to column 0 would name the wrong floor.

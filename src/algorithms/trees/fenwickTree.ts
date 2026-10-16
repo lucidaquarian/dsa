@@ -142,6 +142,16 @@ export const fenwickTree = defineAlgorithm({
     const mark = (i: number) => (i >= 1 && i <= n ? i : null);
 
     // ---- build ----------------------------------------------------------------
+    // Three stages, and the two notes name the boundaries into the second and the third. The
+    // build is not one of the labels, and it is the unlabelled majority of the run: it reaches
+    // 52% of the track at its shortest and 78% at its longest across the schema, so both ticks
+    // sit in the back half of the axis and nothing at all is named to the left of them. That is
+    // the page's shape rather than a gap to be filled — the build is one forward pass over the
+    // cells, carrying each up a level, and there is no turn in it to name.
+    //
+    // Each note trails the step that sets its phase's picture rather than riding it, because
+    // `phaseTicks` puts its tick on the note's own step and a note changes nothing: a note that
+    // led would mark the step before, still showing the phase above it.
     t.line(2)
       .say(
         `Two pictures of the same thing. Below is one flat array of ${plural(n + 1, 'cell')}, counted from one so the bit arithmetic works; above is the tree that array secretly is. Cell i does not store value i — it stores the sum of a block of i & -i values ending at i, which is the label beside each node.`,
@@ -205,6 +215,7 @@ export const fenwickTree = defineAlgorithm({
         arr({ type: 'pointer', name: 'i', index: target }),
         gph({ type: 'pointer', name: 'i', id: nodeId(target) }),
       );
+    t.phase('update');
     for (let i = target; i <= n; i += i & -i) {
       const lsb = i & -i;
       climbed.push(i);
@@ -246,6 +257,7 @@ export const fenwickTree = defineAlgorithm({
         arr({ type: 'pointer', name: 'i', index: wanted }),
         gph({ type: 'pointer', name: 'i', id: nodeId(wanted) }),
       );
+    t.phase('prefix');
     for (let i = wanted; i > 0; i -= i & -i) {
       const lsb = i & -i;
       const [lo, hi] = blockOf(i);

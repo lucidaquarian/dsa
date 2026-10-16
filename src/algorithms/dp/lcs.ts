@@ -66,25 +66,33 @@ export const lcs = defineAlgorithm({
         t.pointer('i', [i, 0]);
         t.pointer('j', [0, j]);
         let value: number;
+        let sources: CellRef[];
         if (ca === cb) {
           value = (dp[i - 1]?.[j - 1] ?? 0) + 1;
-          t.line(5)
-            .say(`${ca} = ${cb}: extend the diagonal, dp[${i - 1}][${j - 1}] + 1 = ${value}.`)
-            .dependency([i, j], [[i - 1, j - 1]]);
+          sources = [[i - 1, j - 1]];
+          t.line(5).say(
+            `${ca} = ${cb}: extend the diagonal, dp[${i - 1}][${j - 1}] + 1 = ${value}.`,
+          );
         } else {
           const up = dp[i - 1]?.[j] ?? 0;
           const left = dp[i]?.[j - 1] ?? 0;
           value = Math.max(up, left);
-          t.line(6)
-            .say(`${ca} ≠ ${cb}: take the better of above (${up}) and left (${left}) = ${value}.`)
-            .dependency(
-              [i, j],
-              [
-                [i - 1, j],
-                [i, j - 1],
-              ],
-            );
+          sources = [
+            [i - 1, j],
+            [i, j - 1],
+          ];
+          t.line(6).say(
+            `${ca} ≠ ${cb}: take the better of above (${up}) and left (${left}) = ${value}.`,
+          );
         }
+        // Two phases: the table is filled, then walked back to read the answer out of it.
+        // Only 'walk back' marks the turn between them, and a single tick is no axis at all,
+        // so the fill is labelled too — at its first interior cell, 6% of the track at the
+        // widest input the schema allows. That is close to what the axis's left end already
+        // says, and it is chosen anyway: 'fill table … walk back' names the shape of the page
+        // and holds on every seed, which a tick on the turn alone cannot do.
+        if (i === 1 && j === 1) t.phase('fill table');
+        t.dependency([i, j], sources);
         const row = dp[i];
         if (row) row[j] = value;
         t.setCell(i, j, value);
@@ -102,7 +110,8 @@ export const lcs = defineAlgorithm({
       .say(
         `dp[${m}][${n}] = ${dp[m]?.[n] ?? 0}. Walk back from the corner to read the subsequence.`,
       )
-      .pathCell([[m, n]]);
+      .phase('walk back');
+    t.pathCell([[m, n]]);
     while (i > 0 && j > 0) {
       const ca = a[i - 1] ?? '';
       const cb = b[j - 1] ?? '';

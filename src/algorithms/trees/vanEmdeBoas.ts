@@ -57,6 +57,12 @@ export const vanEmdeBoas = defineAlgorithm({
     const qi = query % SQRT_U;
     let steps = 0;
 
+    // Left plain, deliberately, where its build-then-query siblings are labelled. Both phases
+    // here — the fill, then the one successor query — begin on a step that carries a state event
+    // of its own (the first `setCell`; the pointer that marks the query's cell), and a marker
+    // cannot ride one: it is its own event. Labelling them would mean adding two narration-only
+    // steps to a run of eighteen, which is the spacer the axis rule exists to keep out. 'setup'
+    // stays a plain marker at step 1, where the axis's left end already is.
     t.line(2)
       .say(
         `A universe of ${String(UNIVERSE)}, split into ${String(SQRT_U)} clusters of ` +

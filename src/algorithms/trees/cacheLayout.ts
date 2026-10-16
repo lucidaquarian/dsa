@@ -70,6 +70,17 @@ export const cacheLayout = defineAlgorithm({
       const fetched: CellRef[] = [];
       const read: CellRef[] = [];
       const seen = new Set<number>();
+      // One phase per layout: the same path walked three times, once per order in memory. One
+      // note per row and not two: `phaseTicks` counts notes before it collapses repeated labels,
+      // so a row that both opened and closed with its own name would spend six of the eight
+      // labels an axis can hold on three rows and leave no room for a fourth layout. The note
+      // trails the step that wipes the row above's marks rather than riding it, because the tick
+      // lands on the note's own step and a note changes nothing: a note that led would point at
+      // a step still showing the row above.
+      t.line(4)
+        .say(`${name} order: walk the same path and count the blocks it has to fetch.`)
+        .clear();
+      t.phase(name);
       for (const node of path) {
         const slot = layout.indexOf(node);
         const which = Math.floor(slot / block);
@@ -89,11 +100,14 @@ export const cacheLayout = defineAlgorithm({
         t.highlightCell([...read], 'found');
       }
       results.push(seen.size);
+      // This row's read cells, re-sent unchanged. The closing sentence needs a step to ride, and
+      // it is not a second phase: the picture the reader is already looking at is the one being
+      // counted, so the step leaves it alone.
       t.line(9)
         .say(
           `${name} fetched ${plural(seen.size, 'block')} to read ${plural(path.length, 'node')}.`,
         )
-        .note('done');
+        .highlightCell([...read], 'found');
     }
 
     t.highlightCell([], 'muted');

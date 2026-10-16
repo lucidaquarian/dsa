@@ -61,12 +61,20 @@ export const trianglePath = defineAlgorithm({
       .highlightCell(bottom, 'visited');
 
     const done: CellRef[] = [...bottom];
+    // The phases are the rows, bottom-up, and then the walk back down the route they settled.
+    //
+    // 'row 0' and 'walk down' crowd each other by construction: row 0 is the apex, one cell, so
+    // the two markers are always a handful of events apart. Measured, that gap is 9.8% of the
+    // track at the rows the generator picks and 7.3% at `Rows` 7 — under the 9% StepAxis wants,
+    // so the biggest triangle drops 'walk down' below `lg` and keeps all seven on a desktop.
+    // One label hidden on a phone, not a plain axis, which is the rule degrading as intended.
     for (let r = n - 2; r >= 0; r--) {
       t.line(3)
         .say(
           `Row ${r}. Every cell below is settled, so each cell here can be overwritten with its own best total and nothing else is ever needed from row ${r + 1}.`,
         )
-        .pointer('row', [r, 0]);
+        .phase(`row ${r}`);
+      t.pointer('row', [r, 0]);
       for (let c = 0; c <= r; c++) {
         const own = tri[r]?.[c] ?? 0;
         const below = tri[r + 1]?.[c] ?? 0;
@@ -103,7 +111,8 @@ export const trianglePath = defineAlgorithm({
       .say(
         `The apex now holds ${best}, the cheapest total of any route down. The original numbers are gone, but the route can still be read off: at each step go to whichever child is smaller.`,
       )
-      .pathCell(path);
+      .phase('walk down');
+    t.pathCell(path);
     let c = 0;
     for (let r = 0; r + 1 < n; r++) {
       const below = tri[r + 1]?.[c] ?? 0;

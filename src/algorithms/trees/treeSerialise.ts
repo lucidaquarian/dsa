@@ -40,7 +40,10 @@ export const treeSerialise = defineAlgorithm({
     const serialise = (id: string | null, side: string): void => {
       if (id === null) {
         tokens.push('#');
-        t.line(2).say(`No ${side} child. Write # so the gap is written down too.`).note('empty');
+        // Deliberately not a marker. The phases of this run are the write and the rebuild, which
+        // the two markers below name; a marker at every empty slot is a step marker instead, and
+        // eighteen of them on the default tree would bury both.
+        t.line(2).say(`No ${side} child. Write # so the gap is written down too.`);
         show();
         return;
       }
@@ -64,7 +67,7 @@ export const treeSerialise = defineAlgorithm({
           `${plural(marks, 'gap')} written as #, which is what makes the string unambiguous — ` +
           `preorder on its own does not say where a subtree stops.`,
       )
-      .note('written');
+      .phase('written');
 
     // Everything goes, so what comes back can only have come from the string. Children are cut
     // before the nodes are removed: a delete that left a parent pointing at a gone node would be
@@ -74,8 +77,10 @@ export const treeSerialise = defineAlgorithm({
       t.setChild(id, 'left', null);
       t.setChild(id, 'right', null);
     }
-    t.setRoot(null);
-    t.line(7).say(`Throw the tree away. All that is left is the string: ${text}.`).note('cleared');
+    // The sentence rides the step that drops the root rather than a marker of its own: the
+    // phases of this run are the write and the rebuild, and throwing the tree away is the
+    // boundary between them, which the 'written' marker above already names.
+    t.line(7).say(`Throw the tree away. All that is left is the string: ${text}.`).setRoot(null);
     for (const id of doomed) t.deleteNode(id);
 
     const queue = tokens.slice();
@@ -83,13 +88,16 @@ export const treeSerialise = defineAlgorithm({
     const deserialise = (side: string): string | null => {
       const token = queue.shift();
       read++;
-      t.auxiliary('tokens', 'array', queue.slice());
-      if (token === undefined || token === '#') {
-        t.line(9)
-          .say(`Read ${token ?? 'nothing'}: the ${side} is empty, so return without building.`)
-          .note('empty');
-        return null;
+      // Armed before the token panel so that panel event carries the sentence: see the matching
+      // slot in `serialise` for why an empty slot does not emit a marker of its own.
+      const gap = token === undefined || token === '#';
+      if (gap) {
+        t.line(9).say(
+          `Read ${token ?? 'nothing'}: the ${side} is empty, so return without building.`,
+        );
       }
+      t.auxiliary('tokens', 'array', queue.slice());
+      if (gap) return null;
       const id = t.createNode(Number(token));
       t.line(10)
         .say(`Read ${token}: make the node, then fill its children from what comes next.`)
@@ -115,8 +123,17 @@ export const treeSerialise = defineAlgorithm({
       return id;
     };
 
+    // The rebuild is the longest stretch of the run — over half of it — so it is marked where it
+    // starts rather than where it ends: a marker on the closing frame names an ending, not a
+    // place to scrub to.
+    t.line(8)
+      .say(
+        'Now rebuild from the string alone. The tokens come off the front one at a time, left ' +
+          'to right: the first is the root, and what follows it is its left subtree, then its ' +
+          'right.',
+      )
+      .phase('rebuild');
     const root = deserialise('root');
-    t.pointer('n', null);
     t.line(13)
       .say(
         root === null
@@ -124,7 +141,7 @@ export const treeSerialise = defineAlgorithm({
           : `Rebuilt from ${plural(read, 'token')} in one left-to-right pass, and reading the ` +
               `tree left to right gives ${t.inorderValues().join(', ')} again.`,
       )
-      .note('done');
+      .pointer('n', null);
     return t.finish();
   },
 });

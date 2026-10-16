@@ -162,6 +162,11 @@ export const threadedTree = defineAlgorithm({
       .note('empty slots');
 
     // ---- threading -----------------------------------------------------------------------
+    // Three stages, and the two notes name the two walks. The threading they follow is the
+    // opening fifth of the run, which the axis's left end already stands for, so it is left
+    // unlabelled. Each note trails the step that sets its walk's picture rather than riding it,
+    // because `phaseTicks` puts its tick on the note's own step and a note changes nothing: a
+    // note that led would mark the step before, still showing the stage above it.
     const threads: string[] = [];
     let previous: number | null = null;
     for (const i of order) {
@@ -228,6 +233,7 @@ export const threadedTree = defineAlgorithm({
           'no parent pointers.',
       )
       .auxiliary('walk', 'array', []);
+    t.phase('thread walk');
     let cur: number | null = leftmost(0);
     while (cur !== null) {
       // Annotated because `cur` is reassigned from this node below, and the inference would
@@ -283,6 +289,7 @@ export const threadedTree = defineAlgorithm({
           'plain node has no way back up. That memory is the contrast.',
       )
       .highlightEdge([...threads], 'path');
+    t.phase('stack walk');
     const stack: number[] = [];
     const stackSeen: number[] = [];
     let peak = 0;
