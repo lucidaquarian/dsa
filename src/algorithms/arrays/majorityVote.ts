@@ -64,6 +64,9 @@ export const majorityVote = defineAlgorithm({
           `The count is back to zero, so everything so far has cancelled out. Start again ` +
             `with ${String(value)} as the candidate.`,
         );
+        // The two passes are the run's phases, and the second is the point of the page: the
+        // vote only proposes a candidate, and nothing but a recount can confirm one.
+        if (i === 0) t.phase('the vote');
         markOnly(i, 'active');
       } else if (value === candidate) {
         count++;
@@ -90,7 +93,8 @@ export const majorityVote = defineAlgorithm({
           'winning: an array with no majority at all still leaves something behind. Counting it ' +
           'properly takes a second pass.',
       )
-      .highlight([], 'active');
+      .phase('the count');
+    t.highlight([], 'active');
     t.highlight([], 'swap');
     t.highlight([], 'sorted');
     t.pointer('i', null);

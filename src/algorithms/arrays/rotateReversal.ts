@@ -45,9 +45,13 @@ export const rotateReversal = defineAlgorithm({
 
     let swaps = 0;
 
-    /** One reversal, narrated as its own stretch so the three stages stay legible. */
-    const reverse = (from: number, to: number, line: number, why: string): void => {
-      t.line(line).say(why).range('reversing', from, to);
+    /**
+     * One reversal, narrated as its own stretch so the three stages stay legible. They are also
+     * the run's three phases, which is what `label` is for: it names them on the scrubber.
+     */
+    const reverse = (from: number, to: number, line: number, label: string, why: string): void => {
+      t.line(line).say(why).phase(label);
+      t.range('reversing', from, to);
       let i = from;
       let j = to;
       while (i < j) {
@@ -74,13 +78,21 @@ export const rotateReversal = defineAlgorithm({
       0,
       k - 1,
       3,
+      `first ${String(k)}`,
       `Reverse the first ${String(k)} values — the ones that belong at the end.`,
     );
-    reverse(k, n - 1, 4, `Reverse the remaining ${String(n - k)} — the ones that belong first.`);
+    reverse(
+      k,
+      n - 1,
+      4,
+      `last ${String(n - k)}`,
+      `Reverse the remaining ${String(n - k)} — the ones that belong first.`,
+    );
     reverse(
       0,
       n - 1,
       5,
+      `all ${String(n)}`,
       'Now reverse the whole array. Each half was already back to front, so this flips both ' +
         'the right way round and swaps their order at the same time.',
     );

@@ -60,7 +60,7 @@ export const countInversions = defineAlgorithm({
       .note('start');
     show();
 
-    const sort = (lo: number, hi: number): void => {
+    const sort = (lo: number, hi: number, depth: number): void => {
       if (lo >= hi) return;
       const mid = Math.floor((lo + hi) / 2);
       t.line(3)
@@ -70,21 +70,38 @@ export const countInversions = defineAlgorithm({
             'and the halves take care of themselves, so only the crossing pairs are left to count.',
         )
         .range('half', lo, hi);
+      // The run's phases are the top level's three stages — the whole left half, then the whole
+      // right half, then the merge that counts the pairs crossing between them. Below the top
+      // the same three repeat once per split, which marks a step rather than a place, so only
+      // depth 0 is noted.
+      if (depth === 0) {
+        t.line(4)
+          .say(`The left half first, ${String(lo)}..${String(mid)}, and the pairs inside it.`)
+          .phase('left half');
+      }
       t.line(4).range('half', lo, mid);
-      sort(lo, mid);
+      sort(lo, mid, depth + 1);
+      if (depth === 0) {
+        t.line(4)
+          .say(`Now the right half, ${String(mid + 1)}..${String(hi)}, and the pairs inside it.`)
+          .phase('right half');
+      }
       t.line(4).range('half', mid + 1, hi);
-      sort(mid + 1, hi);
+      sort(mid + 1, hi, depth + 1);
 
       const merged: number[] = [];
       let i = lo;
       let j = mid + 1;
       const before = total;
-      t.line(5)
-        .say(
-          `Both halves are sorted now. Merge ${String(lo)}..${String(mid)} with ` +
-            `${String(mid + 1)}..${String(hi)}, and count the crossing pairs on the way through.`,
-        )
-        .range('half', lo, hi);
+      const merging =
+        `Both halves are sorted now. Merge ${String(lo)}..${String(mid)} with ` +
+        `${String(mid + 1)}..${String(hi)}, and count the crossing pairs on the way through.`;
+      if (depth === 0) {
+        t.line(5).say(merging).phase('final merge');
+        t.line(5).range('half', lo, hi);
+      } else {
+        t.line(5).say(merging).range('half', lo, hi);
+      }
       t.line(6).aux(merged);
 
       while (i <= mid && j <= hi) {
@@ -163,7 +180,7 @@ export const countInversions = defineAlgorithm({
       show();
     };
 
-    sort(0, n - 1);
+    sort(0, n - 1, 0);
     t.line(17).clear();
     const max = (n * (n - 1)) / 2;
     t.line(17)

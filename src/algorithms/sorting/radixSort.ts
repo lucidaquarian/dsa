@@ -83,15 +83,22 @@ export const radixSort = defineAlgorithm({
     let placements = 0;
 
     for (let place = 0; place < passes; place++) {
+      // One pass per digit place, which is the whole structure of the sort: the note names the
+      // place so a position on the scrubber says which digit is being sorted on.
       const name = place === 0 ? 'units' : place === 1 ? 'tens' : 'hundreds';
-      // emptying the buckets is one step, not one per cell: `panels` applies a whole list of
-      // panel events together, and a dozen cells vanishing one at a time reads as a fault
       t.line(3)
         .say(
           `Pass ${String(place + 1)} of ${String(passes)}: empty the buckets and sort by the ` +
             `${name} digit.`,
         )
-        .panels(...filled.map(([row, col]) => g({ type: 'setCell', row, col, value: null })));
+        .phase(name);
+      // emptying the buckets is one step, not one per cell: `panels` applies a whole list of
+      // panel events together, and a dozen cells vanishing one at a time reads as a fault
+      if (filled.length > 0) {
+        t.line(3).panels(
+          ...filled.map(([row, col]) => g({ type: 'setCell', row, col, value: null })),
+        );
+      }
       filled = [];
 
       const heights = Array.from({ length: 10 }, () => 0);

@@ -69,7 +69,9 @@ export const heapSort = defineAlgorithm({
                   ? `${h.get(i)} is at least as large as both children. Stop.`
                   : `${h.get(i)} is at least as large as its only child. Stop.`,
             )
-            .note('stop');
+            // A pointer already where it is put rather than a note: a sift stopping is a step,
+            // and there is one per sift, so the scrubber would read 'stop' a dozen times over.
+            .pointer('i', i);
           return;
         }
         h.line(16)
@@ -90,6 +92,12 @@ export const heapSort = defineAlgorithm({
     h.line(3)
       .say('Phase 2: repeatedly move the root (the maximum) to the end of the unsorted part.')
       .note('extract');
+    // Phase 2 is n−1 near-identical rounds and none of them is a phase: a round differs from
+    // the one before it only in the heap being one value shorter, so a note per round names a
+    // step n−1 times over. The sizes that are powers of two are not a landmark either — they
+    // are the last size at each sift depth, not the first, so a note there would say the sift
+    // just got shorter at the one round where it did not. That leaves 'build' and 'extract',
+    // and 'build' sits at the step the axis's own left end already is, so the axis stays plain.
     for (let end = n - 1; end > 0; end--) {
       h.line(4)
         .say(

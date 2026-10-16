@@ -143,6 +143,16 @@ export const stabilityDemo = defineAlgorithm({
       )
       .note('start');
 
+    // The two rows sort one after the other, and they are the run's two phases. Each is
+    // introduced before it moves, so the scrubber can say which of the two sorts is running:
+    // the panels are alike and a step number cannot tell them apart.
+    t.line(7)
+      .say(
+        'The top row first. Insertion sort carries each value back over the keys above it and ' +
+          'stops the moment the key behind is not greater.',
+      )
+      .phase('stable');
+
     // stable: insertion sort, which only ever swaps a strictly greater key past a smaller one
     const stable = [...values];
     for (let i = 1; i < n; i++) {
@@ -167,6 +177,13 @@ export const stabilityDemo = defineAlgorithm({
           'value past an equal one. Equal keys keep their arrival order for free.',
       )
       .panels(s({ type: 'markSorted', indices: Array.from({ length: n }, (_, i) => i) }));
+
+    t.line(8)
+      .say(
+        'Now the bottom row. Selection sort finds the smallest key left and swaps it into ' +
+          'place from wherever it is — across the array, not one neighbour at a time.',
+      )
+      .phase('unstable');
 
     // unstable: selection sort, which swaps the smallest remaining key into place from a distance
     const unstable = [...values];

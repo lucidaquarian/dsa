@@ -203,6 +203,20 @@ export const suffixAutomaton = defineAlgorithm({
 
     writeState(0);
     writeLink(0, -1);
+    // Three phases for the scrubber: the automaton is built from the text, then read twice —
+    // once with a string it should accept, once with one it must refuse. Each note stands on its
+    // own rather than closing the chain that introduces its phase, because a note is an emit: a
+    // chained one takes the line and the sentence for itself and leaves the step that draws the
+    // change silent.
+    //
+    // Both read-outs are conditional, and on one text they drop out together: one letter
+    // repeated four times or more with an empty query field. There is nothing to read when the
+    // field is empty, and `shortestRejected` searches only to length 4, so over a one-letter
+    // alphabet every candidate is already a substring and it returns '' — the condition the
+    // comment above `rejected` describes. 'build' is then the only note, so a full 61-step run
+    // draws a plain axis. Accepted rather than guarded: it takes both degenerate choices at
+    // once, and a guard would have to invent a phase to replace the two that are missing.
+    t.phase('build');
     t.line(1)
       .say(
         `The automaton is built one character at a time, left to right. State 0 is the start, ` +
@@ -351,14 +365,16 @@ export const suffixAutomaton = defineAlgorithm({
       )
       .auxiliary('automaton', 'map', { ...result });
 
-    const readOut = (word: string): number => {
+    const readOut = (word: string, phase: string): number => {
       let at = 0;
       const seen = [stateId(0)];
-      t.line(28).say(
-        `Reading "${word}" from the start state. Each character is one transition; nothing about ` +
-          'the text is looked at again.',
-      );
-      t.panels(dag({ type: 'highlightNode', ids: [...seen], style: 'active' }));
+      t.phase(phase);
+      t.line(28)
+        .say(
+          `Reading "${word}" from the start state. Each character is one transition; nothing ` +
+            'about the text is looked at again.',
+        )
+        .panels(dag({ type: 'highlightNode', ids: [...seen], style: 'active' }));
       for (const c of word) {
         const next = automaton.states[at]?.next.get(c);
         if (next === undefined) {
@@ -378,7 +394,7 @@ export const suffixAutomaton = defineAlgorithm({
     };
 
     if (query.length > 0) {
-      const landed = readOut(query);
+      const landed = readOut(query, 'query');
       t.line(33)
         .say(
           landed === -1
@@ -398,7 +414,7 @@ export const suffixAutomaton = defineAlgorithm({
           'that the text does not contain, so the automaton has to refuse it.',
       );
       t.panels(dag({ type: 'highlightNode', ids: [], style: 'active' }));
-      readOut(rejected);
+      readOut(rejected, 'rejected');
       result.rejects = rejected;
       t.line(31)
         .say(

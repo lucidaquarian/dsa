@@ -90,17 +90,22 @@ export const sparseTable = defineAlgorithm({
         const left = at(k - 1, i);
         const right = at(k - 1, i + half);
         const best = Math.min(left, right);
-        t.line(k === 1 && i === 0 ? 5 : 8)
-          .say(
-            `Cell (${k}, ${i}) wants the smallest of the ${plural(width, 'value')} in [${i}, ${i + width}). Split that block in half and both halves are already in the row below: [${i}, ${i + half}) holds ${left} and [${i + half}, ${i + width}) holds ${right}. So the cell costs one comparison, not ${width}.`,
-          )
-          .dependency(
-            [k, i],
-            [
-              [k - 1, i],
-              [k - 1, i + half],
-            ],
-          );
+        t.line(k === 1 && i === 0 ? 5 : 8).say(
+          `Cell (${k}, ${i}) wants the smallest of the ${plural(width, 'value')} in [${i}, ${i + width}). Split that block in half and both halves are already in the row below: [${i}, ${i + half}) holds ${left} and [${i + half}, ${i + width}) holds ${right}. So the cell costs one comparison, not ${width}.`,
+        );
+        // One phase per row, which is one per doubling of the block width. The closing step —
+        // the same two blocks added up instead of minimised — is not one of them: it is a
+        // single terminal event spanning no stretch of the run, and on a range-minimum page a
+        // tick reading 'sums' would invite the reader to think that stretch computes them,
+        // which is the opposite of what the step is there to show. It stays a plain note.
+        if (i === 0) t.phase(`k=${k}`);
+        t.dependency(
+          [k, i],
+          [
+            [k - 1, i],
+            [k - 1, i + half],
+          ],
+        );
         t.line(8).setCell(k, i, best);
       }
       t.line(10)

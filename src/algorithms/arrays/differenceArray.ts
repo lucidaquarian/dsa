@@ -60,12 +60,14 @@ export const differenceArray = defineAlgorithm({
     for (const { from, to, delta } of updates) {
       diff[from] = (diff[from] ?? 0) + delta;
       touched++;
-      t.line(2)
-        .say(
-          `Add ${String(delta)} from index ${String(from)}: lift the running total there, and ` +
-            'everything from that point on inherits it.',
-        )
-        .range('updated', from, to);
+      t.line(2).say(
+        `Add ${String(delta)} from index ${String(from)}: lift the running total there, and ` +
+          'everything from that point on inherits it.',
+      );
+      // The phases are the two halves of the source: recording the ends of every range, then
+      // the single pass that turns the record into the array.
+      if (touched === 1) t.phase('apply');
+      t.range('updated', from, to);
       t.highlight([from], 'compare');
       t.aux([...diff]);
 
@@ -93,7 +95,8 @@ export const differenceArray = defineAlgorithm({
           'the record into the answer: a running total of the deltas is exactly how much each ' +
           'index has been lifted by.',
       )
-      .highlight([], 'compare');
+      .phase('materialise');
+    t.highlight([], 'compare');
 
     let running = 0;
     for (let i = 0; i < n; i++) {

@@ -67,14 +67,16 @@ export const sqrtDecomposition = defineAlgorithm({
       const to = lastOf(j);
       for (let i = from; i <= to; i++) {
         sums[j] = (sums[j] ?? 0) + t.get(i);
-        t.line(5)
-          .say(
-            `${t.get(i)} at index ${i} belongs to block ${Math.floor(i / b)}, whose running total is now ${sums[j] ?? 0}.`,
-          )
-          .highlight(
-            Array.from({ length: i - from + 1 }, (_, k) => from + k),
-            'compare',
-          );
+        t.line(5).say(
+          `${t.get(i)} at index ${i} belongs to block ${Math.floor(i / b)}, whose running total is now ${sums[j] ?? 0}.`,
+        );
+        // The phases the scrubber names: one per block of the build, then the query. The
+        // query's own three bites are too few steps apart to label separately.
+        if (i === from) t.phase(`block ${j}`);
+        t.highlight(
+          Array.from({ length: i - from + 1 }, (_, k) => from + k),
+          'compare',
+        );
       }
       t.line(3)
         .say(
@@ -96,7 +98,8 @@ export const sqrtDecomposition = defineAlgorithm({
       .say(
         `Now the sum of [${l}, ${r}], which is ${plural(len, 'value')}. The trick is to take as much of it as possible in block-sized bites and only fall back to single values at the two ragged ends.`,
       )
-      .highlight(span, 'active');
+      .phase('query');
+    t.highlight(span, 'active');
 
     const cellsRead: number[] = [];
     const blockCells: number[] = [];
@@ -107,11 +110,10 @@ export const sqrtDecomposition = defineAlgorithm({
     while (at <= r && at % b !== 0) {
       total += t.get(at);
       cellsRead.push(at);
-      t.line(12)
-        .say(
-          `Index ${at} sits in the middle of block ${Math.floor(at / b)}, so that block's total is no use here — part of it lies outside [${l}, ${r}]. Read the value itself: ${t.get(at)}, running total ${total}.`,
-        )
-        .highlight([...cellsRead], 'found');
+      t.line(12).say(
+        `Index ${at} sits in the middle of block ${Math.floor(at / b)}, so that block's total is no use here — part of it lies outside [${l}, ${r}]. Read the value itself: ${t.get(at)}, running total ${total}.`,
+      );
+      t.highlight([...cellsRead], 'found');
       at++;
     }
     const partialLeft = cellsRead.length;
@@ -121,22 +123,20 @@ export const sqrtDecomposition = defineAlgorithm({
       total += sums[j] ?? 0;
       blocksTaken++;
       for (let i = at; i < at + b; i++) blockCells.push(i);
-      t.line(13)
-        .say(
-          `Block ${j} lies entirely inside [${l}, ${r}], so its stored total ${sums[j] ?? 0} is taken whole — ${plural(b, 'value')} for one addition. Running total ${total}.`,
-        )
-        .highlight([...blockCells], 'path');
+      t.line(13).say(
+        `Block ${j} lies entirely inside [${l}, ${r}], so its stored total ${sums[j] ?? 0} is taken whole — ${plural(b, 'value')} for one addition. Running total ${total}.`,
+      );
+      t.highlight([...blockCells], 'path');
       at += b;
     }
 
     while (at <= r) {
       total += t.get(at);
       cellsRead.push(at);
-      t.line(14)
-        .say(
-          `The right end is ragged too: index ${at} is inside the range but its block is not, so read ${t.get(at)} on its own. Running total ${total}.`,
-        )
-        .highlight([...cellsRead], 'found');
+      t.line(14).say(
+        `The right end is ragged too: index ${at} is inside the range but its block is not, so read ${t.get(at)} on its own. Running total ${total}.`,
+      );
+      t.highlight([...cellsRead], 'found');
       at++;
     }
     const partialRight = cellsRead.length - partialLeft;

@@ -50,12 +50,14 @@ export const prefixSums = defineAlgorithm({
     for (let i = 0; i < n; i++) {
       const running = (prefix[i] ?? 0) + t.get(i);
       prefix.push(running);
-      t.line(5)
-        .say(
-          `Everything up to and including index ${String(i)} adds to ${String(running)}, which ` +
-            `is the total before it plus ${String(t.get(i))}.`,
-        )
-        .highlight([i], 'compare');
+      t.line(5).say(
+        `Everything up to and including index ${String(i)} adds to ${String(running)}, which ` +
+          `is the total before it plus ${String(t.get(i))}.`,
+      );
+      // The two halves of the page are its phases: one pass to build the table, then the
+      // question it was built for.
+      if (i === 0) t.phase('build');
+      t.highlight([i], 'compare');
       t.aux([...prefix]);
     }
 
@@ -71,7 +73,8 @@ export const prefixSums = defineAlgorithm({
           `${String(from)} is ${String(prefix[from] ?? 0)}. Subtracting leaves exactly the ` +
           `stretch in between: ${String(total)}.`,
       )
-      .range('range', from, to);
+      .phase('query');
+    t.range('range', from, to);
     t.highlight(
       Array.from({ length: to - from + 1 }, (_, k) => from + k),
       'found',

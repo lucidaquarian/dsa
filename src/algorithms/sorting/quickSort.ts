@@ -67,7 +67,10 @@ export const quickSort = defineAlgorithm({
           if (i !== j) {
             t.line(7).say(`Yes. Swap ${v} into index ${i}.`).swap(i, j);
           } else {
-            t.line(7).say(`Yes, and it is already at index ${i}.`).note('in place');
+            // Nothing moves here, so the step has only its sentence to carry — and it rides on
+            // a pointer already where it is put rather than a note, because a value that was
+            // in place is a step, not a phase, and the scrubber would say so once per value.
+            t.line(7).say(`Yes, and it is already at index ${i}.`).pointer('j', j);
           }
           i++;
           t.line(8).pointer('i', i);
@@ -79,18 +82,31 @@ export const quickSort = defineAlgorithm({
           .say(`Move the pivot ${pivot} to index ${i}, between the smaller and larger values.`)
           .swap(i, hi);
       } else {
-        t.line(11).say(`The pivot ${pivot} is already at index ${i}.`).note('pivot in place');
+        t.line(11).say(`The pivot ${pivot} is already at index ${i}.`).pointer('pivot', hi);
       }
       t.line(11).say(`${pivot} is in its final position.`).markSorted([i]);
       t.pointer('pivot', null);
       t.pointer('i', null);
-      t.line(12)
-        .say(`Sort the values left of the pivot (${lo} to ${i - 1}).`)
-        .note('left');
+      // No note on either side. A pivot's two sides are not the run's phases: which stretch
+      // each one covers is decided by where the last-value pivot happened to land, so the tick
+      // would sit wherever the draw put it — regularly over a single value, or over an empty
+      // range at the far right end — and name a half that does not exist. The sentences below
+      // already name each stretch where the reader is looking, so the page stays plain.
+      //
+      // The range box draws the stretch its own sentence names, not the whole partition. An
+      // empty side has no stretch and no step of its own: the recursive call returns without
+      // emitting, so a sentence here would describe a stretch nothing happens on.
+      if (lo <= i - 1) {
+        t.line(12)
+          .say(`Sort the values left of the pivot (${lo} to ${i - 1}).`)
+          .range('range', lo, i - 1);
+      }
       sort(lo, i - 1);
-      t.line(13)
-        .say(`Sort the values right of the pivot (${i + 1} to ${hi}).`)
-        .note('right');
+      if (i + 1 <= hi) {
+        t.line(13)
+          .say(`Sort the values right of the pivot (${i + 1} to ${hi}).`)
+          .range('range', i + 1, hi);
+      }
       sort(i + 1, hi);
     };
 

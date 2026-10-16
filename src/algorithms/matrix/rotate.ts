@@ -50,15 +50,17 @@ export const matrixRotate = defineAlgorithm({
       // been emitted, so this opening was discarded unread.
       .note('two passes, not one');
 
+    // The two passes are the run's phases, and the scrubber labels them.
     t.line(3)
       .say(
         'First the reflection across the main diagonal — the transpose. On its own this is a ' +
           'flip, not a rotation: it puts every column into the right row but in the wrong order.',
       )
-      .highlightCell(
-        Array.from({ length: n }, (_, i): [number, number] => [i, i]),
-        'sorted',
-      );
+      .phase('reflect');
+    t.highlightCell(
+      Array.from({ length: n }, (_, i): [number, number] => [i, i]),
+      'sorted',
+    );
 
     for (let r = 0; r < n; r++) {
       for (let c = r + 1; c < n; c++) {
@@ -85,7 +87,8 @@ export const matrixRotate = defineAlgorithm({
         'Reflected. Now reverse each row, which flips the wrong order into the right one and ' +
           'completes the turn.',
       )
-      .highlightCell([], 'compare');
+      .phase('reverse');
+    t.highlightCell([], 'compare');
     t.highlightCell([], 'sorted');
 
     for (let r = 0; r < n; r++) {

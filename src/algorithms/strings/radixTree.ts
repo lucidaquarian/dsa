@@ -202,6 +202,13 @@ export const radixTree = defineAlgorithm({
           `${plural(radix.size, 'node')} left are the branch points, the word ends and the root.`,
       )
       .auxiliary('result', 'map', { ...result });
+    // Three phases for the scrubber: the tree is built and collapsed, then searched twice. Each
+    // note stands on its own rather than closing the chain that introduces its phase, because a
+    // note is an emit: a chained one takes the line and the sentence for itself and leaves the
+    // step that draws the change silent. This first one is also emitted after the opening step
+    // rather than on it, because a note on the very first step marks where the axis already
+    // starts and is dropped.
+    t.phase('compress');
 
     // Build the compressed tree in pre-order, drawing each run of plain nodes before it collapses
     // so the saving is watched rather than asserted. A node's children are drawn only afterwards,
@@ -347,6 +354,7 @@ export const radixTree = defineAlgorithm({
       return { path, why: 'the labels spell the query exactly' };
     };
 
+    t.phase('lookup');
     t.line(13)
       .say(
         `The compressed tree stores ${plural(storedWords(radix).length, 'word')} in ` +
@@ -370,6 +378,7 @@ export const radixTree = defineAlgorithm({
       .auxiliary('result', 'map', { ...result });
     if (hit.path !== null) t.line(27).setNodeMeta(nodeId(hit.path), 'hit', isWord ? 'yes' : 'no');
 
+    t.phase('stub');
     t.line(15)
       .say(
         `Now "${stubQuery}", which is the case compression introduces. A plain trie has a node ` +

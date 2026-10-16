@@ -63,6 +63,13 @@ export const rotateCyclic = defineAlgorithm({
       )
       .auxiliary('cycles', 'map', { by: input.by, effective: k, cycles, placed: 0 });
 
+    // No phase is named here, deliberately. A cycle looks like a phase, but there are
+    // gcd(n, k) of them, which is arithmetic about the input rather than structure of the
+    // algorithm: at the schema minimum n = 3 the count is always 1, so the axis could never
+    // appear; at n = 12 it is 1 for half the legal `by` values; and at n = 24, by = 12 it is
+    // 12 — over the eight the axis can show, and a new label every eleventh step of a
+    // 137-step run, which is a step marker rather than a place. An axis that comes and goes
+    // with the greatest common divisor is worse than the plain one.
     for (let start = 0; start < cycles; start++) {
       let at = start;
       const held = t.get(start);

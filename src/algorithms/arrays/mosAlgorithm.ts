@@ -113,13 +113,26 @@ export const mosAlgorithm = defineAlgorithm({
       .pointer('L', mark(curL));
     t.pointer('R', mark(curR));
 
+    // The run's phases are the blocks, not the queries: `order` visits the queries grouped by
+    // the block their left end falls in, so the label is emitted when that block changes and
+    // names a group rather than a question. Once per query it would make the tick count the
+    // number of questions the reader typed — nine queries would overflow the axis and six
+    // queries all starting in block 0 would leave it plain, neither of which says anything
+    // about Mo's algorithm. A run whose queries all start in one block is left plain for the
+    // same reason: there is no grouping to show.
+    let lastBlock = -1;
+
     for (const qi of order) {
       const q = queries[qi] ?? { from: 0, to: 0 };
-      t.line(11)
-        .say(
-          `Query #${qi}, [${q.from}, ${q.to}]. The window is ${curR < curL ? 'empty' : `[${curL}, ${curR}]`}, so the pointers walk from there to here rather than starting over.`,
-        )
-        .highlight(cells(q.from, q.to), 'compare');
+      const block = blockOf(q.from);
+      t.line(11).say(
+        `Query #${qi}, [${q.from}, ${q.to}]. The window is ${curR < curL ? 'empty' : `[${curL}, ${curR}]`}, so the pointers walk from there to here rather than starting over.`,
+      );
+      if (block !== lastBlock) {
+        t.phase(`block ${String(block)}`);
+        lastBlock = block;
+      }
+      t.highlight(cells(q.from, q.to), 'compare');
 
       let ran = false;
       while (curR < q.to) {

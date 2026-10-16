@@ -41,19 +41,23 @@ export const staticArray = defineAlgorithm({
       return t.finish();
     }
 
+    // One phase per operation: read, write, insert and delete are what the run is made of.
+    // `read` is at step 1, which the axis drops, so the ticks read write, insert, delete.
     t.line(1)
       .say(
         `The values sit one after another in memory, so the address of index ${String(at)} is ` +
           'just the start plus its index times the size of a value. That arithmetic takes the ' +
           `same time whatever the index is: reading gives ${String(t.get(at))} straight away.`,
       )
-      .highlight([at], 'found');
+      .phase('read');
+    t.highlight([at], 'found');
     t.pointer('at', at);
     t.auxiliary('cost', 'map', { operation: 'read', shifts: 0, total: 0 });
 
     t.line(2)
       .say(`Writing is the same arithmetic, so ${String(value)} goes into slot ${String(at)}.`)
-      .highlight([at], 'swap');
+      .phase('write');
+    t.highlight([at], 'swap');
     t.set(at, value);
     t.auxiliary('cost', 'map', { operation: 'write', shifts: 0, total: 0 });
 
@@ -63,7 +67,8 @@ export const staticArray = defineAlgorithm({
           'every value from there on has to move up one to make room — starting from the back, ' +
           'or each move would overwrite the next value before it had been copied.',
       )
-      .highlight([], 'swap');
+      .phase('insert');
+    t.highlight([], 'swap');
     // the new slot opens empty and the loop below fills it, so the move of the last value into
     // it is counted like every other shift rather than happening silently
     t.append(0);
@@ -88,7 +93,8 @@ export const staticArray = defineAlgorithm({
         `Deleting undoes it, and costs the same: close the gap by moving every later value ` +
           'down one — this time from the front, for the same reason in reverse.',
       )
-      .highlight([], 'found');
+      .phase('delete');
+    t.highlight([], 'found');
     for (let i = at; i < t.size() - 1; i++) {
       t.line(12)
         .say(`Move ${String(t.get(i + 1))} down from ${String(i + 1)} to ${String(i)}.`)

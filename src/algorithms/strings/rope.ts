@@ -171,6 +171,12 @@ export const rope = defineAlgorithm({
     let at = root;
     let remaining = index;
     let steps = 0;
+    // Three operations follow the build, and the scrubber names each: the walk down to one
+    // character, the split, and the concatenation that puts the halves back the other way round.
+    // Each note stands on its own rather than closing the chain that introduces its phase: a
+    // note is an emit, so a chained one takes the line and the sentence for itself and leaves
+    // the step that draws the change silent.
+    t.phase('index');
     t.line(10).say(
       `Where is character ${index}? Walk down from the root. At each node the weight says how ` +
         'many characters lie to the left, which is all that is needed to choose a side.',
@@ -235,6 +241,7 @@ export const rope = defineAlgorithm({
     const cutLeaf = walk;
     const leafText = nodes.get(cutLeaf)?.text ?? '';
 
+    t.phase('split');
     t.line(17)
       .say(
         `Now split the rope before position ${cut}, into the first ${plural(cut, 'character')} ` +
@@ -349,6 +356,7 @@ export const rope = defineAlgorithm({
 
     // Concatenation is what makes the split worth doing: putting the halves back the other way
     // round is one node, whatever the two ropes hold.
+    t.phase('rejoin');
     const rotated = concat(
       rightAcc,
       leftAcc,

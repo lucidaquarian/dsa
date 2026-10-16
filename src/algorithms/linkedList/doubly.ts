@@ -51,6 +51,12 @@ export const listDoubly = defineAlgorithm({
 
     // Walking backwards, which a singly linked list cannot do at all.
     const backwards: string[] = [];
+    // The two things the prev links buy are the two phases of the run: the walk, then the delete.
+    if (n > 0) {
+      t.line(10)
+        .say('The first of those two: a walk from the tail back to the head, one prev at a time.')
+        .phase('walk back');
+    }
     for (let i = n - 1; i >= 0; i--) {
       const id = chain[i];
       if (id === undefined) continue;
@@ -87,6 +93,9 @@ export const listDoubly = defineAlgorithm({
       )
       .highlightNode([target], 'swap');
     t.pointer('node', target);
+    // Hung on the step after the node is in hand, not on an announcement in front of it: the
+    // tick marks the state the label names.
+    t.phase('delete');
 
     t.line(before === undefined ? 4 : 3)
       .say(

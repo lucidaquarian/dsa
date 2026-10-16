@@ -90,6 +90,19 @@ export const kmp = defineAlgorithm({
         pat({ type: 'aux', values: [...lps] }),
         pat({ type: 'pointer', name: 'len', index: 0 }),
       );
+    // The run has two halves and the scrubber names both: the table is built from the pattern
+    // alone, then the text is scanned once. The notes stand on their own rather than riding the
+    // steps they introduce, because a note is an emit and would take the line and the sentence
+    // off the step that draws the change; the first also follows the opening step rather than
+    // riding it, because a note on the very first step marks where the axis already starts.
+    //
+    // A one-character pattern has no first half: `for (let i = 1; i < m;)` runs no iterations,
+    // so 'build lps' would name a stretch with nothing in it and sit two steps from 'scan text'.
+    // Both notes are gated on that, not just the first, so the page goes deliberately plain
+    // there rather than leaving a lone tick for the two-note rule to drop. It is reachable —
+    // `cleanPattern` turns an empty pattern field into the first character of the text.
+    const namePhases = m > 1;
+    if (namePhases) t.phase('build lps');
     for (let i = 1; i < m;) {
       const ci = pattern[i] ?? '';
       const cl = pattern[len] ?? '';
@@ -126,6 +139,7 @@ export const kmp = defineAlgorithm({
         i++;
       }
     }
+    if (namePhases) t.phase('scan text');
     t.line(9)
       .say(`LPS table done: [${lps.join(', ')}]. Now scan the text.`)
       .panels(

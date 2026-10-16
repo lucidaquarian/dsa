@@ -72,13 +72,16 @@ export const countingSort = defineAlgorithm({
       t.aux([...count]);
     }
 
+    // Three stages, and the axis names the two it can: tallying is the stretch the axis's own
+    // left end already is, so only the turns into the running totals and the placing are ticks.
     t.line(6)
       .say(
         'Now add each tally to the one before it. Each entry becomes the number of values at ' +
           'or below it, which is one place past where the last of those values belongs — so ' +
           'the placing loop steps a counter down before it writes.',
       )
-      .highlight([], 'compare');
+      .phase('totals');
+    t.line(6).highlight([], 'compare');
     for (let i = 1; i < k; i++) {
       count[i] = (count[i] ?? 0) + (count[i - 1] ?? 0);
       t.line(6).say(`Running total up to ${String(lo + i)}: ${String(count[i])}.`);
@@ -94,7 +97,7 @@ export const countingSort = defineAlgorithm({
       )
       // Emitted, not merely armed: the placing loop arms its own step before anything has been
       // emitted, so the sentence explaining why it runs backwards was never read.
-      .note('placing, back to front');
+      .phase('place');
     for (let i = n - 1; i >= 0; i--) {
       const v = values[i] ?? 0;
       count[slot(v)] = (count[slot(v)] ?? 0) - 1;

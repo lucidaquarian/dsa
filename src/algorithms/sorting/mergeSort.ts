@@ -42,7 +42,9 @@ export const mergeSort = defineAlgorithm({
         if (lo === hi)
           t.line(2)
             .say(`A single value (${t.get(lo)}) is already sorted.`)
-            .note('base');
+            // A range rather than a note: there is one leaf per value, so a note here named a
+            // step n times over and left no room for the phases below.
+            .range('range', lo, lo);
         return;
       }
       const mid = Math.floor((lo + hi) / 2);
@@ -52,17 +54,30 @@ export const mergeSort = defineAlgorithm({
         )
         .range('range', lo, hi);
       t.line(3).pointer('mid', mid);
-      t.line(4).say(`Sort the left half (${lo} to ${mid}) first.`).range('range', lo, mid);
+      // The run's phases are the top level's three stages — the whole left half, then the whole
+      // right half, then the merge that joins them. Below the top these same three sentences
+      // repeat once per split, which marks a step rather than a place, so only depth 0 is
+      // noted. The range the note replaces is redundant there: the recursive call's own first
+      // step sets the identical one.
+      t.line(4).say(`Sort the left half (${lo} to ${mid}) first.`);
+      if (depth === 0) t.phase('left half');
+      else t.range('range', lo, mid);
       sort(lo, mid, depth + 1);
-      t.line(5)
-        .say(`Now sort the right half (${mid + 1} to ${hi}).`)
-        .range('range', mid + 1, hi);
+      t.line(5).say(`Now sort the right half (${mid + 1} to ${hi}).`);
+      if (depth === 0) t.phase('right half');
+      else t.range('range', mid + 1, hi);
       sort(mid + 1, hi, depth + 1);
 
       const merged: number[] = [];
-      t.line(6)
-        .say(`Merge the two sorted halves of ${lo} to ${hi} into a scratch array.`)
-        .range('range', lo, hi);
+      const merging = `Merge the two sorted halves of ${lo} to ${hi} into a scratch array.`;
+      if (depth === 0) {
+        // Here the range is not redundant — the right half's recursion left it somewhere
+        // deeper — so it follows the note instead of being replaced by it.
+        t.line(6).say(merging).phase('final merge');
+        t.line(6).range('range', lo, hi);
+      } else {
+        t.line(6).say(merging).range('range', lo, hi);
+      }
       t.line(6).aux(merged);
       let i = lo;
       let j = mid + 1;
