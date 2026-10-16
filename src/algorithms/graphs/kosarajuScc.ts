@@ -117,7 +117,7 @@ export const kosarajuScc = defineAlgorithm({
     t.highlightNode([], 'active');
     t.line(10)
       .say('Second pass: follow every edge backwards, taking nodes in reverse finishing order.')
-      .note('reverse');
+      .phase('reverse');
 
     const assigned = new Set<string>();
     const components: string[][] = [];
