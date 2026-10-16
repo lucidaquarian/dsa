@@ -76,12 +76,15 @@ export const fastTransform = defineAlgorithm({
       const len = 2 ** (stage + 1);
       const step = power(ROOT, SIZE / len);
       const col = stage + 1;
+      // The stages are the phases of the run: the block length doubles at each one, and the tick
+      // under the scrubber says which length is being joined.
       t.line(4)
         .say(
           `Stage ${String(stage + 1)}: join blocks of ${String(len)}. The twiddle factor steps by ` +
             `${String(ROOT)}^${String(SIZE / len)} = ${String(step)} within each block.`,
         )
-        .highlightCell([], 'active');
+        .phase(`blocks of ${String(len)}`);
+      t.line(4).highlightCell([], 'active');
       const next = [...a];
       for (let i = 0; i < SIZE; i += len) {
         let twiddle = 1;

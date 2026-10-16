@@ -77,6 +77,9 @@ export const matrixPower = defineAlgorithm({
     let multiplies = 0;
     for (let k = 0; k < digits.length; k++) {
       const bit = digits[k] ?? 0;
+      // One round per binary digit, each one drawing a whole 2×2 product cell by cell. The tick
+      // names the power of the step matrix the round builds, which is the row it fills.
+      t.line(4).phase(`2^${String(k)}`);
       draw(2 + k, step);
       if (bit === 1) {
         result = multiply(result, step);

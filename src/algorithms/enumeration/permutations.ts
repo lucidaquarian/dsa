@@ -118,6 +118,21 @@ export const permutationsEnumeration = defineAlgorithm({
       t.visit(node.id);
       for (const value of values) {
         if (chosen.includes(value)) continue;
+        /**
+         * The phases, and the only loop on the page that has any: the root runs once per value
+         * that can go first, and each pass of it is a contiguous block of the run containing
+         * every arrangement beginning with that value. Deeper calls are not phases — they are
+         * the same step again, one level down — so the note is emitted at the root only, where
+         * the run really does divide into n equal parts a reader can scrub between.
+         */
+        if (chosen.length === 0 && values.length > 1) {
+          t.line(6)
+            .say(
+              `The first place takes ${String(value)}: every arrangement beginning with it comes ` +
+                'next, and none of them can appear anywhere else in the walk.',
+            )
+            .phase(`first ${String(value)}`);
+        }
         walk([...chosen, value]);
       }
     };

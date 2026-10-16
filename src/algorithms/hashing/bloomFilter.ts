@@ -163,6 +163,12 @@ export const bloomFilter = defineAlgorithm({
       )
       .auxiliary('filter', 'map', stats());
 
+    // A run of this page is three phases — fill the filter, ask it about the items that went in,
+    // then ask it the queries — and the ticks under the scrubber name all three. This one carries
+    // no sentence of its own: the opening above is still the one on screen, and it is the right
+    // one, because adding is what the tick announces.
+    if (items.length > 0) t.line(L.addLoop).phase('adding');
+
     for (const item of items) {
       const positions = bloomPositions(item, k, m);
       t.line(L.addLoop)
@@ -268,10 +274,22 @@ export const bloomFilter = defineAlgorithm({
           'First the guarantee: ask the filter about every item that was added. All of them must ' +
             'come back "possibly present", because a Bloom filter has no false negatives.',
         )
-        .note('sweep');
+        // 'sweep' before: both halves of the page are sweeps, and this one is the members.
+        .phase('members');
     }
     for (const item of items) ask(item, true);
 
+    // The third phase needs a sentence of its own: the one left on screen is the conclusion of
+    // the members sweep, about a word that *was* added, and this tick announces the opposite.
+    if (queries.length > 0) {
+      t.line(L.ask)
+        .say(
+          'Now the queries. One of them that was never added can still answer "possibly ' +
+            'present", because other items may have set every bit it checks — the false ' +
+            'positive the filter trades for storing no keys at all.',
+        )
+        .phase('queries');
+    }
     const wrong: string[] = [];
     for (const q of queries) {
       const member = items.includes(q);

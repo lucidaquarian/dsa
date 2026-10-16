@@ -282,6 +282,17 @@ export const binomialHeap = defineAlgorithm({
     let carry: Tree | null = null;
     const out: Slots = [];
     const bits = binary(total).length;
+    /**
+     * One pass of this loop is one digit of the addition, and that is the phase the axis labels:
+     * the run is a binary counter walked from the ones column up, so "order 2" says which column
+     * is being added and how big the trees in it are, which the step number cannot.
+     *
+     * In each of the four branches the note comes after the `addition` panel rather than with the
+     * sentence that announces the digit. A note draws nothing, so a tick on the sentence step
+     * would show the column the sentence has just decided still unwritten — "the sum bit is 0"
+     * over a sum reading one digit short. The note's own step carries no sentence and the band
+     * walks back to the one above it, which is that sentence.
+     */
     for (let k = 0; k < bits; k++) {
       const fromA = slotsA[k] ?? null;
       const fromB = slotsB[k] ?? null;
@@ -303,6 +314,7 @@ export const binomialHeap = defineAlgorithm({
               'in, so the sum bit is 0.',
           )
           .auxiliary('addition', 'map', addition());
+        f.t.line(L.here).phase(`order ${String(k)}`);
         continue;
       }
       if (here.length === 1 && first) {
@@ -315,6 +327,7 @@ export const binomialHeap = defineAlgorithm({
               'the answer. The sum bit is 1 and nothing is carried.',
           )
           .auxiliary('addition', 'map', addition());
+        f.t.line(L.single).phase(`order ${String(k)}`);
       }
       if (here.length === 2) {
         sumBits.push('0');
@@ -325,6 +338,7 @@ export const binomialHeap = defineAlgorithm({
               'and the pair is linked into one tree of the next order up.',
           )
           .auxiliary('addition', 'map', addition());
+        f.t.line(L.here).phase(`order ${String(k)}`);
       }
       if (here.length === 3 && third) {
         out[k] = third;
@@ -336,6 +350,7 @@ export const binomialHeap = defineAlgorithm({
               'in. 1 + 1 + 1 is 1 carry 1: the carried tree becomes the sum bit and the other two link.',
           )
           .auxiliary('addition', 'map', addition());
+        f.t.line(L.three).phase(`order ${String(k)}`);
       }
       if (here.length >= 2 && first && second) {
         f.t
@@ -380,7 +395,11 @@ export const binomialHeap = defineAlgorithm({
     let best: string | null = null;
     f.t
       .line(L.findMin)
-      .say('The smallest key is a root — but which root? The heap does not track it.');
+      .say('The smallest key is a root — but which root? The heap does not track it.')
+      // The last phase, and the one the page is making a point about: the merge is over and this
+      // is a plain scan, which is why the minimum costs a logarithm here and nothing on a binary
+      // heap.
+      .phase('root scan');
     for (const root of roots) {
       f.point('scan', root);
       if (best === null) {

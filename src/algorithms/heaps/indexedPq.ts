@@ -179,7 +179,14 @@ export const indexedPq = defineAlgorithm({
           'starts lying — a stale index sends a later lookup to the wrong slot, and nothing ' +
           'about the heap itself looks wrong.',
       )
-      .note('the index that fixes it');
+      /**
+       * Shortened from 'the index that fixes it', which is the one thing a note's text is read
+       * for: the scrubber prints it, and twenty-three characters do not fit under a slider. The
+       * page's two phases are this explanation and the decrease-key it exists to show, with the
+       * run of inserts between them — so the axis gives a reader a way to reach the operation
+       * rather than scrubbing through seven insertions to find it.
+       */
+      .phase('the index');
 
     for (let id = 0; id < n; id++) {
       heap.push(id);
@@ -211,6 +218,11 @@ export const indexedPq = defineAlgorithm({
         }),
         a({ type: 'highlight', indices: [slot], style: 'compare' }),
       );
+    // The note after the highlights, not with the sentence: a note draws nothing, so a tick on
+    // the sentence step would land a reader on a picture with the item and its slot unmarked —
+    // the two things the phase is named for. The step carries no sentence and the band walks
+    // back to the one above it.
+    t.line(14).phase('decrease-key');
 
     keys[id] = to;
     t.line(15)

@@ -75,6 +75,14 @@ export const millerRabin = defineAlgorithm({
       let x = powerMod(a, d, n);
       t.setCell(row, 0, x);
       let settled = x === 1 || x === n - 1;
+      // No phase note per base, deliberately. `if (a % n === 0) continue` above skips a base for
+      // real: n = 3 runs bases 2, 5, 7 and n = 5 runs 2, 3, 7. Below `lg` a label within 9% of the
+      // last one kept is dropped, so a thinned-out 'base 3' would read as a base the page skipped,
+      // and the two cannot be told apart — measured over odd n in 3..20001, 11 values hide
+      // 'base 3' that way, and every one of them renders the same `base 2 | base 5 | base 7` that
+      // n = 3 renders honestly. The ticks would also be missing from the page as it opens: a
+      // composite stops at the base that witnesses it, and 7733 of those 10000 n stop at the first
+      // one — n = 899, the default, among them, since 899 is 29 × 31.
       t.line(4)
         .say(
           `Base ${String(a)}: ${String(a)}^${String(d)} mod ${String(n)} = ${String(x)}` +

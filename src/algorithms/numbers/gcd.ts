@@ -71,6 +71,11 @@ export const extendedGcd = defineAlgorithm({
           }`,
         )
         .setCell(0, i, a);
+      // The run has two halves — the divisions down to the gcd, then the same divisions undone
+      // to get the coefficients — and the first division is where the first of them starts. The
+      // note is an emit of its own with the line armed again, so neither it nor the division it
+      // marks reaches the page without a source line to point at.
+      if (i === 0) t.line(4).phase('divide');
       t.setCell(1, i, b);
       t.setCell(2, i, q);
       t.setCell(3, i, r);
@@ -97,7 +102,8 @@ export const extendedGcd = defineAlgorithm({
         `Now read the divisions backwards. At the bottom the gcd is ${String(gcd)} = 1 × ` +
           `${String(gcd)} + 0 × 0, so the coefficients start at 1 and 0.`,
       )
-      .setCell(4, columns - 1, x);
+      .phase('undo');
+    t.line(7).setCell(4, columns - 1, x);
     t.setCell(5, columns - 1, y);
 
     for (let i = rows.length - 1; i >= 0; i--) {

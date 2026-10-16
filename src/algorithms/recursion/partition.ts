@@ -98,6 +98,17 @@ export const partitionEqualSubset = defineAlgorithm({
           `Row ${String(i)}: the first ${plural(i, 'value')}, the newest being ${String(value)}.`,
         )
         .pointer('row', [i, 0]);
+      /**
+       * One row is one phase, which is the whole shape of a table this size: every cell in it
+       * is decided from the row above and the row is never revisited, so a position on the
+       * axis is a row and a column rather than a fraction of the fill. The row number, not
+       * the value added — a multiset may hold the same value twice, and two ticks reading
+       * '+ 4' would collapse into one and lose a row.
+       *
+       * After the pointer, not with the sentence: the note moves no pointer, so a tick on the
+       * sentence step would scrub a reader to a picture still pointing at the row above.
+       */
+      t.line(7).phase(`row ${String(i)}`);
       for (let s = 1; s <= half; s++) {
         cells++;
         const without = dp[i - 1]?.[s] ?? false;

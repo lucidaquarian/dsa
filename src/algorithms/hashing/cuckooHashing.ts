@@ -287,9 +287,12 @@ export const cuckooHashing = defineAlgorithm({
         }
       }
       seed++;
+      // A rebuild is the one turning point a run of this page has: everything placed under the
+      // old pair of hash functions is thrown away and laid down again under a new pair.
       t.line(L.reinsert)
         .say(`New hash functions (seed ${seed}). Re-insert all ${placed.length} keys from scratch.`)
-        .highlightCell([], 'compare');
+        .phase(`seed ${seed}`);
+      t.line(L.reinsert).highlightCell([], 'compare');
       for (const key of placed) if (!insert(key)) return false;
       return true;
     };
@@ -308,6 +311,11 @@ export const cuckooHashing = defineAlgorithm({
         .note('full');
     };
 
+    // Fill, then query: every key goes in — with a rebuild wherever a chain goes round in a
+    // circle — and two lookups follow. Those are the phases, and this is the first of them. It
+    // carries no sentence of its own, because the opening above is still the one on screen.
+    if (keys.length > 0) t.line(L.insert).phase('inserts');
+
     for (const key of keys) {
       placed.push(key);
       place(key);
@@ -315,6 +323,15 @@ export const cuckooHashing = defineAlgorithm({
     }
 
     t.pathCell([]);
+    // The inserts are done; what follows is the two reads that are the whole point of keeping a
+    // key to two homes. This one does need a sentence: the one left on screen is the last insert,
+    // which is what the tick says the run has finished doing.
+    t.line(L.lookup)
+      .say(
+        'The table is built. Now read from it: two slots answer for any key, T1 at h1 and T2 at ' +
+          'h2, whether the key is there or not.',
+      )
+      .phase('lookups');
     const present = keys[Math.floor(keys.length / 2)] ?? keys[0] ?? 0;
     const absent = (() => {
       for (let k = 10; k < 100; k++) if (!keys.includes(k)) return k;
