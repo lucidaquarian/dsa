@@ -48,12 +48,17 @@ export const jumpSearch = defineAlgorithm({
       )
       .auxiliary('search', 'map', { target, step, probes: 0 });
 
+    // The run has two regimes, and where it changes from one to the other is the thing worth
+    // marking: block probes that skip √n values at a time, and then a walk of the single block
+    // that could hold the target. Naming each block instead would be one label per step.
+    let opening = true;
     while (at < n) {
       const end = Math.min(at + step, n) - 1;
       probes++;
-      t.line(4)
-        .say(`The block ${String(at)}–${String(end)} ends with ${String(t.get(end))}.`)
-        .range('block', at, end);
+      t.line(4).say(`The block ${String(at)}–${String(end)} ends with ${String(t.get(end))}.`);
+      if (opening) t.phase('blocks');
+      opening = false;
+      t.range('block', at, end);
       t.highlight([end], 'compare');
       t.auxiliary('search', 'map', { target, step, probes, block: `${String(at)}–${String(end)}` });
 
@@ -91,7 +96,8 @@ export const jumpSearch = defineAlgorithm({
           'this block. Now walk it one value at a time — the block is only √n long, which is ' +
           'why the walk is affordable.',
       )
-      .highlight([], 'compare');
+      .phase('walk block');
+    t.highlight([], 'compare');
 
     for (let i = at; i <= end; i++) {
       probes++;

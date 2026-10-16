@@ -65,14 +65,19 @@ export const exponentialSearch = defineAlgorithm({
     }
 
     let bound = 1;
+    // Two different searches run one after the other here, and that changeover is the one place
+    // in the run a reader can be on either side of: the doubling that brackets the target, then
+    // the bisection inside the bracket. Naming each bound would be one label per step.
+    let opening = true;
     while (bound < n && t.get(bound) < target) {
       probes++;
-      t.line(5)
-        .say(
-          `${String(t.get(bound))} at index ${String(bound)} is still below ` +
-            `${String(target)}, so double the bound to ${String(bound * 2)}.`,
-        )
-        .highlight([bound], 'compare');
+      t.line(5).say(
+        `${String(t.get(bound))} at index ${String(bound)} is still below ` +
+          `${String(target)}, so double the bound to ${String(bound * 2)}.`,
+      );
+      if (opening) t.phase('doubling');
+      opening = false;
+      t.highlight([bound], 'compare');
       t.range('bound', 0, Math.min(bound, n - 1));
       t.auxiliary('search', 'map', { target, probes, bound: bound * 2 });
       bound *= 2;
@@ -98,7 +103,8 @@ export const exponentialSearch = defineAlgorithm({
                   `so nothing before index ${String(lo)} can hold it.`
                 : '.'),
       )
-      .range('bound', lo, hi);
+      .phase('bisect');
+    t.range('bound', lo, hi);
     t.highlight([], 'compare');
     t.highlight(
       [

@@ -302,12 +302,16 @@ export const rangeTree = defineAlgorithm({
     t.auxiliary('y at root', 'array', root.byY.map(name));
 
     windowCells = rectBorderCells(w, span);
+    // The two layers are the page's whole claim, and they are two stretches of the run rather
+    // than two steps of it: the x-descent settles which slabs can hold an answer, and only
+    // then does anything read a y. The scrubber has nothing else to divide the run by.
     t.line(11)
       .say(
         `The window is x ${w.x0}..${w.x1}, y ${w.y0}..${w.y1}, outlined in teal. A scan tests ` +
           `all ${plural(n, 'point')} against it. The tree answers the x half by structure alone.`,
       )
-      .panels(...paint());
+      .phase('x layer');
+    t.panels(...paint());
 
     const answer: number[] = [];
     const canonical: number[] = [];
@@ -368,6 +372,7 @@ export const rangeTree = defineAlgorithm({
       )
       .panels(...paint());
 
+    let openingSlab = true;
     for (const slot of canonical) {
       const node = nodeAt(nodes, slot);
       t.auxiliary('y-list', 'array', node.byY.map(name));
@@ -382,13 +387,15 @@ export const rangeTree = defineAlgorithm({
       }
       here = slab(node.x0, node.x1);
       testing = [];
-      t.line(14)
-        .say(
-          `Inside the slab x ${node.x0}..${node.x1} the list is already in y order: ` +
-            `${plural(node.byY.length, 'point')}. A binary search finds where y = ${w.y0} would ` +
-            `go: position ${lo}. Nothing before it can be in the window.`,
-        )
-        .panels(...paint());
+      t.line(14).say(
+        `Inside the slab x ${node.x0}..${node.x1} the list is already in y order: ` +
+          `${plural(node.byY.length, 'point')}. A binary search finds where y = ${w.y0} would ` +
+          `go: position ${lo}. Nothing before it can be in the window.`,
+      );
+      // Only the first slab opens the second layer; the slabs after it are steps inside it.
+      if (openingSlab) t.phase('y layer');
+      openingSlab = false;
+      t.panels(...paint());
 
       let taken = 0;
       for (let i = lo; i < node.byY.length; i++) {

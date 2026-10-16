@@ -92,12 +92,19 @@ export const binarySearchAnswer = defineAlgorithm({
       checks++;
       const ok = used <= days;
 
+      // Each capacity is a whole trial of the input — every package loaded in order — rather
+      // than a single step, so the capacity under test is what tells a reader where in the
+      // search they are. The step number cannot: the trials are all the same length. Abbreviated
+      // because this is the densest labelled page in the catalogue — up to eight trials, so the
+      // ticks sit about an eighth of the track apart, and `capacity 319` is too wide to fit
+      // inside that on a phone where `cap 319` is not.
       t.line(5)
         .say(
           `Try a capacity of ${String(mid)}. Loading greedily in order takes ${String(used)} ` +
             `${used === 1 ? 'day' : 'days'}.`,
         )
-        .aux(dayOf);
+        .phase(`cap ${String(mid)}`);
+      t.aux(dayOf);
       t.highlight([], 'compare');
       t.auxiliary('capacity', 'map', { trying: mid, 'days needed': used, allowed: days });
 

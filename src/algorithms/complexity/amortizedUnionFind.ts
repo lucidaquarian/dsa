@@ -79,9 +79,12 @@ export const amortizedUnionFind = defineAlgorithm({
       let hops = 0;
       let root = x;
       const walked: number[] = [x];
+      // One find is one phase. The first pays for the chain and every find after it is cheap
+      // because of that, so where the axis divides is the argument the page is making.
       t.line(2)
         .say(`find(${String(x)}): start at ${String(x)} and climb.`)
-        .pointer('x', id(x));
+        .phase(`find(${String(x)})`);
+      t.pointer('x', id(x));
       t.highlightNode([id(x)], 'active');
       while (parent[root] !== root) {
         root = parent[root] ?? root;

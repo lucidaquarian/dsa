@@ -60,12 +60,14 @@ export const growthRates = defineAlgorithm({
       GROWTH.forEach((f, row) => {
         const steps = f.steps(n);
         t.setCell(row, col, humanTime(steps, rate));
-        t.line(6)
-          .say(
-            `${f.name} at n = ${n.toLocaleString('en-GB')}: ` +
-              `${Number.isFinite(steps) ? Math.round(steps).toLocaleString('en-GB') : 'more than a double can hold'} steps.`,
-          )
-          .highlightCell([[row, col]], 'compare');
+        t.line(6).say(
+          `${f.name} at n = ${n.toLocaleString('en-GB')}: ` +
+            `${Number.isFinite(steps) ? Math.round(steps).toLocaleString('en-GB') : 'more than a double can hold'} steps.`,
+        );
+        // The column is the pass, so its first row carries the label: a position along this run
+        // is a size of input, which is the only coordinate the table has.
+        if (row === 0) t.phase(`n = ${heading(n)}`);
+        t.highlightCell([[row, col]], 'compare');
       });
       const fine = GROWTH.filter((f) => bearable(f.steps(n), rate));
       const gone = GROWTH.filter((f) => !bearable(f.steps(n), rate));

@@ -57,15 +57,18 @@ export const countSetBits = defineAlgorithm({
       const lowCol = bitsOf(value).lastIndexOf(1);
       const trailing = WIDTH - 1 - lowCol;
 
+      // One round per 1, so the rounds are the phases — and a round is named by the column it
+      // clears rather than by its number, because that is the part the step count cannot say.
       t.line(3)
         .say(
           `n is ${String(value)}, not 0, so there is at least one 1 left. The lowest of them is ` +
             `in the ${String(2 ** low)} column.`,
         )
-        .highlightCell(
-          Array.from({ length: trailing + 1 }, (_, k): CellRef => [0, lowCol + k]),
-          'compare',
-        );
+        .phase(`clear ${String(2 ** low)}`);
+      t.highlightCell(
+        Array.from({ length: trailing + 1 }, (_, k): CellRef => [0, lowCol + k]),
+        'compare',
+      );
 
       const want = bitsOf(value - 1);
       let first = true;

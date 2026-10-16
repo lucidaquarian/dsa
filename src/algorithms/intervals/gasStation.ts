@@ -61,12 +61,16 @@ export const gasStation = defineAlgorithm({
       const gain = gains[i] ?? 0;
       total += gain;
       tank += gain;
-      t.line(5)
-        .say(
-          `Station ${String(i)} gives ${String(gas[i] ?? 0)} and costs ${String(cost[i] ?? 0)}: ` +
-            `${gain >= 0 ? '+' : ''}${String(gain)}. Tank since ${String(start)}: ${String(tank)}.`,
-        )
-        .pointer('at', i);
+      t.line(5).say(
+        `Station ${String(i)} gives ${String(gas[i] ?? 0)} and costs ${String(cost[i] ?? 0)}: ` +
+          `${gain >= 0 ? '+' : ''}${String(gain)}. Tank since ${String(start)}: ${String(tank)}.`,
+      );
+      // One pass is one candidate start: everything between two resets is a single attempt, and
+      // this station is the first of the attempt now running. The label names the start being
+      // tested, which is what a position in this trace means — the station index alone says
+      // nothing about which run it belongs to.
+      if (i === start) t.phase(`from ${String(start)}`);
+      t.pointer('at', i);
       show(i);
       if (tank < 0) {
         resets++;

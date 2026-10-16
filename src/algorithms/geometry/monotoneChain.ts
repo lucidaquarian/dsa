@@ -110,11 +110,16 @@ export const monotoneChain = defineAlgorithm({
       chain.length = 0;
       const chainEdges: string[] = [];
       let count = 0;
+      // The two sweeps are the whole shape of this algorithm, and the halves are the only thing
+      // in the run the scrubber could name: the first candidate of each opens a half, and every
+      // candidate after it is a step inside the one already named.
+      let opening = true;
       for (const idx of sequence) {
         const candidate = pointAt(points, idx);
-        t.line(lines.step)
-          .say(`${labelFor(idx)} joins the ${half} hull.`)
-          .highlightNode([idFor(idx)], 'active');
+        t.line(lines.step).say(`${labelFor(idx)} joins the ${half} hull.`);
+        if (opening) t.phase(`${half} hull`);
+        opening = false;
+        t.highlightNode([idFor(idx)], 'active');
 
         for (;;) {
           if (chain.length < 2) break;

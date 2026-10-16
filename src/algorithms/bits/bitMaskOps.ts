@@ -99,6 +99,10 @@ export const bitMaskOps = defineAlgorithm({
       .highlightCell([[0, target]], 'compare');
 
     if (position === 0) {
+      // No phase note here, deliberately. On bit 0 there is nothing to walk, so the mask stage is
+      // this single step: a note on it would sit at 6.5% of the track with the next one 6.4%
+      // later, and the crowding rule in `StepAxis` would hide the second below `lg` and leave the
+      // axis reading one word at its own left end — the shape the 2-to-8 rule exists to refuse.
       t.line(2)
         .say('The mask is 1 << 0, which is just 1: it already sits in the rightmost column.')
         // Emitted, not merely armed, and with the same highlight the shifting branch ends on:
@@ -108,13 +112,16 @@ export const bitMaskOps = defineAlgorithm({
       for (let shift = 1; shift <= position; shift++) {
         const from = WIDTH - shift;
         const to = WIDTH - 1 - shift;
-        t.line(2)
-          .say(
-            `Shift ${String(shift)} of ${plural(position, 'shift')}: the mask's single 1 now ` +
-              `sits in the ${String(2 ** shift)} column rather than the ` +
-              `${String(2 ** (shift - 1))} column.`,
-          )
-          .setCell(maskRow, from, 0);
+        t.line(2).say(
+          `Shift ${String(shift)} of ${plural(position, 'shift')}: the mask's single 1 now ` +
+            `sits in the ${String(2 ** shift)} column rather than the ` +
+            `${String(2 ** (shift - 1))} column.`,
+        );
+        // A run that has to walk the mask left is in two halves — build the mask, then lay it
+        // against n — and the walk is the first of them, so the label goes on the shift that
+        // starts it. Bit 0 skips the walk and so goes unlabelled; see the branch above.
+        if (shift === 1) t.phase('build mask');
+        t.setCell(maskRow, from, 0);
         t.setCell(maskRow, to, 1);
       }
       t.line(2)
@@ -128,13 +135,14 @@ export const bitMaskOps = defineAlgorithm({
     if (clearing) {
       for (let i = 0; i < WIDTH; i++) {
         const flipped = i === target ? 0 : 1;
-        t.line(4)
-          .say(
-            i === target
-              ? `Inverting the mask turns its one 1 into a 0 — the only column that will be forced.`
-              : `Inverting the mask turns the ${String(2 ** (WIDTH - 1 - i))} column into a 1, so ANDing will leave n alone there.`,
-          )
-          .setCell(invRow, i, flipped);
+        t.line(4).say(
+          i === target
+            ? `Inverting the mask turns its one 1 into a 0 — the only column that will be forced.`
+            : `Inverting the mask turns the ${String(2 ** (WIDTH - 1 - i))} column into a 1, so ANDing will leave n alone there.`,
+        );
+        // Clearing is the one action with a middle phase: the mask is rewritten before it is used.
+        if (i === 0) t.phase('invert');
+        t.setCell(invRow, i, flipped);
       }
       t.highlightCell([[invRow, target]], 'compare');
     }
@@ -147,20 +155,22 @@ export const bitMaskOps = defineAlgorithm({
         [clearing ? invRow : maskRow, i],
       ];
       const columnPlace = 2 ** (WIDTH - 1 - i);
-      t.line(line)
-        .say(
-          i === target
-            ? `The ${String(columnPlace)} column is the one the mask picks out: ` +
-                `${String(source1)} becomes ${String(bit)}.`
-            : // AND's neutral element is 1, not 0, so a plain mask of zeroes is neutral under
-              // OR and XOR but destructive under AND: `check` wipes every other column out.
-              action === 'check'
-              ? `The mask holds 0 in the ${String(columnPlace)} column, and 0 AND anything is 0, ` +
-                `so the ${String(source1)} in n is discarded rather than copied down.`
-              : `The mask is neutral in the ${String(columnPlace)} column, so the ` +
-                `${String(source1)} in n is copied straight down.`,
-        )
-        .highlightCell([...sources, [outRow, i] as CellRef], 'compare');
+      t.line(line).say(
+        i === target
+          ? `The ${String(columnPlace)} column is the one the mask picks out: ` +
+              `${String(source1)} becomes ${String(bit)}.`
+          : // AND's neutral element is 1, not 0, so a plain mask of zeroes is neutral under
+            // OR and XOR but destructive under AND: `check` wipes every other column out.
+            action === 'check'
+            ? `The mask holds 0 in the ${String(columnPlace)} column, and 0 AND anything is 0, ` +
+              `so the ${String(source1)} in n is discarded rather than copied down.`
+            : `The mask is neutral in the ${String(columnPlace)} column, so the ` +
+              `${String(source1)} in n is copied straight down.`,
+      );
+      // The second phase, labelled with the expression it is working through rather than with
+      // the word 'apply': the formula is the one thing that differs between the four actions.
+      if (i === 0) t.phase(RESULT_LABEL[action] ?? 'result');
+      t.highlightCell([...sources, [outRow, i] as CellRef], 'compare');
       t.setCell(outRow, i, bit);
       t.dependency([outRow, i], sources);
     }
