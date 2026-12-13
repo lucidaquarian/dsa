@@ -1,7 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router';
 import { registry } from '@/algorithms';
 import { nextInCurriculum, positionInStage } from '@/engine/curriculum';
+import type { ReferenceTab } from '@/hooks/useReferencePanel';
+import { REFERENCE_TABS, useReferencePanel } from '@/hooks/useReferencePanel';
 import type { AlgorithmMeta } from '@/engine/registry';
 import { CodePanel } from './CodePanel';
 import { ComplexityBadge } from './ComplexityBadge';
@@ -11,9 +13,8 @@ import { InputForm, useStagedInput } from './InputButton';
 // The markdown stack is only needed once the explainer has actually been asked for.
 const LearnPanel = lazy(() => import('@/components/LearnPanel'));
 
-const TABS = ['code', 'learn', 'input'] as const;
-type Tab = (typeof TABS)[number];
-const LABEL: Record<Tab, string> = { code: 'Code', learn: 'Explainer', input: 'Input' };
+const TABS = REFERENCE_TABS;
+const LABEL: Record<ReferenceTab, string> = { code: 'Code', learn: 'Explainer', input: 'Input' };
 
 interface Props {
   algorithm: AlgorithmMeta;
@@ -40,9 +41,11 @@ interface Props {
  * code, so it keeps `CodeLine`, the drawer and the popover, and this does not render at all.
  */
 export function ReferencePanel({ algorithm, activeLine }: Props) {
-  const [tab, setTab] = useState<Tab>('code');
+  // Not `useState`: the page renders 'Loading…' over this card while the next trace is built, so
+  // state held here is lost on every move to another algorithm.
+  const { view, setOpen, setTab } = useReferencePanel();
+  const { open, tab } = view;
   const staging = useStagedInput();
-  const [open, setOpen] = useState(true);
   const place = positionInStage(algorithm.id);
   const nextId = nextInCurriculum(algorithm.id);
   const next = nextId === undefined ? undefined : registry.byId(nextId);
