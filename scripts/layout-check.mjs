@@ -15,10 +15,9 @@
  *
  * Usage: node scripts/layout-check.mjs [--port 4319] [--no-build] [--only <route>] [--keep-server]
  */
-import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { chromiumLaunchOptions } from './browser.mjs';
+import { build, chromiumLaunchOptions, serve, stop } from './browser.mjs';
 
 const args = process.argv.slice(2);
 /**
@@ -122,60 +121,6 @@ const checks = [];
 function check(label, ok, detail) {
   checks.push(label);
   if (!ok) failures.push(`${label}: ${detail}`);
-}
-
-/**
- * Build, then serve.
- *
- * `vite preview` serves whatever is in `dist/`, which is gitignored — so without the build a
- * fresh clone fails at startup, and a stale `dist` is measured silently as if it were current.
- * The header said this script builds the app; it did not. `--no-build` is for a tight loop
- * where the caller knows the build is fresh.
- */
-async function build() {
-  if (args.includes('--no-build')) return;
-  /** @type {Promise<void>} */
-  const built = new Promise((resolve, reject) => {
-    const proc = spawn('npx', ['vite', 'build'], { stdio: ['ignore', 'ignore', 'pipe'] });
-    let stderr = '';
-    proc.stderr.on('data', (d) => (stderr += String(d)));
-    proc.on('exit', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`vite build exited with ${String(code)}\n${stderr.slice(-2000)}`));
-    });
-  });
-  await built;
-}
-
-async function serve() {
-  const server = spawn(
-    'npx',
-    ['vite', 'preview', '--port', String(port), '--host', '127.0.0.1', '--strictPort'],
-    // Its own process group, so the whole tree goes when it is killed: `npx` forks the real
-    // server, and killing the wrapper alone leaves that child holding the port and this
-    // script's stdio pipes open — which is what kept the event loop alive after the last
-    // check had already passed.
-    { stdio: ['ignore', 'pipe', 'pipe'], detached: true },
-  );
-  const dead = new Promise((_, reject) => {
-    server.on('exit', (code) => {
-      reject(new Error(`preview server exited with ${String(code ?? 'signal')}`));
-    });
-  });
-  const up = (async () => {
-    for (let i = 0; i < 100; i++) {
-      try {
-        const res = await fetch(base, { signal: AbortSignal.timeout(500) });
-        if (res.ok) return;
-      } catch {
-        /* not yet */
-      }
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    throw new Error(`preview server did not answer on ${base}`);
-  })();
-  await Promise.race([up, dead]);
-  return server;
 }
 
 /** @param {import('playwright-core').Locator} locator */
@@ -337,6 +282,14 @@ async function stepPage(page, size, at) {
 
   check(`${at}: the drawing is on screen`, canvas !== null, 'no canvas box');
   check(`${at}: the sentence is on screen`, band !== null, 'no step band box');
+  /*
+   * The transport was in the condition below without a check of its own, so a page that stopped
+   * rendering it skipped every assertion after this line — the whole-screen rule, the code pane,
+   * the phase axis, the tap targets — and the run still printed `all passed`. The two above it
+   * were already guarded this way; this one was the gap, and it is the worst kind, because the
+   * instrument reports success precisely when the thing it measures has gone.
+   */
+  check(`${at}: the transport is on screen`, transport !== null, 'no playback controls box');
   if (canvas === null || band === null || transport === null) return;
 
   // The one card that must never be scrolled apart: both inside the first screenful.
@@ -582,9 +535,9 @@ async function main() {
   if (routes.length === 0) throw new Error(`--only ${only} matches no route`);
 
   step('building');
-  await build();
+  await build(args.includes('--no-build'));
   step('starting the preview server');
-  const server = await serve();
+  const server = await serve(port);
   step('server up');
   // Nothing here needs the network, and in a sandbox that refuses egress Chromium's own startup
   // calls — the component updater, the connectivity check to www.google.com — stall the launch
@@ -650,8 +603,8 @@ async function main() {
     await browser.close();
     if (args.includes('--keep-server')) {
       console.log(`preview server left running on ${base}`);
-    } else if (server.pid !== undefined) {
-      process.kill(-server.pid, 'SIGTERM');
+    } else {
+      stop(server);
     }
   }
 
