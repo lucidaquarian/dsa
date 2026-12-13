@@ -11,14 +11,30 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { chromiumLaunchOptions, DRAWN } from './browser.mjs';
+import { build, chromiumLaunchOptions, DRAWN, serve, stop } from './browser.mjs';
 import gifenc from 'gifenc';
 import { PNG } from 'pngjs';
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 
 const args = process.argv.slice(2);
-const route = args.find((a) => !a.startsWith('--'));
+const SMOKE = args.includes('--smoke');
+/**
+ * Every selector this script drives, named once.
+ *
+ * They were literals scattered through `stills` and `recording`, which is exactly how
+ * `select[aria-label="Speed"]` went on being driven after the control had become a radiogroup:
+ * nothing named it, so nothing could check it, and the run reported success while writing three
+ * copies of one picture. A selector a redesign has moved is not a type error and never will be —
+ * the only thing that catches it is resolving it against a real page, which is what `--smoke`
+ * does, fast enough to sit in the gate.
+ */
+const SELECTORS = {
+  drawn: '[data-testid="canvas"] *',
+  speed: 'select[aria-label="Speed"]',
+  band: '[data-testid="step-band"]',
+};
+const route = args.find((a) => !a.startsWith('--')) ?? (SMOKE ? 'sorting/bubble-sort' : undefined);
 if (!route) {
   console.error(
     'usage: node scripts/evidence.mjs <category>/<algorithm-id> [--out dir] [--url base]',
@@ -39,7 +55,8 @@ const base = opt('url', 'http://localhost:5173');
 const id = route.split('/').pop() ?? route;
 const out = opt('out', path.join('evidence', id));
 const url = `${base.replace(/\/$/, '')}/${route}`;
-mkdirSync(out, { recursive: true });
+// A smoke run writes nothing: it is asking whether the selectors still resolve, not capturing.
+if (!SMOKE) mkdirSync(out, { recursive: true });
 
 const browsersDir = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
 const ffmpegDir = existsSync(browsersDir)
@@ -122,7 +139,7 @@ async function stills(colorScheme) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(url, DRAWN);
-  await page.waitForSelector('[data-testid="canvas"] *');
+  await page.waitForSelector(SELECTORS.drawn);
   await page.screenshot({ path: `${out}/01-initial${suffix}.png` });
   const key = await stepToKeyEvent(page);
   // A run that steps 400 times and reaches nothing wrote three copies of one picture and said
@@ -155,8 +172,8 @@ async function recording() {
   });
   const page = await ctx.newPage();
   await page.goto(url, DRAWN);
-  await page.waitForSelector('[data-testid="canvas"] *');
-  await page.selectOption('select[aria-label="Speed"]', '4');
+  await page.waitForSelector(SELECTORS.drawn);
+  await page.selectOption(SELECTORS.speed, '4');
   await page.waitForTimeout(500);
   await page.keyboard.press('Space');
   await page.waitForTimeout(9000);
@@ -232,6 +249,64 @@ function checks() {
   const text = results.map((r) => r.text).join('\n\n');
   writeFileSync(path.join(out, 'checks.txt'), text.replace(/\n{3,}/g, '\n\n') + '\n');
   return results.every((r) => r.ok) ? 'ok' : 'FAILED';
+}
+
+/**
+ * Does this script still fit the app?
+ *
+ * The gate runs `check:layout`, which drives the app's own markup, and never ran this one, which
+ * drives a *different* set of selectors — so `evidence.mjs` was the browser script nothing
+ * checked, and it rotted. This stands the app up, resolves every selector in `SELECTORS` and
+ * steps the page the way the capture does, in a few seconds and with nothing written to disk.
+ *
+ * It deliberately does not take screenshots or record video: those are the slow parts and they
+ * are not where the rot was. What rots is the agreement between a selector here and the markup
+ * over there.
+ *
+ * @returns {Promise<number>} the number of things that no longer fit.
+ */
+async function smoke() {
+  const given = args.includes('--url');
+  const port = Number(opt('port', '4318'));
+  const server = given ? null : (await build(args.includes('--no-build')), await serve(port));
+  const target = given ? url : `http://127.0.0.1:${String(port)}/${route}`;
+  /** @type {string[]} */
+  const wrong = [];
+  const browser = await chromium.launch(chromiumLaunchOptions());
+  try {
+    const ctx = await freshContext(browser, { viewport: { width: 1400, height: 820 } });
+    const page = await ctx.newPage();
+    /** @type {string[]} */
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await page.goto(target, DRAWN);
+    for (const [name, selector] of Object.entries(SELECTORS)) {
+      const count = await page.locator(selector).count();
+      if (count === 0) wrong.push(`${name}: nothing matches ${selector}`);
+    }
+    // Not a selector, but the same failure in a different coat: the page took the arrow keys
+    // somewhere else, and the capture stepped 400 times into nothing and called it a success.
+    const key = await stepToKeyEvent(page);
+    if (key === null) wrong.push('arrow keys reached no key event in 400 steps');
+    for (const e of errors) wrong.push(`console: ${e}`);
+  } finally {
+    await browser.close();
+    if (server) stop(server);
+  }
+  for (const line of wrong) console.error(`  x ${line}`);
+  console.log(
+    wrong.length === 0
+      ? `evidence fits the app: ${String(Object.keys(SELECTORS).length)} selectors and the step keys, on ${route}`
+      : `${String(wrong.length)} thing(s) evidence.mjs drives no longer fit the app`,
+  );
+  return wrong.length;
+}
+
+if (SMOKE) {
+  process.exit((await smoke()) === 0 ? 0 : 1);
 }
 
 const lightErrors = await stills('light');

@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:layout": "node scripts/layout-check.mjs",
+    "check:evidence": "node scripts/evidence.mjs --smoke",
     "prepare": "husky",
     "evidence": "node scripts/evidence.mjs"
   },

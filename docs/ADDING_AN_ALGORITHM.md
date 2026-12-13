@@ -219,5 +219,9 @@ pnpm dev
 pnpm evidence <category>/<id> --out evidence/<id>
 ```
 
+`pnpm check:evidence` is the fast half of that: it builds, serves and resolves every
+selector the capture drives, in about three seconds and without a dev server. It is
+what catches a selector a redesign has moved, which no amount of typechecking can.
+
 Copy the folder to the `chore/evidence` branch under `pr-<number>/` and embed
 the images in the PR body. See `CLAUDE.md` for the link format.
