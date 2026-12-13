@@ -16,9 +16,9 @@
  * Usage: node scripts/layout-check.mjs [--port 4319] [--keep-server]
  */
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync } from 'node:fs';
-import path from 'node:path';
+import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { chromiumLaunchOptions } from './browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -27,11 +27,6 @@ const opt = (name, fallback) => {
 };
 const port = Number(opt('port', '4319'));
 const base = `http://127.0.0.1:${String(port)}`;
-
-const browsersDir = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-const executablePath =
-  process.env.CHROMIUM_PATH ??
-  (existsSync(path.join(browsersDir, 'chromium')) ? path.join(browsersDir, 'chromium') : undefined);
 
 /** The widths the layout was designed against: phone, tablet, laptop, desktop. */
 const WIDTHS = [
@@ -265,33 +260,7 @@ async function main() {
   // until something gives up. A layout check that depends on how a proxy refuses a connection is
   // not a layout check, so the browser is told not to make them and the resolver is blackholed.
   step('launching the browser');
-  const browser = await chromium.launch({
-    executablePath,
-    args: [
-      '--disable-background-networking',
-      '--disable-component-update',
-      '--disable-domain-reliability',
-      '--disable-sync',
-      '--disable-default-apps',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--no-proxy-server',
-    ],
-    // And the proxy out of its environment: the flags above are not enough on their own, because
-    // Chromium inherits HTTPS_PROXY from this shell and its connectivity check then blocks inside
-    // a proxy that refuses it. The page under test is served from 127.0.0.1 and needs none of it.
-    env: {
-      ...process.env,
-      HTTP_PROXY: '',
-      HTTPS_PROXY: '',
-      ALL_PROXY: '',
-      http_proxy: '',
-      https_proxy: '',
-      all_proxy: '',
-      NO_PROXY: '127.0.0.1,localhost',
-      no_proxy: '127.0.0.1,localhost',
-    },
-  });
+  const browser = await chromium.launch(chromiumLaunchOptions());
   let axisSeen = false;
   try {
     for (const size of WIDTHS) {
