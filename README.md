@@ -66,10 +66,19 @@ The whole app is a static bundle — no server, no database, no secrets — so i
 pnpm deploy:site
 ```
 
-`wrangler.jsonc` holds the one line that matters, `not_found_handling:
+It publishes to **dsa.abineshsolairaj.com**, named in `wrangler.jsonc` rather
+than attached through the Cloudflare dashboard, so the repository says where it
+deploys. `wrangler deploy` creates the DNS record itself, since the zone is
+already on Cloudflare — it refuses if a CNAME for `dsa` exists already, so
+delete that first.
+
+The other line that matters is `not_found_handling:
 "single-page-application"`. Routing is client-side, so without it a hard refresh
 or a shared link on any page but the root would 404 — the site would look
 perfect until somebody sent someone else a link.
+
+There is no `workers.dev` address: a second public copy of the same site is a
+duplicate to be indexed, linked to and forgotten.
 
 A subdomain serves from the root, which is already the default: `base` in
 `vite.config.ts` falls back to `/`. Set `BASE_PATH` only when building for a

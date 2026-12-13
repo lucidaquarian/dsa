@@ -4,6 +4,27 @@
   "compatibility_date": "2026-12-13",
 
   /*
+   * Where this publishes, said here rather than clicked in a dashboard.
+   *
+   * `name` above only decides the free `dsa.<subdomain>.workers.dev` address; it has nothing to
+   * do with this hostname, and the resemblance is a coincidence of naming the Worker after the
+   * repository. Attaching the domain through the Cloudflare UI works just as well, but then the
+   * only record of where this deploys lives in an account nobody reading the repository can see.
+   *
+   * `custom_domain` makes `wrangler deploy` create the DNS record itself, because the zone is
+   * already on Cloudflare. It will refuse if a CNAME for `dsa` already exists — delete that
+   * first; the error does not say so plainly.
+   */
+  "routes": [{ "pattern": "dsa.abineshsolairaj.com", "custom_domain": true }],
+
+  /*
+   * No second public address. Left on, the same site answers at
+   * `dsa.<subdomain>.workers.dev` as well, which is a duplicate to be indexed, linked to and
+   * forgotten about.
+   */
+  "workers_dev": false,
+
+  /*
    * Assets only: there is no Worker script, because there is nothing for one to do. The whole app
    * is a static bundle — no server, no database, no secrets — so every request is a file lookup,
    * and Cloudflare serves those without invoking anything. That is also why the free plan's
