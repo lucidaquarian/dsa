@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { registry } from '@/algorithms';
@@ -51,6 +51,7 @@ describe('a category card and the page behind it', () => {
 
   it('opens that section of the sidebar, so the index and the list agree', () => {
     render(<App initialPath="/heap" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
     const nav = screen.getByRole('navigation', { name: 'Algorithms' });
     expect(within(nav).getByRole('button', { name: /^Heaps/ })).toHaveAttribute(
       'aria-expanded',

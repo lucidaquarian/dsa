@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { LearnPanel } from '@/components/LearnPanel';
 
-describe('Learn tab', () => {
+describe('Explainer tab', () => {
   it('switches between the code panel and the explainer', async () => {
     render(<App initialPath="/sorting/bubble-sort?seed=2" />);
     expect(screen.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('code-panel')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Learn' }));
-    expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Explainer' }));
+    expect(screen.getByRole('tab', { name: 'Explainer' })).toHaveAttribute('aria-selected', 'true');
     const panel = await screen.findByTestId('learn-panel');
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveTextContent(/Intuition/);

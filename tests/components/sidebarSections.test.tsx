@@ -7,10 +7,25 @@ import { resetOpenSections } from '@/hooks/useOpenSections';
 
 const STORAGE_KEY = 'algogarden.sections';
 
+/**
+ * The catalogue, opened if it is not already.
+ *
+ * It used to stand in a column of its own at desktop width, so a test could read it straight
+ * after rendering. It is a sheet at every width now — the drawing gets that column — so reading
+ * it means opening it first. Idempotent, so a test that has already opened it gets the same nav.
+ */
+function catalogue(): HTMLElement {
+  const open = screen.queryByRole('navigation', { name: 'Algorithms' });
+  if (open) return open;
+  fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+  return screen.getByRole('navigation', { name: 'Algorithms' });
+}
+
 /** The section toggle for a category, found by its accessible name rather than by test id. */
 function header(category: Category): HTMLElement {
-  const nav = screen.getByRole('navigation', { name: 'Algorithms' });
-  return within(nav).getByRole('button', { name: new RegExp(`^${CATEGORY_LABELS[category]}`) });
+  return within(catalogue()).getByRole('button', {
+    name: new RegExp(`^${CATEGORY_LABELS[category]}`),
+  });
 }
 
 describe('sidebar sections', () => {
@@ -23,7 +38,7 @@ describe('sidebar sections', () => {
 
   it('starts closed, so the sidebar is a list of sections rather than every page', () => {
     render(<App initialPath="/" />);
-    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    const nav = catalogue();
     // Only the three Explore links are reachable; none of the 299 algorithm links are.
     expect(within(nav).getAllByRole('link')).toHaveLength(3);
     expect(within(nav).getAllByRole('button')).toHaveLength(registry.byCategory().length);
@@ -35,7 +50,7 @@ describe('sidebar sections', () => {
     fireEvent.click(header('sorting'));
     expect(header('sorting')).toHaveAttribute('aria-expanded', 'true');
     expect(header('graph')).toHaveAttribute('aria-expanded', 'false');
-    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    const nav = catalogue();
     expect(within(nav).getByRole('link', { name: 'Bubble sort' })).toBeInTheDocument();
     // A closed section's links stay out of the accessibility tree, not merely out of sight.
     expect(within(nav).queryByRole('link', { name: 'Depth-first search' })).toBeNull();
@@ -83,7 +98,7 @@ describe('sidebar sections', () => {
    */
   it('keeps a closed section to one row rather than repeating the card summary in ink', () => {
     render(<App initialPath="/" />);
-    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    const nav = catalogue();
     for (const { category } of registry.byCategory()) {
       // jsdom loads no stylesheet, so `toBeVisible` cannot tell `sr-only` from ink. The class
       // is the mechanism that hides it, so assert on that rather than on a computed style
@@ -103,7 +118,7 @@ describe('sidebar sections', () => {
   it('brings the summary into ink when its own section opens', () => {
     render(<App initialPath="/" />);
     fireEvent.click(header('heap'));
-    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    const nav = catalogue();
     expect(within(nav).getByText(CATEGORY_SUMMARIES.heap).className).not.toContain('sr-only');
     // Opening one section does not bring back the other sixteen sentences.
     expect(within(nav).getByText(CATEGORY_SUMMARIES.graph).className).toContain('sr-only');
@@ -119,7 +134,7 @@ describe('sidebar sections', () => {
     const headings = screen.getAllByRole('heading');
     expect(headings[0]?.tagName).toBe('H1');
     expect(headings[0]).toHaveTextContent(/Watch algorithms/);
-    const nav = screen.getByRole('navigation', { name: 'Algorithms' });
+    const nav = catalogue();
     expect(within(nav).queryAllByRole('heading')).toHaveLength(0);
   });
 
@@ -143,6 +158,7 @@ describe('sidebar sections', () => {
 describe('the search box on a dead end', () => {
   it('names the nearest page rather than leaving an empty panel', async () => {
     render(<App initialPath="/" />);
+    catalogue();
     fireEvent.change(
       screen.getAllByRole('searchbox', { name: 'Search algorithms' })[0] as Element,
       {
@@ -159,6 +175,7 @@ describe('the search box on a dead end', () => {
 
   it('says only that nothing matched when nothing is close', () => {
     render(<App initialPath="/" />);
+    catalogue();
     fireEvent.change(
       screen.getAllByRole('searchbox', { name: 'Search algorithms' })[0] as Element,
       {

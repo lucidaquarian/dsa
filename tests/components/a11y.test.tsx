@@ -112,17 +112,26 @@ describe('accessibility', () => {
     fireEvent.keyDown(listing, { key: 'End' });
     expect(controller.getState().cursor).toBe(5);
 
-    // The Code and Learn tabs own their arrows as well.
+    // The Code, Explainer and Input tabs own their arrows as well.
     const code = screen.getByRole('tab', { name: 'Code' });
     code.focus();
     fireEvent.keyDown(code, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Explainer' })).toHaveAttribute('aria-selected', 'true');
+    expect(controller.getState().cursor).toBe(5);
+
+    // So does the speed group, which is a row of radios rather than a dropdown.
+    const once = screen.getByRole('radio', { name: 'Speed 1 times' });
+    once.focus();
+    fireEvent.keyDown(once, { key: 'ArrowRight' });
+    expect(controller.getState().speed).toBe(2);
     expect(controller.getState().cursor).toBe(5);
   });
 
   it('keeps focus on the size slider while it is being dragged with the keyboard', async () => {
     render(<App initialPath="/sorting/bubble-sort?seed=3" />);
     await screen.findByRole('heading', { name: 'Bubble sort' });
+    // The input panel is a tab of the reference panel now, not a card of its own.
+    fireEvent.click(screen.getByRole('tab', { name: 'Input' }));
     const slider = screen.getByRole('slider', { name: 'Values size' });
     slider.focus();
     fireEvent.change(slider, { target: { value: '10' } });
