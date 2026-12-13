@@ -91,18 +91,50 @@ const KEY_TYPES = new Set([
 ]);
 
 /**
+ * Second choice, used only when a page offers none of the above.
+ *
+ * Measured over the catalogue: 84 of the 299 pages reach no `KEY_TYPES` event carrying a line, so
+ * `pnpm evidence` could not take a step screenshot on better than a quarter of the app. None of
+ * them ran out of steps — not one was a near miss — so the budget was never the constraint; the
+ * list was, and it had stopped keeping up with the event vocabulary. `highlightNode` was in it
+ * while `highlightCell` and `highlightEdge` were not.
+ *
+ * Kept as a second tier rather than merged into the first, because merging moves the captured
+ * frame on 78 pages that already worked, and moves it the wrong way: bubble sort would show a
+ * pointer sliding at step 2 instead of the swap at step 4. These four are what a page has when it
+ * has nothing better, not what any page should be shown doing.
+ *
+ * It rescues 45. The remaining 39 — `bucket-sort`, `radix-sort`, `skip-list` and the like — emit
+ * only `note`, `panels` and `auxiliary` against a line, because their interesting moments really
+ * are panel updates. What their step screenshot should show is a question about the capture, not
+ * a missing word here, and `docs/TEST_BACKLOG.md` says so.
+ */
+const FALLBACK_TYPES = new Set(['pointer', 'highlightCell', 'highlightEdge', 'compare']);
+
+/**
  * @param {import('playwright-core').Page} page
  * @returns {Promise<string | null>} the key event reached, or null if 400 steps reached none.
  */
 async function stepToKeyEvent(page) {
-  for (let i = 0; i < 400; i++) {
-    await page.keyboard.press('ArrowRight');
-    const type = await page.evaluate(
+  const typeNow = () =>
+    page.evaluate(
       () => document.querySelector('[data-event-type]')?.getAttribute('data-event-type') ?? '',
     );
+  /** The first second-choice moment seen, to come back to if nothing better turns up. */
+  let fallback = null;
+  for (let i = 0; i < 400; i++) {
+    await page.keyboard.press('ArrowRight');
+    const type = await typeNow();
+    // A first-choice moment wins the instant it appears, so a page that has one is captured
+    // exactly where it was captured before this fallback existed.
     if (KEY_TYPES.has(type)) return type;
+    if (fallback === null && FALLBACK_TYPES.has(type)) fallback = { at: i, type };
   }
-  return null;
+  if (fallback === null) return null;
+  // Walked past it looking for something better and found none, so go back to it.
+  await page.keyboard.press('Home');
+  for (let i = 0; i <= fallback.at; i++) await page.keyboard.press('ArrowRight');
+  return fallback.type;
 }
 
 /**
