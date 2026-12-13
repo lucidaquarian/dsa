@@ -7,6 +7,12 @@ export interface Tick {
   label: string;
 }
 
+/**
+ * One character's share of a phone's track, measured: the old flat 9% over the six characters
+ * it was calibrated for.
+ */
+const PER_CHARACTER = 0.015;
+
 /** The most ticks a 240px-wide axis can label without the words running into each other. */
 const MOST = 8;
 
@@ -104,19 +110,35 @@ export function StepAxis({ ticks, total, thumb }: { ticks: Tick[]; total: number
      * Measured by `scripts/layout-check.mjs`, which reads the label boxes out of Chromium.
      *
      * So a label closer than a label's width to the last one kept is dropped below `lg` and kept
-     * above it, which is the one place a percentage can stand in for a measurement: 9% of a
-     * phone's track is about the 32px a label needs, and 9% of a desktop's is far more than it,
-     * so nothing legible is lost at the top end. The tick is dropped whole rather than left as a
-     * bare rule, because a rule with no word against it says less than the gap it leaves.
+     * above it, which is the one place a percentage can stand in for a measurement: on a phone's
+     * track a character is about 1.5% of the width, and on a desktop's it is far less, so nothing
+     * legible is lost at the top end. The tick is dropped whole rather than left as a bare rule,
+     * because a rule with no word against it says less than the gap it leaves.
+     *
+     * The gap is the width of the label that has to fit in it, not a flat figure. It was 9% for
+     * every label, which is right for about six characters and wrong for the rest — labels run to
+     * twelve. `bucket-sort`'s "sort buckets" and "read out" sat eighteen pixels on top of each
+     * other at 390px, and the check never saw it because it only ever loaded `comb-sort`, whose
+     * labels are short. Nine percent is now simply the six-character case.
      */
     const out: (Tick & { pc: number; crowded: boolean })[] = [];
     let lastKept = -1;
+    let lastLabel = '';
     for (const tick of ticks) {
       if (tick.at > total) continue;
       const pc = tick.at / total;
-      const crowded = lastKept >= 0 && pc - lastKept < 0.09;
-      if (!crowded) lastKept = pc;
+      const crowded = lastKept >= 0 && pc - lastKept < lastLabel.length * PER_CHARACTER;
+      if (!crowded) {
+        lastKept = pc;
+        lastLabel = tick.label;
+      }
       out.push({ ...tick, pc, crowded });
+    }
+    // One label is not an axis, for the same reason one phase is not: it names a boundary
+    // without dividing anything. Where crowding leaves fewer than two standing, the narrow
+    // screen gets none and the wide screen still gets them all.
+    if (out.filter((tick) => !tick.crowded).length < 2) {
+      return out.map((tick) => ({ ...tick, crowded: true }));
     }
     return out;
   }, [ticks, total]);

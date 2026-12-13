@@ -13,7 +13,7 @@
  * It asserts geometry, not pixels. There are no baseline images to go stale, and nothing here
  * fails because a colour moved by one step — a layout check that cries wolf gets switched off.
  *
- * Usage: node scripts/layout-check.mjs [--port 4319] [--keep-server]
+ * Usage: node scripts/layout-check.mjs [--port 4319] [--no-build] [--only <route>] [--keep-server]
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -39,11 +39,65 @@ const WIDTHS = [
 /** Where the breakpoint is in `index.css`: Tailwind's `lg`. */
 const LG = 1024;
 
+/**
+ * Every route the app has, and one algorithm page per renderer.
+ *
+ * It used to read one route. The algorithm pages here are chosen by `structure` rather than by
+ * name, because each renderer lays its drawing out differently: a tree that overflows its card
+ * at 390px is invisible to a check that only ever loads an array page. `ready` is the selector
+ * that says the route has drawn — waiting on the network instead would wait on requests that,
+ * in a sandbox with egress refused, never settle.
+ */
+const ROUTES = [
+  { name: 'home', path: '/', kind: 'shell' },
+  { name: 'curriculum', path: '/curriculum', kind: 'shell' },
+  { name: 'category', path: '/sorting', kind: 'shell' },
+  { name: 'race', path: '/race', kind: 'shell', ready: '[data-testid="race-lanes"]' },
+  { name: 'editor', path: '/graph-editor', kind: 'shell', ready: '[data-testid="editor-canvas"]' },
+  { name: 'gallery', path: '/gallery', kind: 'shell', ready: '[data-testid="array-renderer"]' },
+  // Comb sort, because its notes read as phases, so the axis has labels to measure.
+  { name: 'array', path: '/sorting/comb-sort?seed=1', kind: 'algorithm', axis: true },
+  { name: 'tree', path: '/tree/bst-insert?seed=1', kind: 'algorithm' },
+  { name: 'graph', path: '/graph/dijkstra?seed=1', kind: 'algorithm' },
+  { name: 'grid', path: '/array/matrix-transpose?seed=1', kind: 'algorithm' },
+  { name: 'hash', path: '/hashing/hash-division?seed=1', kind: 'algorithm' },
+  { name: 'linked', path: '/linked-list/linked-list-traverse?seed=1', kind: 'algorithm' },
+  { name: 'composite', path: '/sorting/bucket-sort?seed=1', kind: 'algorithm' },
+];
+
+/** The rail that replaced the 240px catalogue column, and the sheet that replaced its contents. */
+const RAIL_MAX = 64;
+const SHEET_MAX = 380;
+
+/** `1 routes` in a summary line reads as a bug in the script rather than as a count. */
+const plural = (n, noun) => `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
+
 const failures = [];
 const checks = [];
 function check(label, ok, detail) {
   checks.push(label);
   if (!ok) failures.push(`${label}: ${detail}`);
+}
+
+/**
+ * Build, then serve.
+ *
+ * `vite preview` serves whatever is in `dist/`, which is gitignored — so without the build a
+ * fresh clone fails at startup, and a stale `dist` is measured silently as if it were current.
+ * The header said this script builds the app; it did not. `--no-build` is for a tight loop
+ * where the caller knows the build is fresh.
+ */
+async function build() {
+  if (args.includes('--no-build')) return;
+  await new Promise((resolve, reject) => {
+    const proc = spawn('npx', ['vite', 'build'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    proc.stderr.on('data', (d) => (stderr += String(d)));
+    proc.on('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`vite build exited with ${String(code)}\n${stderr.slice(-2000)}`));
+    });
+  });
 }
 
 async function serve() {
@@ -85,14 +139,113 @@ const box = async (locator) => {
 const visible = async (locator) =>
   (await locator.count()) > 0 && (await locator.first().isVisible());
 
+const overflowOf = (page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/**
+ * What every route owes, whatever it draws inside.
+ *
+ * These were checked on the algorithm page alone, which left the other six routes measured at no
+ * width — and the catalogue column they all carried was the thing the shell change removed.
+ */
+async function shell(page, size, at) {
+  const main = await box(page.getByRole('main'));
+  check(`${at}: the main landmark is on screen`, main !== null, 'no main box');
+
+  const overflow = await overflowOf(page);
+  check(`${at}: nothing scrolls sideways`, overflow <= 1, `${String(overflow)}px of overflow`);
+
+  // The catalogue is a sheet at every width now, so nothing of it stands beside the page unasked.
+  check(
+    `${at}: the catalogue is not a column`,
+    (await page.getByRole('navigation', { name: 'Algorithms' }).count()) === 0,
+    'the algorithm list is in the document with the sheet closed',
+  );
+
+  const rail = page.getByRole('navigation', { name: 'Sections' });
+  if (size.width >= LG) {
+    const railBox = await box(rail);
+    check(`${at}: the section rail is drawn`, railBox !== null, 'no rail box');
+    if (railBox && main) {
+      check(
+        `${at}: the rail is the width of its icons`,
+        railBox.width <= RAIL_MAX,
+        `${String(Math.round(railBox.width))}px against a ${String(RAIL_MAX)}px ceiling`,
+      );
+      check(
+        `${at}: the page starts to the right of the rail`,
+        main.x >= railBox.x + railBox.width - 2,
+        `main x ${String(Math.round(main.x))} against rail right ${String(Math.round(railBox.x + railBox.width))}`,
+      );
+    }
+  } else {
+    check(
+      `${at}: the rail is not drawn`,
+      (await rail.count()) === 0 || !(await rail.first().isVisible()),
+      'the section rail is visible at this width',
+    );
+  }
+}
+
+/**
+ * The catalogue sheet, the one part of the layout no route draws until it is asked for.
+ *
+ * Opened once per width rather than on all thirteen routes: it is the same component wherever
+ * it is opened from, and what is measured is the sheet, not the page behind it.
+ */
+async function sheet(page, size, at) {
+  const inner = await page.evaluate(() => window.innerHeight);
+  await page.getByRole('button', { name: 'Browse' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Browse' });
+  const open = (await dialog.count()) > 0;
+  check(`${at}: Browse opens the catalogue`, open, 'no dialog named Browse');
+  if (!open) return;
+
+  check(
+    `${at}: the catalogue is in the document once opened`,
+    (await page.getByRole('navigation', { name: 'Algorithms' }).count()) === 1,
+    'the algorithm list is not there',
+  );
+  const sheetBox = await box(dialog);
+  if (sheetBox) {
+    check(
+      `${at}: the sheet is against the left edge`,
+      Math.abs(sheetBox.x) < 2,
+      `x ${String(Math.round(sheetBox.x))}`,
+    );
+    check(
+      `${at}: the sheet runs the height of the screen`,
+      Math.abs(sheetBox.height - inner) < 4,
+      `height ${String(Math.round(sheetBox.height))} against innerHeight ${String(inner)}`,
+    );
+    check(
+      `${at}: the sheet leaves the page behind it visible`,
+      sheetBox.width <= Math.min(SHEET_MAX, size.width * 0.88) + 1,
+      `${String(Math.round(sheetBox.width))}px of a ${String(size.width)}px window`,
+    );
+  }
+  const overflow = await overflowOf(page);
+  check(
+    `${at}: the open sheet scrolls nothing sideways`,
+    overflow <= 1,
+    `${String(overflow)}px of overflow`,
+  );
+
+  await page.keyboard.press('Escape');
+  check(
+    `${at}: Escape closes the catalogue`,
+    (await page.getByRole('dialog', { name: 'Browse' }).count()) === 0,
+    'the sheet is still open',
+  );
+}
+
 /** The algorithm page at a given width: the card, the panes, the band, the transport. */
-async function stepPage(page, size) {
+async function stepPage(page, size, at) {
   const canvas = await box(page.getByTestId('canvas'));
   const band = await box(page.getByTestId('step-band'));
   const listing = await box(page.getByTestId('code-panel'));
   const strip = page.getByTestId('code-line');
   const transport = await box(page.getByRole('group', { name: 'Playback controls' }));
-  const at = `${size.name} ${String(size.width)}px`;
 
   check(`${at}: the drawing is on screen`, canvas !== null, 'no canvas box');
   check(`${at}: the sentence is on screen`, band !== null, 'no step band box');
@@ -172,8 +325,7 @@ async function stepPage(page, size) {
 }
 
 /** The sizes a finger has to hit, measured rather than read out of the stylesheet. */
-async function touchTargets(page, size) {
-  const at = `${size.name} ${String(size.width)}px`;
+async function touchTargets(page, size, at) {
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   check(`${at}: the browser reports a coarse pointer`, coarse, 'pointer: coarse did not match');
   const slider = await box(page.getByRole('slider', { name: 'Step' }));
@@ -201,8 +353,7 @@ async function touchTargets(page, size) {
 }
 
 /** The phase labels under the scrubber: inside the track, and never written over each other. */
-async function axisLabels(page, size) {
-  const at = `${size.name} ${String(size.width)}px`;
+async function axisLabels(page, size, at) {
   const axis = page.getByTestId('step-axis');
   if ((await axis.count()) === 0) return false;
   const track = await box(page.getByRole('slider', { name: 'Step' }));
@@ -219,7 +370,14 @@ async function axisLabels(page, size) {
         .filter((b) => b.width > 0)
     );
   });
-  check(`${at}: the axis has labels`, boxes.length >= 2, `${String(boxes.length)} labels`);
+  // Two or none. One label names a boundary without dividing anything, which is the same
+  // reason `phaseTicks` refuses to draw a single phase — so exactly one is the failure to
+  // look for, not zero.
+  check(
+    `${at}: the axis draws two labels or none`,
+    boxes.length !== 1,
+    `${String(boxes.length)} label drawn`,
+  );
   if (track) {
     for (const b of boxes) {
       check(
@@ -252,6 +410,12 @@ const step = (what) => {
 };
 
 async function main() {
+  const only = opt('only', '');
+  const routes = only === '' ? ROUTES : ROUTES.filter((r) => r.name === only);
+  if (routes.length === 0) throw new Error(`--only ${only} matches no route`);
+
+  step('building');
+  await build();
   step('starting the preview server');
   const server = await serve();
   step('server up');
@@ -273,27 +437,47 @@ async function main() {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
-      // Comb sort, because it is one of the pages whose notes read as phases, so the axis has
-      // labels to measure. Bubble sort's axis is plain by design.
-      // `domcontentloaded` and then the canvas, rather than `networkidle`: the readiness signal
-      // that matters here is the drawing being on the page, and waiting for the network to go
-      // quiet means waiting for requests that, in a sandbox with egress refused, never settle.
-      await page.goto(`${base}/sorting/comb-sort?seed=1`, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="canvas"] *', { timeout: 15000 });
-      await page.waitForTimeout(250);
-      step(`${size.name}: page drawn`);
-      await stepPage(page, size);
-      if (await axisLabels(page, size)) axisSeen = true;
-      if (size.touch) await touchTargets(page, size);
-      check(
-        `${size.name} ${String(size.width)}px: the page threw nothing`,
-        errors.length === 0,
-        errors.slice(0, 2).join(' | '),
-      );
+
+      for (const route of routes) {
+        const at = `${size.name} ${String(size.width)}px ${route.path.split('?')[0] ?? route.path}`;
+        const before = errors.length;
+        // `domcontentloaded` and then the route's own readiness selector, rather than
+        // `networkidle`: the signal that matters is the page having drawn, and waiting for the
+        // network to go quiet means waiting for requests that never settle here.
+        await page.goto(`${base}${route.path}`, { waitUntil: 'domcontentloaded' });
+        const ready =
+          route.ready ?? (route.kind === 'algorithm' ? '[data-testid="canvas"] *' : '#main *');
+        await page.waitForSelector(ready, { timeout: 15000 });
+        await page.waitForTimeout(200);
+
+        await shell(page, size, at);
+        if (route.kind === 'algorithm') {
+          await stepPage(page, size, at);
+          if (await axisLabels(page, size, at)) axisSeen = true;
+          if (size.touch) await touchTargets(page, size, at);
+        }
+        check(
+          `${at}: the page threw nothing`,
+          errors.length === before,
+          errors.slice(before, before + 2).join(' | '),
+        );
+      }
+      step(`${size.name}: ${plural(routes.length, 'route')} measured`);
+
+      const first = routes[0];
+      if (first) {
+        await page.goto(`${base}${first.path}`, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#main *', { timeout: 15000 });
+        await sheet(page, size, `${size.name} ${String(size.width)}px sheet`);
+      }
       await ctx.close();
     }
     // Vacuity guard: the axis checks are worthless if no width ever drew a label.
-    check('the axis was measured somewhere', axisSeen, 'no width drew phase labels');
+    // Vacuity guard: the axis checks are worthless if no width ever drew a label. Only asked
+    // when the run actually includes the route whose notes read as phases.
+    if (routes.some((r) => r.axis === true)) {
+      check('the axis was measured somewhere', axisSeen, 'no width drew phase labels');
+    }
   } finally {
     await browser.close();
     if (args.includes('--keep-server')) {
@@ -303,7 +487,9 @@ async function main() {
     }
   }
 
-  console.log(`${String(checks.length)} layout checks at ${String(WIDTHS.length)} widths`);
+  console.log(
+    `${plural(checks.length, 'layout check')} over ${plural(routes.length, 'route')} at ${plural(WIDTHS.length, 'width')}`,
+  );
   if (failures.length > 0) {
     console.error(
       `\n${String(failures.length)} failed:\n${failures.map((f) => `  ✗ ${f}`).join('\n')}`,
