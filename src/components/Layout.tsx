@@ -116,7 +116,7 @@ export function Layout() {
     <button
       ref={trigger}
       type="button"
-      className="btn gap-1.5"
+      className="btn pointer-coarse:min-h-11 pointer-coarse:px-3.5 gap-1.5"
       aria-expanded={open}
       aria-controls="algorithm-nav"
       onClick={() => {

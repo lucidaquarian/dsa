@@ -77,7 +77,8 @@ export function SpeedSlider() {
             if (next !== undefined) controller.setSpeed(next);
           }}
           className={
-            'rounded-md px-1.5 py-1 font-mono text-[11px] font-medium transition-colors ' +
+            'pointer-coarse:px-3 pointer-coarse:py-3.5 rounded-md px-1.5 py-1 font-mono ' +
+            'text-[11px] font-medium transition-colors ' +
             (speed === s ? 'bg-surface-raised text-ink shadow-sm' : 'text-ink-muted hover:text-ink')
           }
         >

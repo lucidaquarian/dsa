@@ -217,6 +217,13 @@ body {
     background: transparent;
     cursor: pointer;
   }
+  /* The scrubber is the control most used while watching, and 20px of it is not a target a
+     thumb can hit. The track stays 4px; what grows is the box around it. */
+  @media (pointer: coarse) {
+    .range {
+      height: 44px;
+    }
+  }
   .range::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 999px;
