@@ -70,11 +70,16 @@ const LG = 1024;
  *
  * The rail replaced a 240px column and the panel a 380px one; together those two spent 43% of a
  * 1280px window on things that are not the drawing. The floor below is the useful part: at
- * 1280px the old layout left the canvas 48% of the width and this one leaves it about 67%, so a
+ * 1280px the old layout left the canvas 48% of the width and this one leaves it about 64%, so a
  * threshold between them fails if the columns ever come back, and passes whatever else moves.
+ *
+ * `PANEL_MAX` has only 8px of slack because the panel went back out to 360 to give the code
+ * listing room, and the column it replaced was 380: the ceiling has to sit in that 20px gap or
+ * it stops telling the two apart. A change that wants the panel wider than this is a change to
+ * the bargain the layout struck, so it should move this line and say why.
  */
 const RAIL_MAX = 64;
-const PANEL_MAX = 344;
+const PANEL_MAX = 368;
 const CANVAS_MIN_SHARE = 0.55;
 
 /** The widest the catalogue sheet may be: `w-[330px] max-w-[88vw] lg:w-[380px]` in `Layout`. */

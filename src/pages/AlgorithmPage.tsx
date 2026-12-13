@@ -181,7 +181,7 @@ export function AlgorithmPage() {
 
       {/* One panel, three tabs, and the curriculum at its foot — where four stacked cards were. */}
       <div
-        className="flex w-full shrink-0 flex-col lg:min-h-0 lg:w-[320px]"
+        className="flex w-full shrink-0 flex-col lg:min-h-0 lg:w-[360px]"
         data-testid="reference-panel"
       >
         <div className="card flex min-h-[260px] flex-1 flex-col overflow-hidden lg:min-h-0">
