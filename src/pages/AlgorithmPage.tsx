@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { AlgorithmFacts } from '@/components/AlgorithmFacts';
 import { Canvas } from '@/components/Canvas';
 import { CanvasLegend } from '@/components/CanvasLegend';
 import { CoachMark } from '@/components/CoachMarks';
 import { CodePanel } from '@/components/CodePanel';
 import { CopyButton } from '@/components/CopyButton';
 import { CurriculumNav } from '@/components/CurriculumNav';
-import { ExplanationPanel } from '@/components/ExplanationPanel';
 import { InputPanel } from '@/components/InputPanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { QuizPanel } from '@/components/QuizPanel';
@@ -14,8 +14,9 @@ import { Scrubber } from '@/components/Scrubber';
 import { ShareButton } from '@/components/ShareButton';
 import { ShortcutsHelp } from '@/components/ShortcutsHelp';
 import { SpeedSlider } from '@/components/SpeedSlider';
+import { StepNarration } from '@/components/StepNarration';
 
-// The markdown stack is only needed once the Learn tab is opened.
+// The markdown stack is only needed once the Explainer tab is opened.
 const LearnPanel = lazy(() => import('@/components/LearnPanel'));
 import { positionInStage } from '@/engine/curriculum';
 import { recordQuizScore } from '@/engine/progress';
@@ -28,7 +29,9 @@ import { useQuiz } from '@/hooks/useQuiz';
 import { useShareUrl } from '@/hooks/useShareUrl';
 import { useSessionStore } from '@/store/sessionStore';
 
-type Tab = 'code' | 'learn';
+const TABS = ['code', 'learn', 'input'] as const;
+type Tab = (typeof TABS)[number];
+const TAB_LABELS: Record<Tab, string> = { code: 'Code', learn: 'Explainer', input: 'Input' };
 
 export function AlgorithmPage() {
   const { algorithmId = '' } = useParams();
@@ -41,7 +44,11 @@ export function AlgorithmPage() {
   useShareUrl(algorithmId);
   const quiz = useQuiz();
   const [tab, setTab] = useState<Tab>('code');
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ code: null, learn: null });
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
+    code: null,
+    learn: null,
+    input: null,
+  });
 
   // Hooks run for every render, including the loading one, so both of these sit above the early
   // return and no-op until the trace for this page has actually arrived.
@@ -60,13 +67,18 @@ export function AlgorithmPage() {
 
   return (
     // The pinned transport sits over the page on a phone, so the column ends above it rather
-    // than under it — without the padding the last card is unreachable behind the controls.
+    // than under it — without the padding the last panel is unreachable behind the controls.
     <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 pb-28 lg:flex-row lg:overflow-hidden lg:p-4 lg:pb-4">
-      <section className="card relative flex min-h-[420px] flex-1 flex-col overflow-hidden lg:min-h-0">
-        <header className="border-border flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b px-4 py-3">
+      {/*
+        The drawing is what the page is for, so it gets the room: the header and the narration
+        are bands around it rather than cards competing with it, and the reference panel beside
+        it is one surface instead of four.
+      */}
+      <section className="flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="flex min-w-0 flex-col gap-1">
-            {/* Where the page sits, spelled out. The sidebar shows it too, but it is a scroll
-                away on a long topic and gone entirely once the drawer closes on a phone. */}
+            {/* Where the page sits, spelled out. The catalogue shows it too, but that is behind
+                the Browse button now, so the page has to say it itself. */}
             <nav
               aria-label="Breadcrumb"
               className="text-ink-muted flex items-center gap-1.5 text-[11.5px]"
@@ -83,7 +95,7 @@ export function AlgorithmPage() {
               </Link>
             </nav>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[19px] leading-tight font-bold tracking-tight">
+              <h1 className="text-[22px] leading-tight font-bold tracking-tight">
                 {algorithm.name}
               </h1>
               {place && (
@@ -95,6 +107,11 @@ export function AlgorithmPage() {
                   Stage {place.number} · {place.index} of {place.size}
                 </Link>
               )}
+              {/* The headline figure, where the title is. The full grid is in the Explainer
+                  tab; what belongs beside the name is what the page costs at its worst. */}
+              <span className="text-ink-muted font-mono text-[11.5px] whitespace-nowrap">
+                {algorithm.complexity.time.worst} time · {algorithm.complexity.space} space
+              </span>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -117,12 +134,27 @@ export function AlgorithmPage() {
             <ShortcutsHelp />
           </div>
         </header>
-        <div className="min-h-0 flex-1">
-          <Canvas />
+
+        <div className="card relative flex min-h-[320px] flex-1 flex-col overflow-hidden lg:min-h-0">
+          <div className="min-h-0 flex-1">
+            <Canvas />
+          </div>
+          <CanvasLegend />
         </div>
-        <CanvasLegend />
+
+        <div className="relative shrink-0">
+          <CoachMark step={2} place="below" />
+          <StepNarration
+            event={event}
+            message={controller.currentMessage()}
+            cursor={cursor}
+            total={total}
+            playing={playing}
+          />
+        </div>
+
         {error && (
-          <div className="px-4 py-1 text-xs" style={{ color: 'var(--color-state-error)' }}>
+          <div className="shrink-0 px-1 text-xs" style={{ color: 'var(--color-state-error)' }}>
             {error}{' '}
             {/* The canvas keeps the last trace that ran rather than emptying on a typo, which
                 would cost you your place. Say so: without this the drawing, the step counter and
@@ -139,33 +171,34 @@ export function AlgorithmPage() {
           happened to end — halfway up on a short trace, off the bottom on a tall one — and the
           play button is the one control that has to be under a thumb at all times.
         */}
-        <footer className="border-border bg-surface-raised fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center gap-3 border-t px-3 py-2 lg:bg-surface-alt/60 lg:static lg:z-auto">
+        <footer className="border-border bg-surface-raised card fixed inset-x-0 bottom-0 z-20 flex shrink-0 flex-wrap items-center gap-3 rounded-none border-x-0 border-b-0 px-3 py-2 lg:static lg:z-auto lg:rounded-xl lg:border">
           <CoachMark step={1} place="above" />
           <PlaybackControls />
           <Scrubber />
           <SpeedSlider />
         </footer>
       </section>
-      <div className="flex w-full shrink-0 flex-col gap-3 lg:min-h-0 lg:w-[380px]">
-        {/* On a phone the narration reads directly under the drawing it describes, and the code
-            goes below it; on the desktop rail the code is back on top, where the mock has it. */}
-        <div className="card order-2 flex min-h-[220px] flex-1 flex-col overflow-hidden lg:order-1 lg:min-h-0">
-          <div className="border-border flex items-center justify-between gap-2 border-b px-2.5 py-2">
+
+      {/* One panel, three tabs, and the curriculum at its foot — where four stacked cards were. */}
+      <div className="flex w-full shrink-0 flex-col lg:min-h-0 lg:w-[320px]">
+        <div className="card flex min-h-[260px] flex-1 flex-col overflow-hidden lg:min-h-0">
+          <div className="border-border flex items-center gap-1 border-b px-1.5">
             <div
               role="tablist"
-              aria-label="Code or learn"
-              className="bg-surface-alt flex gap-1 rounded-lg p-[3px]"
+              aria-label="Code, explainer or input"
+              className="flex min-w-0 flex-1"
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
                 // Without this the window handler would also step the playback cursor.
                 e.stopPropagation();
-                const next = tab === 'code' ? 'learn' : 'code';
+                const step = e.key === 'ArrowRight' ? 1 : TABS.length - 1;
+                const next = TABS[(TABS.indexOf(tab) + step) % TABS.length] ?? 'code';
                 setTab(next);
                 tabRefs.current[next]?.focus();
               }}
             >
-              {(['code', 'learn'] as const).map((t) => (
+              {TABS.map((t) => (
                 <button
                   key={t}
                   ref={(el) => {
@@ -181,13 +214,13 @@ export function AlgorithmPage() {
                     setTab(t);
                   }}
                   className={
-                    'rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ' +
+                    '-mb-px border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-colors ' +
                     (tab === t
-                      ? 'bg-surface-raised text-ink shadow-sm'
-                      : 'text-ink-muted hover:text-ink')
+                      ? 'border-accent text-ink'
+                      : 'text-ink-muted hover:text-ink border-transparent')
                   }
                 >
-                  {t === 'code' ? 'Code' : 'Learn'}
+                  {TAB_LABELS[t]}
                 </button>
               ))}
             </div>
@@ -199,33 +232,24 @@ export function AlgorithmPage() {
             role="tabpanel"
             id={`panel-${tab}`}
             aria-labelledby={`tab-${tab}`}
-            className="min-h-0 flex-1"
+            className="scroll-thin min-h-0 flex-1 overflow-y-auto"
           >
-            {tab === 'code' ? (
+            {tab === 'code' && (
               <CodePanel source={algorithm.source.ts} activeLine={event?.line ?? null} />
-            ) : (
-              <Suspense fallback={<div className="text-ink-muted p-4 text-sm">Loading…</div>}>
-                <LearnPanel key={algorithm.id} algorithmId={algorithm.id} />
-              </Suspense>
             )}
+            {tab === 'learn' && (
+              <>
+                <AlgorithmFacts algorithm={algorithm} />
+                <Suspense fallback={<div className="text-ink-muted p-4 text-sm">Loading…</div>}>
+                  <LearnPanel key={algorithm.id} algorithmId={algorithm.id} />
+                </Suspense>
+              </>
+            )}
+            {tab === 'input' && <InputPanel schema={algorithm.inputSchema} />}
           </div>
-        </div>
-        <div className="card relative order-1 shrink-0 lg:order-2">
-          <CoachMark step={2} place="below" />
-          <ExplanationPanel
-            algorithm={algorithm}
-            event={event}
-            message={controller.currentMessage()}
-            cursor={cursor}
-            total={total}
-            playing={playing}
-          />
-        </div>
-        <div className="card order-3 shrink-0">
-          <InputPanel schema={algorithm.inputSchema} />
-        </div>
-        <div className="order-4">
-          <CurriculumNav algorithmId={algorithm.id} />
+          <div className="border-border shrink-0 border-t p-2.5">
+            <CurriculumNav algorithmId={algorithm.id} />
+          </div>
         </div>
       </div>
     </div>

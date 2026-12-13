@@ -24,8 +24,12 @@ describe('playback UI', () => {
     expect(controller.getState().cursor).toBe(1);
     fireEvent.change(screen.getByRole('slider', { name: 'Step' }), { target: { value: '5' } });
     expect(controller.getState().cursor).toBe(5);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Speed' }), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Speed 4 times' }));
     expect(controller.getState().speed).toBe(4);
+    expect(screen.getByRole('radio', { name: 'Speed 4 times' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
     expect(controller.getState().cursor).toBe(0);
     expect(screen.getByRole('button', { name: 'Restart' })).toBeDisabled();
