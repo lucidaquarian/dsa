@@ -18,7 +18,7 @@ export function SpeedSelect({ speed, onChange }: SpeedSelectProps) {
         onChange={(e) => {
           onChange(Number(e.target.value));
         }}
-        className="field px-2 py-1 font-mono text-xs"
+        className="field pointer-coarse:min-h-11 px-2 py-1 font-mono text-xs"
       >
         {SPEEDS.map((s) => (
           <option key={s} value={s}>

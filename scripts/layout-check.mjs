@@ -65,6 +65,9 @@ const ROUTES = [
   { name: 'composite', path: '/sorting/bucket-sort?seed=1', kind: 'algorithm' },
 ];
 
+/** The smallest a control may be where a finger has to hit it. */
+const TAP_MIN = 43.5;
+
 /** The rail that replaced the 240px catalogue column, and the sheet that replaced its contents. */
 const RAIL_MAX = 64;
 const SHEET_MAX = 380;
@@ -183,6 +186,15 @@ async function shell(page, size, at) {
       `${at}: the rail is not drawn`,
       (await rail.count()) === 0 || !(await rail.first().isVisible()),
       'the section rail is visible at this width',
+    );
+  }
+
+  if (size.touch) {
+    const browse = await box(page.getByRole('button', { name: 'Browse' }));
+    check(
+      `${at}: "Browse" is at least 44px tall`,
+      browse !== null && browse.height >= TAP_MIN,
+      `height ${String(browse ? Math.round(browse.height) : 0)}`,
     );
   }
 }
@@ -350,6 +362,29 @@ async function touchTargets(page, size, at) {
     `${String(short.length)} short: ${short.slice(0, 4).join(', ')}`,
   );
   check(`${at}: there are .tap rows to measure`, (await taps.count()) > 0, 'none on the page');
+
+  /*
+   * The buttons. The `.tap` sweep above came at this from the text links and the sliders and
+   * never reached them, so the controls a reader actually presses while watching have gone
+   * unmeasured: they are sized in Tailwind classes on the component, not by a class this sweep
+   * can find. Named one by one, because there is no convention to sweep — which means a control
+   * added to the transport is uncovered until someone adds it here.
+   */
+  for (const name of ['Play', 'Step forward', 'Step back', 'Restart', 'Finish']) {
+    const target = await box(page.getByRole('button', { name }));
+    check(
+      `${at}: "${name}" is at least 44px tall`,
+      target !== null && target.height >= TAP_MIN,
+      `height ${String(target ? Math.round(target.height) : 0)}`,
+    );
+  }
+  // The speed is changed while watching, so it is a target too.
+  const speed = await box(page.getByRole('combobox', { name: 'Speed' }));
+  check(
+    `${at}: the speed picker is at least 44px tall`,
+    speed !== null && speed.height >= TAP_MIN,
+    `height ${String(speed ? Math.round(speed.height) : 0)}`,
+  );
 }
 
 /** The phase labels under the scrubber: inside the track, and never written over each other. */
