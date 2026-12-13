@@ -219,25 +219,47 @@ export function sourceLines(source: string): string[] {
   return source.replace(/\n$/, '').split('\n');
 }
 
-export interface Registry {
-  all: AlgorithmMeta[];
-  byId(id: string): AlgorithmMeta | undefined;
-  byCategory(): { category: Category; algorithms: AlgorithmMeta[] }[];
+/**
+ * What a page is, to everything that is not running it.
+ *
+ * The sidebar, the search, the topic grid, the category pages and the curriculum need a name, a
+ * place and a shape — never `run`, `source` or `inputSchema`. Measured over the 299 pages, these
+ * four fields are 3% of the text that `AlgorithmMeta` carries, so holding the catalogue to them is
+ * what lets the other 97% arrive one page at a time.
+ */
+export interface CatalogueEntry {
+  id: string;
+  name: string;
+  category: Category;
+  structure: TracedKind;
 }
 
-export function createRegistry(algorithms: AlgorithmMeta[]): Registry {
+/**
+ * The same three accessors over either shape.
+ *
+ * Generic in the entry rather than in the whole registry, and never inferred from the literal array
+ * a caller passes: inferring it unions the 299 literal types and TypeScript then rejects the
+ * assignment. Both entry points below pin `T` themselves and share one builder.
+ */
+export interface Registry<T extends { id: string; category: Category } = AlgorithmMeta> {
+  all: T[];
+  byId(id: string): T | undefined;
+  byCategory(): { category: Category; algorithms: T[] }[];
+}
+
+function build<T extends { id: string; category: Category }>(entries: T[]): Registry<T> {
   const ids = new Set<string>();
-  for (const a of algorithms) {
+  for (const a of entries) {
     if (ids.has(a.id)) throw new Error(`Duplicate algorithm id: ${a.id}`);
     ids.add(a.id);
   }
-  const map = new Map(algorithms.map((a) => [a.id, a] as const));
+  const map = new Map(entries.map((a) => [a.id, a] as const));
   return {
-    all: algorithms,
+    all: entries,
     byId: (id) => map.get(id),
     byCategory() {
-      const groups = new Map<Category, AlgorithmMeta[]>();
-      for (const a of algorithms) {
+      const groups = new Map<Category, T[]>();
+      for (const a of entries) {
         const list = groups.get(a.category) ?? [];
         list.push(a);
         groups.set(a.category, list);
@@ -247,4 +269,14 @@ export function createRegistry(algorithms: AlgorithmMeta[]): Registry {
         .map((category) => ({ category, algorithms: groups.get(category) ?? [] }));
     },
   };
+}
+
+/** Every page, with its implementation. The barrel, and so the tests, still use this. */
+export function createRegistry(algorithms: AlgorithmMeta[]): Registry {
+  return build<AlgorithmMeta>(algorithms);
+}
+
+/** Every page, with only what naming and placing one needs. What the app ships. */
+export function createCatalogue(entries: readonly CatalogueEntry[]): Registry<CatalogueEntry> {
+  return build<CatalogueEntry>([...entries]);
 }

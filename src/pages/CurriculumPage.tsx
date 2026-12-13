@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import {
   CURRICULUM,
   LEVEL_BLURBS,

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { NavLink } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { CATEGORY_LABELS } from '@/engine/registry';
 import { suggestFor } from '@/engine/suggest';
 

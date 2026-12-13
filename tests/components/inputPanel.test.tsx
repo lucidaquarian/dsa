@@ -86,8 +86,8 @@ const staged = (): Record<string, unknown> =>
 const stored = (key: string): unknown => asRecord(useSessionStore.getState().input)[key];
 
 describe('a typed field stages, and says why it will not', () => {
-  beforeEach(() => {
-    useSessionStore.getState().select('linear-search', 1);
+  beforeEach(async () => {
+    await useSessionStore.getState().select('linear-search', 1);
   });
 
   it('stages a valid target without running it', () => {
@@ -116,8 +116,8 @@ describe('a typed field stages, and says why it will not', () => {
     expect(staged()).toEqual({});
   });
 
-  it('stages a string field on blur', () => {
-    useSessionStore.getState().select('balanced-brackets', 1);
+  it('stages a string field on blur', async () => {
+    await useSessionStore.getState().select('balanced-brackets', 1);
     const schema = useSessionStore.getState().algorithm?.inputSchema;
     if (!schema) throw new Error('missing schema');
     render(<Harness schema={schema} />);
@@ -130,7 +130,7 @@ describe('a typed field stages, and says why it will not', () => {
 });
 
 describe('a control that cannot be wrong acts at once', () => {
-  it('regenerates the graph when the kind changes, and offers presets', () => {
+  it('regenerates the graph when the kind changes, and offers presets', async () => {
     const field = {
       kind: 'graph' as const,
       key: 'graph',
@@ -139,7 +139,7 @@ describe('a control that cannot be wrong acts at once', () => {
       presets: ['classic-7'],
       size: { min: 3, max: 10, default: 6 },
     };
-    useSessionStore.getState().select('bubble-sort', 1);
+    await useSessionStore.getState().select('bubble-sort', 1);
     render(<Harness schema={{ fields: [field] }} />);
     fireEvent.change(screen.getByRole('combobox', { name: 'Graph' }), { target: { value: 'dag' } });
     expect((stored('graph') as { directed: boolean }).directed).toBe(true);
@@ -152,8 +152,8 @@ describe('a control that cannot be wrong acts at once', () => {
     expect(staged()).toEqual({});
   });
 
-  it('applies a select field immediately', () => {
-    useSessionStore.getState().select('linked-list-insert', 1);
+  it('applies a select field immediately', async () => {
+    await useSessionStore.getState().select('linked-list-insert', 1);
     const schema = useSessionStore.getState().algorithm?.inputSchema;
     if (!schema) throw new Error('missing schema');
     render(<Harness schema={schema} />);
@@ -164,8 +164,8 @@ describe('a control that cannot be wrong acts at once', () => {
     expect(staged()).toEqual({});
   });
 
-  it('applies the size slider immediately, and leaves no staged text behind it', () => {
-    useSessionStore.getState().select('bubble-sort', 1);
+  it('applies the size slider immediately, and leaves no staged text behind it', async () => {
+    await useSessionStore.getState().select('bubble-sort', 1);
     render(<Harness schema={{ fields: [{ ...field, size: { min: 2, max: 60, default: 16 } }] }} />);
     fireEvent.change(screen.getByRole('slider', { name: 'Values size' }), {
       target: { value: '8' },
@@ -176,8 +176,8 @@ describe('a control that cannot be wrong acts at once', () => {
 });
 
 describe('the values editor', () => {
-  beforeEach(() => {
-    useSessionStore.getState().select('bubble-sort', 1);
+  beforeEach(async () => {
+    await useSessionStore.getState().select('bubble-sort', 1);
   });
 
   const wide = { ...field, size: { min: 2, max: 60, default: 16 } };

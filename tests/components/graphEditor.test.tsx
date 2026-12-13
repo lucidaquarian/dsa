@@ -265,7 +265,7 @@ describe('graph editor', () => {
     expect(text()).toHaveValue('C: B\nB: C, A\nA: B');
   });
 
-  it('hands the drawn graph, weights and names included, to an algorithm page', () => {
+  it('hands the drawn graph, weights and names included, to an algorithm page', async () => {
     open(path(true));
     fireEvent.change(screen.getByRole('combobox', { name: 'Run it in' }), {
       target: { value: 'dijkstra' },
@@ -273,7 +273,11 @@ describe('graph editor', () => {
     // Choosing does not navigate; Run does.
     expect(screen.queryByRole('heading', { name: "Dijkstra's shortest paths" })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
-    expect(screen.getByRole('heading', { name: "Dijkstra's shortest paths" })).toBeInTheDocument();
+    // Awaited: the page's implementation is fetched now, so Run navigates and the heading
+    // follows a tick later rather than in the same one.
+    expect(
+      await screen.findByRole('heading', { name: "Dijkstra's shortest paths" }),
+    ).toBeInTheDocument();
     // The page runs on the graph that was drawn: its size, its names and its weights.
     const drawn = screen.getByRole('img').getAttribute('aria-label') ?? '';
     expect(drawn).toContain('Undirected, weighted graph with 3 nodes and 2 edges');

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render, screen, within } from '@testing-library/react';
+import type React from 'react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 
@@ -52,6 +53,18 @@ function size(block: string, selector: string, prop: string): number {
   return Number(value[1]);
 }
 
+/**
+ * Render, and wait for the page to actually be there.
+ *
+ * A page's implementation is fetched now rather than sitting in the entry chunk, so the step card
+ * is still absent in the tick after `render`.
+ */
+const arrive = async (ui: React.ReactElement, ready = 'step-band') => {
+  const result = render(ui);
+  await screen.findByTestId(ready);
+  return result;
+};
+
 describe('a coarse pointer gets targets it can hit', () => {
   const block = coarseBlock();
 
@@ -88,8 +101,8 @@ describe('a coarse pointer gets targets it can hit', () => {
  * as above: jsdom has no stylesheet and no layout.
  */
 describe('the rows a finger has to hit opt into the minimum', () => {
-  it('marks the breadcrumb and the stage pill on an algorithm page', () => {
-    render(<App initialPath="/sorting/bubble-sort?seed=2" />);
+  it('marks the breadcrumb and the stage pill on an algorithm page', async () => {
+    await arrive(<App initialPath="/sorting/bubble-sort?seed=2" />);
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     for (const link of within(crumbs).getAllByRole('link')) expect(link).toHaveClass('tap');
     expect(screen.getByRole('link', { name: /^Stage 1/ })).toHaveClass('tap');
@@ -118,8 +131,11 @@ describe('the rows a finger has to hit opt into the minimum', () => {
     expect(screen.getByRole('link', { name: '← All categories' })).toHaveClass('tap');
   });
 
-  it('marks every lane in the race standings', () => {
-    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort,merge-sort" />);
+  it('marks every lane in the race standings', async () => {
+    await arrive(
+      <App initialPath="/race?seed=5&size=6&algos=bubble-sort,merge-sort" />,
+      'race-lanes',
+    );
     const standings = screen.getByTestId('race-standings');
     const links = within(standings).getAllByRole('link');
     expect(links).toHaveLength(2);

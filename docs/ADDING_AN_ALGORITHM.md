@@ -177,8 +177,23 @@ Shared helpers live next to the category (`sorting/input.ts`,
 
 ## 5. Register it
 
-Add the export to the category `index.ts`. The sidebar, routes, and registry
-tests pick it up from there.
+Add the export to the category `index.ts`, then run:
+
+```
+pnpm gen:algorithms
+```
+
+That rewrites `src/algorithms/catalogue.generated.ts` and
+`loaders.generated.ts`, which is how the app finds the page: it reads names
+from the catalogue and fetches the implementation through a loader, so that one
+visitor does not download all 299. Commit both generated files with your page —
+`tests/engine/generated.test.ts` runs the generator in `--check` mode and fails
+if they are stale, because a page that is only in the barrel passes every other
+test in the suite and 404s in the browser.
+
+Nothing outside `src/algorithms/` may import `@/algorithms`; one such import
+puts every implementation back in the entry chunk, and
+`tests/engine/importGraph.test.ts` is what stops it.
 
 ## 6. Write the explainer
 

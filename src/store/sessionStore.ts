@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { registry } from '@/algorithms';
+import { loadAlgorithm } from '@/algorithms/load';
 import { PlaybackController } from '@/engine/playback';
 import { randomSeed } from '@/engine/random';
 import type { AlgorithmMeta } from '@/engine/registry';
@@ -14,13 +14,13 @@ export interface SessionState {
   error: string | null;
   controller: PlaybackController;
   /** Select an algorithm by id and generate a fresh input for it. */
-  select: (id: string, seed?: number) => void;
+  select: (id: string, seed?: number) => Promise<void>;
   /** New random input for the current algorithm. */
   regenerate: () => void;
   /** Replace the input (from the input panel) and re-run. */
   setInput: (input: unknown) => void;
   /** Load an algorithm at a given seed, with an optional hand-edited input, even if it is already selected. */
-  restore: (id: string, seed: number, input?: unknown) => void;
+  restore: (id: string, seed: number, input?: unknown) => Promise<void>;
 }
 
 /**
@@ -52,6 +52,41 @@ function runSafely(
   }
 }
 
+/**
+ * Which page the reader is actually on, while a chunk is in flight.
+ *
+ * An implementation now arrives over the network, so two navigations can be in the air at once and
+ * the slower one can land second. Without this, opening A and then B while A's chunk is still
+ * coming leaves the page showing B's title over A's drawing. Module-level rather than a store
+ * field because it is not state anything renders — nothing should re-render when it changes.
+ */
+let wanted = 0;
+
+/**
+ * The page's implementation, or null having already said why.
+ *
+ * An unknown id and a chunk that would not load are the same thing to a reader — the page cannot
+ * be drawn — so both land in the `error` the band already shows, and neither throws into a store
+ * action nobody awaits. A failed load is not remembered: `loadAlgorithm` evicts it, so pressing
+ * the link again retries rather than reporting the old failure.
+ */
+async function pageOrError(
+  id: string,
+  set: (partial: Partial<SessionState>) => void,
+): Promise<AlgorithmMeta | null> {
+  const pending = loadAlgorithm(id);
+  if (pending === undefined) {
+    set({ algorithm: null, trace: null, input: null, error: `Unknown algorithm: ${id}` });
+    return null;
+  }
+  try {
+    return await pending;
+  } catch {
+    set({ algorithm: null, trace: null, input: null, error: `Could not load ${id}.` });
+    return null;
+  }
+}
+
 export const useSessionStore = create<SessionState>((set, get) => ({
   algorithm: null,
   seed: 1,
@@ -60,20 +95,17 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   error: null,
   controller: new PlaybackController(),
 
-  select(id, seed = randomSeed()) {
-    const algorithm = registry.byId(id);
-    if (!algorithm) {
-      set({ algorithm: null, trace: null, input: null, error: `Unknown algorithm: ${id}` });
-      return;
-    }
+  async select(id, seed = randomSeed()) {
+    // Above the await, deliberately: a page already on screen at this seed must not start a
+    // fetch, so a repeat navigation stays as free as it was when everything was in the entry.
     const current = get();
-    // Already showing this page at this seed: nothing to do. The seed used to be ignored
-    // entirely here, so `select(id, 5)` on the page you were already on was a silent no-op and
-    // the argument promised something it did not do.
     if (current.algorithm?.id === id && current.trace && current.seed === seed) return;
+    const mine = ++wanted;
+    const algorithm = await pageOrError(id, set);
+    if (algorithm === null || mine !== wanted) return;
     const input = algorithm.generateInput(seed);
     const { trace, error } = runSafely(algorithm, input, { trusted: true });
-    if (trace) current.controller.load(trace);
+    if (trace) get().controller.load(trace);
     set({ algorithm, seed, input, trace, error });
   },
 
@@ -99,12 +131,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set({ input: whole, trace, error });
   },
 
-  restore(id, seed, override) {
-    const algorithm = registry.byId(id);
-    if (!algorithm) {
-      set({ algorithm: null, trace: null, input: null, error: `Unknown algorithm: ${id}` });
-      return;
-    }
+  async restore(id, seed, override) {
+    const mine = ++wanted;
+    const algorithm = await pageOrError(id, set);
+    if (algorithm === null || mine !== wanted) return;
     const seededInput = algorithm.generateInput(seed);
     // A link's input is an overlay on its own seed, not a replacement for it: the keys it names
     // win, and a key it leaves out comes from the seed sitting beside it in the URL. Every link

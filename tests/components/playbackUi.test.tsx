@@ -6,8 +6,8 @@ import { SpeedSlider } from '@/components/SpeedSlider';
 import { useSessionStore } from '@/store/sessionStore';
 
 describe('playback UI', () => {
-  beforeEach(() => {
-    useSessionStore.getState().select('bubble-sort', 1);
+  beforeEach(async () => {
+    await useSessionStore.getState().select('bubble-sort', 1);
     useSessionStore.getState().controller.restart();
   });
 

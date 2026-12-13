@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { CURRICULUM, type Stage } from '@/engine/curriculum';
 import { countWatched, quizTotals, stepsWatched, type Progress } from '@/engine/progress';
 

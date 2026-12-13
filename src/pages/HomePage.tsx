@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { HomePreview } from '@/components/HomePreview';
 import { TopicGrid } from '@/components/TopicGrid';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
