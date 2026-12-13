@@ -32,6 +32,12 @@ const base = `http://127.0.0.1:${String(port)}`;
 const WIDTHS = [
   { name: 'phone', width: 390, height: 844, touch: true },
   { name: 'tablet', width: 768, height: 1024, touch: true },
+  // The first width above `lg`, and the tightest the page ever is: the breakpoint turns the
+  // 352px code pane on here, so what is left for the drawing and for the axis is narrower at
+  // 1024 than at the 768 below it — 481px of axis track against 652px. Stepping from 768 to
+  // 1280 skipped the worst case in both directions, which is how 7 pages came to write one
+  // phase label over another above the breakpoint while this check passed.
+  { name: 'small laptop', width: 1024, height: 768, touch: false },
   { name: 'laptop', width: 1280, height: 800, touch: false },
   { name: 'desktop', width: 1920, height: 1080, touch: false },
 ];

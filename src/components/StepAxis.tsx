@@ -8,10 +8,21 @@ export interface Tick {
 }
 
 /**
- * One character's share of a phone's track, measured: the old flat 9% over the six characters
- * it was calibrated for.
+ * What a label occupies, in pixels: a fixed part and a part per character.
+ *
+ * Measured over all 376 labels the catalogue draws at 390px, which is where the track is the
+ * width of the screen rather than of a card. The widest label at each length runs 3 chars 25px,
+ * 5 chars 35px, 7 chars 49px, 9 chars 57px, 12 chars 70px — an affine series, not a proportional
+ * one, because about 12px of every label is its `pl-1` and its rule rather than its text. A
+ * per-character figure alone cannot say that, and underestimating a short label by those 12px is
+ * what left 'len 1' on 'len 2' and 'level 0' on 'level 1' after the flip was accounted for.
+ *
+ * `12 + 5.5 * length` px covers every label measured, the widest glyphs included — 'DFS' and
+ * 'k=4' are the worst per character, at about 3% of the track each. Over-reserving is the safe
+ * direction: it hides a label below `lg` and `lg:inline` gives it back above.
  */
-const PER_CHARACTER = 0.015;
+const LABEL_PADDING = 12;
+const PER_CHARACTER = 5.5;
 
 /** The most ticks a 240px-wide axis can label without the words running into each other. */
 const MOST = 8;
@@ -95,6 +106,97 @@ export function phaseTicks(trace: Trace | null): Tick[] {
 }
 
 /**
+ * Past four fifths of the way along, a label hung to the right of its tick runs out of the
+ * panel, so it hangs to the left of it instead.
+ *
+ * It lives beside the crowding rule because both are statements about the same geometry, and
+ * when only the renderer knew about it the two disagreed: the rule reserved room to the right
+ * of every tick, the renderer then drew the late ones to the left, and the label landed on its
+ * neighbour. Sieve of Eratosthenes put 'cross 7' on top of 'cross 5' that way.
+ */
+export const FLIP_AFTER = 0.82;
+
+/**
+ * The two tracks the axis has to fit labels into, in pixels, each the narrowest of its regime.
+ *
+ * Not the window: the track is what is left of the card after the code pane, so it does not grow
+ * with the screen monotonically. Measured — 390px window gives a 274px track, 768px gives 652px,
+ * and then `lg` brings the 352px pane in and 1024px gives **481px**, narrower than the tablet it
+ * succeeds. So the worst wide case is the first wide one, and checking 1280px would have missed
+ * it.
+ */
+export const TRACK_NARROW = 274;
+export const TRACK_WIDE = 481;
+
+/** Where a label sits on a track of `track` pixels, as a fraction of it, flip included. */
+function span(
+  tick: Tick,
+  total: number,
+  track: number,
+): { pc: number; start: number; end: number } {
+  const pc = tick.at / total;
+  const width = (LABEL_PADDING + tick.label.length * PER_CHARACTER) / track;
+  const start = pc > FLIP_AFTER ? pc - width : pc;
+  return { pc, start, end: start + width };
+}
+
+/** The ticks that would be written over an earlier one on a track this wide. */
+function crowdedOn(ticks: Tick[], total: number, track: number): Set<number> {
+  const crowded = new Set<number>();
+  let lastEnd = -Infinity;
+  ticks.forEach((tick, i) => {
+    const { start, end } = span(tick, total, track);
+    if (start < lastEnd) crowded.add(i);
+    else lastEnd = end;
+  });
+  // One label is not an axis, for the same reason one phase is not: it names a boundary without
+  // dividing anything. Where crowding leaves fewer than two standing, this regime draws none.
+  if (ticks.length - crowded.size < 2) ticks.forEach((_, i) => crowded.add(i));
+  return crowded;
+}
+
+/**
+ * Which labels the axis can draw without writing them over each other.
+ *
+ * Crowding is a property of where the phases fall, not of the screen: comb sort's first three
+ * gaps are all inside the first fifth of its run, and at 390px — where the track is the width
+ * of the screen rather than of a card — three labels in 70px are written over each other.
+ * Measured by `scripts/layout-check.mjs`, which reads the label boxes out of Chromium.
+ *
+ * What is compared is the space each label occupies, not the distance between their ticks. A
+ * flat 9% gap was wrong for every label that is not six characters — `bucket-sort`'s 'sort
+ * buckets' and 'read out' sat eighteen pixels on top of each other at 390px. Charging the gap to
+ * the left label's width fixed that pair and no other: it still assumed both labels hang the same
+ * way, so a non-flipped label followed by a flipped one reserved one label's room where two
+ * labels' worth was needed. Asking each label where it starts and ends is what answers all of
+ * them.
+ *
+ * It is answered twice, once per regime, because `lg:inline` used to give every crowded label
+ * back above the breakpoint on the assumption that a wide track cannot crowd. It can: seven pages
+ * overlapped at 1280px and two still did at 1920px. A label too wide for `TRACK_WIDE` is dropped
+ * at every width; one that fits there but not on a phone keeps the old `hidden lg:inline`. The
+ * sets nest, since the wide track reserves strictly less room than the narrow one.
+ *
+ * Exported because the catalogue-wide check is arithmetic, not a browser: `tests/components/
+ * stepAxis.test.ts` runs it over every page's phases rather than the handful a browser pass
+ * can afford to load.
+ */
+export function placeTicks(
+  ticks: Tick[],
+  total: number,
+): (Tick & { pc: number; crowded: boolean; crowdedWide: boolean })[] {
+  const within = ticks.filter((tick) => tick.at <= total);
+  const narrow = crowdedOn(within, total, TRACK_NARROW);
+  const wide = crowdedOn(within, total, TRACK_WIDE);
+  return within.map((tick, i) => ({
+    ...tick,
+    pc: tick.at / total,
+    crowded: narrow.has(i),
+    crowdedWide: wide.has(i),
+  }));
+}
+
+/**
  * The labels under the scrubber.
  *
  * Positioned with the same arithmetic as the scrub tooltip: the thumb travels between its own
@@ -102,60 +204,19 @@ export function phaseTicks(trace: Trace | null): Tick[] {
  * off the step it names at each end — and the ends are where the phases are.
  */
 export function StepAxis({ ticks, total, thumb }: { ticks: Tick[]; total: number; thumb: number }) {
-  const placed = useMemo(() => {
-    /*
-     * Crowding is a property of where the phases fall, not of the screen: comb sort's first three
-     * gaps are all inside the first fifth of its run, and at 390px — where the track is the width
-     * of the screen rather than of a card — three labels in 70px are written over each other.
-     * Measured by `scripts/layout-check.mjs`, which reads the label boxes out of Chromium.
-     *
-     * So a label closer than a label's width to the last one kept is dropped below `lg` and kept
-     * above it, which is the one place a percentage can stand in for a measurement: on a phone's
-     * track a character is about 1.5% of the width, and on a desktop's it is far less, so nothing
-     * legible is lost at the top end. The tick is dropped whole rather than left as a bare rule,
-     * because a rule with no word against it says less than the gap it leaves.
-     *
-     * The gap is the width of the label that has to fit in it, not a flat figure. It was 9% for
-     * every label, which is right for about six characters and wrong for the rest — labels run to
-     * twelve. `bucket-sort`'s "sort buckets" and "read out" sat eighteen pixels on top of each
-     * other at 390px, and the check never saw it because it only ever loaded `comb-sort`, whose
-     * labels are short. Nine percent is now simply the six-character case.
-     */
-    const out: (Tick & { pc: number; crowded: boolean })[] = [];
-    let lastKept = -1;
-    let lastLabel = '';
-    for (const tick of ticks) {
-      if (tick.at > total) continue;
-      const pc = tick.at / total;
-      const crowded = lastKept >= 0 && pc - lastKept < lastLabel.length * PER_CHARACTER;
-      if (!crowded) {
-        lastKept = pc;
-        lastLabel = tick.label;
-      }
-      out.push({ ...tick, pc, crowded });
-    }
-    // One label is not an axis, for the same reason one phase is not: it names a boundary
-    // without dividing anything. Where crowding leaves fewer than two standing, the narrow
-    // screen gets none and the wide screen still gets them all.
-    if (out.filter((tick) => !tick.crowded).length < 2) {
-      return out.map((tick) => ({ ...tick, crowded: true }));
-    }
-    return out;
-  }, [ticks, total]);
+  const placed = useMemo(() => placeTicks(ticks, total), [ticks, total]);
   if (total === 0 || placed.length === 0) return null;
   return (
     <div className="relative h-[13px]" aria-hidden="true" data-testid="step-axis">
       {placed.map((tick) => {
-        // Past four fifths of the way along, a label hung to the right of its tick runs out of
-        // the panel, so it hangs to the left of it instead.
-        const flip = tick.pc > 0.82;
+        const flip = tick.pc > FLIP_AFTER;
         return (
           <span
             key={`${String(tick.at)}-${tick.label}`}
             className={
               'border-border-strong text-ink-muted absolute top-0 text-[10px] whitespace-nowrap ' +
               (flip ? '-translate-x-full border-r pr-1' : 'border-l pl-1') +
-              (tick.crowded ? ' hidden lg:inline' : '')
+              (tick.crowdedWide ? ' hidden' : tick.crowded ? ' hidden lg:inline' : '')
             }
             style={{
               left: `calc(${String(tick.pc * 100)}% + ${String((0.5 - tick.pc) * thumb)}px)`,

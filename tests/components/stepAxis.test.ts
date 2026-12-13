@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { registry } from '@/algorithms';
-import { phaseTicks } from '@/components/StepAxis';
+import type { Tick } from '@/components/StepAxis';
+import {
+  FLIP_AFTER,
+  phaseTicks,
+  placeTicks,
+  TRACK_NARROW,
+  TRACK_WIDE,
+} from '@/components/StepAxis';
 import { ArrayTracer } from '@/engine/tracer';
 import { validateInput } from '@/engine/validate';
 
@@ -452,5 +459,170 @@ describe('a run with more phases than fit under the slider', () => {
     expect(ticks).toHaveLength(8);
     expect(ticks[0]?.label).toBe((named[0] as { text: string }).text);
     expect(ticks.at(-1)?.label).toBe('gap 1');
+  });
+});
+
+/**
+ * Whether the labels the axis keeps actually fit side by side.
+ *
+ * `phaseTicks` decides which phases are worth naming; `placeTicks` decides which of those names
+ * can be drawn without being written over each other. Everything above tests the first. This
+ * tests the second, and it tests it over the whole catalogue, because sampling is exactly how
+ * the faults it now guards got in: `scripts/layout-check.mjs` loads one algorithm page per
+ * renderer, and for the axis that is a single page — so a rule calibrated on comb sort's short
+ * labels passed the gate while 21 of the 299 pages wrote one label on top of another at 390px,
+ * and 7 still did at 1280px.
+ *
+ * The widths below are measurements, not the model. `placeTicks` approximates a label as
+ * `12 + 5.5 * length` pixels; these are the widest labels Chromium actually drew at each length,
+ * taken over all 376 the catalogue shows at 390px. Checking the one against the other is the
+ * point — a test that re-stated the model could only ever agree with it.
+ */
+describe('the room a label needs', () => {
+  /** The widest label Chromium draws at each length, measured at `text-[10px]` with its rule. */
+  const MEASURED: Record<number, number> = {
+    3: 25,
+    4: 29,
+    5: 35,
+    6: 41,
+    7: 49,
+    8: 52,
+    9: 57,
+    10: 64,
+    11: 66,
+    12: 70,
+  };
+  // Under three characters nothing was measured, and 'DFS' at 25px is the widest short label
+  // there is; over twelve the catalogue does not go, and another test holds it there.
+  const widthPx = (label: string) =>
+    MEASURED[label.length] ?? (label.length < 3 ? 25 : LABEL_FALLBACK(label.length));
+  const LABEL_FALLBACK = (n: number) => 12 + 5.5 * n;
+
+  /** Where a kept label sits on a track of `track` pixels, in pixels, flip included. */
+  const boxesOn = (ticks: Tick[], total: number, track: number, wide: boolean) =>
+    placeTicks(ticks, total)
+      .filter((tick) => (wide ? !tick.crowdedWide : !tick.crowded))
+      .map((tick) => {
+        const w = widthPx(tick.label);
+        const at = tick.pc * track;
+        const start = tick.pc > FLIP_AFTER ? at - w : at;
+        return { label: tick.label, start, end: start + w };
+      })
+      .sort((a, b) => a.start - b.start);
+
+  /*
+   * The tracks, measured in Chromium, NOT read from the component.
+   *
+   * Importing its constants here would make the check circular: the rule would reserve room on
+   * whatever track it believes in and then be marked against that same belief. Reading the wide
+   * track off a 1280px window gives 737px and passes such a check, and is wrong — `lg` brings the
+   * 352px code pane in, so the track is *narrowest* at the first width that shows it. Measured:
+   * 390px window -> 274px track, 768 -> 652, **1024 -> 481**, 1280 -> 737, 1920 -> 1377.
+   */
+  const REGIMES = [
+    { name: 'a phone', track: 274, wide: false },
+    { name: 'the first width that shows the code pane', track: 481, wide: true },
+  ];
+
+  it('reserves room on the narrowest track of each regime', () => {
+    // Stated separately so a drift in either constant says which one and why, rather than
+    // surfacing as an overlap somewhere in the catalogue.
+    expect(TRACK_NARROW, 'the phone track measured 274px').toBe(274);
+    expect(
+      TRACK_WIDE,
+      'the track at 1024px — where the code pane first appears — measured 481px',
+    ).toBe(481);
+  });
+
+  it('never keeps two labels that would be written over each other, on any page', () => {
+    const collisions: string[] = [];
+    for (const meta of registry.all) {
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const trace = meta.run(meta.generateInput(seed));
+        const ticks = phaseTicks(trace);
+        if (ticks.length === 0) continue;
+        for (const regime of REGIMES) {
+          const boxes = boxesOn(ticks, trace.events.length, regime.track, regime.wide);
+          for (let i = 1; i < boxes.length; i++) {
+            const left = boxes[i - 1];
+            const right = boxes[i];
+            if (!left || !right) continue;
+            if (right.start < left.end - 1) {
+              collisions.push(
+                `${meta.id} seed ${String(seed)} on ${regime.name}: "${left.label}" ends at ` +
+                  `${String(Math.round(left.end))}px, "${right.label}" starts at ` +
+                  `${String(Math.round(right.start))}px`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect([...new Set(collisions)].sort()).toEqual([]);
+  });
+
+  it('keeps two labels or none, so one never names a boundary it does not divide', () => {
+    const lonely: string[] = [];
+    for (const meta of registry.all) {
+      const trace = meta.run(meta.generateInput(1));
+      const ticks = phaseTicks(trace);
+      if (ticks.length === 0) continue;
+      const placed = placeTicks(ticks, trace.events.length);
+      for (const regime of REGIMES) {
+        const shown = placed.filter((tick) => (regime.wide ? !tick.crowdedWide : !tick.crowded));
+        if (shown.length === 1) lonely.push(`${meta.id} on ${regime.name}`);
+      }
+    }
+    expect(lonely.sort()).toEqual([]);
+  });
+
+  it('gives a wide track back the labels only a phone cannot fit', () => {
+    /*
+     * The other direction, and it needs saying separately: reserving too much room never shows
+     * up as an overlap, so the check above passes just as happily when both regimes are the same
+     * set. That is not a neutral outcome — it is the `hidden lg:inline` behaviour thrown away,
+     * with every label a phone cannot fit withheld from a desktop that has room for it.
+     *
+     * So: the sets nest, because the wide track reserves strictly less room than the narrow one;
+     * and they are genuinely two sets, because a catalogue where they coincide means the wide
+     * pass is doing nothing.
+     */
+    let narrowShown = 0;
+    let wideShown = 0;
+    let pagesWhereWideShowsMore = 0;
+    for (const meta of registry.all) {
+      const trace = meta.run(meta.generateInput(1));
+      const ticks = phaseTicks(trace);
+      if (ticks.length === 0) continue;
+      const placed = placeTicks(ticks, trace.events.length);
+      for (const tick of placed) {
+        expect(
+          tick.crowdedWide && !tick.crowded,
+          `${meta.id} hides "${tick.label}" on a wide track but keeps it on a phone`,
+        ).toBe(false);
+      }
+      const n = placed.filter((tick) => !tick.crowded).length;
+      const w = placed.filter((tick) => !tick.crowdedWide).length;
+      narrowShown += n;
+      wideShown += w;
+      if (w > n) pagesWhereWideShowsMore++;
+    }
+    expect(wideShown).toBeGreaterThan(narrowShown);
+    // Measured: 295 labels fit a phone and 345 fit the first width that shows the code pane,
+    // over 42 pages. A figure near zero here means the wide pass has stopped mattering.
+    expect(pagesWhereWideShowsMore).toBeGreaterThan(20);
+  });
+
+  it('charges a flipped label to the left of its tick, where it is actually drawn', () => {
+    // The fault this rule was missing, as arithmetic. Two ticks 16% apart, the second past
+    // `FLIP_AFTER`: it hangs leftward, so the pair needs room for both labels, not for one.
+    const ticks: Tick[] = [
+      { at: 74, label: 'cross 5' },
+      { at: 89, label: 'cross 7' },
+    ];
+    const placed = placeTicks(ticks, 100);
+    expect(placed[1]?.pc).toBeGreaterThan(FLIP_AFTER);
+    // Both drawn would overlap, so the axis draws neither rather than one of them.
+    expect(placed.filter((tick) => !tick.crowded)).toHaveLength(0);
   });
 });
