@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { countWatched } from '@/engine/progress';
 import {
   CATEGORY_GLYPH,

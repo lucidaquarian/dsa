@@ -25,14 +25,19 @@ export function useShareUrl(algorithmId: string): void {
     restoredFor.current = algorithmId;
     const shared = decodeShare(params.toString());
     if (shared.seed === undefined && shared.input === undefined) {
-      select(algorithmId);
+      // Nothing after it depends on the trace, so this one only needs starting, not awaiting.
+      void select(algorithmId);
       return;
     }
-    restore(algorithmId, shared.seed ?? 1, shared.input);
-    if (shared.step !== undefined) {
+    // Awaited, because the clamp below reads the length of the trace `restore` produces. The
+    // implementation arrives over the network now, so reading it in the same tick gives 0 and
+    // every `?step` link lands on the first frame.
+    void (async () => {
+      await restore(algorithmId, shared.seed ?? 1, shared.input);
+      if (shared.step === undefined) return;
       const total = controller.getState().total;
       controller.seek(Math.min(shared.step, total));
-    }
+    })();
   }, [algorithmId, params, select, restore, controller]);
 
   // Sync: reflect seed and hand-edited input in the bar without adding history entries.

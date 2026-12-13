@@ -1,11 +1,24 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type React from 'react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { useSessionStore } from '@/store/sessionStore';
 
+/**
+ * Render, and wait for the page to actually be there.
+ *
+ * A page's implementation is fetched now rather than sitting in the entry chunk, so the step card
+ * is still absent in the tick after `render`.
+ */
+const arrive = async (ui: React.ReactElement, ready = 'step-band') => {
+  const result = render(ui);
+  await screen.findByTestId(ready);
+  return result;
+};
+
 describe('quiz mode', () => {
-  it('holds playback at a question, scores answers, and releases on continue', () => {
-    render(<App initialPath="/sorting/bubble-sort?seed=2" />);
+  it('holds playback at a question, scores answers, and releases on continue', async () => {
+    await arrive(<App initialPath="/sorting/bubble-sort?seed=2" />);
     fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
     expect(screen.getByRole('button', { name: 'Quiz' })).toHaveAttribute('aria-pressed', 'true');
     const controller = useSessionStore.getState().controller;
@@ -35,8 +48,8 @@ describe('quiz mode', () => {
     expect(controller.getLimit()).toBeNull();
   });
 
-  it('marks the correct choice and can skip a question', () => {
-    render(<App initialPath="/graph/bfs?seed=4" />);
+  it('marks the correct choice and can skip a question', async () => {
+    await arrive(<App initialPath="/graph/bfs?seed=4" />);
     fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
     const controller = useSessionStore.getState().controller;
     act(() => {
@@ -59,8 +72,8 @@ describe('quiz mode', () => {
 });
 
 describe('quiz rounds', () => {
-  it('restarting asks the questions again, and toggling off and on keeps one answer per question', () => {
-    render(<App initialPath="/sorting/bubble-sort?seed=2" />);
+  it('restarting asks the questions again, and toggling off and on keeps one answer per question', async () => {
+    await arrive(<App initialPath="/sorting/bubble-sort?seed=2" />);
     fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
     const controller = useSessionStore.getState().controller;
     act(() => {

@@ -4,12 +4,24 @@ import { App } from '@/App';
 import { standingsOrder } from '@/components/RaceStandings';
 import { ordinal, type LaneState } from '@/engine/race';
 
+/**
+ * The race page, rendered and arrived at.
+ *
+ * It is behind `lazy` now — it is the one page that wants a whole category of implementations, and
+ * keeping it out of the entry is worth 64,835 bytes — so the first paint is a Suspense fallback and
+ * a synchronous query finds nothing. Everything after this await is the page itself.
+ */
+const raceAt = async (path: string) => {
+  render(<App initialPath={path} />);
+  return await screen.findByRole('heading', { name: 'Sorting race' });
+};
+
 const laneNames = () =>
   screen.getAllByTestId('race-lane').map((el) => within(el).getByRole('heading').textContent);
 
 describe('race page', () => {
-  it('renders one lane per selected algorithm with its stats at the start', () => {
-    render(<App initialPath="/race?seed=5&size=8&algos=bubble-sort,quick-sort" />);
+  it('renders one lane per selected algorithm with its stats at the start', async () => {
+    await raceAt('/race?seed=5&size=8&algos=bubble-sort,quick-sort');
     expect(screen.getByRole('heading', { name: 'Sorting race' })).toBeInTheDocument();
     expect(laneNames()).toEqual(['Bubble sort', 'Quick sort (Lomuto)']);
     // exactly the two named in the URL are pressed, whichever other sorts are on offer
@@ -30,8 +42,8 @@ describe('race page', () => {
     expect(screen.queryByTestId('lane-place')).not.toBeInTheDocument();
   });
 
-  it('adds and removes lanes with the chips and never removes the last one', () => {
-    render(<App initialPath="/race?seed=5&algos=bubble-sort" />);
+  it('adds and removes lanes with the chips and never removes the last one', async () => {
+    await raceAt('/race?seed=5&algos=bubble-sort');
     expect(laneNames()).toEqual(['Bubble sort']);
     const group = screen.getByRole('group', { name: 'Algorithms' });
     const only = within(group).getByRole('button', { name: 'Bubble sort' });
@@ -47,8 +59,8 @@ describe('race page', () => {
     expect(laneNames()).toEqual(['Merge sort']);
   });
 
-  it('steps, finishes with places for every lane, and restarts', () => {
-    render(<App initialPath="/race?seed=5&size=6" />);
+  it('steps, finishes with places for every lane, and restarts', async () => {
+    await raceAt('/race?seed=5&size=6');
     const lanes = laneNames().length;
     expect(lanes).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
@@ -80,8 +92,8 @@ describe('race page', () => {
     expect(screen.getByRole('button', { name: 'Restart' })).toBeDisabled();
   });
 
-  it('answers the keyboard and the size slider', () => {
-    render(<App initialPath="/race?seed=5&size=6&algos=insertion-sort" />);
+  it('answers the keyboard and the size slider', async () => {
+    await raceAt('/race?seed=5&size=6&algos=insertion-sort');
     const total = () => screen.getByTestId('lane-step').textContent?.split('/')[1]?.trim();
     const before = total();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
@@ -104,8 +116,8 @@ describe('race page', () => {
     expect(screen.getByRole('combobox', { name: 'Speed' })).toHaveValue('4');
   });
 
-  it('plays and pauses on Space, but leaves Space to a focused button', () => {
-    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort" />);
+  it('plays and pauses on Space, but leaves Space to a focused button', async () => {
+    await raceAt('/race?seed=5&size=6&algos=bubble-sort');
     fireEvent.keyDown(window, { key: ' ' });
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: ' ' });
@@ -118,8 +130,8 @@ describe('race page', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 
-  it('scrubs by race time and links each result to the lane page with the raced input', () => {
-    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort" />);
+  it('scrubs by race time and links each result to the lane page with the raced input', async () => {
+    await raceAt('/race?seed=5&size=6&algos=bubble-sort');
     fireEvent.change(screen.getByRole('slider', { name: 'Race time' }), {
       target: { value: '1200' },
     });
@@ -147,8 +159,8 @@ describe('race page', () => {
     expect(next.getAttribute('href')).not.toMatch(/seed=5&/);
   });
 
-  it('picks a seed when the URL has none and links the default size without an input', () => {
-    render(<App initialPath="/race?algos=quick-sort" />);
+  it('picks a seed when the URL has none and links the default size without an input', async () => {
+    await raceAt('/race?algos=quick-sort');
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const link = within(screen.getByTestId('race-standings')).getByRole('link');
     expect(link).toHaveAttribute(
@@ -206,8 +218,8 @@ describe('the standings', () => {
     expect(order.map((l) => l.id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('ranks the field while it is still running, with nobody home', () => {
-    render(<App initialPath="/race?seed=5&size=10" />);
+  it('ranks the field while it is still running, with nobody home', async () => {
+    await raceAt('/race?seed=5&size=10');
     fireEvent.change(screen.getByRole('slider', { name: 'Race time' }), {
       target: { value: '1500' },
     });
@@ -221,8 +233,8 @@ describe('the standings', () => {
     );
   });
 
-  it('promotes the winner to the top of the list once the race is over', () => {
-    render(<App initialPath="/race?seed=5&size=6&algos=bubble-sort,merge-sort" />);
+  it('promotes the winner to the top of the list once the race is over', async () => {
+    await raceAt('/race?seed=5&size=6&algos=bubble-sort,merge-sort');
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const rows = screen.getAllByTestId('standing');
     expect(rows).toHaveLength(2);

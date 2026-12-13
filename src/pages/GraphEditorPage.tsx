@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { generateGraph, PRESETS } from '@/algorithms/graphs/generate';
 import {
   addEdge,

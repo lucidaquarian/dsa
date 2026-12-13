@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { countWatched, isStarted, isWatched } from '@/engine/progress';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, type Category } from '@/engine/registry';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';

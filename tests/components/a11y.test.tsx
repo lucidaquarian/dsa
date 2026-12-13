@@ -1,7 +1,20 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type React from 'react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { useSessionStore } from '@/store/sessionStore';
+
+/**
+ * Render, and wait for the page to actually be there.
+ *
+ * A page's implementation is fetched now rather than sitting in the entry chunk, so the step card
+ * is still absent in the tick after `render`.
+ */
+const arrive = async (ui: React.ReactElement, ready = 'step-band') => {
+  const result = render(ui);
+  await screen.findByTestId(ready);
+  return result;
+};
 
 describe('accessibility', () => {
   it('offers a skip link into the main landmark', () => {
@@ -65,12 +78,12 @@ describe('accessibility', () => {
   });
 
   it('describes the keyboard shortcuts for screen readers on both playback pages', async () => {
-    const { unmount } = render(<App initialPath="/sorting/bubble-sort?seed=3" />);
+    const { unmount } = await arrive(<App initialPath="/sorting/bubble-sort?seed=3" />);
     expect(
       await screen.findByText(/^Keyboard shortcuts: space plays or pauses.*new random input\.$/),
     ).toBeInTheDocument();
     unmount();
-    render(<App initialPath="/race?seed=3&size=6" />);
+    await arrive(<App initialPath="/race?seed=3&size=6" />, 'race-lanes');
     expect(
       screen.getByText(/^Keyboard shortcuts: space plays or pauses.*new random values\.$/),
     ).toBeInTheDocument();

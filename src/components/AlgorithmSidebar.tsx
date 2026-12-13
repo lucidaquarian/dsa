@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router';
-import { registry } from '@/algorithms';
+import { catalogue as registry } from '@/algorithms/catalogue';
 import { CURRICULUM } from '@/engine/curriculum';
 import { CATEGORY_LABELS, CATEGORY_SUMMARIES, type Category } from '@/engine/registry';
 import { countWatched, isWatched, type Progress } from '@/engine/progress';
