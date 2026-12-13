@@ -44,6 +44,11 @@ const OUT = path.join(root, 'docs/CATALOG_STATUS.md');
 export function readAppendix(spec) {
   const lines = spec.split('\n');
   const start = lines.findIndex((l) => l.startsWith('## Appendix A'));
+  // -1 from `findIndex` is a valid argument to `slice`, which is the problem: it reads the last
+  // line of the spec and reports an empty catalogue rather than saying the heading has moved.
+  if (start === -1) {
+    throw new Error('docs/SPEC.md has no "## Appendix A" heading: has it been renamed?');
+  }
   const end = lines.findIndex((l, i) => i > start && l.startsWith('## Appendix B'));
   /** @type {AppendixRow[]} */
   const rows = [];

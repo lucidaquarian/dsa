@@ -34,7 +34,17 @@ const SELECTORS = {
   speed: 'select[aria-label="Speed"]',
   band: '[data-testid="step-band"]',
 };
-const route = args.find((a) => !a.startsWith('--')) ?? (SMOKE ? 'sorting/bubble-sort' : undefined);
+/**
+ * The flags that swallow the word after them, so it is not mistaken for the route.
+ *
+ * `--out shots sorting/bubble-sort` used to take `shots` as the route and fetch `/shots`, because
+ * the first non-flag argument wins and a flag's value does not start with `--`. The failure is
+ * quiet: the run reports success against whatever that path renders.
+ */
+const VALUED = new Set(['--out', '--url', '--port']);
+const route =
+  args.find((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1] ?? '')) ??
+  (SMOKE ? 'sorting/bubble-sort' : undefined);
 if (!route) {
   console.error(
     'usage: node scripts/evidence.mjs <category>/<algorithm-id> [--out dir] [--url base]',
@@ -157,6 +167,33 @@ async function stills(colorScheme) {
   if (colorScheme === 'light') {
     await page.setViewportSize({ width: 420, height: 900 });
     await page.waitForTimeout(300);
+    /*
+     * `fullPage` measures the document, and on a phone this layout scrolls an inner column
+     * rather than the document — so the document is exactly one screenful and the flag quietly
+     * hands back a viewport shot while promising the page. Measured: nothing is lost on bubble
+     * sort at 420x900, which is why it went unnoticed, but `suffix-automaton` hides 35px there
+     * and 194px at 390x667, and the picture looks complete either way.
+     *
+     * Grown in rounds rather than once, because the canvas is sized from the viewport: giving
+     * the column the 35px it wanted made the drawing taller and pushed 14 more out of sight.
+     * It converges quickly — 35, 14, 5, 2, 1, 0 on the worst page measured — so a handful of
+     * rounds is enough, and the cap means a layout that will not settle costs a slightly short
+     * picture rather than a script that never returns.
+     */
+    let height = 900;
+    for (let round = 0; round < 6; round++) {
+      const below = await page.evaluate(() =>
+        [...document.querySelectorAll('*')].reduce((most, el) => {
+          const style = getComputedStyle(el);
+          if (!/auto|scroll/.test(style.overflowY)) return most;
+          return Math.max(most, el.scrollHeight - el.clientHeight);
+        }, 0),
+      );
+      if (below <= 0) break;
+      height += below;
+      await page.setViewportSize({ width: 420, height });
+      await page.waitForTimeout(250);
+    }
     await page.screenshot({ path: `${out}/04-mobile.png`, fullPage: true });
   }
   await browser.close();

@@ -421,7 +421,9 @@ async function touchTargets(page, _size, at) {
   const slider = await box(page.getByRole('slider', { name: 'Step' }));
   check(
     `${at}: the scrubber is at least 44px tall`,
-    slider !== null && slider.height >= 43.5,
+    // `TAP_MIN`, not the number it currently happens to be: raising the floor would otherwise
+    // leave the scrubber — the one control a thumb drags rather than taps — on the old one.
+    slider !== null && slider.height >= TAP_MIN,
     `height ${String(slider ? Math.round(slider.height) : 0)}`,
   );
   const taps = page.locator('.tap');
