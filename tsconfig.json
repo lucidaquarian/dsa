@@ -16,7 +16,12 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "@/*": ["./src/*"], "@content/*": ["./content/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@content/*": ["./content/*"]
+    },
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["src", "tests", "content", "vite.config.ts"]
+  "include": ["src", "tests", "content", "scripts", "vite.config.ts"]
 }

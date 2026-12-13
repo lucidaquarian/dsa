@@ -21,14 +21,38 @@ import { chromium } from 'playwright-core';
 import { chromiumLaunchOptions } from './browser.mjs';
 
 const args = process.argv.slice(2);
+/**
+ * @param {string} name
+ * @param {string} fallback
+ * @returns {string}
+ */
 const opt = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
-  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+  // Read once and kept: `args[i + 1]` is `string | undefined`, and a flag given with nothing
+  // after it — `--only` at the end of the line — has always meant the fallback, not an empty
+  // route name that matches no route.
+  const value = i >= 0 ? args[i + 1] : undefined;
+  return value === undefined || value === '' ? fallback : value;
 };
 const port = Number(opt('port', '4319'));
 const base = `http://127.0.0.1:${String(port)}`;
 
-/** The widths the layout was designed against: phone, tablet, laptop, desktop. */
+/**
+ * A row of the table below: the viewport to measure at, and whether Chromium should emulate a
+ * finger there, which decides both `isMobile` and whether the touch-target sizes are asked for.
+ *
+ * @typedef {object} Size
+ * @property {string} name
+ * @property {number} width
+ * @property {number} height
+ * @property {boolean} touch
+ */
+
+/**
+ * The widths the layout was designed against: phone, tablet, laptop, desktop.
+ *
+ * @type {Size[]}
+ */
 const WIDTHS = [
   { name: 'phone', width: 390, height: 844, touch: true },
   { name: 'tablet', width: 768, height: 1024, touch: true },
@@ -78,11 +102,23 @@ const TAP_MIN = 43.5;
 const RAIL_MAX = 64;
 const SHEET_MAX = 380;
 
-/** `1 routes` in a summary line reads as a bug in the script rather than as a count. */
+/**
+ * `1 routes` in a summary line reads as a bug in the script rather than as a count.
+ *
+ * @param {number} n
+ * @param {string} noun
+ */
 const plural = (n, noun) => `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
 
+/** @type {string[]} */
 const failures = [];
+/** @type {string[]} */
 const checks = [];
+/**
+ * @param {string} label
+ * @param {boolean} ok
+ * @param {string} detail
+ */
 function check(label, ok, detail) {
   checks.push(label);
   if (!ok) failures.push(`${label}: ${detail}`);
@@ -98,7 +134,8 @@ function check(label, ok, detail) {
  */
 async function build() {
   if (args.includes('--no-build')) return;
-  await new Promise((resolve, reject) => {
+  /** @type {Promise<void>} */
+  const built = new Promise((resolve, reject) => {
     const proc = spawn('npx', ['vite', 'build'], { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
     proc.stderr.on('data', (d) => (stderr += String(d)));
@@ -107,6 +144,7 @@ async function build() {
       else reject(new Error(`vite build exited with ${String(code)}\n${stderr.slice(-2000)}`));
     });
   });
+  await built;
 }
 
 async function serve() {
@@ -140,14 +178,17 @@ async function serve() {
   return server;
 }
 
+/** @param {import('playwright-core').Locator} locator */
 const box = async (locator) => {
   const count = await locator.count();
   if (count === 0) return null;
   return await locator.first().boundingBox();
 };
+/** @param {import('playwright-core').Locator} locator */
 const visible = async (locator) =>
   (await locator.count()) > 0 && (await locator.first().isVisible());
 
+/** @param {import('playwright-core').Page} page */
 const overflowOf = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -156,6 +197,10 @@ const overflowOf = (page) =>
  *
  * These were checked on the algorithm page alone, which left the other six routes measured at no
  * width — and the catalogue column they all carried was the thing the shell change removed.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {Size} size
+ * @param {string} at
  */
 async function shell(page, size, at) {
   const main = await box(page.getByRole('main'));
@@ -210,6 +255,10 @@ async function shell(page, size, at) {
  *
  * Opened once per width rather than on all thirteen routes: it is the same component wherever
  * it is opened from, and what is measured is the sheet, not the page behind it.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {Size} size
+ * @param {string} at
  */
 async function sheet(page, size, at) {
   const inner = await page.evaluate(() => window.innerHeight);
@@ -272,7 +321,13 @@ async function sheet(page, size, at) {
   );
 }
 
-/** The algorithm page at a given width: the card, the panes, the band, the transport. */
+/**
+ * The algorithm page at a given width: the card, the panes, the band, the transport.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {Size} size
+ * @param {string} at
+ */
 async function stepPage(page, size, at) {
   const canvas = await box(page.getByTestId('canvas'));
   const band = await box(page.getByTestId('step-band'));
@@ -400,8 +455,14 @@ async function stepPage(page, size, at) {
   }
 }
 
-/** The sizes a finger has to hit, measured rather than read out of the stylesheet. */
-async function touchTargets(page, size, at) {
+/**
+ * The sizes a finger has to hit, measured rather than read out of the stylesheet.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {Size} _size
+ * @param {string} at
+ */
+async function touchTargets(page, _size, at) {
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   check(`${at}: the browser reports a coarse pointer`, coarse, 'pointer: coarse did not match');
   const slider = await box(page.getByRole('slider', { name: 'Step' }));
@@ -451,8 +512,14 @@ async function touchTargets(page, size, at) {
   );
 }
 
-/** The phase labels under the scrubber: inside the track, and never written over each other. */
-async function axisLabels(page, size, at) {
+/**
+ * The phase labels under the scrubber: inside the track, and never written over each other.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {Size} _size
+ * @param {string} at
+ */
+async function axisLabels(page, _size, at) {
   const axis = page.getByTestId('step-axis');
   if ((await axis.count()) === 0) return false;
   const track = await box(page.getByRole('slider', { name: 'Step' }));
@@ -501,6 +568,7 @@ async function axisLabels(page, size, at) {
 }
 
 const started = Date.now();
+/** @param {string} what */
 const step = (what) => {
   const line = `${String(Math.round((Date.now() - started) / 100) / 10).padStart(5)}s  ${what}\n`;
   // Written unbuffered: if this run hangs and is killed, a buffered line is a line lost, and
@@ -534,6 +602,7 @@ async function main() {
       });
       step(`${size.name}: context open`);
       const page = await ctx.newPage();
+      /** @type {string[]} */
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
 
