@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dsa",
+  "compatibility_date": "2026-12-13",
+
+  /*
+   * Assets only: there is no Worker script, because there is nothing for one to do. The whole app
+   * is a static bundle — no server, no database, no secrets — so every request is a file lookup,
+   * and Cloudflare serves those without invoking anything. That is also why the free plan's
+   * 100,000 requests a day does not apply here: that limit counts Worker invocations, and requests
+   * to static assets are free and unlimited on every plan.
+   *
+   * `binding` is deliberately absent. It is only meaningful alongside a `main` entry point, and
+   * declaring it without one is rejected.
+   */
+  "assets": {
+    "directory": "./dist",
+
+    /*
+     * The deep-link rule, and the only line here that is really a decision.
+     *
+     * Routing is client-side (`createBrowserRouter`), so `/sorting/bubble-sort` is not a file.
+     * Without this, a hard refresh or a shared link on any page but the root would 404 — the site
+     * would appear to work perfectly until somebody sent someone else a link.
+     *
+     * `single-page-application` answers an unmatched path with `200 index.html` and lets the
+     * router take it from there. The GitHub Pages workflow this replaces did the same thing by
+     * copying `index.html` over `404.html`; here it is said rather than implied.
+     */
+    "not_found_handling": "single-page-application",
+  },
+}
