@@ -48,5 +48,7 @@ export function chromiumLaunchOptions() {
  *
  * `networkidle` waits for the network to go quiet, which here means waiting for requests that
  * never settle — the same refusal that stalls the launch above.
+ *
+ * @type {Parameters<import('playwright-core').Page['goto']>[1]}
  */
 export const DRAWN = { waitUntil: 'domcontentloaded' };

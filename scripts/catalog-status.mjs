@@ -21,24 +21,49 @@ const SPEC = path.join(root, 'docs/SPEC.md');
 const MAP = path.join(root, 'docs/catalog-map.json');
 const OUT = path.join(root, 'docs/CATALOG_STATUS.md');
 
-/** Every `| Topic | Phase |` row of Appendix A, with the section it sits under. */
+/**
+ * One Appendix A row: the topic as the spec words it, the phase it is scheduled for, and the
+ * `### A. Arrays and strings` section heading it sits under.
+ *
+ * @typedef {{ section: string, topic: string, phase: string }} AppendixRow
+ */
+
+/**
+ * An Appendix A row paired with the algorithm ids `docs/catalog-map.json` says cover it; an
+ * empty `covers` is what puts a row in the "still to build" table.
+ *
+ * @typedef {AppendixRow & { covers: string[] }} CoveredRow
+ */
+
+/**
+ * Every `| Topic | Phase |` row of Appendix A, with the section it sits under.
+ *
+ * @param {string} spec
+ * @returns {AppendixRow[]}
+ */
 export function readAppendix(spec) {
   const lines = spec.split('\n');
-  const start = lines.findIndex((l) => /^## Appendix A/.test(l));
-  const end = lines.findIndex((l, i) => i > start && /^## Appendix B/.test(l));
+  const start = lines.findIndex((l) => l.startsWith('## Appendix A'));
+  const end = lines.findIndex((l, i) => i > start && l.startsWith('## Appendix B'));
+  /** @type {AppendixRow[]} */
   const rows = [];
+  /** @type {string | null} */
   let section = null;
   for (const line of lines.slice(start, end === -1 ? undefined : end)) {
     const heading = /^### ([A-R])\. ([^—]+)/.exec(line);
     if (heading) {
-      section = `${heading[1]}. ${heading[2].trim()}`;
+      const [, letter, title] = heading;
+      if (letter !== undefined && title !== undefined) section = `${letter}. ${title.trim()}`;
       continue;
     }
-    if (/^### Renderers required/.test(line)) section = null;
+    if (line.startsWith('### Renderers required')) section = null;
     // a phase can be compound — "1 / 6", "3c / 6" — and those rows are real ones
     const row = /^\|\s*(.+?)\s*\|\s*([\d][\da-c\s/,]*)\s*\|\s*$/.exec(line);
-    if (row && section && row[1] !== 'Topic')
-      rows.push({ section, topic: row[1], phase: row[2].trim() });
+    if (row && section) {
+      const [, topic, phase] = row;
+      if (topic !== undefined && phase !== undefined && topic !== 'Topic')
+        rows.push({ section, topic, phase: phase.trim() });
+    }
   }
   return rows;
 }
@@ -46,8 +71,10 @@ export function readAppendix(spec) {
 /** Reading the appendix is exported for the test; generating is not, so an import is inert. */
 function main() {
   const rows = readAppendix(readFileSync(SPEC, 'utf8'));
+  /** @type {Record<string, string[]>} */
   const map = JSON.parse(readFileSync(MAP, 'utf8'));
 
+  /** @type {Map<string, { done: CoveredRow[], todo: CoveredRow[] }>} */
   const bySection = new Map();
   for (const row of rows) {
     const covers = map[row.topic] ?? [];

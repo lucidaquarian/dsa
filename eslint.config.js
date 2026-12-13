@@ -10,7 +10,11 @@ export default defineConfig(
   // `tests/tmp-*` is a scratch probe: a throwaway test written to read a trace back while
   // reviewing, deleted when done. It is ignored here and in .gitignore so one of them appearing
   // mid-review cannot fail the gate or read as a change to the repository.
-  { ignores: ['dist', 'coverage', 'node_modules', 'scripts', 'evidence', 'tests/tmp-*'] },
+  // `evidence` is output, not source. `scripts` used to be here too, which meant the five
+  // browser and codegen scripts the gate leans on were read by neither lint nor typecheck —
+  // `pnpm evidence` once drove a selector its own redesign had deleted and wrote three copies
+  // of one screenshot while reporting success.
+  { ignores: ['dist', 'coverage', 'node_modules', 'evidence', 'tests/tmp-*'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -30,6 +34,22 @@ export default defineConfig(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
   },
-  { files: ['eslint.config.js', 'vite.config.ts'], languageOptions: { globals: globals.node } },
+  {
+    files: ['eslint.config.js', 'vite.config.ts', 'scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    // These run in Node against a browser they drive, so the DOM types they use inside
+    // `page.evaluate` are the browser's and the rest is Node's. They are checked JavaScript
+    // rather than TypeScript: `node scripts/x.mjs` has to keep working without a build step.
+    files: ['scripts/**/*.mjs'],
+    rules: {
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+    },
+  },
   prettier,
 );

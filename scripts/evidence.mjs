@@ -25,20 +25,23 @@ if (!route) {
   );
   process.exit(1);
 }
+/**
+ * @param {string} name
+ * @param {string} fallback
+ * @returns {string}
+ */
 const opt = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
-  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+  const value = args[i + 1];
+  return i >= 0 && value ? value : fallback;
 };
 const base = opt('url', 'http://localhost:5173');
-const id = route.split('/').pop();
+const id = route.split('/').pop() ?? route;
 const out = opt('out', path.join('evidence', id));
 const url = `${base.replace(/\/$/, '')}/${route}`;
 mkdirSync(out, { recursive: true });
 
 const browsersDir = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-const executablePath =
-  process.env.CHROMIUM_PATH ??
-  (existsSync(path.join(browsersDir, 'chromium')) ? path.join(browsersDir, 'chromium') : undefined);
 const ffmpegDir = existsSync(browsersDir)
   ? readdirSync(browsersDir).find((d) => d.startsWith('ffmpeg'))
   : undefined;
@@ -60,6 +63,10 @@ const KEY_TYPES = new Set([
   'rotate',
 ]);
 
+/**
+ * @param {import('playwright-core').Page} page
+ * @returns {Promise<string | null>} the key event reached, or null if 400 steps reached none.
+ */
 async function stepToKeyEvent(page) {
   for (let i = 0; i < 400; i++) {
     await page.keyboard.press('ArrowRight');
@@ -79,6 +86,10 @@ async function stepToKeyEvent(page) {
  * keys this script steps with. `01-initial` and `02-step` came out byte-identical as a result,
  * and the run reported success. Seeding the dismissal is how a returning reader sees the page,
  * which is what evidence is for.
+ *
+ * @param {import('playwright-core').Browser} browser
+ * @param {import('playwright-core').BrowserContextOptions} options
+ * @returns {Promise<import('playwright-core').BrowserContext>}
  */
 async function freshContext(browser, options) {
   const ctx = await browser.newContext(options);
@@ -92,6 +103,10 @@ async function freshContext(browser, options) {
   return ctx;
 }
 
+/**
+ * @param {'light' | 'dark'} colorScheme
+ * @returns {Promise<string[]>} every page error and console error the run saw.
+ */
 async function stills(colorScheme) {
   const suffix = colorScheme === 'dark' ? '-dark' : '';
   const browser = await chromium.launch(chromiumLaunchOptions());
@@ -100,6 +115,7 @@ async function stills(colorScheme) {
     colorScheme,
   });
   const page = await ctx.newPage();
+  /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
@@ -155,6 +171,12 @@ async function recording() {
   await ctx.close();
   await browser.close();
   const webm = readdirSync(tmp).find((f) => f.endsWith('.webm'));
+  // Playwright writes the video on context close, so a missing file means the recording never
+  // started — a wrong `recordVideo` dir, or a context that died before the page loaded. Without
+  // this the run dies several lines later inside `path.join`, which reads as a bug in this script.
+  if (webm === undefined) {
+    throw new Error(`no .webm was recorded in ${tmp}: did the browser context record at all?`);
+  }
   const frames = path.join(tmp, 'frames');
   mkdirSync(frames, { recursive: true });
   execFileSync(ffmpeg, [
@@ -174,6 +196,7 @@ async function recording() {
     .filter((f) => f.endsWith('.png'))
     .sort();
   const gif = GIFEncoder();
+  /** @type {import('gifenc').Palette | null} */
   let palette = null;
   files.forEach((f, i) => {
     const png = PNG.sync.read(readFileSync(path.join(frames, f)));
@@ -191,6 +214,7 @@ async function recording() {
 }
 
 function checks() {
+  /** @type {[string, string[]][]} */
   const commands = [
     ['pnpm', ['lint']],
     ['pnpm', ['format:check']],
