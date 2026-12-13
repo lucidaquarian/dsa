@@ -127,12 +127,15 @@ palette, and smoke tests for the renderers. CI runs lint, format, types,
 tests and the build on every pull request.
 
 `pnpm check:layout` covers what jsdom cannot: it builds the app, serves it, and
-reads boxes out of Chromium at 390, 768, 1280 and 1920px — how much of the
-window the drawing gets, whether the sentence sits under it, whether the
-transport is pinned, and whether a finger can hit the controls. It asserts
-geometry rather than pixels, so there are no baseline images to go stale. It is
-not part of CI: it needs a browser, and it is run before a change to the
-layout.
+reads boxes out of Chromium at 390, 768, 1280 and 1920px — 690 assertions over
+all seven routes plus one algorithm page per renderer. How much of the window
+the drawing gets, whether the sentence sits under it, whether the panel stacks
+or sits beside, whether the transport is pinned, whether the catalogue sheet
+leaves the page behind it visible, and whether a finger can hit the controls.
+It asserts geometry rather than pixels, so there are no baseline images to go
+stale. `--only <route>` narrows it to one; `--no-build` skips the build when
+you know `dist` is fresh. It is not part of CI: it needs a browser, and it is
+run before a change to the layout.
 
 Strict TypeScript with no `any`, algorithms deterministic given a seed,
 snapshots never mutated after they are emitted, and every engine or
