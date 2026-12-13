@@ -8,12 +8,12 @@
  * page gets, which is what the canvas-first layout is for: a regression that put the catalogue
  * back in a 240px column would pass every test in `tests/`. This script is the measurement those
  * were deferred for. It builds the app, serves it, and reads boxes out of Chromium at four
- * widths.
+ * widths, across every route the app has and one algorithm page per renderer.
  *
  * It asserts geometry, not pixels. There are no baseline images to go stale, and nothing here
  * fails because a colour moved by one step — a layout check that cries wolf gets switched off.
  *
- * Usage: node scripts/layout-check.mjs [--port 4319] [--no-build] [--keep-server]
+ * Usage: node scripts/layout-check.mjs [--port 4319] [--no-build] [--keep-server] [--only <name>]
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync } from 'node:fs';
@@ -27,6 +27,7 @@ const opt = (name, fallback) => {
 };
 const port = Number(opt('port', '4319'));
 const base = `http://127.0.0.1:${String(port)}`;
+const only = opt('only', '');
 
 const browsersDir = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
 const executablePath =
@@ -39,6 +40,31 @@ const WIDTHS = [
   { name: 'tablet', width: 768, height: 1024, touch: false },
   { name: 'laptop', width: 1280, height: 800, touch: false },
   { name: 'desktop', width: 1920, height: 1080, touch: false },
+];
+
+/**
+ * Every route the app has, and one algorithm page per renderer.
+ *
+ * The algorithm pages are chosen by `structure` rather than by name: each renderer lays its
+ * drawing out differently, and a tree that overflows its card at 390px is invisible to a check
+ * that only ever loads an array page. `ready` is the selector that says the route has drawn —
+ * waiting on the network instead would wait on requests that, in a sandbox with egress refused,
+ * never settle.
+ */
+const ROUTES = [
+  { name: 'home', path: '/', kind: 'shell' },
+  { name: 'curriculum', path: '/curriculum', kind: 'shell' },
+  { name: 'category', path: '/sorting', kind: 'shell' },
+  { name: 'race', path: '/race', kind: 'shell', ready: '[data-testid="race-lanes"]' },
+  { name: 'editor', path: '/graph-editor', kind: 'shell', ready: '[data-testid="editor-canvas"]' },
+  { name: 'gallery', path: '/gallery', kind: 'shell', ready: '[data-testid="array-renderer"]' },
+  { name: 'array', path: '/sorting/bubble-sort?seed=1', kind: 'algorithm' },
+  { name: 'tree', path: '/tree/bst-insert?seed=1', kind: 'algorithm' },
+  { name: 'graph', path: '/graph/dijkstra?seed=1', kind: 'algorithm' },
+  { name: 'grid', path: '/array/matrix-transpose?seed=1', kind: 'algorithm' },
+  { name: 'hash', path: '/hashing/hash-division?seed=1', kind: 'algorithm' },
+  { name: 'linked', path: '/linked-list/linked-list-traverse?seed=1', kind: 'algorithm' },
+  { name: 'composite', path: '/sorting/bucket-sort?seed=1', kind: 'algorithm' },
 ];
 
 /** Where the breakpoint is in `index.css`: Tailwind's `lg`. */
@@ -56,8 +82,14 @@ const RAIL_MAX = 64;
 const PANEL_MAX = 344;
 const CANVAS_MIN_SHARE = 0.55;
 
+/** The widest the catalogue sheet may be: `w-[330px] max-w-[88vw] lg:w-[380px]` in `Layout`. */
+const SHEET_MAX = 380;
+
 /** The smallest a control may be where a finger has to hit it. */
 const TAP_MIN = 43.5;
+
+/** `1 routes` in a summary line reads as a bug in the script rather than as a count. */
+const plural = (n, noun) => `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
 
 const failures = [];
 const checks = [];
@@ -123,6 +155,9 @@ const box = async (locator) => {
   return await locator.first().boundingBox();
 };
 
+const overflowOf = (page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
 /** The position of the element that holds the transport, which decides pinned against static. */
 const footerPosition = (page) =>
   page.evaluate(() => {
@@ -131,18 +166,79 @@ const footerPosition = (page) =>
     return footer === null || footer === undefined ? '' : getComputedStyle(footer).position;
   });
 
+/**
+ * What every route owes, whatever it draws inside: the shell.
+ *
+ * These used to be checked on the algorithm page alone, which left the other six routes — and
+ * the six renderers the catalogue reaches that an array page does not — measured at no width.
+ */
+async function shell(page, size, at) {
+  const main = await box(page.getByRole('main'));
+  check(`${at}: the main landmark is on screen`, main !== null, 'no main box');
+
+  // No horizontal scroll, which a fixed-width pane on a phone would cause.
+  const overflow = await overflowOf(page);
+  check(`${at}: nothing scrolls sideways`, overflow <= 1, `${String(overflow)}px of overflow`);
+
+  // The catalogue is a sheet at every width, so nothing of it stands beside the page unasked.
+  check(
+    `${at}: the catalogue is not a column`,
+    (await page.getByRole('navigation', { name: 'Algorithms' }).count()) === 0,
+    'the algorithm list is in the document with the sheet closed',
+  );
+
+  const rail = page.getByRole('navigation', { name: 'Sections' });
+  if (size.width >= LG) {
+    const railBox = await box(rail);
+    check(`${at}: the section rail is drawn`, railBox !== null, 'no rail box');
+    if (railBox && main) {
+      check(
+        `${at}: the rail is the width of its icons`,
+        railBox.width <= RAIL_MAX,
+        `${String(Math.round(railBox.width))}px against a ${String(RAIL_MAX)}px ceiling`,
+      );
+      check(
+        `${at}: the page starts to the right of the rail`,
+        main.x >= railBox.x + railBox.width - 2,
+        `main x ${String(Math.round(main.x))} against rail right ${String(Math.round(railBox.x + railBox.width))}`,
+      );
+    }
+  } else {
+    check(
+      `${at}: the rail is not drawn`,
+      (await rail.count()) === 0 || !(await rail.first().isVisible()),
+      'the section rail is visible at this width',
+    );
+  }
+
+  if (size.touch) {
+    const browse = await box(page.getByRole('button', { name: 'Browse' }));
+    check(
+      `${at}: "Browse" is at least 44px tall`,
+      browse !== null && browse.height >= TAP_MIN,
+      `height ${String(browse ? Math.round(browse.height) : 0)}`,
+    );
+  }
+}
+
 /** The algorithm page at a given width: the drawing, the band, the panel, the transport. */
-async function stepPage(page, size) {
+async function stepPage(page, size, at) {
   const canvas = await box(page.getByTestId('canvas'));
   const band = await box(page.getByTestId('step-band'));
   const panel = await box(page.getByTestId('reference-panel'));
   const transport = await box(page.getByRole('group', { name: 'Playback controls' }));
-  const at = `${size.name} ${String(size.width)}px`;
 
   check(`${at}: the drawing is on screen`, canvas !== null, 'no canvas box');
   check(`${at}: the sentence is on screen`, band !== null, 'no step band box');
   check(`${at}: the reference panel is on screen`, panel !== null, 'no panel box');
   if (canvas === null || band === null || panel === null || transport === null) return;
+
+  // The drawing has to fit the card it is in, whichever renderer draws it.
+  check(
+    `${at}: the drawing fits its width`,
+    canvas.x >= -1 && canvas.x + canvas.width <= size.width + 1,
+    `canvas ${String(Math.round(canvas.x))}-${String(Math.round(canvas.x + canvas.width))} against ${String(size.width)}px`,
+  );
 
   // The move this layout is for: the sentence reads under the picture rather than a column away.
   check(
@@ -162,23 +258,7 @@ async function stepPage(page, size) {
     `canvas top ${String(Math.round(canvas.y))}, band bottom ${String(Math.round(band.y + band.height))}, viewport ${String(size.height)}`,
   );
 
-  // The catalogue is a sheet at every width, so nothing of it stands beside the page unasked.
-  check(
-    `${at}: the catalogue is not a column`,
-    (await page.getByRole('navigation', { name: 'Algorithms' }).count()) === 0,
-    'the algorithm list is in the document with the sheet closed',
-  );
-
   if (size.width >= LG) {
-    const rail = await box(page.getByRole('navigation', { name: 'Sections' }));
-    check(`${at}: the section rail is drawn`, rail !== null, 'no rail box');
-    if (rail) {
-      check(
-        `${at}: the rail is the width of its icons`,
-        rail.width <= RAIL_MAX,
-        `${String(Math.round(rail.width))}px against a ${String(RAIL_MAX)}px ceiling`,
-      );
-    }
     check(
       `${at}: the reference panel keeps to its column`,
       panel.width <= PANEL_MAX,
@@ -210,12 +290,6 @@ async function stepPage(page, size) {
       panel.y >= canvas.y + canvas.height - 2,
       `panel top ${String(Math.round(panel.y))} against canvas bottom ${String(Math.round(canvas.y + canvas.height))}`,
     );
-    check(
-      `${at}: the rail is not drawn`,
-      (await page.getByRole('navigation', { name: 'Sections' }).count()) === 0 ||
-        !(await page.getByRole('navigation', { name: 'Sections' }).first().isVisible()),
-      'the section rail is visible at this width',
-    );
     const position = await footerPosition(page);
     // Against the viewport the page was given, not the one the context asked for: mobile
     // emulation hands the page a shorter visual viewport than the configured height.
@@ -236,23 +310,78 @@ async function stepPage(page, size) {
       `footer bottom ${String(Math.round(footerBottom))} against innerHeight ${String(inner)}`,
     );
   }
-
-  // No horizontal scroll, which a fixed-width pane on a phone would cause.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  check(`${at}: nothing scrolls sideways`, overflow <= 1, `${String(overflow)}px of overflow`);
 }
 
 /**
- * The sizes a finger has to hit, measured rather than read out of the stylesheet.
+ * The catalogue sheet, which is the one part of the layout no route draws until it is asked for.
+ *
+ * Opened on one route per width rather than on all thirteen: it is the same component wherever
+ * it is opened from, and the thing being measured is the sheet, not the page behind it.
+ */
+async function sheet(page, size, at) {
+  const inner = await page.evaluate(() => window.innerHeight);
+  await page.getByRole('button', { name: 'Browse' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Browse' });
+  const open = (await dialog.count()) > 0;
+  check(`${at}: Browse opens the catalogue`, open, 'no dialog named Browse');
+  if (!open) return;
+
+  const sheetBox = await box(dialog);
+  check(
+    `${at}: the catalogue is in the document once opened`,
+    (await page.getByRole('navigation', { name: 'Algorithms' }).count()) === 1,
+    'the algorithm list is not there',
+  );
+  if (sheetBox) {
+    check(
+      `${at}: the sheet is against the left edge`,
+      Math.abs(sheetBox.x) < 2,
+      `x ${String(Math.round(sheetBox.x))}`,
+    );
+    check(
+      `${at}: the sheet runs the height of the screen`,
+      Math.abs(sheetBox.height - inner) < 4,
+      `height ${String(Math.round(sheetBox.height))} against innerHeight ${String(inner)}`,
+    );
+    check(
+      `${at}: the sheet leaves the page behind it visible`,
+      sheetBox.width <= Math.min(SHEET_MAX, size.width * 0.88) + 1,
+      `${String(Math.round(sheetBox.width))}px of a ${String(size.width)}px window`,
+    );
+  }
+  // Opening it must not give the page a sideways scroll it did not have.
+  const overflow = await overflowOf(page);
+  check(
+    `${at}: the open sheet scrolls nothing sideways`,
+    overflow <= 1,
+    `${String(overflow)}px of overflow`,
+  );
+  if (size.touch) {
+    const search = await box(page.getByRole('searchbox', { name: 'Search algorithms' }));
+    check(
+      `${at}: the sheet's search box is at least 44px tall`,
+      search !== null && search.height >= TAP_MIN,
+      `height ${String(search ? Math.round(search.height) : 0)}`,
+    );
+  }
+
+  await page.keyboard.press('Escape');
+  check(
+    `${at}: Escape closes the catalogue`,
+    (await page.getByRole('dialog', { name: 'Browse' }).count()) === 0,
+    'the sheet is still open',
+  );
+}
+
+/**
+ * The sizes a finger has to hit on the algorithm page, measured rather than read out of the
+ * stylesheet.
  *
  * Named one by one, because this branch has no `.tap` convention to sweep: these are the
  * controls a reader uses while watching, and the list is the point — a control added to the
  * transport is not covered until someone adds it here.
  */
-async function touchTargets(page, size) {
-  const at = `${size.name} ${String(size.width)}px`;
+async function touchTargets(page, size, at) {
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   check(`${at}: the browser reports a coarse pointer`, coarse, 'pointer: coarse did not match');
 
@@ -263,7 +392,7 @@ async function touchTargets(page, size) {
     `height ${String(slider ? Math.round(slider.height) : 0)}`,
   );
 
-  for (const name of ['Play', 'Step forward', 'Step back', 'Browse']) {
+  for (const name of ['Play', 'Step forward', 'Step back']) {
     const target = await box(page.getByRole('button', { name }));
     check(
       `${at}: "${name}" is at least 44px tall`,
@@ -289,6 +418,9 @@ const step = (what) => {
 };
 
 async function main() {
+  const routes = only === '' ? ROUTES : ROUTES.filter((r) => r.name === only);
+  if (routes.length === 0) throw new Error(`--only ${only} matches no route`);
+
   step('building');
   await build();
   step('starting the preview server');
@@ -337,20 +469,42 @@ async function main() {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
-      // `domcontentloaded` and then the canvas, rather than `networkidle`: the readiness signal
-      // that matters here is the drawing being on the page, and waiting for the network to go
-      // quiet means waiting for requests that, in a sandbox with egress refused, never settle.
-      await page.goto(`${base}/sorting/bubble-sort?seed=1`, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="canvas"] *', { timeout: 15000 });
-      await page.waitForTimeout(250);
-      step(`${size.name}: page drawn`);
-      await stepPage(page, size);
-      if (size.touch) await touchTargets(page, size);
-      check(
-        `${size.name} ${String(size.width)}px: the page threw nothing`,
-        errors.length === 0,
-        errors.slice(0, 2).join(' | '),
-      );
+
+      for (const route of routes) {
+        const at = `${size.name} ${String(size.width)}px ${route.path.split('?')[0] ?? route.path}`;
+        const before = errors.length;
+        // `domcontentloaded` and then the route's own readiness selector, rather than
+        // `networkidle`: the signal that matters is the page having drawn, and waiting for the
+        // network to go quiet means waiting for requests that never settle here.
+        await page.goto(`${base}${route.path}`, { waitUntil: 'domcontentloaded' });
+        const ready =
+          route.ready ?? (route.kind === 'algorithm' ? '[data-testid="canvas"] *' : '#main *');
+        await page.waitForSelector(ready, { timeout: 15000 });
+        await page.waitForTimeout(200);
+
+        await shell(page, size, at);
+        if (route.kind === 'algorithm') {
+          await stepPage(page, size, at);
+          if (size.touch) await touchTargets(page, size, at);
+        }
+        check(
+          `${at}: the page threw nothing`,
+          errors.length === before,
+          errors.slice(before, before + 2).join(' | '),
+        );
+      }
+      step(`${size.name}: ${plural(routes.length, 'route')} measured`);
+
+      // The sheet, once per width, from whichever route came first.
+      if (routes.length > 0) {
+        const first = routes[0];
+        if (first) {
+          const at = `${size.name} ${String(size.width)}px sheet`;
+          await page.goto(`${base}${first.path}`, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('#main *', { timeout: 15000 });
+          await sheet(page, size, at);
+        }
+      }
       await ctx.close();
     }
   } finally {
@@ -362,7 +516,9 @@ async function main() {
     }
   }
 
-  console.log(`${String(checks.length)} layout checks at ${String(WIDTHS.length)} widths`);
+  console.log(
+    `${plural(checks.length, 'layout check')} over ${plural(routes.length, 'route')} at ${plural(WIDTHS.length, 'width')}`,
+  );
   if (failures.length > 0) {
     console.error(
       `\n${String(failures.length)} failed:\n${failures.map((f) => `  ✗ ${f}`).join('\n')}`,
