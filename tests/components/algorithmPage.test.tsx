@@ -152,7 +152,9 @@ describe('progress', () => {
   it('remembers a page once it has been watched to the end', async () => {
     await openBubbleSort();
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    // The sidebar reads the same record back, so the tick is proof it was stored.
+    // The catalogue reads the same record back, so the tick is proof it was stored — and it is
+    // a sheet at every width now, so it has to be opened to be read.
+    fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
     const sorting = screen.getByRole('button', { name: /^Sorting/ });
     expect(within(sorting.parentElement ?? sorting).queryByTestId('watched-tick')).not.toBeNull();
   });

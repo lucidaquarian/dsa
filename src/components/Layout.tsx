@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
 import { ThemeToggle } from './ThemeToggle';
@@ -31,6 +31,45 @@ function Sprout() {
 /** What a browser puts in the tab order, minus what a `[hidden]` ancestor takes back out. */
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** One icon in the rail, as a link to a page of its own. */
+function RailLink({
+  to,
+  label,
+  children,
+}: {
+  to: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <NavLink
+      to={to}
+      title={label}
+      aria-label={label}
+      className={({ isActive }) =>
+        'tap pointer-coarse:h-11 pointer-coarse:w-11 flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors ' +
+        (isActive
+          ? 'bg-surface-alt text-ink'
+          : 'text-ink-muted hover:bg-surface-alt hover:text-ink')
+      }
+    >
+      <svg
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </NavLink>
+  );
+}
 
 export function Layout() {
   const { setting } = useTheme();
@@ -100,7 +139,7 @@ export function Layout() {
   }, [open, close]);
 
   return (
-    <div className="flex h-full flex-col lg:flex-row">
+    <div className="flex h-full flex-col">
       <a
         href="#main"
         className="btn bg-surface-raised sr-only z-50 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -108,106 +147,137 @@ export function Layout() {
         Skip to content
       </a>
 
-      <aside
-        aria-label="Browse"
-        className="border-border bg-surface-raised flex shrink-0 flex-col border-b lg:h-full lg:w-60 lg:border-r lg:border-b-0"
-      >
-        <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 rounded-md">
-            <Sprout />
-            <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <button
-              ref={trigger}
-              type="button"
-              className="btn lg:hidden"
-              aria-expanded={open}
-              aria-controls="algorithm-nav"
-              onClick={() => {
-                setOpen((v) => !v);
-              }}
-            >
-              Browse
-            </button>
-          </div>
-        </div>
-        {/* Desktop: the list is simply there. */}
-        <div
-          id="algorithm-nav"
-          className="scroll-thin hidden min-h-0 flex-1 overflow-y-auto lg:block"
+      <header className="border-border bg-surface-raised flex shrink-0 items-center gap-3 border-b px-3 py-2.5 lg:px-4">
+        <Link to="/" className="flex items-center gap-2 rounded-md">
+          <Sprout />
+          <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
+        </Link>
+        <div className="flex-1" />
+        <button
+          ref={trigger}
+          type="button"
+          className="btn pointer-coarse:min-h-11 gap-1.5"
+          aria-expanded={open}
+          aria-controls={open ? 'algorithm-nav' : undefined}
+          onClick={() => {
+            setOpen((v) => !v);
+          }}
         >
-          <AlgorithmSidebar />
-        </div>
-      </aside>
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M4 12h16M4 17h10" />
+          </svg>
+          Browse
+        </button>
+        <ThemeToggle />
+      </header>
 
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          {/* Clickable, never a tab stop: a full-screen button was the first thing Shift+Tab
+      <div className="flex min-h-0 flex-1">
+        {/*
+          What is left of the sidebar: the three places that are not an algorithm page, at the
+          width of their own icons. The catalogue used to stand here in a 240px column that could
+          not be dismissed, which with the listing now inside the canvas card left the drawing
+          competing with a nav it had no way to put away. On a phone there is no room for a column
+          of any width, so Browse sits in the bar above instead.
+        */}
+        <nav
+          aria-label="Sections"
+          className="border-border bg-surface-raised hidden w-14 shrink-0 flex-col items-center gap-1.5 border-r py-3 lg:flex"
+        >
+          <RailLink to="/curriculum" label="Curriculum">
+            <path d="M4 5h16v14H4z" />
+            <path d="M9 5v14" />
+          </RailLink>
+          <RailLink to="/race" label="Sorting race">
+            <path d="M5 19V9M12 19V5M19 19v-7" />
+          </RailLink>
+          <RailLink to="/graph-editor" label="Graph editor">
+            <circle cx="6" cy="18" r="2.4" />
+            <circle cx="18" cy="6" r="2.4" />
+            <path d="M8 16L16 8" />
+          </RailLink>
+          <div className="flex-1" />
+          <span className="text-ink-muted text-[9.5px] font-semibold tracking-[0.1em] [writing-mode:vertical-rl]">
+            299 PAGES
+          </span>
+        </nav>
+
+        {open && (
+          <div className="fixed inset-0 z-40">
+            {/* Clickable, never a tab stop: a full-screen button was the first thing Shift+Tab
               reached from inside the sheet, and a scrim is not a control worth a keystroke.
               Escape and the Close button are the keyboard's two ways out. */}
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            data-testid="sheet-scrim"
-            className="absolute inset-0 h-full w-full"
-            style={{ background: 'rgba(15, 23, 42, 0.45)' }}
-            onClick={close}
-          />
-          <div
-            ref={sheet}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Browse"
-            tabIndex={-1}
-            className="bg-surface-raised absolute inset-y-0 left-0 flex w-[330px] max-w-[88vw] flex-col shadow-2xl outline-none"
-          >
-            <div className="border-border flex shrink-0 items-center justify-between border-b px-4 py-3">
-              <span className="flex items-center gap-2">
-                <Sprout />
-                <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
-              </span>
-              {/* 44px, at the top of the sheet where the thumb that opened it already is. */}
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className="bg-surface-alt text-ink flex h-11 w-11 items-center justify-center rounded-xl"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="sheet-scrim"
+              className="absolute inset-0 h-full w-full"
+              style={{ background: 'rgba(15, 23, 42, 0.45)' }}
+              onClick={close}
+            />
             <div
-              className="scroll-thin min-h-0 flex-1 overflow-y-auto"
-              onClick={(e) => {
-                // Following any link out of the sheet closes it — the topic rows, the Explore
-                // links and the search results alike.
-                if (e.target instanceof HTMLElement && e.target.closest('a')) close();
-              }}
+              ref={sheet}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Browse"
+              tabIndex={-1}
+              className="bg-surface-raised absolute inset-y-0 left-0 flex w-[330px] max-w-[88vw] flex-col shadow-2xl outline-none lg:w-[380px]"
             >
-              <AlgorithmSidebar />
+              <div className="border-border flex shrink-0 items-center justify-between border-b px-4 py-3">
+                <span className="flex items-center gap-2">
+                  <Sprout />
+                  <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
+                </span>
+                {/* 44px, at the top of the sheet where the thumb that opened it already is. */}
+                <button
+                  type="button"
+                  onClick={close}
+                  aria-label="Close"
+                  className="bg-surface-alt text-ink flex h-11 w-11 items-center justify-center rounded-xl"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+              <div
+                id="algorithm-nav"
+                className="scroll-thin min-h-0 flex-1 overflow-y-auto"
+                onClick={(e) => {
+                  // Following any link out of the sheet closes it — the topic rows, the Explore
+                  // links and the search results alike.
+                  if (e.target instanceof HTMLElement && e.target.closest('a')) close();
+                }}
+              >
+                <AlgorithmSidebar />
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* `min-w-0` keeps a wide child (the editor canvas) from stretching the page. */}
-      <main id="main" tabIndex={-1} className="min-h-0 w-full min-w-0 flex-1">
-        <Outlet />
-      </main>
+        {/* `min-w-0` keeps a wide child (the editor canvas) from stretching the page. */}
+        <main id="main" tabIndex={-1} className="min-h-0 w-full min-w-0 flex-1">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

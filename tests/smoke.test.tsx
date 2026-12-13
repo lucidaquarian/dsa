@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 
 describe('App', () => {
-  it('renders the home page with the sidebar', () => {
+  it('renders the home page, and the catalogue behind Browse', () => {
     render(<App initialPath="/" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Watch algorithms/);
+    // The catalogue is a sheet at every width now, so it opens over the page rather than
+    // standing in a column beside it.
+    fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
     // Sections start closed, so the sidebar shows headings rather than all 299 pages; opening
     // one is what puts an algorithm within reach.
     const sorting = screen.getByRole('button', { name: /^Sorting/ });
