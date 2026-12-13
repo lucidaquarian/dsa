@@ -16,10 +16,12 @@ function IconButton({ label, onClick, disabled, children, primary }: ButtonProps
       title={label}
       onClick={onClick}
       disabled={disabled}
+      // A finger needs 44px and a cursor does not, so the size follows the pointer rather than
+      // the width: a touch laptop at 1280px wants the big target as much as a phone does.
       className={
         primary
-          ? 'bg-accent flex h-9 w-9 items-center justify-center rounded-full text-white shadow-sm transition hover:brightness-110 disabled:opacity-40'
-          : 'text-ink hover:bg-surface-alt flex h-8 w-8 items-center justify-center rounded-full transition disabled:opacity-35 disabled:hover:bg-transparent'
+          ? 'bg-accent pointer-coarse:h-11 pointer-coarse:w-11 flex h-9 w-9 items-center justify-center rounded-full text-white shadow-sm transition hover:brightness-110 disabled:opacity-40'
+          : 'text-ink hover:bg-surface-alt pointer-coarse:h-11 pointer-coarse:w-11 flex h-8 w-8 items-center justify-center rounded-full transition disabled:opacity-35 disabled:hover:bg-transparent'
       }
     >
       <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">

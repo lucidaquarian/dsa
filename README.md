@@ -49,6 +49,7 @@ Node 22 and pnpm 10. Then open the address Vite prints.
 | `pnpm typecheck` | `tsc` with no emit |
 | `pnpm lint` | ESLint over the repository |
 | `pnpm format` | Prettier write (`pnpm format:check` to verify) |
+| `pnpm check:layout` | Geometry assertions in Chromium at four widths — what jsdom cannot see |
 | `pnpm evidence <category>/<id>` | Screenshots, a playback GIF, and check output for one algorithm page |
 
 Set `BASE_PATH` when building for a sub-path, for example
@@ -118,12 +119,20 @@ supersede parts of it, along with the phased build order.
 
 ## Tests and conventions
 
-`pnpm test` runs 453 tests: reducers and the tracer per event type, playback
-under a fake clock, property-based checks on every algorithm with
-`fast-check`, snapshot invariants (a BST stays ordered, an AVL tree stays
+`pnpm test` runs 1,942 tests in 140 files: reducers and the tracer per event
+type, playback under a fake clock, property-based checks on every algorithm
+with `fast-check`, snapshot invariants (a BST stays ordered, an AVL tree stays
 balanced), the quiz and race engines, colour contrast computed from the
 palette, and smoke tests for the renderers. CI runs lint, format, types,
 tests and the build on every pull request.
+
+`pnpm check:layout` covers what jsdom cannot: it builds the app, serves it, and
+reads boxes out of Chromium at 390, 768, 1280 and 1920px — how much of the
+window the drawing gets, whether the sentence sits under it, whether the
+transport is pinned, and whether a finger can hit the controls. It asserts
+geometry rather than pixels, so there are no baseline images to go stale. It is
+not part of CI: it needs a browser, and it is run before a change to the
+layout.
 
 Strict TypeScript with no `any`, algorithms deterministic given a seed,
 snapshots never mutated after they are emitted, and every engine or

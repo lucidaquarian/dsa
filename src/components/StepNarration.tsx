@@ -32,6 +32,7 @@ export function StepNarration({ event, message, cursor, total, playing }: Props)
     <div
       className="card flex shrink-0 items-start gap-3 border-l-[3px] px-4 py-3"
       style={{ borderLeftColor: 'var(--color-accent)' }}
+      data-testid="step-band"
     >
       <span
         className="bg-accent-soft text-accent-ink shrink-0 rounded-md px-2 py-1 font-mono text-[11px] tabular-nums"
