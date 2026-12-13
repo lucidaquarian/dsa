@@ -52,11 +52,31 @@ Node 22 and pnpm 10. Then open the address Vite prints.
 | `pnpm lint` | ESLint over the repository |
 | `pnpm format` | Prettier write (`pnpm format:check` to verify) |
 | `pnpm evidence <category>/<id>` | Screenshots, a playback GIF, and check output for one algorithm page |
-| `pnpm check:layout` | The layout measured in Chromium at 390, 768, 1280 and 1920 (needs a build first) |
+| `pnpm check:layout` | The layout measured in Chromium at 390, 768, 1024, 1280 and 1920 (needs a build first) |
+| `pnpm check:evidence` | Resolves every selector `evidence.mjs` drives against a real page, in about three seconds |
+| `pnpm deploy:site` | Build and publish to Cloudflare (`deploy:site`, not `deploy`, which is a pnpm builtin) |
 | `bash scripts/strip-trailers.sh` | Removes the tool trailers 58 old commits carry, verifies the rewrite touched only messages, and prints the push command without running it |
 
-Set `BASE_PATH` when building for a sub-path, for example
-`BASE_PATH=/dsa/ pnpm build` for GitHub Pages.
+## Deploying
+
+The whole app is a static bundle — no server, no database, no secrets — so it is
+`dist/` on any static host. It is set up for Cloudflare Workers static assets:
+
+```sh
+pnpm deploy:site
+```
+
+`wrangler.jsonc` holds the one line that matters, `not_found_handling:
+"single-page-application"`. Routing is client-side, so without it a hard refresh
+or a shared link on any page but the root would 404 — the site would look
+perfect until somebody sent someone else a link.
+
+A subdomain serves from the root, which is already the default: `base` in
+`vite.config.ts` falls back to `/`. Set `BASE_PATH` only when building for a
+sub-path, as in `BASE_PATH=/dsa/ pnpm build`.
+
+Deployment is a command somebody runs, not something that happens on a merge.
+That is the same rule as the rest of the gate — see **No CI** in `CLAUDE.md`.
 
 ## How it works
 
