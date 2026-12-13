@@ -11,6 +11,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { chromiumLaunchOptions, DRAWN } from './browser.mjs';
 import gifenc from 'gifenc';
 import { PNG } from 'pngjs';
 
@@ -70,20 +71,47 @@ async function stepToKeyEvent(page) {
   return null;
 }
 
+/**
+ * A context that has already seen the coach marks.
+ *
+ * Every run gets a fresh profile, so the first-visit coach marks were up in every shot — and
+ * `CoachMarks` focuses its own Next button, which swallows the arrow keys this script steps
+ * with. The three stills were the same image as a result: the page never advanced. Seeding the
+ * dismissal is how a returning reader sees the page, which is what evidence is for.
+ */
+async function freshContext(browser, options) {
+  const ctx = await browser.newContext(options);
+  await ctx.addInitScript(() => {
+    try {
+      localStorage.setItem('algogarden.coached', '1');
+    } catch {
+      /* a profile that refuses storage still gets the marks; nothing here depends on it */
+    }
+  });
+  return ctx;
+}
+
 async function stills(colorScheme) {
   const suffix = colorScheme === 'dark' ? '-dark' : '';
-  const browser = await chromium.launch({ executablePath });
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 820 }, colorScheme });
+  const browser = await chromium.launch(chromiumLaunchOptions());
+  const ctx = await freshContext(browser, {
+    viewport: { width: 1400, height: 820 },
+    colorScheme,
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(url, DRAWN);
   await page.waitForSelector('[data-testid="canvas"] *');
   await page.screenshot({ path: `${out}/01-initial${suffix}.png` });
   const key = await stepToKeyEvent(page);
+  if (key === null)
+    throw new Error(
+      'stepped 400 times and reached no key event: is the page taking the arrow keys?',
+    );
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/02-${key ?? 'step'}-step${suffix}.png` });
   await page.keyboard.press('End');
@@ -100,15 +128,15 @@ async function stills(colorScheme) {
 
 async function recording() {
   const tmp = path.join(out, 'tmp');
-  const browser = await chromium.launch({ executablePath });
-  const ctx = await browser.newContext({
+  const browser = await chromium.launch(chromiumLaunchOptions());
+  const ctx = await freshContext(browser, {
     viewport: { width: 1280, height: 720 },
     recordVideo: { dir: tmp, size: { width: 1280, height: 720 } },
   });
   const page = await ctx.newPage();
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(url, DRAWN);
   await page.waitForSelector('[data-testid="canvas"] *');
-  await page.selectOption('select[aria-label="Speed"]', '4');
+  await page.getByRole('radio', { name: 'Speed 4 times' }).click();
   await page.waitForTimeout(500);
   await page.keyboard.press('Space');
   await page.waitForTimeout(9000);
