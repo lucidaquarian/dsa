@@ -310,6 +310,49 @@ async function stepPage(page, size, at) {
       );
     }
     check(`${at}: the phone strip is not drawn`, !(await visible(strip)), 'code-line is visible');
+
+    /*
+     * The tabbed panel, and what the tab costs.
+     *
+     * Three surfaces became one here, and a tab is a choice: reading the explainer behind one is
+     * what used to cost you the listing. The two things that pay for it are measurable, so they
+     * are measured — the landing tab is the listing, and putting the panel away gives the width
+     * to the drawing rather than to nothing.
+     */
+    const tabs = page.getByRole('tab');
+    check(
+      `${at}: the reference panel is tabbed`,
+      (await tabs.count()) === 3,
+      `${String(await tabs.count())} tabs`,
+    );
+    check(
+      `${at}: it opens on the listing`,
+      (await page.getByRole('tab', { name: 'Code' }).getAttribute('aria-selected')) === 'true',
+      'Code is not the selected tab',
+    );
+    const hide = page.getByTestId('reference-hide');
+    if (await visible(hide)) {
+      await hide.click();
+      await page.waitForTimeout(80);
+      const widened = await box(page.getByTestId('canvas'));
+      check(
+        `${at}: putting the panel away gives the drawing the room`,
+        widened !== null && widened.width > canvas.width + 200,
+        `canvas ${String(Math.round(canvas.width))}px with the panel, ${String(widened ? Math.round(widened.width) : 0)}px without it`,
+      );
+      check(
+        `${at}: the listing goes with it`,
+        (await page.getByTestId('code-panel').count()) === 0,
+        'the listing is still drawn with the panel hidden',
+      );
+      await page.getByTestId('reference-show').click();
+      await page.waitForTimeout(80);
+      check(
+        `${at}: and it comes back`,
+        (await page.getByTestId('reference-panel').count()) === 1,
+        'the panel did not come back',
+      );
+    }
     // Static on a wide screen: the transport sits in the card, not over the page.
     check(
       `${at}: the transport is not pinned`,

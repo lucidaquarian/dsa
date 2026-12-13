@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router';
 import { Canvas } from '@/components/Canvas';
 import { CanvasLegend } from '@/components/CanvasLegend';
 import { CoachMark } from '@/components/CoachMarks';
-import { CodeLine, CodePane } from '@/components/CodePane';
+import { CodeLine } from '@/components/CodePane';
 import { CurriculumNav } from '@/components/CurriculumNav';
 import { InputButton } from '@/components/InputButton';
 import { LearnDrawer } from '@/components/LearnDrawer';
+import { ReferencePanel } from '@/components/ReferencePanel';
 import { PlaybackControls } from '@/components/PlaybackControls';
 import { Scrubber } from '@/components/Scrubber';
 import { ShareButton } from '@/components/ShareButton';
@@ -142,7 +143,7 @@ export function AlgorithmPage() {
               is pinned over the page on a phone and has to stay the transport. */}
           <button
             type="button"
-            className={learnOpen ? 'btn btn-on' : 'btn'}
+            className={(learnOpen ? 'btn btn-on' : 'btn') + ' lg:hidden'}
             aria-expanded={learnOpen}
             aria-controls="learn-drawer"
             onClick={() => {
@@ -168,7 +169,7 @@ export function AlgorithmPage() {
             </div>
             <CanvasLegend />
           </div>
-          <CodePane source={algorithm.source.ts} activeLine={line} />
+          <ReferencePanel algorithm={algorithm} activeLine={line} />
         </div>
         <CoachMark step={2} place="above" />
         <StepBand
@@ -191,11 +192,15 @@ export function AlgorithmPage() {
           <Scrubber />
           <SpeedSlider />
         </footer>
-        <LearnDrawer algorithm={algorithm} open={learnOpen} />
+        <div className="lg:hidden">
+          <LearnDrawer algorithm={algorithm} open={learnOpen} />
+        </div>
       </section>
 
       <CodeLine source={algorithm.source.ts} activeLine={line} />
-      <CurriculumNav algorithmId={algorithm.id} />
+      <div className="contents lg:hidden">
+        <CurriculumNav algorithmId={algorithm.id} />
+      </div>
     </div>
   );
 }

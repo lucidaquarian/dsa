@@ -58,13 +58,46 @@ describe('the step card', () => {
   it('keeps the drawing and the sentence together, and the listing beside them', async () => {
     const step = await bubbleSort();
     // The listing is a pane of this card on a wide screen and absent on a narrow one; the
-    // drawing and the sentence are never either.
-    const pane = within(step).getByRole('region', { name: 'Source code' }).parentElement
-      ?.parentElement;
-    expect(pane?.className).toContain('hidden');
-    expect(pane?.className).toContain('lg:flex');
+    // drawing and the sentence are never either. Found by its testid rather than by walking up
+    // from the listing: it is behind a tab now, so counting parents counts the tab's own
+    // wrappers and says nothing about whether the pane is the thing that hides.
+    const pane = within(step).getByTestId('reference-panel');
+    expect(pane.className).toContain('hidden');
+    expect(pane.className).toContain('lg:flex');
+    expect(within(step).getByRole('region', { name: 'Source code' }).closest('.hidden')).toBe(pane);
     expect(within(step).getByTestId('canvas').closest('.hidden')).toBeNull();
     expect(within(step).getByTestId('step-band').closest('.hidden')).toBeNull();
+  });
+
+  it('opens the reference panel on the listing, not on the explainer', async () => {
+    // The cost of collecting four cards into one tabbed panel is that a tab is a choice, and
+    // this page's own history is that reading the explainer behind one cost you the listing.
+    // What pays for it is which tab you land on: the listing is read every step and the
+    // explainer is read once, so `Code` is selected and the markdown is not even loaded.
+    const step = await bubbleSort();
+    const panel = within(step).getByTestId('reference-panel');
+    expect(within(panel).getByRole('tab', { name: 'Code' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    for (const name of ['Explainer', 'Input']) {
+      expect(within(panel).getByRole('tab', { name })).toHaveAttribute('aria-selected', 'false');
+    }
+    expect(within(panel).getByRole('region', { name: 'Source code' })).toBeInTheDocument();
+  });
+
+  it('gives the drawing the whole card when the panel is put away', async () => {
+    // The other half of what pays for the tab: the trade a reader makes is between reference and
+    // the drawing, on a control that says so, rather than between two kinds of reference.
+    const step = await bubbleSort();
+    fireEvent.click(within(step).getByTestId('reference-hide'));
+    expect(within(step).queryByTestId('reference-panel')).toBeNull();
+    expect(within(step).queryByRole('region', { name: 'Source code' })).toBeNull();
+    // The drawing never goes with it.
+    expect(within(step).getByTestId('canvas')).toBeInTheDocument();
+
+    fireEvent.click(within(step).getByTestId('reference-show'));
+    expect(within(step).getByTestId('reference-panel')).toBeInTheDocument();
   });
 
   it('pins the transport to the foot of a phone screen, and not of a desktop one', async () => {
