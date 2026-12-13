@@ -243,6 +243,21 @@ async function sheet(page, size, at) {
     `${String(overflow)}px of overflow`,
   );
 
+  /*
+   * The search field is the first thing a thumb reaches in the sheet, and the only
+   * interactive control the coarse-pointer floor had been left off. touchTargets()
+   * cannot see it: that runs on algorithm routes only, and after Escape has closed
+   * the sheet again.
+   */
+  if (size.touch) {
+    const search = await box(page.getByRole('searchbox', { name: 'Search algorithms' }));
+    check(
+      `${at}: the catalogue search box is at least 44px tall`,
+      search !== null && search.height >= TAP_MIN,
+      `height ${String(search ? Math.round(search.height) : 0)}`,
+    );
+  }
+
   await page.keyboard.press('Escape');
   check(
     `${at}: Escape closes the catalogue`,
