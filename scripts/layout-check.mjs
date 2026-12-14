@@ -388,17 +388,35 @@ async function stepPage(page, size, at) {
       position === 'fixed',
       `position: ${position}`,
     );
-    // The footer, not the controls group inside it: below `lg` the scrubber has a row of its own
-    // under the buttons, so the group's own bottom is well above the screen's.
-    const footerBottom = await page.evaluate(() => {
+    // The transport's own footer, not the controls group inside it: below `lg` the scrubber has a
+    // row of its own under the buttons, so the group's own bottom is well above the screen's.
+    //
+    // It stops at the site footer rather than at the screen, and the site footer is what reaches
+    // the screen. Measuring both and holding them to each other is what makes this a check rather
+    // than a magic number: lose the band and the first pair fails, lose the lift and the second
+    // does, and neither can drift by a pixel without saying so.
+    const feet = await page.evaluate(() => {
       const group = document.querySelector('[role="group"][aria-label="Playback controls"]');
-      const footer = group?.parentElement;
-      return footer === null || footer === undefined ? 0 : footer.getBoundingClientRect().bottom;
+      const transport = group?.parentElement;
+      const band = document.querySelector('[data-testid="site-footer"]');
+      return {
+        transport:
+          transport === null || transport === undefined
+            ? 0
+            : transport.getBoundingClientRect().bottom,
+        bandTop: band === null ? 0 : band.getBoundingClientRect().top,
+        bandBottom: band === null ? 0 : band.getBoundingClientRect().bottom,
+      };
     });
     check(
-      `${at}: the transport is at the bottom of the screen`,
-      Math.abs(footerBottom - inner) < 4,
-      `footer bottom ${String(Math.round(footerBottom))} against innerHeight ${String(inner)}`,
+      `${at}: the transport stops on top of the site footer`,
+      Math.abs(feet.transport - feet.bandTop) < 4,
+      `transport bottom ${String(Math.round(feet.transport))} against footer top ${String(Math.round(feet.bandTop))}`,
+    );
+    check(
+      `${at}: the site footer is at the bottom of the screen`,
+      Math.abs(feet.bandBottom - inner) < 4,
+      `footer bottom ${String(Math.round(feet.bandBottom))} against innerHeight ${String(inner)}`,
     );
     // No horizontal scroll, which a fixed-width pane on a phone would cause.
     const overflow = await page.evaluate(

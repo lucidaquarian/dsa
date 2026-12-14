@@ -186,7 +186,7 @@ export function AlgorithmPage() {
           happened to end — halfway up on a short trace, off the bottom on a tall one — and the
           play button is the one control that has to be under a thumb at all times.
         */}
-        <footer className="border-border bg-surface-raised fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center gap-3 border-t px-3 py-2 lg:bg-surface-alt/60 lg:static lg:z-auto">
+        <footer className="border-border bg-surface-raised fixed inset-x-0 bottom-[var(--footer-h)] z-20 flex flex-wrap items-center gap-3 border-t px-3 py-2 lg:bottom-auto lg:bg-surface-alt/60 lg:static lg:z-auto">
           <CoachMark step={1} place="above" />
           <PlaybackControls />
           <Scrubber />
