@@ -107,7 +107,10 @@ describe('the step card', () => {
     const step = await bubbleSort();
     const transport = within(step).getByRole('group', { name: 'Playback controls' }).parentElement;
     expect(transport?.className).toContain('fixed');
-    expect(transport?.className).toContain('bottom-0');
+    // Not `bottom-0`: the site footer band owns those pixels, and the transport sits on top of
+    // it rather than over it. `--footer-h` is the one number the two agree through.
+    expect(transport?.className).toContain('bottom-[var(--footer-h)]');
+    expect(transport?.className).toContain('lg:bottom-auto');
     expect(transport?.className).toContain('lg:static');
   });
 });

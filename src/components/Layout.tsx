@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, NavLink, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
+import { SiteFooter } from './SiteFooter';
 import { ThemeToggle } from './ThemeToggle';
 
 function Sprout() {
@@ -278,6 +279,8 @@ export function Layout() {
           <Outlet />
         </main>
       </div>
+
+      <SiteFooter />
     </div>
   );
 }

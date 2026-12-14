@@ -86,6 +86,12 @@
 
 :root {
   color-scheme: light dark;
+  /*
+   * The height of the site footer band. The algorithm page pins its transport to the foot of
+   * the screen on a phone and lifts it by exactly this much, so the two are never the same
+   * pixels. Read by `SiteFooter` and by that transport, and by nothing else.
+   */
+  --footer-h: 30px;
 }
 :root[data-theme='light'] {
   color-scheme: light;
