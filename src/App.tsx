@@ -1,6 +1,12 @@
 import { MotionConfig } from 'motion/react';
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, createMemoryRouter, RouterProvider } from 'react-router';
+import {
+  createBrowserRouter,
+  createMemoryRouter,
+  Navigate,
+  RouterProvider,
+  useLocation,
+} from 'react-router';
 import { Layout } from '@/components/Layout';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
 import { CategoryPage } from '@/pages/CategoryPage';
@@ -8,6 +14,8 @@ import { CurriculumPage } from '@/pages/CurriculumPage';
 import { GraphEditorPage } from '@/pages/GraphEditorPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { HomePage } from '@/pages/HomePage';
+import { SignInPage } from '@/pages/SignInPage';
+import { useVisitor } from '@/hooks/useVisitor';
 
 /**
  * The race runs several algorithms at once, so it is the one page that legitimately wants a
@@ -16,10 +24,32 @@ import { HomePage } from '@/pages/HomePage';
  */
 const RacePage = lazy(() => import('@/pages/RacePage').then((m) => ({ default: m.RacePage })));
 
+/**
+ * The door. Everything the app has lives under it, so a visitor who has not been through it is
+ * sent to the sign-in screen with the address they were heading for — a link shared straight to
+ * an algorithm page lands on that page once they are in, rather than on the home screen.
+ *
+ * This is a front door and not a lock, and it is worth being plain about the difference: the
+ * site is static files on a CDN, so the check runs in the visitor's own browser and anything
+ * served alongside the page can still be fetched directly. It decides where the app opens, not
+ * who may read it.
+ */
+function Gate() {
+  const { signedIn } = useVisitor();
+  const location = useLocation();
+  if (!signedIn) {
+    return (
+      <Navigate to="/sign-in" replace state={{ from: `${location.pathname}${location.search}` }} />
+    );
+  }
+  return <Layout />;
+}
+
 export const routes = [
+  { path: '/sign-in', Component: SignInPage },
   {
     path: '/',
-    Component: Layout,
+    Component: Gate,
     children: [
       { index: true, Component: HomePage },
       { path: 'gallery', Component: GalleryPage },
