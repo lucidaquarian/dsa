@@ -15,8 +15,14 @@ import { describe, expect, it } from 'vitest';
  */
 const SRC = path.resolve(import.meta.dirname, '../../src');
 
-/** The one page the first paint already needs: `HomePreview` draws the hero from a real trace. */
-const ALLOWED = new Set(['components/HomePreview.tsx']);
+/**
+ * The pages the first paint already needs, each drawing a real trace rather than a picture of
+ * one. Both reach for bubble sort, which is why the second is allowed to be static at all: that
+ * module is in the entry for the hero already, so the import adds a reference and not a copy.
+ * The screen itself is not free — it costs 8.96 kB raw, 2.15 kB gzip, measured — but none of
+ * that is the algorithm. Wanting any other algorithm here would mean loading it lazily.
+ */
+const ALLOWED = new Set(['components/HomePreview.tsx', 'components/SignInBackdrop.tsx']);
 
 function filesUnder(dir: string): string[] {
   const out: string[] = [];

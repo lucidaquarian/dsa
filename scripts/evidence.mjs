@@ -155,6 +155,10 @@ async function freshContext(browser, options) {
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem('algogarden.coached', '1');
+      // Past the door as well. Without this every page this script drives is the sign-in
+      // screen, and the failure it reports is "arrow keys reached no key event" rather than
+      // "you are not looking at an algorithm page" — which is a long way from the cause.
+      localStorage.setItem('algogarden.visitor', 'Ada');
     } catch {
       /* a profile that refuses storage still gets the marks; nothing here depends on it */
     }

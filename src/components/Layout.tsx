@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
+import { useVisitor } from '@/hooks/useVisitor';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -73,6 +74,7 @@ function RailLink({
 
 export function Layout() {
   const { setting } = useTheme();
+  const { name } = useVisitor();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const sheet = useRef<HTMLDivElement | null>(null);
@@ -153,6 +155,20 @@ export function Layout() {
           <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
         </Link>
         <div className="flex-1" />
+        {/*
+          The name the door asked for, doing the thing the door said it would. It is the only
+          reason a visitor is asked for one at all — progress is kept per browser whether or not
+          anybody is named — so leaving it unused anywhere in the product would have made the
+          sign-in screen's own copy into a small lie.
+        */}
+        {name !== null && (
+          <span
+            data-testid="visitor-name"
+            className="text-ink-muted hidden max-w-[22ch] truncate text-[13px] sm:inline"
+          >
+            Hello, {name}
+          </span>
+        )}
         <button
           ref={trigger}
           type="button"

@@ -92,6 +92,9 @@ const ROUTES = [
   { name: 'hash', path: '/hashing/hash-division?seed=1', kind: 'algorithm' },
   { name: 'linked', path: '/linked-list/linked-list-traverse?seed=1', kind: 'algorithm' },
   { name: 'composite', path: '/sorting/bucket-sort?seed=1', kind: 'algorithm' },
+  // The sign-in screen, which every other route in this list has to be let through. It is the
+  // one route measured signed *out*, so it clears the visitor first and the rest seed one.
+  { name: 'door', path: '/sign-in', kind: 'door', ready: '[data-testid="sign-in-form"]' },
 ];
 
 /** The smallest a control may be where a finger has to hit it. */
@@ -137,6 +140,115 @@ const visible = async (locator) =>
 const overflowOf = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/**
+ * The sign-in screen, measured signed out.
+ *
+ * It is the only page in the product with no shell around it, which is why it has checks of its
+ * own rather than going through `shell`. Three of these exist because the design review of the
+ * candidate screens found exactly these faults in hand-written versions of this layout: a card
+ * centred over the chart so that it covered the settled tail the picture is *about*, a root with
+ * `overflow: hidden` and no scroll so the button under a short window could not be reached, and
+ * a backdrop whose decorative text was announced to a screen reader.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {{ name: string, width: number, height: number, touch: boolean }} size
+ * @param {string} at
+ */
+async function door(page, size, at) {
+  const m = await page.evaluate(() => {
+    const form = document.querySelector('[data-testid="sign-in-form"]');
+    const backdrop = document.querySelector('[data-testid="sign-in-backdrop"]');
+    const submit = form?.querySelector('button[type="submit"]');
+    const inputs = [...(form?.querySelectorAll('input') ?? [])];
+    const card = form?.getBoundingClientRect() ?? null;
+    const sprout = getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-sprout')
+      .trim();
+    // The settled tail, found by colour rather than by index: it is what the picture is for.
+    const settled = [...(backdrop?.querySelectorAll('div[style*="background"]') ?? [])].filter(
+      (b) => b instanceof HTMLElement && b.style.background.includes('--color-sprout'),
+    );
+    const covers = (/** @type {Element} */ b) => {
+      const r = b.getBoundingClientRect();
+      return card !== null && r.left < card.right && r.right > card.left;
+    };
+    const hidden = settled.filter(covers).length;
+    // The tallest settled bar is the one the picture is about — the value that has travelled
+    // the whole way to the end. Losing the two stubs at the near end of the tail costs nothing;
+    // losing the tall end is the fault worth failing on.
+    let tallest = null;
+    let best = -1;
+    for (const b of settled) {
+      const h = b.getBoundingClientRect().height;
+      if (h > best) {
+        best = h;
+        tallest = b;
+      }
+    }
+    const scroller = document.querySelector('#root > div');
+    return {
+      hasForm: form !== null,
+      backdropHidden: backdrop?.getAttribute('aria-hidden') ?? null,
+      buttons: form?.querySelectorAll('button').length ?? -1,
+      inputTypes: inputs.map((i) => i.type),
+      submitHeight: Math.round(submit?.getBoundingClientRect().height ?? 0),
+      settled: settled.length,
+      settledHiddenByCard: hidden,
+      tallestHidden: tallest === null ? false : covers(tallest),
+      cardBottom: Math.round(card?.bottom ?? 0),
+      reachable: scroller !== null && card !== null && card.bottom <= scroller.scrollHeight + 1,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      sproutDefined: sprout !== '',
+    };
+  });
+
+  check(`${at}: the door is the door`, m.hasForm, 'no sign-in form on the page');
+  check(
+    `${at}: the picture behind it is hidden from a screen reader`,
+    m.backdropHidden === 'true',
+    `aria-hidden: ${String(m.backdropHidden)}`,
+  );
+  // The skip was removed on purpose; a second button is the shape it comes back in.
+  check(`${at}: one way through`, m.buttons === 1, `${String(m.buttons)} buttons in the form`);
+  check(
+    `${at}: it asks for a name, not a password`,
+    m.inputTypes.length === 1 && m.inputTypes[0] === 'text',
+    `inputs: ${m.inputTypes.join(', ')}`,
+  );
+  check(
+    `${at}: the way in is big enough to hit`,
+    m.submitHeight >= TAP_MIN,
+    `${String(m.submitHeight)}px against ${String(TAP_MIN)}`,
+  );
+  check(
+    `${at}: the whole card can be reached`,
+    m.reachable,
+    `card bottom ${String(m.cardBottom)} outside the scrollable area`,
+  );
+  check(`${at}: nothing scrolls sideways`, m.overflow <= 1, `${String(m.overflow)}px of overflow`);
+  check(
+    `${at}: the sort is actually drawn behind it`,
+    m.settled > 0 && m.sproutDefined,
+    `${String(m.settled)} settled bars found`,
+  );
+  // Only where there is room for the picture to sit beside the card at all. Below `lg` the card
+  // is meant to cover it, and asking for a clear tail at 390px would be asking for a worse page.
+  if (size.width >= 1024) {
+    // Centred over the chart, the card's edges clip the one or two shortest bars at the near
+    // end of the tail — measured, and no more than that. What may not happen is the card
+    // sitting on the tall end, which is what the picture is for.
+    check(
+      `${at}: the tall end of the settled tail is showing`,
+      !m.tallestHidden,
+      'the tallest settled bar is behind the card',
+    );
+    check(
+      `${at}: most of the settled tail is showing`,
+      m.settled > 0 && m.settledHiddenByCard <= Math.floor(m.settled * 0.3),
+      `${String(m.settledHiddenByCard)} of ${String(m.settled)} settled bars behind the card`,
+    );
+  }
+}
 /**
  * What every route owes, whatever it draws inside.
  *
@@ -555,6 +667,24 @@ async function main() {
         hasTouch: size.touch,
         isMobile: size.touch,
       });
+      // Without this the gate redirects every route to the sign-in screen and the whole pass
+      // measures one page thirteen times — which would still have *passed* most of its checks,
+      // since a card in a flex column scrolls and has a 44px button like everything else.
+      // `addInitScript` runs on *every* navigation, so a route that wants to be signed out
+      // cannot simply clear the key before loading the page — this would put it straight back.
+      // It leaves a marker instead, and the seed respects it.
+      await ctx.addInitScript(() => {
+        try {
+          localStorage.setItem('algogarden.coached', '1');
+          if (sessionStorage.getItem('layout-check:signed-out') === null) {
+            localStorage.setItem('algogarden.visitor', 'Ada');
+          } else {
+            localStorage.removeItem('algogarden.visitor');
+          }
+        } catch {
+          /* storage may be unavailable; the run still measures what it can */
+        }
+      });
       step(`${size.name}: context open`);
       const page = await ctx.newPage();
       /** @type {string[]} */
@@ -567,13 +697,19 @@ async function main() {
         // `domcontentloaded` and then the route's own readiness selector, rather than
         // `networkidle`: the signal that matters is the page having drawn, and waiting for the
         // network to go quiet means waiting for requests that never settle here.
+        if (route.kind === 'door') {
+          await page.evaluate(() => {
+            sessionStorage.setItem('layout-check:signed-out', '1');
+          });
+        }
         await page.goto(`${base}${route.path}`, { waitUntil: 'domcontentloaded' });
         const ready =
           route.ready ?? (route.kind === 'algorithm' ? '[data-testid="canvas"] *' : '#main *');
         await page.waitForSelector(ready, { timeout: 15000 });
         await page.waitForTimeout(200);
 
-        await shell(page, size, at);
+        if (route.kind === 'door') await door(page, size, at);
+        else await shell(page, size, at);
         if (route.kind === 'algorithm') {
           await stepPage(page, size, at);
           if (await axisLabels(page, size, at)) axisSeen = true;
@@ -589,6 +725,9 @@ async function main() {
 
       const first = routes[0];
       if (first) {
+        await page.evaluate(() => {
+          sessionStorage.removeItem('layout-check:signed-out');
+        });
         await page.goto(`${base}${first.path}`, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#main *', { timeout: 15000 });
         await sheet(page, size, `${size.name} ${String(size.width)}px sheet`);
