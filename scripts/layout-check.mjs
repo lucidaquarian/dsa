@@ -269,8 +269,26 @@ async function door(page, size, at) {
     for (let el = form.parentElement; el !== null; el = el.parentElement) {
       if (scrollable(el)) return { ok: true, detail: `scrolls at ${el.className.slice(0, 40)}` };
     }
+    /*
+     * Then the document, which is a different question and was twice answered with the wrong
+     * one. Measured on the real page: the `overflow-y: auto` wrapper grows to its content
+     * (scrollHeight === clientHeight === 688), so it is not the scroller at all — the viewport
+     * is, at 688 against 420, with `overflow-y: visible` on both `html` and `body`.
+     *
+     * So `visible` is exactly what a scrolling page looks like here, and demanding
+     * `auto`/`scroll` of the root rejected the one arrangement that works. What disqualifies
+     * the root is `hidden`, which is also what the clipped regression produces: the content is
+     * clipped further down, the document never overflows, and the first clause below fails.
+     */
+    const docOf = (/** @type {Element} */ el) => getComputedStyle(el).overflowY;
     const doc = document.documentElement;
-    if (doc.scrollHeight > doc.clientHeight + 1) return { ok: true, detail: 'the page scrolls' };
+    const rootHidden = docOf(doc) === 'hidden' || docOf(document.body) === 'hidden';
+    if (!rootHidden && doc.scrollHeight > doc.clientHeight + 1) {
+      return {
+        ok: true,
+        detail: `the page scrolls, ${String(doc.scrollHeight)} in ${String(doc.clientHeight)}`,
+      };
+    }
     return { ok: false, detail: 'card overflows and nothing between it and the root can scroll' };
   });
   await page.setViewportSize({ width, height: size.height });
@@ -762,7 +780,7 @@ async function main() {
 
       for (const route of routes) {
         const at = `${size.name} ${String(size.width)}px ${route.path.split('?')[0] ?? route.path}`;
-        const before = errors.length;
+        let before = errors.length;
         // `domcontentloaded` and then the route's own readiness selector, rather than
         // `networkidle`: the signal that matters is the page having drawn, and waiting for the
         // network to go quiet means waiting for requests that never settle here.
@@ -778,6 +796,9 @@ async function main() {
           await page.evaluate(() => {
             sessionStorage.setItem('layout-check:signed-out', '1');
           });
+          // Re-snapshotted after the throwaway navigation: that load is a different page, and
+          // anything it threw belongs to that page rather than to the door's own tally.
+          before = errors.length;
         }
         await page.goto(`${base}${route.path}`, { waitUntil: 'domcontentloaded' });
         const ready =

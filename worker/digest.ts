@@ -17,8 +17,14 @@ export const RETAIN_DAYS = 30;
 /**
  * The most arrivals recorded in one day. The endpoint is public and unauthenticated — it has to
  * be, there is nobody to authenticate — so without a ceiling one script could write until the
- * database filled. At the ceiling the day is still *counted* correctly; it just stops storing
- * individual rows, and the digest says so rather than quietly under-reporting.
+ * database filled, or until D1's account-wide daily write allowance was spent.
+ *
+ * At the ceiling the day stops being counted as well as stored, and that is deliberate rather
+ * than an oversight. Counting the overflow means a write per over-cap request, which is exactly
+ * the cost the ceiling exists to refuse. So a capped day's figures are a floor, not a total,
+ * and every line that reports one says "at least" — see `buildDigest`. An earlier version of
+ * this comment promised the day was "still counted correctly"; it was, by a per-request write,
+ * and that write was the hole.
  */
 export const DAILY_CAP = 200;
 
@@ -46,9 +52,17 @@ export function dayKey(at: Date): string {
   return at.toISOString().slice(0, 10);
 }
 
-/** The UTC day before the given one. */
-export function previousDay(at: Date): Date {
-  return new Date(at.getTime() - 24 * 60 * 60 * 1000);
+/**
+ * The first day of a window of `days` that ends on `day`, inclusive of both ends.
+ *
+ * This replaced a `previousDay` helper that the rewritten digest no longer calls. Keeping that
+ * one would have meant three boundary tests guarding a function nothing runs while the
+ * arithmetic that took its place had none — so the tests moved here with the job.
+ */
+export function windowStart(day: string, days: number): string {
+  const end = Date.parse(`${day}T00:00:00Z`);
+  if (Number.isNaN(end)) return day;
+  return dayKey(new Date(end - (days - 1) * 24 * 60 * 60 * 1000));
 }
 
 function readable(day: string): string {
@@ -112,11 +126,13 @@ export function buildDigest(
   if (capped) {
     lines.push(
       `Only the first ${String(DAILY_CAP)} of the day are listed — the cap was reached, so there`,
-      'may have been more. That usually means a script rather than people.',
+      'were more, and they were not counted either: counting them would cost a write apiece,',
+      'which is the cost the cap exists to refuse. Every total below is a floor.',
       '',
     );
   }
 
+  const atLeast = capped ? 'at least ' : '';
   lines.push(
     // Said in the mail itself, every time, because it is the thing most easily forgotten about
     // these numbers: the sign-in screen has no accounts behind it and checks nothing.
@@ -127,7 +143,7 @@ export function buildDigest(
     'Names and addresses are whatever each visitor typed. Nothing confirms them — no mail',
     'was sent to any of them — and the same person arriving twice is two rows.',
     '',
-    `${String(trailing.count)} ${trailing.count === 1 ? 'arrival' : 'arrivals'} in the last ${String(trailing.days)} days.`,
+    `${atLeast}${String(trailing.count)} ${trailing.count === 1 ? 'arrival' : 'arrivals'} in the last ${String(trailing.days)} days.`,
     host,
   );
 

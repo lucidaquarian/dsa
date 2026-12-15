@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { readVisitor, resetVisitor, signIn, signOut } from '@/hooks/useVisitor';
+import { NAME_MAX } from '@/lib/visitorInput';
 
 const KEY = 'algogarden.visitor';
 
@@ -65,9 +66,17 @@ describe('the visitor is written down, not just remembered', () => {
     expect(await screen.findByTestId('visitor-name')).toHaveTextContent('Hello, Grace');
   });
 
-  it('stores the trimmed and capped name, not the raw one', () => {
+  it('stores the trimmed name, not the raw one', () => {
     signIn('   Ada Lovelace   ');
     expect(localStorage.getItem(KEY)).toBe('Ada Lovelace');
+  });
+
+  it('stores a capped name, so the cap is not only a field attribute', () => {
+    // The test above was called "trimmed and capped" and only ever exercised trimming, so
+    // deleting `.slice(0, NAME_MAX)` from `signIn` passed every test in the repository. The
+    // field's own `maxLength` is a convenience a POST does not have to respect.
+    signIn('n'.repeat(NAME_MAX + 40));
+    expect(localStorage.getItem(KEY)).toHaveLength(NAME_MAX);
   });
 
   it('refuses to store a nameless visitor', () => {

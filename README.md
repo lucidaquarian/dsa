@@ -105,6 +105,18 @@ mail fails is not lost — the rows stay, so the next run finds them and tries
 again. And the arrival endpoint writes nothing at all once a day is full, which
 matters because it is public and D1's free write allowance is account-wide.
 
+A day that keeps failing to send is not kept forever. After 30 days a backstop
+drops it, counting it on the way out so the trailing total still knows about it:
+the retention promise outranks the digest. A capped day is a floor rather than a
+total — arrivals past the ceiling are refused without being counted, because
+counting them would cost the write the ceiling exists to refuse — and every line
+that reports one says "at least".
+
+`tests/worker/sql.test.ts` runs every one of those statements against a real
+SQLite database, using the schema in `migrations/` and the statements the Worker
+itself imports from `worker/sql.ts`. The handlers around them are still only
+exercised in production; `wrangler tail` on the first deploy is the check.
+
 Nothing below is in the repository, because none of it belongs there: the
 database id identifies a resource that does not exist until you make it, and the
 destination is a personal address.

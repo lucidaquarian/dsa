@@ -43,13 +43,22 @@ describe('telling the server somebody arrived', () => {
     // constant the code posts to holds for any value of it — rename the constant and every
     // test still passes while in production each arrival falls through to the SPA handler,
     // returns index.html, and is never recorded.
+    // Matched loosely on purpose. Pinning the exact source line made the test fail on any
+    // behaviour-preserving rewrite of the route check, and pinning the array to exactly one
+    // element made it fail the day a second legitimate route was added. What has to hold is
+    // that the Worker names this path and that the path is one the Worker is invoked for.
     const worker = readFileSync('worker/index.ts', 'utf8');
-    expect(worker).toContain(`url.pathname !== '${ARRIVAL_ENDPOINT}'`);
+    expect(worker).toContain(ARRIVAL_ENDPOINT);
     const wrangler = readFileSync('wrangler.jsonc', 'utf8');
-    // And that the route is one the Worker is actually invoked for, rather than one the SPA
-    // fallback answers with index.html.
-    expect(wrangler).toMatch(/"run_worker_first":\s*\["\/api\/\*"\]/);
-    expect(ARRIVAL_ENDPOINT.startsWith('/api/')).toBe(true);
+    const first = /"run_worker_first"\s*:\s*\[([^\]]*)\]/.exec(wrangler)?.[1] ?? '';
+    const patterns = [...first.matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? '');
+    expect(patterns.length).toBeGreaterThan(0);
+    // The endpoint must be covered by one of them, or the SPA fallback answers it with
+    // index.html and no arrival is ever recorded.
+    const covered = patterns.some((p) =>
+      p.endsWith('/*') ? ARRIVAL_ENDPOINT.startsWith(p.slice(0, -1)) : p === ARRIVAL_ENDPOINT,
+    );
+    expect(covered).toBe(true);
     expect(calls[0]?.init?.method).toBe('POST');
     const body = calls[0]?.init?.body;
     expect(typeof body).toBe('string');

@@ -4,11 +4,22 @@ import {
   DAILY_CAP,
   dayKey,
   MAX_DIGESTS_PER_RUN,
+  windowStart,
   RETAIN_DAYS,
   sanitizeCountry,
   sanitizeEmail,
   sanitizeName,
 } from './digest';
+import {
+  ARRIVALS_FOR_DAY,
+  COUNT_DAY,
+  DELETE_BEFORE,
+  DELETE_DAY,
+  INSERT_ARRIVAL,
+  PENDING_DAYS,
+  STALE_DAYS,
+  TRAILING_TOTAL,
+} from './sql';
 
 /**
  * The only server this site has.
@@ -79,15 +90,16 @@ export default {
        * insert in one statement, so the cap cannot be raced past, and a day that is already
        * full costs one read and no writes at all.
        */
-      await env.ARRIVALS.prepare(
-        `INSERT INTO arrivals (day, name, email, country, at)
-         SELECT ?1, ?2, ?3, ?4, ?5
-         WHERE (SELECT count(*) FROM arrivals WHERE day = ?1) < ?6`,
-      )
+      await env.ARRIVALS.prepare(INSERT_ARRIVAL)
         .bind(day, name, email, sanitizeCountry(request.cf?.country), now.toISOString(), DAILY_CAP)
         .run();
-    } catch {
-      /* The door does not depend on this. A database that is down loses a row, not a visitor. */
+    } catch (err) {
+      // The door does not depend on this: a database that is down loses a row, not a visitor.
+      // It does not get to be silent about it, though. This is the newest and least-exercised
+      // statement in the project, and a bare `catch {}` here would make a broken binding, a
+      // schema that was never migrated and a spent write quota all look exactly like a quiet
+      // afternoon. `wrangler tail` is the only place this shows up, so it has to show up.
+      console.error('arrival not recorded', err);
     }
 
     return noContent();
@@ -108,11 +120,7 @@ export default {
   async scheduled(_controller, env): Promise<void> {
     const today = dayKey(new Date());
 
-    const pending = await env.ARRIVALS.prepare(
-      'SELECT DISTINCT day FROM arrivals WHERE day < ? ORDER BY day',
-    )
-      .bind(today)
-      .all<{ day: string }>();
+    const pending = await env.ARRIVALS.prepare(PENDING_DAYS).bind(today).all<{ day: string }>();
 
     // Newest first and bounded: after a long silence this should not open with a week of mail.
     // Anything older than the backstop below is dropped unreported rather than sent late.
@@ -120,23 +128,15 @@ export default {
 
     for (const day of days) {
       try {
-        const listed = await env.ARRIVALS.prepare(
-          'SELECT name, email, country, at FROM arrivals WHERE day = ? ORDER BY at',
-        )
-          .bind(day)
-          .all<Arrival>();
+        const listed = await env.ARRIVALS.prepare(ARRIVALS_FOR_DAY).bind(day).all<Arrival>();
         const rows = listed.results;
         if (rows.length === 0) continue;
 
         // The trailing window ends on the day being reported, not on today, and `tally` holds
         // only days already purged — so this day's own rows are added rather than looked up.
         // RETAIN_DAYS - 1 because the window includes both ends.
-        const from = dayKey(
-          new Date(Date.parse(`${day}T00:00:00Z`) - (RETAIN_DAYS - 1) * 24 * 60 * 60 * 1000),
-        );
-        const earlier = await env.ARRIVALS.prepare(
-          'SELECT coalesce(sum(n), 0) AS n FROM tally WHERE day >= ? AND day <= ?',
-        )
+        const from = windowStart(day, RETAIN_DAYS);
+        const earlier = await env.ARRIVALS.prepare(TRAILING_TOTAL)
           .bind(from, day)
           .first<{ n: number }>();
 
@@ -162,21 +162,48 @@ export default {
         // Only once the mail is away: keep the count, drop the people. One transaction, so a
         // day can never be both forgotten and uncounted.
         await env.ARRIVALS.batch([
-          env.ARRIVALS.prepare(
-            'INSERT INTO tally (day, n) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET n = n + excluded.n',
-          ).bind(day, rows.length),
-          env.ARRIVALS.prepare('DELETE FROM arrivals WHERE day = ?').bind(day),
+          env.ARRIVALS.prepare(COUNT_DAY).bind(day, rows.length),
+          env.ARRIVALS.prepare(DELETE_DAY).bind(day),
         ]);
       } catch (err) {
-        // One bad day must not stop the others, and must not stop the backstop below. The rows
-        // stay, so tomorrow tries again; this is the only place that says so out loud.
+        // One bad day must not stop the others, and must not stop the backstop below.
+        //
+        // The rows stay either way, so tomorrow tries again — but *what* tomorrow does depends
+        // on which half failed, and mail is not idempotent. A failed send is clean: nothing
+        // went out, the retry is the first delivery. A failed purge is not: the mail is already
+        // away and the rows that mark the day unreported are still there, so tomorrow sends the
+        // same digest again. That is the lesser of the two evils against losing it, but it is
+        // worth being able to tell the two apart in `wrangler tail` at 3am.
         console.error(`arrivals digest failed for ${day}`, err);
       }
     }
 
-    // Backstop. Anything that has failed to send for this long is dropped rather than kept
-    // indefinitely: the retention promise outranks the digest.
     const cutoff = dayKey(new Date(Date.now() - RETAIN_DAYS * 24 * 60 * 60 * 1000));
-    await env.ARRIVALS.prepare('DELETE FROM arrivals WHERE day < ?').bind(cutoff).run();
+
+    /*
+     * Backstop. Anything that has failed to send for this long is dropped rather than kept
+     * indefinitely: the retention promise outranks the digest.
+     *
+     * It counts before it deletes, in one transaction. The first version of this simply
+     * deleted, which quietly broke the one invariant the schema comment states — that a day
+     * can never be both forgotten and uncounted. A persistently failing mail binding would
+     * have dropped thirty days of arrivals that then appeared in no digest and in no total,
+     * and nothing would have said so.
+     */
+    const stale = await env.ARRIVALS.prepare(STALE_DAYS)
+      .bind(cutoff)
+      .all<{ day: string; n: number }>();
+
+    if (stale.results.length > 0) {
+      console.error(
+        `dropping ${String(stale.results.length)} unreported day(s) past retention`,
+        stale.results.map((r) => `${r.day}:${String(r.n)}`).join(' '),
+      );
+    }
+
+    await env.ARRIVALS.batch([
+      ...stale.results.map((r) => env.ARRIVALS.prepare(COUNT_DAY).bind(r.day, r.n)),
+      env.ARRIVALS.prepare(DELETE_BEFORE).bind(cutoff),
+    ]);
   },
 } satisfies ExportedHandler<Env>;
