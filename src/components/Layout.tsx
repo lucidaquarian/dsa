@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { applyTheme, useTheme } from '@/hooks/useTheme';
 import { useVisitor } from '@/hooks/useVisitor';
 import { AlgorithmSidebar } from './AlgorithmSidebar';
+import { SignOutButton } from './SignOutButton';
 import { SiteFooter } from './SiteFooter';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -163,11 +164,17 @@ export function Layout() {
           sign-in screen's own copy into a small lie.
         */}
         {name !== null && (
-          <span
-            data-testid="visitor-name"
-            className="text-ink-muted hidden max-w-[22ch] truncate text-[13px] sm:inline"
-          >
-            Hello, {name}
+          <span className="hidden items-center gap-2 sm:flex">
+            <span
+              data-testid="visitor-name"
+              className="text-ink-muted max-w-[22ch] truncate text-[13px]"
+            >
+              Hello, {name}
+            </span>
+            <SignOutButton
+              testId="sign-out-header"
+              className="btn pointer-coarse:min-h-11 text-ink-muted hover:text-ink gap-1.5"
+            />
           </span>
         )}
         <button
@@ -286,6 +293,17 @@ export function Layout() {
               >
                 <AlgorithmSidebar />
               </div>
+              {name !== null && (
+                <div className="border-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-3 sm:hidden">
+                  <span className="text-ink-muted min-w-0 truncate text-[13px]">
+                    Signed in as {name}
+                  </span>
+                  <SignOutButton
+                    testId="sign-out-sheet"
+                    className="btn min-h-11 shrink-0 gap-1.5"
+                  />
+                </div>
+              )}
             </div>
           </div>
         )}
