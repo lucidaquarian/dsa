@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { NAME_MAX } from '@/lib/visitorInput';
 
 /**
  * Who is visiting, as a name and nothing else.
@@ -10,9 +11,6 @@ import { useSyncExternalStore } from 'react';
  * lying about what the building is.
  */
 const STORAGE_KEY = 'algogarden.visitor';
-
-/** Long enough for a name, short enough that it cannot be used as a scratchpad. */
-export const NAME_MAX = 32;
 
 const listeners = new Set<() => void>();
 

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { intendedPath } from '@/pages/SignInPage';
 import { catalogue as registry } from '@/algorithms/catalogue';
-import { NAME_MAX, readVisitor, resetVisitor, signOut } from '@/hooks/useVisitor';
+import { readVisitor, resetVisitor, signOut } from '@/hooks/useVisitor';
+import { NAME_MAX } from '@/lib/visitorInput';
 
 /**
  * The one suite that is about the door, so the one suite that undoes the seed `tests/setup.ts`
@@ -22,6 +23,16 @@ function field(): HTMLElement {
   return screen.getByLabelText('What to call you');
 }
 
+function emailField(): HTMLElement {
+  return screen.getByLabelText('Your email address');
+}
+
+/** Both fields are required, so almost every test here fills both and varies only one. */
+function fill({ name, email = 'ada@example.com' }: { name: string; email?: string }): void {
+  fireEvent.change(field(), { target: { value: name } });
+  fireEvent.change(emailField(), { target: { value: email } });
+}
+
 describe('the door', () => {
   it('turns an unknown visitor away from a page and onto the sign-in screen', async () => {
     render(<App initialPath="/sorting/bubble-sort" />);
@@ -32,7 +43,7 @@ describe('the door', () => {
   it('lets a named visitor in, and in at the page they were going to', async () => {
     render(<App initialPath="/sorting/bubble-sort" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: 'Ada' } });
+    fill({ name: 'Ada' });
     fireEvent.click(screen.getByRole('button', { name: /Enter the garden/ }));
     // Not the home page: a link shared straight to an algorithm has to survive the door, or
     // every shared link in the product quietly becomes a link to the front page.
@@ -64,6 +75,7 @@ describe('the door', () => {
   it('refuses a blank name, says so, and stays put', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
+    fill({ name: '' });
     fireEvent.click(screen.getByRole('button', { name: /Enter the garden/ }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Enter a name to go in');
@@ -76,7 +88,7 @@ describe('the door', () => {
   it('refuses a name that is only spaces, rather than storing an empty visitor', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: '   ' } });
+    fill({ name: '   ' });
     fireEvent.click(screen.getByRole('button', { name: /Enter the garden/ }));
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(readVisitor()).toBeNull();
@@ -85,6 +97,7 @@ describe('the door', () => {
   it('clears the complaint as soon as the visitor starts answering it', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
+    fill({ name: '' });
     fireEvent.click(screen.getByRole('button', { name: /Enter the garden/ }));
     await screen.findByRole('alert');
     fireEvent.change(field(), { target: { value: 'A' } });
@@ -97,7 +110,7 @@ describe('the door', () => {
   it('opens on Enter from the field, because it is a real form', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: 'Grace' } });
+    fill({ name: 'Grace' });
     fireEvent.submit(screen.getByTestId('sign-in-form'));
     expect(await screen.findByRole('heading', { name: 'Topics' })).toBeVisible();
     expect(readVisitor()).toBe('Grace');
@@ -106,7 +119,7 @@ describe('the door', () => {
   it('trims the name and caps its length', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: `  ${'n'.repeat(NAME_MAX + 20)}  ` } });
+    fill({ name: `  ${'n'.repeat(NAME_MAX + 20)}  ` });
     fireEvent.submit(screen.getByTestId('sign-in-form'));
     await screen.findByRole('heading', { name: 'Topics' });
     expect(readVisitor()).toBe('n'.repeat(NAME_MAX));
@@ -115,7 +128,7 @@ describe('the door', () => {
   it('does not ask again once the visitor is known', async () => {
     const first = render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: 'Ada' } });
+    fill({ name: 'Ada' });
     fireEvent.submit(screen.getByTestId('sign-in-form'));
     await screen.findByRole('heading', { name: 'Topics' });
     first.unmount();
@@ -127,7 +140,7 @@ describe('the door', () => {
     expect(screen.queryByRole('heading', { name: 'Leave a name at the door.' })).toBeNull();
   });
 
-  it('offers exactly one way through, and it is the name', async () => {
+  it('offers exactly one way through, and it is the two fields', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
     const form = screen.getByTestId('sign-in-form');
@@ -135,7 +148,8 @@ describe('the door', () => {
     // shape it would come back in, so the shape is what this watches rather than its wording.
     expect(form.querySelectorAll('button')).toHaveLength(1);
     expect(form.querySelectorAll('a')).toHaveLength(0);
-    expect(form.querySelectorAll('input')).toHaveLength(1);
+    // Two fields now — a name and an address — and still exactly one way out of the form.
+    expect(form.querySelectorAll('input')).toHaveLength(2);
   });
 
   it('counts the catalogue rather than quoting a number at it', async () => {
@@ -154,9 +168,9 @@ describe('the door', () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
     const inputs = [...screen.getByTestId('sign-in-form').querySelectorAll('input')];
-    expect(inputs.map((i) => i.type)).toEqual(['text']);
+    expect(inputs.map((i) => i.type)).toEqual(['text', 'email']);
     expect(screen.queryByLabelText(/password/i)).toBeNull();
-    expect(screen.getByText(/no server here to send it to/)).toBeVisible();
+    expect(screen.getByText(/nothing here checks either field/)).toBeVisible();
   });
 
   it('hands a screen reader the card and not the picture behind it', async () => {
@@ -172,7 +186,7 @@ describe('the door', () => {
     try {
       render(<App initialPath="/" />);
       await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-      fireEvent.change(field(), { target: { value: 'Ada' } });
+      fill({ name: 'Ada' });
       fireEvent.submit(screen.getByTestId('sign-in-form'));
       // The name holds for this page even though nothing could be written down.
       expect(await screen.findByRole('heading', { name: 'Topics' })).toBeVisible();
@@ -186,7 +200,7 @@ describe('what the name is for', () => {
   it('greets the visitor by it, which is the only reason it was asked for', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: 'Grace' } });
+    fill({ name: 'Grace' });
     fireEvent.submit(screen.getByTestId('sign-in-form'));
     await screen.findByRole('heading', { name: 'Topics' });
     expect(screen.getByTestId('visitor-name')).toHaveTextContent('Hello, Grace');
@@ -195,7 +209,7 @@ describe('what the name is for', () => {
   it('carries the greeting onto the other pages, not just the one it lands on', async () => {
     render(<App initialPath="/curriculum" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    fireEvent.change(field(), { target: { value: 'Ada' } });
+    fill({ name: 'Ada' });
     fireEvent.submit(screen.getByTestId('sign-in-form'));
     await screen.findByRole('heading', { name: 'Curriculum' });
     expect(screen.getByTestId('visitor-name')).toHaveTextContent('Hello, Ada');
@@ -204,9 +218,20 @@ describe('what the name is for', () => {
   it('promises nothing on the door that the app does not then do', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    // The copy says the name lets the curriculum greet you and track what you have finished.
-    // The first half is the header greeting above; this holds the sentence to it, so the copy
-    // cannot drift into claiming something the product stopped doing.
-    expect(screen.getByText(/lets the curriculum greet you/)).toBeVisible();
+    // Three claims are made on this screen, and each one is held to something real.
+    //
+    //  1. The curriculum greets you by the name — the header greeting, asserted above.
+    expect(screen.getByText(/the curriculum greets you by/)).toBeVisible();
+    //  2. The address is sent to Abinesh — `announceArrival` posts it.
+    expect(screen.getByText(/both sent to/)).toBeVisible();
+    const page = readFileSync('src/pages/SignInPage.tsx', 'utf8');
+    expect(page).toContain('announceArrival(cleanName, cleanEmail)');
+    //  3. Nothing is ever sent *to* that address. There is exactly one mail binding in the
+    //     Worker and its destination is a configured secret, never a row from the table —
+    //     so the visitor's address is somewhere the send path cannot reach.
+    expect(screen.getByText(/Nothing is ever sent to the/)).toBeVisible();
+    const worker = readFileSync('worker/index.ts', 'utf8');
+    // Every recipient the Worker names, listed. There is one, and it is the configured secret.
+    expect(worker.match(/\bto:\s*[^\n,]+/g)).toEqual(['to: env.DIGEST_TO']);
   });
 });

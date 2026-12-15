@@ -1,0 +1,134 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '@/App';
+import { ARRIVAL_ENDPOINT } from '@/lib/announceArrival';
+import { resetVisitor, signOut } from '@/hooks/useVisitor';
+
+beforeEach(() => {
+  signOut();
+});
+afterEach(() => {
+  signOut();
+  resetVisitor();
+  vi.unstubAllGlobals();
+});
+
+async function atTheDoor(): Promise<void> {
+  render(<App initialPath="/" />);
+  await screen.findByRole('heading', { name: 'Leave a name at the door.' });
+}
+
+function enter(name: string, email = 'ada@example.com'): void {
+  fireEvent.change(screen.getByLabelText('What to call you'), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText('Your email address'), { target: { value: email } });
+  fireEvent.submit(screen.getByTestId('sign-in-form'));
+}
+
+describe('telling the server somebody arrived', () => {
+  it('posts both fields once, to the one endpoint, as JSON', async () => {
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+
+    await atTheDoor();
+    enter('Grace', 'grace@example.com');
+    await screen.findByRole('heading', { name: 'Topics' });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe(ARRIVAL_ENDPOINT);
+    expect(calls[0]?.init?.method).toBe('POST');
+    const body = calls[0]?.init?.body;
+    expect(typeof body).toBe('string');
+    expect(JSON.parse(typeof body === 'string' ? body : '{}')).toEqual({
+      name: 'Grace',
+      email: 'grace@example.com',
+    });
+    // Signing in navigates immediately, and a browser may cancel an in-flight request when it
+    // does. Without `keepalive` the announcement is lost exactly when it is made.
+    expect(calls[0]?.init?.keepalive).toBe(true);
+  });
+
+  it('sends both fields cleaned the same way the server would clean them', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
+      bodies.push(typeof init?.body === 'string' ? init.body : '');
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    await atTheDoor();
+    enter('   Ada   ', '  Ada@Example.COM  ');
+    await screen.findByRole('heading', { name: 'Topics' });
+    // Trimmed, and the address lowercased — exactly what `sanitizeEmail` does on the server, so
+    // the row that is stored is the row the page showed the visitor.
+    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ name: 'Ada', email: 'ada@example.com' });
+  });
+
+  it('sends nothing at all when either field was refused', async () => {
+    const fetchSpy = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await atTheDoor();
+    enter('   ', 'ada@example.com');
+    await screen.findByRole('alert');
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // A name but no usable address: still nothing goes out, and the complaint is on the field
+    // that caused it rather than on the one that did not.
+    enter('Ada', 'not-an-address');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter an email address');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  /*
+   * The three that matter most. The announcement is the least important thing on this screen
+   * and the most likely to fail — an ad blocker, an offline laptop, a Worker that is down —
+   * and in every one of those cases the visitor must still get in.
+   */
+  it('lets the visitor in when the call rejects', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    await atTheDoor();
+    enter('Ada');
+    expect(await screen.findByRole('heading', { name: 'Topics' })).toBeVisible();
+  });
+
+  it('lets the visitor in when the call throws before it is even made', async () => {
+    vi.stubGlobal('fetch', () => {
+      throw new Error('blocked by extension');
+    });
+    await atTheDoor();
+    enter('Ada');
+    expect(await screen.findByRole('heading', { name: 'Topics' })).toBeVisible();
+  });
+
+  it('lets the visitor in when the browser has no fetch at all', async () => {
+    vi.stubGlobal('fetch', undefined);
+    await atTheDoor();
+    enter('Ada');
+    expect(await screen.findByRole('heading', { name: 'Topics' })).toBeVisible();
+  });
+
+  it('never waits for the call: a request that never settles does not hold the door', async () => {
+    vi.stubGlobal('fetch', () => new Promise<Response>(() => undefined));
+    await atTheDoor();
+    enter('Ada');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Topics' })).toBeVisible();
+    });
+  });
+
+  it('says on the door that both fields are sent, because they are', async () => {
+    await atTheDoor();
+    // The behaviour and the copy change together or not at all. The page posts a name and an
+    // address, so the page has to say a name and an address are sent — and an address is the
+    // half a visitor would least expect to travel, so it is named outright.
+    expect(screen.getByText(/your name and address are both sent to/)).toBeVisible();
+    const page = readFileSync('src/pages/SignInPage.tsx', 'utf8');
+    expect(page).toContain('announceArrival(cleanName, cleanEmail)');
+    // Two sentences this screen used to carry claimed the opposite. Neither may come back
+    // while the call does.
+    expect(page).not.toContain('there is no server here to send it to');
+    expect(page).not.toContain('no tracking');
+  });
+});

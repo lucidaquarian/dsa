@@ -192,6 +192,10 @@ async function door(page, size, at) {
       buttons: form?.querySelectorAll('button').length ?? -1,
       inputTypes: inputs.map((i) => i.type),
       submitHeight: Math.round(submit?.getBoundingClientRect().height ?? 0),
+      fieldHeights: inputs.map((i) => Math.round(i.getBoundingClientRect().height)),
+      unlabelled: inputs.filter(
+        (i) => i.id === '' || form?.querySelector(`label[for="${i.id}"]`) === null,
+      ).length,
       settled: settled.length,
       settledHiddenByCard: hidden,
       tallestHidden: tallest === null ? false : covers(tallest),
@@ -211,14 +215,24 @@ async function door(page, size, at) {
   // The skip was removed on purpose; a second button is the shape it comes back in.
   check(`${at}: one way through`, m.buttons === 1, `${String(m.buttons)} buttons in the form`);
   check(
-    `${at}: it asks for a name, not a password`,
-    m.inputTypes.length === 1 && m.inputTypes[0] === 'text',
+    `${at}: it asks for a name and an address, not a password`,
+    m.inputTypes.length === 2 && m.inputTypes[0] === 'text' && m.inputTypes[1] === 'email',
     `inputs: ${m.inputTypes.join(', ')}`,
   );
   check(
     `${at}: the way in is big enough to hit`,
     m.submitHeight >= TAP_MIN,
     `${String(m.submitHeight)}px against ${String(TAP_MIN)}`,
+  );
+  check(
+    `${at}: both fields are big enough to hit`,
+    m.fieldHeights.length === 2 && m.fieldHeights.every((h) => h >= TAP_MIN),
+    `field heights: ${m.fieldHeights.join(', ')} against ${String(TAP_MIN)}`,
+  );
+  check(
+    `${at}: every field is labelled`,
+    m.unlabelled === 0,
+    `${String(m.unlabelled)} input(s) with no label`,
   );
   check(
     `${at}: the whole card can be reached`,

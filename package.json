@@ -10,7 +10,7 @@
     "gen:algorithms": "node scripts/gen-algorithms.mjs",
     "preview": "vite preview",
     "deploy:site": "pnpm build && wrangler deploy",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -36,6 +36,7 @@
     "zustand": "5.0.15"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@eslint/js": "^9.0.0",
     "@tailwindcss/vite": "4.3.3",
     "@testing-library/jest-dom": "^6.6.0",

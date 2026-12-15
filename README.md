@@ -59,8 +59,11 @@ Node 22 and pnpm 10. Then open the address Vite prints.
 
 ## Deploying
 
-The whole app is a static bundle — no server, no database, no secrets — so it is
-`dist/` on any static host. It is set up for Cloudflare Workers static assets:
+The app is a static bundle plus one small Worker. Every page, chunk and image is
+still a file lookup that never invokes the Worker — `run_worker_first` in
+`wrangler.jsonc` names `/api/*` and nothing else — which is what keeps the site's
+own traffic free and unlimited, since that applies to static assets and not to
+Worker invocations.
 
 ```sh
 pnpm deploy:site
@@ -86,6 +89,65 @@ sub-path, as in `BASE_PATH=/dsa/ pnpm build`.
 
 Deployment is a command somebody runs, not something that happens on a merge.
 That is the same rule as the rest of the gate — see **No CI** in `CLAUDE.md`.
+
+### The arrivals digest
+
+The sign-in screen asks for a name and an email address, posts both to
+`/api/arrival`, and the Worker writes a row. Once a day a cron fires and mails
+the previous day's rows to one address. Nothing is ever sent to a visitor's
+address, and no IP address is recorded — a two-letter country code is the most
+location that is kept.
+
+Nothing below is in the repository, because none of it belongs there: the
+database id identifies a resource that does not exist until you make it, and the
+destination is a personal address.
+
+**1. Create the database and run the schema.**
+
+```sh
+npx wrangler d1 create algogarden
+```
+
+Paste the `database_id` it prints into `wrangler.jsonc`, replacing
+`PASTE_THE_ID_FROM_wrangler_d1_create`. It is not a secret — it names the
+database, it does not open it. Then create the tables:
+
+```sh
+npx wrangler d1 execute algogarden --remote --file=./migrations/0001_arrivals.sql
+```
+
+**2. Turn on Email Routing and verify the destination.** In the Cloudflare
+dashboard, under **Email Service → Email Routing**, enable it for
+`abineshsolairaj.com` and add your own address as a destination, then click the
+link Cloudflare mails you. Sending to a verified destination in your own account
+is free on the Workers free plan; sending to arbitrary recipients is not, and
+this never does.
+
+**3. Tell the Worker where to send it.**
+
+```sh
+npx wrangler secret put DIGEST_TO
+```
+
+Paste your address when prompted. It lives on the Worker, not in git.
+
+`DIGEST_FROM` is already set in `wrangler.jsonc` to an address on the domain. It
+does not need a mailbox — nothing ever replies to it — but the domain has to be
+one Email Service knows about.
+
+**4. Deploy.** `pnpm deploy:site` as above. The cron is `37 2 * * *` (UTC), a
+little after 08:00 in India, so yesterday's digest is there in the morning.
+
+A day with no arrivals sends no mail at all. A daily message that says "nothing
+happened" is one you stop opening, and then you stop opening the ones that say
+something.
+
+To check it without waiting a day:
+
+```sh
+npx wrangler tail                         # watch the Worker live
+npx wrangler d1 execute algogarden --remote --command "SELECT * FROM arrivals"
+```
 
 ## How it works
 

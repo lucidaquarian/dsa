@@ -39,6 +39,20 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    // The Worker is neither browser nor Node. It is type-checked against its own tsconfig —
+    // the one that swaps the DOM lib for the Workers runtime types — so the type-aware rules
+    // here have to be pointed at that project rather than at the app's.
+    files: ['worker/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: './tsconfig.worker.json',
+        projectService: false,
+        tsconfigRootDir: import.meta.dirname,
+      },
+      globals: {},
+    },
+  },
+  {
     // These run in Node against a browser they drive, so the DOM types they use inside
     // `page.evaluate` are the browser's and the rest is Node's. They are checked JavaScript
     // rather than TypeScript: `node scripts/x.mjs` has to keep working without a build step.
