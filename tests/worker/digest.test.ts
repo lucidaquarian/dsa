@@ -6,7 +6,7 @@ import {
   dayKey,
   NAME_MAX,
   EMAIL_MAX,
-  previousDay,
+  windowStart,
   sanitizeCountry,
   sanitizeEmail,
   sanitizeName,
@@ -126,12 +126,32 @@ describe('which day a row belongs to', () => {
     expect(dayKey(new Date('2026-12-15T23:59:59Z'))).toBe('2026-12-15');
     expect(dayKey(new Date('2026-12-16T00:00:00Z'))).toBe('2026-12-16');
   });
+});
 
-  it('steps back a day across a month and a year boundary', () => {
-    expect(dayKey(previousDay(new Date('2026-01-01T02:37:00Z')))).toBe('2025-12-31');
-    expect(dayKey(previousDay(new Date('2026-03-01T02:37:00Z')))).toBe('2026-02-28');
-    // 2028 is a leap year, so the day before 1 March is the 29th.
-    expect(dayKey(previousDay(new Date('2028-03-01T02:37:00Z')))).toBe('2028-02-29');
+describe('the window a trailing total covers', () => {
+  /*
+   * These boundary cases used to guard `previousDay`, which the rewritten digest stopped
+   * calling — three tests holding a function nothing ran, while the arithmetic that replaced
+   * it had none. They moved with the job.
+   */
+  it('counts both ends, so thirty days ends twenty-nine back', () => {
+    expect(windowStart('2026-12-15', 30)).toBe('2026-11-16');
+    expect(windowStart('2026-12-15', 1)).toBe('2026-12-15');
+    expect(windowStart('2026-12-15', 2)).toBe('2026-12-14');
+  });
+
+  it('steps across a month, a year and a leap day', () => {
+    expect(windowStart('2026-01-01', 2)).toBe('2025-12-31');
+    expect(windowStart('2026-03-01', 2)).toBe('2026-02-28');
+    expect(windowStart('2028-03-01', 2)).toBe('2028-02-29');
+  });
+
+  it('does not reach past the day it is given on a malformed key', () => {
+    // `Date.parse` of a non-date is NaN, and arithmetic on NaN yields an Invalid Date whose
+    // `toISOString` throws. Falling back to the day itself makes the window empty rather than
+    // making the whole digest run throw on one bad row.
+    expect(windowStart('not-a-day', 30)).toBe('not-a-day');
+    expect(() => windowStart('', 30)).not.toThrow();
   });
 });
 
@@ -198,10 +218,14 @@ describe('the digest', () => {
       HOST,
     );
     expect(d?.text).toContain(`Only the first ${String(DAILY_CAP)} of the day are listed`);
-    expect(d?.text).toContain('usually means a script rather than people');
+    // The overflow is not counted either, and the mail has to say so rather than printing a
+    // total that silently contradicts the warning above it.
+    expect(d?.text).toContain('they were not counted either');
+    expect(d?.text).toContain('Every total below is a floor.');
+    expect(d?.text).toContain('at least 47 arrivals in the last 30 days.');
   });
 
-  it('does not mention the cap on an ordinary day', () => {
+  it('does not mention the cap, or hedge its totals, on an ordinary day', () => {
     const d = buildDigest(
       '2026-12-15',
       [arrival('Ada', '2026-12-15T08:14:00Z')],
@@ -210,6 +234,8 @@ describe('the digest', () => {
       HOST,
     );
     expect(d?.text).not.toContain('Only the first');
+    expect(d?.text).not.toContain('at least');
+    expect(d?.text).toContain('47 arrivals in the last 30 days.');
   });
 
   it('builds a subject from the count and the date, and from nothing a visitor typed', () => {

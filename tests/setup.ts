@@ -15,6 +15,10 @@ afterEach(() => {
  * `resetCoachMarks()` itself after clearing storage.
  */
 beforeEach(() => {
+  // Not every test file is a browser. `tests/worker/sql.test.ts` runs under the node
+  // environment so it can open a real SQLite database, and there is no `localStorage` there —
+  // nor anything in that file that wants one.
+  if (typeof localStorage === 'undefined') return;
   localStorage.setItem('algogarden.coached', '1');
   resetCoachMarks();
   localStorage.setItem('algogarden.coached', '1');
