@@ -112,9 +112,24 @@ export function Layout() {
       // and invisible. A sheet that calls itself modal has to hold the keyboard too.
       const el = sheet.current;
       if (!el) return;
-      const stops = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-        (node) => node.closest('[hidden]') === null,
-      );
+      const stops = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((node) => {
+        if (node.closest('[hidden]') !== null) return false;
+        /*
+         * `display: none` is exactly as unfocusable as `[hidden]` and completely invisible to
+         * the check above, which looks for an attribute. The sheet's sign-out row is hidden
+         * that way — `sm:hidden`, a class — so from 640px up it was still matched by the
+         * selector and still counted as the trap's last stop: a button that cannot take focus.
+         * Shift+Tab from the Close button called `last.focus()` on it and dropped focus to the
+         * body, and Tab forward never wrapped because `active === last` could never be true.
+         * The trap leaked into the twenty-odd controls behind the scrim, which is the one
+         * thing it exists to prevent.
+         *
+         * `checkVisibility` is the only cheap way to ask. Where it is missing — jsdom has no
+         * layout and does not implement it — this falls back to the attribute check alone,
+         * which is what the tests have always exercised.
+         */
+        return typeof node.checkVisibility === 'function' ? node.checkVisibility() : true;
+      });
       const first = stops[0];
       const last = stops[stops.length - 1];
       if (!first || !last) return;

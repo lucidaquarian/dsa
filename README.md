@@ -93,10 +93,17 @@ That is the same rule as the rest of the gate — see **No CI** in `CLAUDE.md`.
 ### The arrivals digest
 
 The sign-in screen asks for a name and an email address, posts both to
-`/api/arrival`, and the Worker writes a row. Once a day a cron fires and mails
-the previous day's rows to one address. Nothing is ever sent to a visitor's
-address, and no IP address is recorded — a two-letter country code is the most
-location that is kept.
+`/api/arrival`, and the Worker writes a row. Once a day a cron fires, mails each
+finished day that has not been mailed yet, and then **purges the rows it just
+sent** — keeping only a date and a count, in a second table, for the trailing
+figure. Nothing is ever sent to a visitor's address, and no IP address is
+recorded; a two-letter country code is the most location kept.
+
+Purging is what marks a day reported, which buys three things. A visitor's
+address lives in the database for hours rather than a month. A morning where the
+mail fails is not lost — the rows stay, so the next run finds them and tries
+again. And the arrival endpoint writes nothing at all once a day is full, which
+matters because it is public and D1's free write allowance is account-wide.
 
 Nothing below is in the repository, because none of it belongs there: the
 database id identifies a resource that does not exist until you make it, and the

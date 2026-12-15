@@ -1,6 +1,7 @@
--- Two tables rather than one, for one reason: the per-arrival rows are capped and pruned, and
--- the counts must survive both. `tally` is the number of arrivals that happened; `arrivals` is
--- as many of them as are worth keeping. Where they disagree, the digest says so.
+-- Two tables rather than one, for one reason: `arrivals` is purged the moment its day has been
+-- mailed, and the trailing count has to outlive that. `tally` is one row per reported day — a
+-- date and an integer, no personal data — written at purge time in the same transaction as the
+-- delete, so a day can never be both forgotten and uncounted.
 
 CREATE TABLE IF NOT EXISTS arrivals (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -3,7 +3,7 @@ import {
   buildDigest,
   DAILY_CAP,
   dayKey,
-  previousDay,
+  MAX_DIGESTS_PER_RUN,
   RETAIN_DAYS,
   sanitizeCountry,
   sanitizeEmail,
@@ -64,23 +64,28 @@ export default {
     const day = dayKey(now);
 
     try {
-      const seen = await env.ARRIVALS.prepare('SELECT count(*) AS n FROM arrivals WHERE day = ?')
-        .bind(day)
-        .first<{ n: number }>();
-      // Over the ceiling the day still counts — `seen` keeps climbing through the tally table —
-      // but no further rows are kept. See DAILY_CAP for why there is a ceiling at all.
+      /*
+       * One statement, and the cap is inside it.
+       *
+       * This was a `SELECT count(*)`, then an unconditional `tally` write, then a conditional
+       * insert — three round trips with the ceiling checked in between. Two things were wrong
+       * with that. The check was not atomic, so forty requests arriving together at 199 all
+       * read 199 and all inserted. And the ceiling bounded stored rows while the `tally` write
+       * above it ran for every request forever, so the endpoint — public, unauthenticated, no
+       * rate limit — could be driven to burn D1's account-wide daily write allowance and take
+       * every database in the account down with it until midnight UTC.
+       *
+       * `INSERT ... SELECT ... WHERE (SELECT count(*) ...) < ?` evaluates the count and the
+       * insert in one statement, so the cap cannot be raced past, and a day that is already
+       * full costs one read and no writes at all.
+       */
       await env.ARRIVALS.prepare(
-        'INSERT INTO tally (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1',
+        `INSERT INTO arrivals (day, name, email, country, at)
+         SELECT ?1, ?2, ?3, ?4, ?5
+         WHERE (SELECT count(*) FROM arrivals WHERE day = ?1) < ?6`,
       )
-        .bind(day)
+        .bind(day, name, email, sanitizeCountry(request.cf?.country), now.toISOString(), DAILY_CAP)
         .run();
-      if ((seen?.n ?? 0) < DAILY_CAP) {
-        await env.ARRIVALS.prepare(
-          'INSERT INTO arrivals (day, name, email, country, at) VALUES (?, ?, ?, ?, ?)',
-        )
-          .bind(day, name, email, sanitizeCountry(request.cf?.country), now.toISOString())
-          .run();
-      }
     } catch {
       /* The door does not depend on this. A database that is down loses a row, not a visitor. */
     }
@@ -89,57 +94,89 @@ export default {
   },
 
   /**
-   * Once a day: post yesterday's arrivals, then prune.
+   * Once a day: post every finished day that has not been posted yet, then purge what was sent.
    *
-   * Yesterday rather than today because the cron fires in the morning and a digest of the hours
-   * since midnight would be a digest of almost nothing.
-   *
-   * Everything is awaited rather than handed to `ctx.waitUntil`. That is for a `fetch` handler
-   * that wants to answer first and finish afterwards; a scheduled invocation has nobody waiting
-   * on a response, and the runtime keeps it alive for the promise this returns.
+   * Purging is what marks a day reported. That is the whole design, and three things fall out
+   * of it. A visitor's name and address live in the database for hours rather than the thirty
+   * days the old retention sweep allowed, which is the only part of this that holds anybody
+   * else's personal data. A morning where the mail fails is no longer lost — the rows stay, so
+   * the next run finds them and tries again, where before the send threw, the handler died
+   * before the prune, and that day's digest was gone for good while retention silently stopped
+   * applying forever. And `tally` is written once per day at purge time instead of once per
+   * request, which is what lets the arrival endpoint cost no writes at all on a full day.
    */
   async scheduled(_controller, env): Promise<void> {
-    const now = new Date();
-    const day = dayKey(previousDay(now));
-    const cutoff = dayKey(new Date(now.getTime() - RETAIN_DAYS * 24 * 60 * 60 * 1000));
+    const today = dayKey(new Date());
 
-    const listed = await env.ARRIVALS.prepare(
-      'SELECT name, email, country, at FROM arrivals WHERE day = ? ORDER BY at',
+    const pending = await env.ARRIVALS.prepare(
+      'SELECT DISTINCT day FROM arrivals WHERE day < ? ORDER BY day',
     )
-      .bind(day)
-      .all<Arrival>();
-    const rows = listed.results;
+      .bind(today)
+      .all<{ day: string }>();
 
-    // How many actually arrived that day, which is not always how many were kept.
-    const counted = await env.ARRIVALS.prepare('SELECT n FROM tally WHERE day = ?')
-      .bind(day)
-      .first<{ n: number }>();
-    const trailing = await env.ARRIVALS.prepare(
-      'SELECT coalesce(sum(n), 0) AS n FROM tally WHERE day >= ?',
-    )
-      .bind(cutoff)
-      .first<{ n: number }>();
+    // Newest first and bounded: after a long silence this should not open with a week of mail.
+    // Anything older than the backstop below is dropped unreported rather than sent late.
+    const days = pending.results.map((r) => r.day).slice(-MAX_DIGESTS_PER_RUN);
 
-    const happened = counted?.n ?? rows.length;
-    const digest = buildDigest(
-      day,
-      rows,
-      { days: RETAIN_DAYS, count: trailing?.n ?? rows.length },
-      happened > rows.length,
-      env.SITE_HOST,
-    );
+    for (const day of days) {
+      try {
+        const listed = await env.ARRIVALS.prepare(
+          'SELECT name, email, country, at FROM arrivals WHERE day = ? ORDER BY at',
+        )
+          .bind(day)
+          .all<Arrival>();
+        const rows = listed.results;
+        if (rows.length === 0) continue;
 
-    if (digest !== null) {
-      await env.DIGEST.send({
-        from: env.DIGEST_FROM,
-        to: env.DIGEST_TO,
-        subject: digest.subject,
-        text: digest.text,
-      });
+        // The trailing window ends on the day being reported, not on today, and `tally` holds
+        // only days already purged — so this day's own rows are added rather than looked up.
+        // RETAIN_DAYS - 1 because the window includes both ends.
+        const from = dayKey(
+          new Date(Date.parse(`${day}T00:00:00Z`) - (RETAIN_DAYS - 1) * 24 * 60 * 60 * 1000),
+        );
+        const earlier = await env.ARRIVALS.prepare(
+          'SELECT coalesce(sum(n), 0) AS n FROM tally WHERE day >= ? AND day <= ?',
+        )
+          .bind(from, day)
+          .first<{ n: number }>();
+
+        const digest = buildDigest(
+          day,
+          rows,
+          { days: RETAIN_DAYS, count: (earlier?.n ?? 0) + rows.length },
+          // The cap, measured against the cap — not against a disagreement between two tables,
+          // which was also true when a single insert failed and made the mail announce a flood
+          // over a list of three people.
+          rows.length >= DAILY_CAP,
+          env.SITE_HOST,
+        );
+        if (digest === null) continue;
+
+        await env.DIGEST.send({
+          from: env.DIGEST_FROM,
+          to: env.DIGEST_TO,
+          subject: digest.subject,
+          text: digest.text,
+        });
+
+        // Only once the mail is away: keep the count, drop the people. One transaction, so a
+        // day can never be both forgotten and uncounted.
+        await env.ARRIVALS.batch([
+          env.ARRIVALS.prepare(
+            'INSERT INTO tally (day, n) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET n = n + excluded.n',
+          ).bind(day, rows.length),
+          env.ARRIVALS.prepare('DELETE FROM arrivals WHERE day = ?').bind(day),
+        ]);
+      } catch (err) {
+        // One bad day must not stop the others, and must not stop the backstop below. The rows
+        // stay, so tomorrow tries again; this is the only place that says so out loud.
+        console.error(`arrivals digest failed for ${day}`, err);
+      }
     }
 
-    // Keep the table small, and keep no more of anybody's visit than the trailing count needs.
-    // The tally rows are a date and an integer, and stay.
+    // Backstop. Anything that has failed to send for this long is dropped rather than kept
+    // indefinitely: the retention promise outranks the digest.
+    const cutoff = dayKey(new Date(Date.now() - RETAIN_DAYS * 24 * 60 * 60 * 1000));
     await env.ARRIVALS.prepare('DELETE FROM arrivals WHERE day < ?').bind(cutoff).run();
   },
 } satisfies ExportedHandler<Env>;

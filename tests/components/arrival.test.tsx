@@ -39,6 +39,17 @@ describe('telling the server somebody arrived', () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe(ARRIVAL_ENDPOINT);
+    // Against the Worker, not just against the constant. Comparing the posted URL to the very
+    // constant the code posts to holds for any value of it — rename the constant and every
+    // test still passes while in production each arrival falls through to the SPA handler,
+    // returns index.html, and is never recorded.
+    const worker = readFileSync('worker/index.ts', 'utf8');
+    expect(worker).toContain(`url.pathname !== '${ARRIVAL_ENDPOINT}'`);
+    const wrangler = readFileSync('wrangler.jsonc', 'utf8');
+    // And that the route is one the Worker is actually invoked for, rather than one the SPA
+    // fallback answers with index.html.
+    expect(wrangler).toMatch(/"run_worker_first":\s*\["\/api\/\*"\]/);
+    expect(ARRIVAL_ENDPOINT.startsWith('/api/')).toBe(true);
     expect(calls[0]?.init?.method).toBe('POST');
     const body = calls[0]?.init?.body;
     expect(typeof body).toBe('string');
