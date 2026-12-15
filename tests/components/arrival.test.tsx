@@ -121,14 +121,17 @@ describe('telling the server somebody arrived', () => {
   it('says on the door that both fields are sent, because they are', async () => {
     await atTheDoor();
     // The behaviour and the copy change together or not at all. The page posts a name and an
-    // address, so the page has to say a name and an address are sent — and an address is the
-    // half a visitor would least expect to travel, so it is named outright.
-    expect(screen.getByText(/your name and address are both sent to/)).toBeVisible();
+    // address, so the page has to say what the address is for — an address is the half a
+    // visitor would least expect to travel. It is said once, in the lede, rather than twice.
+    expect(screen.getByText(/the address is so Abinesh knows who is using it/)).toBeVisible();
     const page = readFileSync('src/pages/SignInPage.tsx', 'utf8');
     expect(page).toContain('announceArrival(cleanName, cleanEmail)');
     // Two sentences this screen used to carry claimed the opposite. Neither may come back
     // while the call does.
     expect(page).not.toContain('there is no server here to send it to');
     expect(page).not.toContain('no tracking');
+    // And the note that was removed must not leave a dangling pointer behind it: a field
+    // describing itself by an id that is not on the page loses its description silently.
+    expect(page).not.toContain('visitor-note');
   });
 });
