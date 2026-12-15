@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    /*
+     * The Worker does not run in a browser, and saying so is not a formality: with the DOM lib
+     * loaded, `Response` and `fetch` resolve to the browser's versions and the Cloudflare
+     * runtime's own types collide with them. So this build swaps the DOM for the Workers types
+     * and nothing else — every strictness flag is inherited from the base config, because the
+     * one piece of server code in this repository is the last place to relax them.
+     */
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["worker"]
+}

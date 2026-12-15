@@ -34,8 +34,58 @@
    * `binding` is deliberately absent. It is only meaningful alongside a `main` entry point, and
    * declaring it without one is rejected.
    */
+  /*
+   * The one piece of server this site has. Everything else below keeps it that way.
+   *
+   * `run_worker_first` names `/api/*` and nothing else, so a request for a page, a chunk or an
+   * image is still a file lookup that never invokes the script — which is what keeps the site's
+   * own traffic free and unlimited, since that applies to static assets and not to Worker
+   * invocations. Without the setting it would mostly work anyway: a `fetch` POST is not a
+   * navigation, so it falls through to the Worker on its own. "Mostly" is the problem. The SPA
+   * fallback below answers *navigations* that match no asset with `index.html`, and relying on
+   * the runtime to tell an API call from a navigation by its `Sec-Fetch-Mode` header is a thing
+   * that works until something sends the request differently. Saying it outright costs a line.
+   */
+  "main": "./worker/index.ts",
+
+  /*
+   * Daily, at 02:37 UTC — a little after 08:00 in India, so the digest of yesterday is there in
+   * the morning. Deliberately not on the hour: every cron that anybody writes lands on :00, and
+   * the queue at that minute is the longest of the hour.
+   */
+  "triggers": { "crons": ["37 2 * * *"] },
+
+  /*
+   * Where arrivals are written. `database_id` is filled in by `wrangler d1 create algogarden`
+   * and is not a secret — it identifies the database, it does not open it.
+   */
+  "d1_databases": [
+    {
+      "binding": "ARRIVALS",
+      "database_name": "algogarden",
+      "database_id": "PASTE_THE_ID_FROM_wrangler_d1_create",
+    },
+  ],
+
+  /*
+   * The digest's way out. No `destination_address` here on purpose: that would put a personal
+   * email address in the repository, so the address is a secret (`DIGEST_TO`) instead and this
+   * binding is left unrestricted. Unrestricted does not mean it can mail anyone — until a
+   * sending domain is onboarded it can only reach addresses already verified in the account,
+   * which is exactly the one it needs and is free on the Workers free plan.
+   */
+  "send_email": [{ "name": "DIGEST" }],
+
+  "vars": {
+    "DIGEST_FROM": "digest@abineshsolairaj.com",
+    "SITE_HOST": "dsa.abineshsolairaj.com",
+  },
+
   "assets": {
     "directory": "./dist",
+
+    /* Only `/api/*` reaches the Worker; everything else is served as a file, as before. */
+    "run_worker_first": ["/api/*"],
 
     /*
      * The deep-link rule, and the only line here that is really a decision.

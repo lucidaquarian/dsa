@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { catalogue as registry } from '@/algorithms/catalogue';
 import { SignInBackdrop } from '@/components/SignInBackdrop';
+import { announceArrival } from '@/lib/announceArrival';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { NAME_MAX, signIn, useVisitor } from '@/hooks/useVisitor';
+import { signIn, useVisitor } from '@/hooks/useVisitor';
+import { EMAIL_MAX, NAME_MAX, sanitizeEmail, sanitizeName } from '@/lib/visitorInput';
 
 /**
  * Where a deep link is kept while the visitor is at the door, so that following a shared link
@@ -27,7 +29,8 @@ export function SignInPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const target = intendedPath(location.state);
 
   // Already through the door: the screen has nothing to ask, so it does not ask it. `replace`
@@ -71,11 +74,26 @@ export function SignInPage() {
             data-testid="sign-in-form"
             onSubmit={(e) => {
               e.preventDefault();
-              if (signIn(name)) {
-                void navigate(target, { replace: true });
+              // Checked with the same two functions the Worker uses, so the field cannot accept
+              // something the endpoint will then silently drop.
+              const cleanName = sanitizeName(name);
+              const cleanEmail = sanitizeEmail(email);
+              if (cleanName === null || cleanEmail === null) {
+                setErrors({
+                  ...(cleanName === null
+                    ? { name: 'Enter a name to go in — anything you like.' }
+                    : {}),
+                  ...(cleanEmail === null
+                    ? { email: 'Enter an email address, so Abinesh knows who came by.' }
+                    : {}),
+                });
                 return;
               }
-              setError('Enter a name to go in — anything you like.');
+              signIn(cleanName);
+              // Fire and forget, and deliberately after the name is stored: if the call throws,
+              // hangs or is blocked, the visitor is already in.
+              announceArrival(cleanName, cleanEmail);
+              void navigate(target, { replace: true });
             }}
             // `--shadow-card` rather than a slate drop of its own: a hand-rolled shadow tuned
             // over the light ground disappears entirely over the dark one, leaving a 1px border
@@ -118,8 +136,9 @@ export function SignInPage() {
             </h1>
 
             <p className="text-ink-muted text-[14.5px] leading-relaxed text-pretty">
-              There are no accounts here and no password to forget. A name is the whole of it: it
-              lets the curriculum greet you and keep track of which pages you have finished.
+              There are no accounts here and no password to forget. The name is what the curriculum
+              greets you by and keeps your finished pages under; the address is so Abinesh knows who
+              is using it.
             </p>
 
             <div className="flex flex-col gap-1.5">
@@ -135,22 +154,57 @@ export function SignInPage() {
                 maxLength={NAME_MAX}
                 placeholder="Ada"
                 value={name}
-                aria-invalid={error !== null}
-                aria-describedby={error === null ? 'visitor-note' : 'visitor-error visitor-note'}
+                aria-invalid={errors.name !== undefined}
+                aria-describedby={errors.name === undefined ? 'visitor-note' : 'name-error'}
                 onChange={(e) => {
                   setName(e.target.value);
-                  if (error !== null) setError(null);
+                  if (errors.name !== undefined)
+                    setErrors((prev) => ({ ...prev, name: undefined }));
                 }}
                 className="field h-11 w-full px-3 text-[15px]"
               />
-              {error !== null && (
+              {errors.name !== undefined && (
                 <p
-                  id="visitor-error"
+                  id="name-error"
                   role="alert"
                   className="text-[12.5px] leading-snug"
                   style={{ color: 'var(--color-state-error)' }}
                 >
-                  {error}
+                  {errors.name}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="visitor-email" className="text-[13px] font-semibold">
+                Your email address
+              </label>
+              <input
+                id="visitor-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                maxLength={EMAIL_MAX}
+                placeholder="ada@example.com"
+                value={email}
+                aria-invalid={errors.email !== undefined}
+                aria-describedby={errors.email === undefined ? 'visitor-note' : 'email-error'}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email !== undefined)
+                    setErrors((prev) => ({ ...prev, email: undefined }));
+                }}
+                className="field h-11 w-full px-3 text-[15px]"
+              />
+              {errors.email !== undefined && (
+                <p
+                  id="email-error"
+                  role="alert"
+                  className="text-[12.5px] leading-snug"
+                  style={{ color: 'var(--color-state-error)' }}
+                >
+                  {errors.email}
                 </p>
               )}
             </div>
@@ -176,8 +230,10 @@ export function SignInPage() {
               id="visitor-note"
               className="border-border text-ink-muted border-t pt-4 font-mono text-[11.5px] leading-relaxed"
             >
-              No account, no password, no tracking. The name is written to this browser and read
-              back by it — there is no server here to send it to.
+              No account and no password — nothing here checks either field. Your name is kept in
+              this browser so the app can greet you, and your name and address are both sent to
+              Abinesh, who gets one note a day listing who came by. Nothing is ever sent to the
+              address you give, and it is not passed on to anyone else.
             </p>
           </form>
         </main>
