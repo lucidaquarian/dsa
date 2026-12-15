@@ -100,6 +100,9 @@ const ROUTES = [
 /** The smallest a control may be where a finger has to hit it. */
 const TAP_MIN = 43.5;
 
+/** Shorter than any window this script measures, and shorter than the sign-in card. */
+const SHORT_WINDOW = 420;
+
 /** The rail that replaced the 240px catalogue column, and the sheet that replaced its contents. */
 const RAIL_MAX = 64;
 const SHEET_MAX = 380;
@@ -185,7 +188,6 @@ async function door(page, size, at) {
         tallest = b;
       }
     }
-    const scroller = document.querySelector('#root > div');
     return {
       hasForm: form !== null,
       backdropHidden: backdrop?.getAttribute('aria-hidden') ?? null,
@@ -199,8 +201,6 @@ async function door(page, size, at) {
       settled: settled.length,
       settledHiddenByCard: hidden,
       tallestHidden: tallest === null ? false : covers(tallest),
-      cardBottom: Math.round(card?.bottom ?? 0),
-      reachable: scroller !== null && card !== null && card.bottom <= scroller.scrollHeight + 1,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       sproutDefined: sprout !== '',
     };
@@ -234,11 +234,48 @@ async function door(page, size, at) {
     m.unlabelled === 0,
     `${String(m.unlabelled)} input(s) with no label`,
   );
-  check(
-    `${at}: the whole card can be reached`,
-    m.reachable,
-    `card bottom ${String(m.cardBottom)} outside the scrollable area`,
-  );
+  // Reachability cannot be decided at these viewports: every width this script measures is
+  // 768px tall or more, the card fits in all of them, and a check that never sees a short
+  // window cannot see the fault it is named for. Comparing a rect against `scrollHeight` did
+  // not help either — that counts content the overflow has already clipped, so it was true for
+  // any card in normal flow, clipped or not. So the window is made short on purpose, once, and
+  // the question is asked the only way it can be answered: scroll to the end and look.
+  const { width } = page.viewportSize() ?? { width: size.width };
+  await page.setViewportSize({ width, height: SHORT_WINDOW });
+  await page.waitForTimeout(120);
+  const reach = await page.evaluate(() => {
+    const form = document.querySelector('[data-testid="sign-in-form"]');
+    if (form === null) return { ok: false, detail: 'no form' };
+
+    /*
+     * Asked of the stylesheet, not of `scrollIntoView`, and that distinction is the whole
+     * point. `overflow: hidden` stops the *user* scrolling and does nothing to a script:
+     * `scrollIntoView` and `scrollTop` both move a hidden container happily. So every
+     * script-driven attempt to detect "the button cannot be reached" succeeds against the
+     * exact regression it is hunting — which is how the first two versions of this check came
+     * to pass on a deliberately clipped page.
+     *
+     * What a person can actually do is decided by `overflow-y`. If the card overflows the
+     * window, something between it and the root has to be willing to scroll for a human.
+     */
+    const needs = form.getBoundingClientRect().height > innerHeight;
+    if (!needs) return { ok: true, detail: 'card fits the short window' };
+
+    /** @param {Element} el */
+    const scrollable = (el) => {
+      const o = getComputedStyle(el).overflowY;
+      return (o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1;
+    };
+    for (let el = form.parentElement; el !== null; el = el.parentElement) {
+      if (scrollable(el)) return { ok: true, detail: `scrolls at ${el.className.slice(0, 40)}` };
+    }
+    const doc = document.documentElement;
+    if (doc.scrollHeight > doc.clientHeight + 1) return { ok: true, detail: 'the page scrolls' };
+    return { ok: false, detail: 'card overflows and nothing between it and the root can scroll' };
+  });
+  await page.setViewportSize({ width, height: size.height });
+  await page.waitForTimeout(120);
+  check(`${at}: the whole card can be reached on a short window`, reach.ok, reach.detail);
   check(`${at}: nothing scrolls sideways`, m.overflow <= 1, `${String(m.overflow)}px of overflow`);
   check(
     `${at}: the sort is actually drawn behind it`,
@@ -730,6 +767,14 @@ async function main() {
         // `networkidle`: the signal that matters is the page having drawn, and waiting for the
         // network to go quiet means waiting for requests that never settle here.
         if (route.kind === 'door') {
+          // The marker has to be written on the server's own origin, so this navigates first
+          // and then reloads. Writing it before any navigation put it on Playwright's initial
+          // `about:blank`, whose opaque origin throws SecurityError on `sessionStorage` — so
+          // `--only door`, the one way to iterate on these checks without paying for all
+          // fourteen routes at five widths, crashed before measuring anything. Even when the
+          // door was not first and the write succeeded, it landed on a different origin from
+          // the one the seeding script reads, and the door was measured signed *in*.
+          await page.goto(`${base}${route.path}`, { waitUntil: 'domcontentloaded' });
           await page.evaluate(() => {
             sessionStorage.setItem('layout-check:signed-out', '1');
           });
@@ -758,7 +803,11 @@ async function main() {
       const first = routes[0];
       if (first) {
         await page.evaluate(() => {
-          sessionStorage.removeItem('layout-check:signed-out');
+          try {
+            sessionStorage.removeItem('layout-check:signed-out');
+          } catch {
+            /* an origin that refuses storage has no marker to clear */
+          }
         });
         await page.goto(`${base}${first.path}`, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#main *', { timeout: 15000 });

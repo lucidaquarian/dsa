@@ -22,6 +22,13 @@ export const RETAIN_DAYS = 30;
  */
 export const DAILY_CAP = 200;
 
+/**
+ * The most digests one run will send. A day is reported when its rows are purged, so a stretch
+ * where the mail kept failing leaves a stretch of unreported days — and the morning it recovers
+ * should not open with a week of separate messages.
+ */
+export const MAX_DIGESTS_PER_RUN = 3;
+
 export interface Arrival {
   name: string;
   email: string;

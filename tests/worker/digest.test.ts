@@ -212,16 +212,24 @@ describe('the digest', () => {
     expect(d?.text).not.toContain('Only the first');
   });
 
-  it('writes a subject that is one line and plain', () => {
+  it('builds a subject from the count and the date, and from nothing a visitor typed', () => {
+    // This used to pass a name with a newline in it — after calling `.replace('\n', ' ')` on
+    // that name first, so the function never saw the character the test was named for. What
+    // actually keeps the subject safe is that no arrival reaches it at all, so that is what is
+    // asserted: a name that would wreck a header, present in the body, absent from the subject.
+    const nasty = 'Mallory\u0000\u2028Bcc: someone@example.com';
     const d = buildDigest(
       '2026-12-15',
-      [arrival('Ada\nBob'.replace('\n', ' '), '2026-12-15T08:14:00Z')],
+      [{ name: nasty, email: 'm@example.com', country: 'IN', at: '2026-12-15T08:14:00Z' }],
       trailing,
       false,
       HOST,
     );
-    expect(d?.subject).not.toContain('\n');
-    expect(d?.subject).not.toContain('\r');
+    expect(d?.subject).toBe('AlgoGarden \u00b7 1 arrival on 15 Dec 2026');
+    expect(d?.subject).not.toContain('Mallory');
+    expect(d?.subject).not.toMatch(/[\r\n\u2028\u2029]/);
+    // And the body did receive it, so the test is looking at a real value, not an empty one.
+    expect(d?.text).toContain('Mallory');
   });
 
   it('lines the names up at the width of the longest', () => {

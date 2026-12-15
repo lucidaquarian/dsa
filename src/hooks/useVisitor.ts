@@ -5,10 +5,11 @@ import { NAME_MAX } from '@/lib/visitorInput';
  * Who is visiting, as a name and nothing else.
  *
  * There is no account here and nothing to authenticate against: this is a static site served
- * from a CDN, so the name is a greeting, not a credential. It is never sent anywhere — it is
- * written to this browser's storage and read back by this browser. The sign-in screen says so
- * in as many words, because a front door that implies an account system behind it would be
- * lying about what the building is.
+ * from a CDN, so the name is a greeting, not a credential. What is stored here never leaves
+ * this browser — but the name does not *only* live here: the sign-in screen posts it, with the
+ * address beside it, to `/api/arrival`, and the daily digest mails both on. See
+ * `src/lib/announceArrival.ts`. This module is the local half and nothing more; do not read it
+ * as the whole account of where the name goes.
  */
 const STORAGE_KEY = 'algogarden.visitor';
 
