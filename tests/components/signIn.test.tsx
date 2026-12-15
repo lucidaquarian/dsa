@@ -170,7 +170,7 @@ describe('the door', () => {
     const inputs = [...screen.getByTestId('sign-in-form').querySelectorAll('input')];
     expect(inputs.map((i) => i.type)).toEqual(['text', 'email']);
     expect(screen.queryByLabelText(/password/i)).toBeNull();
-    expect(screen.getByText(/nothing here checks either field/)).toBeVisible();
+    expect(screen.getByText(/no accounts here and no password to forget/)).toBeVisible();
   });
 
   it('hands a screen reader the card and not the picture behind it', async () => {
@@ -222,14 +222,16 @@ describe('what the name is for', () => {
     //
     //  1. The curriculum greets you by the name — the header greeting, asserted above.
     expect(screen.getByText(/the curriculum greets you by/)).toBeVisible();
-    //  2. The address is sent to Abinesh — `announceArrival` posts it.
-    expect(screen.getByText(/both sent to/)).toBeVisible();
+    //  2. The address is sent to Abinesh — `announceArrival` posts it. The monospace block
+    //     that used to say so a second time is gone; the lede carries it alone now, which is
+    //     why this asserts on the lede rather than on a note that no longer exists.
+    expect(screen.getByText(/the address is so Abinesh knows who is using it/)).toBeVisible();
     const page = readFileSync('src/pages/SignInPage.tsx', 'utf8');
     expect(page).toContain('announceArrival(cleanName, cleanEmail)');
-    //  3. Nothing is ever sent *to* that address. There is exactly one mail binding in the
-    //     Worker and its destination is a configured secret, never a row from the table —
-    //     so the visitor's address is somewhere the send path cannot reach.
-    expect(screen.getByText(/Nothing is ever sent to the/)).toBeVisible();
+    //  3. Nothing is ever sent *to* that address. The screen no longer promises this in
+    //     words, so there is no copy to check — but the property still has to hold, and it
+    //     holds structurally: there is exactly one mail binding in the Worker and its
+    //     destination is a configured secret, never a row from the table.
     const worker = readFileSync('worker/index.ts', 'utf8');
     // Every recipient the Worker names, listed. There is one, and it is the configured secret.
     expect(worker.match(/\bto:\s*[^\n,]+/g)).toEqual(['to: env.DIGEST_TO']);

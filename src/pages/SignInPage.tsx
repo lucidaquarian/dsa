@@ -155,7 +155,7 @@ export function SignInPage() {
                 placeholder="Ada"
                 value={name}
                 aria-invalid={errors.name !== undefined}
-                aria-describedby={errors.name === undefined ? 'visitor-note' : 'name-error'}
+                aria-describedby={errors.name === undefined ? undefined : 'name-error'}
                 onChange={(e) => {
                   setName(e.target.value);
                   if (errors.name !== undefined)
@@ -189,7 +189,7 @@ export function SignInPage() {
                 placeholder="ada@example.com"
                 value={email}
                 aria-invalid={errors.email !== undefined}
-                aria-describedby={errors.email === undefined ? 'visitor-note' : 'email-error'}
+                aria-describedby={errors.email === undefined ? undefined : 'email-error'}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (errors.email !== undefined)
@@ -225,16 +225,6 @@ export function SignInPage() {
                 <path d="M5 12h13M13 6l6 6-6 6" />
               </svg>
             </button>
-
-            <p
-              id="visitor-note"
-              className="border-border text-ink-muted border-t pt-4 font-mono text-[11.5px] leading-relaxed"
-            >
-              No account and no password — nothing here checks either field. Your name is kept in
-              this browser so the app can greet you, and your name and address are both sent to
-              Abinesh, who gets one note a day listing who came by. Nothing is ever sent to the
-              address you give, and it is not passed on to anyone else.
-            </p>
           </form>
         </main>
 
