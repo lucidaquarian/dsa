@@ -23,5 +23,8 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["src", "tests", "content", "scripts", "vite.config.ts"]
+  "include": ["src", "tests", "content", "scripts", "vite.config.ts"],
+  /* `tests/worker` belongs to tsconfig.worker.json: it imports the Worker, whose types replace
+     the DOM rather than sitting beside it. Checked there, not unchecked. */
+  "exclude": ["tests/worker"]
 }
