@@ -221,9 +221,38 @@ describe('the daily run', () => {
     await runCron();
 
     const text = mail.sent[0]?.text ?? '';
-    expect(text).toContain('the cap was reached');
-    expect(text).toContain('they were not counted either');
+    expect(text).toContain(`The day reached the cap of ${String(DAILY_CAP)}`);
+    expect(text).toContain('were not counted either');
     expect(text).toContain(`at least ${String(DAILY_CAP)} arrivals in the last 30 days.`);
+    // Hedged in the subject too, which is the only line a reader sees unopened.
+    expect(mail.sent[0]?.subject).toBe(
+      `AlgoGarden · at least ${String(DAILY_CAP)} arrivals on 14 Dec 2026`,
+    );
+  });
+
+  it("hedges later days' totals once a capped day is in the window", async () => {
+    /*
+     * The regression a third review caught by running it. A capped day is stored as exactly
+     * DAILY_CAP and then purged, so its row is indistinguishable from a day that genuinely had
+     * that many — and every later digest summed that floor and printed it as fact. Measured at
+     * the time: 210 reported where the truth was 510.
+     */
+    at('2026-12-10T09:00:00Z');
+    for (let i = 0; i < DAILY_CAP + 300; i++) await arrive(`v${String(i)}`);
+    at('2026-12-11T02:37:00Z');
+    await runCron();
+    expect(mail.sent[0]?.text).toContain(`at least ${String(DAILY_CAP)} arrivals in the last`);
+
+    at('2026-12-15T09:00:00Z');
+    for (let i = 0; i < 10; i++) await arrive(`w${String(i)}`);
+    at('2026-12-16T02:37:00Z');
+    await runCron();
+
+    const later = mail.sent[1]?.text ?? '';
+    // 200 + 10. Not the truth — the truth is 510 — which is exactly why it may not be stated
+    // as one. This day was not itself capped, so nothing else in the mail hedges.
+    expect(later).toContain(`at least ${String(DAILY_CAP + 10)} arrivals in the last 30 days.`);
+    expect(later).not.toContain('the cap');
   });
 
   it('adds the trailing days up across several reports', async () => {

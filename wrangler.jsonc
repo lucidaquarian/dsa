@@ -25,14 +25,14 @@
   "workers_dev": false,
 
   /*
-   * Assets only: there is no Worker script, because there is nothing for one to do. The whole app
-   * is a static bundle — no server, no database, no secrets — so every request is a file lookup,
-   * and Cloudflare serves those without invoking anything. That is also why the free plan's
-   * 100,000 requests a day does not apply here: that limit counts Worker invocations, and requests
-   * to static assets are free and unlimited on every plan.
+   * Assets first, and for every path but one. There IS a Worker script now — `main` above — but
+   * `run_worker_first` names `/api/*` and nothing else, so a request for a page, a chunk or an
+   * image is still a file lookup that never invokes it. That is what keeps the bill at nothing:
+   * the free plan's 100,000 requests a day counts Worker invocations, and requests served from
+   * static assets are free and unlimited on every plan.
    *
-   * `binding` is deliberately absent. It is only meaningful alongside a `main` entry point, and
-   * declaring it without one is rejected.
+   * `binding` is still absent, but for a different reason than it used to be: the Worker never
+   * serves an asset itself, so it has no use for a handle on them.
    */
   /*
    * The one piece of server this site has. Everything else below keeps it that way.

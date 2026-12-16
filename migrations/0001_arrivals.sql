@@ -1,10 +1,14 @@
 -- Two tables rather than one, for one reason: `arrivals` is purged the moment its day has been
 -- mailed, and the trailing count has to outlive that. `tally` is one row per reported day — a
 -- date and an integer, no personal data — written in the same transaction as the delete that
--- drops the day's rows, so a day can never be both forgotten and uncounted. That holds on both
--- paths: the digest counts a day as it purges it, and the retention backstop counts whatever it
--- is about to drop unreported. An earlier backstop simply deleted, which broke the invariant
--- this sentence states.
+-- drops the day's rows, so a day can never be both forgotten and uncounted. One row per day
+-- whose arrivals have been dropped, which is not the same as one row per day that was mailed:
+-- the digest counts a day as it purges it, and the retention backstop counts whatever it drops
+-- unreported. An earlier backstop simply deleted, which broke the invariant above.
+--
+-- A row of exactly DAILY_CAP is a floor rather than a total, because arrivals past the ceiling
+-- are refused without being counted. `TRAILING_TOTAL` returns max(n) beside the sum so a reader
+-- of that sum can tell which of the two it is holding.
 
 CREATE TABLE IF NOT EXISTS arrivals (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,

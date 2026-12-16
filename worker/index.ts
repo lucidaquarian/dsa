@@ -134,16 +134,24 @@ export default {
 
         // The trailing window ends on the day being reported, not on today, and `tally` holds
         // only days already purged — so this day's own rows are added rather than looked up.
-        // RETAIN_DAYS - 1 because the window includes both ends.
+        // `windowStart` is what counts both ends, so RETAIN_DAYS goes in undecremented.
         const from = windowStart(day, RETAIN_DAYS);
         const earlier = await env.ARRIVALS.prepare(TRAILING_TOTAL)
           .bind(from, day)
-          .first<{ n: number }>();
+          .first<{ n: number; peak: number }>();
 
         const digest = buildDigest(
           day,
           rows,
-          { days: RETAIN_DAYS, count: (earlier?.n ?? 0) + rows.length },
+          {
+            days: RETAIN_DAYS,
+            count: (earlier?.n ?? 0) + rows.length,
+            // A floor if *any* day in the window was capped, not only this one. A capped day
+            // keeps its floor in `tally` long after its own mail has gone out, and every later
+            // digest sums it; hedging only the day being reported left the next thirty days of
+            // trailing figures stated as fact.
+            floor: rows.length >= DAILY_CAP || (earlier?.peak ?? 0) >= DAILY_CAP,
+          },
           // The cap, measured against the cap — not against a disagreement between two tables,
           // which was also true when a single insert failed and made the mail announce a flood
           // over a list of three people.

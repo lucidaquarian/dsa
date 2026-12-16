@@ -26,9 +26,17 @@ export const PENDING_DAYS = 'SELECT DISTINCT day FROM arrivals WHERE day < ? ORD
 export const ARRIVALS_FOR_DAY =
   'SELECT name, email, country, at FROM arrivals WHERE day = ? ORDER BY at';
 
-/** The trailing figure, over days already purged. Both ends inclusive. */
+/**
+ * The trailing figure, over days already purged. Both ends inclusive.
+ *
+ * `peak` comes back with it because a sum alone cannot say whether it is a total or a floor. A
+ * capped day is stored as exactly DAILY_CAP — the arrivals past the ceiling are refused and
+ * never counted — so once purged its row is indistinguishable from a day that genuinely had
+ * that many. Without this, a capped day's floor was summed into the next thirty days of
+ * trailing totals and printed as fact: 210 where the truth was 510.
+ */
 export const TRAILING_TOTAL =
-  'SELECT coalesce(sum(n), 0) AS n FROM tally WHERE day >= ? AND day <= ?';
+  'SELECT coalesce(sum(n), 0) AS n, coalesce(max(n), 0) AS peak FROM tally WHERE day >= ? AND day <= ?';
 
 /**
  * Additive rather than a plain insert. In the normal flow a day is counted exactly once, so the

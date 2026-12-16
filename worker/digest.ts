@@ -1,10 +1,14 @@
 /**
  * The parts of the arrivals digest that are worth testing, kept away from the runtime.
  *
- * `worker/index.ts` is the thin shell around these: it talks to D1 and to the mail binding and
- * does nothing else, because neither can run under this repository's test setup. Everything
- * that can be got wrong — what counts as a name, which day a row belongs to, what the mail
- * actually says — lives here, where `tests/worker/digest.test.ts` can reach it.
+ * What the mail says, and the day arithmetic behind it. The statements live in `./sql`, and
+ * `worker/index.ts` is the shell that puts the two together.
+ *
+ * This file was once described as holding "everything that can be got wrong", because D1 and
+ * the mail binding could not run here. They can now: `tests/worker/sql.test.ts` executes the
+ * statements against a real SQLite database and `tests/worker/handlers.test.ts` drives both
+ * handlers through fake bindings over one. So this is the formatting half, no longer the only
+ * tested half.
  */
 
 import { NAME_MAX } from '../src/lib/visitorInput';
@@ -22,9 +26,11 @@ export const RETAIN_DAYS = 30;
  * At the ceiling the day stops being counted as well as stored, and that is deliberate rather
  * than an oversight. Counting the overflow means a write per over-cap request, which is exactly
  * the cost the ceiling exists to refuse. So a capped day's figures are a floor, not a total,
- * and every line that reports one says "at least" — see `buildDigest`. An earlier version of
- * this comment promised the day was "still counted correctly"; it was, by a per-request write,
- * and that write was the hole.
+ * and `buildDigest` hedges every figure it prints from one — the subject, the opening sentence
+ * and the trailing total — because a reader who only sees the subject line should not be given
+ * a number that is not true. An earlier version of this comment promised the day was "still
+ * counted correctly"; it was, by a per-request write, and that write was the hole. A later one
+ * promised every line said "at least" while only the last of the three did.
  */
 export const DAILY_CAP = 200;
 
@@ -100,14 +106,18 @@ export interface Digest {
 export function buildDigest(
   day: string,
   arrivals: Arrival[],
-  trailing: { days: number; count: number },
+  trailing: { days: number; count: number; floor: boolean },
   capped: boolean,
   host: string,
 ): Digest | null {
   if (arrivals.length === 0) return null;
 
   const n = arrivals.length;
-  const subject = `AlgoGarden · ${String(n)} ${n === 1 ? 'arrival' : 'arrivals'} on ${readable(day)}`;
+  // Hedged wherever a capped figure is printed, and in the subject first: that is the line a
+  // reader sees without opening anything, and an unqualified "200 arrivals" there is a number
+  // the body then spends four lines contradicting.
+  const least = capped ? 'at least ' : '';
+  const subject = `AlgoGarden · ${least}${String(n)} ${n === 1 ? 'arrival' : 'arrivals'} on ${readable(day)}`;
 
   const width = Math.min(NAME_MAX, Math.max(...arrivals.map((a) => a.name.length)));
   const rows = arrivals.map((a) => {
@@ -117,7 +127,7 @@ export function buildDigest(
   });
 
   const lines = [
-    `${String(n)} ${n === 1 ? 'person' : 'people'} opened AlgoGarden on ${readable(day)}.`,
+    `${least}${String(n)} ${n === 1 ? 'person' : 'people'} opened AlgoGarden on ${readable(day)}.`,
     '',
     ...rows,
     '',
@@ -125,14 +135,13 @@ export function buildDigest(
 
   if (capped) {
     lines.push(
-      `Only the first ${String(DAILY_CAP)} of the day are listed — the cap was reached, so there`,
-      'were more, and they were not counted either: counting them would cost a write apiece,',
-      'which is the cost the cap exists to refuse. Every total below is a floor.',
+      `The day reached the cap of ${String(DAILY_CAP)}, so there may have been more arrivals`,
+      'than this. Any there were are not listed and were not counted either: counting them',
+      'would cost a write apiece, which is the cost the cap exists to refuse.',
       '',
     );
   }
 
-  const atLeast = capped ? 'at least ' : '';
   lines.push(
     // Said in the mail itself, every time, because it is the thing most easily forgotten about
     // these numbers: the sign-in screen has no accounts behind it and checks nothing.
@@ -143,7 +152,7 @@ export function buildDigest(
     'Names and addresses are whatever each visitor typed. Nothing confirms them — no mail',
     'was sent to any of them — and the same person arriving twice is two rows.',
     '',
-    `${atLeast}${String(trailing.count)} ${trailing.count === 1 ? 'arrival' : 'arrivals'} in the last ${String(trailing.days)} days.`,
+    `${trailing.floor ? 'at least ' : ''}${String(trailing.count)} ${trailing.count === 1 ? 'arrival' : 'arrivals'} in the last ${String(trailing.days)} days.`,
     host,
   );
 
