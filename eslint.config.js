@@ -42,7 +42,7 @@ export default defineConfig(
     // The Worker is neither browser nor Node. It is type-checked against its own tsconfig —
     // the one that swaps the DOM lib for the Workers runtime types — so the type-aware rules
     // here have to be pointed at that project rather than at the app's.
-    files: ['worker/**/*.ts'],
+    files: ['worker/**/*.ts', 'tests/worker/**/*.ts'],
     languageOptions: {
       parserOptions: {
         project: './tsconfig.worker.json',

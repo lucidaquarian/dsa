@@ -9,7 +9,12 @@
      * one piece of server code in this repository is the last place to relax them.
      */
     "lib": ["ES2023"],
-    "types": ["@cloudflare/workers-types"]
+    "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["worker"]
+  "include": ["worker", "tests/worker"],
+  /* The base config excludes `tests/worker` so the app build does not pull Cloudflare's types
+     into a DOM project. `extends` inherits `exclude`, which cancelled this file's own
+     `include` — so `tsc -p tsconfig.worker.json` quietly checked the Worker and none of its
+     tests, and reported success. Overridden rather than inherited. */
+  "exclude": []
 }
