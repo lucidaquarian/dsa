@@ -120,25 +120,26 @@ itself imports from `worker/sql.ts`, and `tests/worker/handlers.test.ts` drives
 Node that ships `node:sqlite` unflagged, which is why `package.json` now
 declares `engines.node >= 22.13`.
 
-What is still only exercised in production is the network between the Worker and
-D1 — timeouts, rate limits, the real error taxonomy — and the cron schedule
-itself. `wrangler tail` on the first deploy is the check for those.
+Every one of those statements has also been run against the live D1 database:
+the numbered parameters land in the right columns, the guarded insert refuses a
+full day for `rows_written: 0` rather than a cheaper write, and the upsert adds
+to a day's count instead of replacing it. What is still only exercised in
+production is the network between the Worker and D1 — timeouts, rate limits,
+the real error taxonomy — and the cron schedule itself. `wrangler tail` on the
+first deploy is the check for those.
 
-Nothing below is in the repository, because none of it belongs there: the
-database id identifies a resource that does not exist until you make it, and the
-destination is a personal address.
+Of what follows, only the destination address stays out of the repository,
+because it is personal. The database id is committed: it names a resource rather
+than opening one, and a deployment that cannot say which database it writes to
+is a deployment nobody can reproduce.
 
-**1. Create the database and run the schema.**
+**1. The database.** `algogarden` exists and `migrations/0001_arrivals.sql` has
+been applied to it; its id is in `wrangler.jsonc`, so there is nothing to do
+here. Recreating it from nothing is these two commands, and the new id replaces
+the one in `wrangler.jsonc`:
 
 ```sh
 npx wrangler d1 create algogarden
-```
-
-Paste the `database_id` it prints into `wrangler.jsonc`, replacing
-`PASTE_THE_ID_FROM_wrangler_d1_create`. It is not a secret — it names the
-database, it does not open it. Then create the tables:
-
-```sh
 npx wrangler d1 execute algogarden --remote --file=./migrations/0001_arrivals.sql
 ```
 

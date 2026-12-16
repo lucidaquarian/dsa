@@ -56,14 +56,15 @@
   "triggers": { "crons": ["37 2 * * *"] },
 
   /*
-   * Where arrivals are written. `database_id` is filled in by `wrangler d1 create algogarden`
-   * and is not a secret — it identifies the database, it does not open it.
+   * Where arrivals are written. The id came from `wrangler d1 create algogarden` and is not a
+   * secret — it identifies the database, it does not open it. Recreating the database would
+   * issue a new one, and this line would change with it.
    */
   "d1_databases": [
     {
       "binding": "ARRIVALS",
       "database_name": "algogarden",
-      "database_id": "PASTE_THE_ID_FROM_wrangler_d1_create",
+      "database_id": "b365af15-bccf-4fe0-b6cc-e017b255bdf5",
     },
   ],
 
