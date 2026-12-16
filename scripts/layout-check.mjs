@@ -796,8 +796,15 @@ async function main() {
           await page.evaluate(() => {
             sessionStorage.setItem('layout-check:signed-out', '1');
           });
-          // Re-snapshotted after the throwaway navigation: that load is a different page, and
-          // anything it threw belongs to that page rather than to the door's own tally.
+          // That load is a different page — the door signed in, which redirects — so its
+          // errors do not belong in the door's tally. They do belong somewhere, though:
+          // re-snapshotting alone made them unreportable by the gate entirely, which is a
+          // worse fault than mis-attributing them. Checked under their own name, then reset.
+          check(
+            `${at}: the signed-in redirect threw nothing`,
+            errors.length === before,
+            errors.slice(before, before + 2).join(' | '),
+          );
           before = errors.length;
         }
         await page.goto(`${base}${route.path}`, { waitUntil: 'domcontentloaded' });

@@ -109,13 +109,20 @@ A day that keeps failing to send is not kept forever. After 30 days a backstop
 drops it, counting it on the way out so the trailing total still knows about it:
 the retention promise outranks the digest. A capped day is a floor rather than a
 total — arrivals past the ceiling are refused without being counted, because
-counting them would cost the write the ceiling exists to refuse — and every line
-that reports one says "at least".
+counting them would cost the write the ceiling exists to refuse. Every figure
+drawn from one says "at least": the subject, the opening line, and the trailing
+total of any later day whose 30-day window still contains it.
 
 `tests/worker/sql.test.ts` runs every one of those statements against a real
 SQLite database, using the schema in `migrations/` and the statements the Worker
-itself imports from `worker/sql.ts`. The handlers around them are still only
-exercised in production; `wrangler tail` on the first deploy is the check.
+itself imports from `worker/sql.ts`, and `tests/worker/handlers.test.ts` drives
+`fetch` and `scheduled` themselves through fake bindings over one. Both need a
+Node that ships `node:sqlite` unflagged, which is why `package.json` now
+declares `engines.node >= 22.13`.
+
+What is still only exercised in production is the network between the Worker and
+D1 — timeouts, rate limits, the real error taxonomy — and the cron schedule
+itself. `wrangler tail` on the first deploy is the check for those.
 
 Nothing below is in the repository, because none of it belongs there: the
 database id identifies a resource that does not exist until you make it, and the

@@ -13,7 +13,9 @@ import {
 } from '../../worker/digest';
 
 const HOST = 'dsa.abineshsolairaj.com';
-const trailing = { days: 30, count: 47 };
+const trailing = { days: 30, count: 47, floor: false };
+/** A window that contains a capped day, whether or not the day being reported is one. */
+const trailingFloor = { days: 30, count: 47, floor: true };
 
 function arrival(name: string, at: string, country: string | null = 'IN'): Arrival {
   return { name, email: `${name.toLowerCase().replace(/ /g, '.')}@example.com`, country, at };
@@ -217,11 +219,44 @@ describe('the digest', () => {
       true,
       HOST,
     );
-    expect(d?.text).toContain(`Only the first ${String(DAILY_CAP)} of the day are listed`);
+    expect(d?.text).toContain(`The day reached the cap of ${String(DAILY_CAP)}`);
     // The overflow is not counted either, and the mail has to say so rather than printing a
     // total that silently contradicts the warning above it.
-    expect(d?.text).toContain('they were not counted either');
-    expect(d?.text).toContain('Every total below is a floor.');
+    expect(d?.text).toContain('were not counted either');
+    // "may have been": at exactly the cap nothing need have been refused, and the mail used to
+    // assert overflow as fact.
+    expect(d?.text).toContain('may have been more arrivals');
+    expect(d?.text).not.toContain('were more, and');
+  });
+
+  it('hedges every figure a capped day produces, subject included', () => {
+    const d = buildDigest(
+      '2026-12-15',
+      [arrival('Ada', '2026-12-15T08:14:00Z')],
+      trailingFloor,
+      true,
+      HOST,
+    );
+    // The subject is the line a reader sees without opening anything, and it used to carry an
+    // unqualified figure the body then spent four lines contradicting.
+    expect(d?.subject).toBe('AlgoGarden · at least 1 arrival on 15 Dec 2026');
+    expect(d?.text.split('\n')[0]).toBe('at least 1 person opened AlgoGarden on 15 Dec 2026.');
+    expect(d?.text).toContain('at least 47 arrivals in the last 30 days.');
+  });
+
+  it('hedges the trailing total for a capped day still inside the window', () => {
+    // THE regression this file exists to pin. A capped day keeps its floor in `tally` for
+    // thirty days after its own mail has gone, and every later digest sums it. Hedging only
+    // the day being reported printed those as fact — 210 where the truth was 510.
+    const d = buildDigest(
+      '2026-12-15',
+      [arrival('Ada', '2026-12-15T08:14:00Z')],
+      trailingFloor,
+      false,
+      HOST,
+    );
+    expect(d?.subject).toBe('AlgoGarden · 1 arrival on 15 Dec 2026');
+    expect(d?.text).not.toContain('the cap');
     expect(d?.text).toContain('at least 47 arrivals in the last 30 days.');
   });
 

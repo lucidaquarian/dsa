@@ -137,8 +137,7 @@ export function SignInPage() {
 
             <p className="text-ink-muted text-[14.5px] leading-relaxed text-pretty">
               There are no accounts here and no password to forget. The name is what the curriculum
-              greets you by and keeps your finished pages under; the address is so Abinesh knows who
-              is using it.
+              greets you by; the address is so Abinesh knows who is using it.
             </p>
 
             <div className="flex flex-col gap-1.5">
