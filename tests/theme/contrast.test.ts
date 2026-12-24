@@ -293,19 +293,23 @@ const COLLAPSES_UNDER_DICHROMACY: readonly string[] = [
   'sorted/swap',
   'compare/found',
   'found/path',
-  'active/sorted',
   'error/found',
   'active/found',
-  'default/sorted',
   'default/path',
-  'compare/path',
 ];
+// Eight, down from eleven. Re-mixing four fills off Tailwind's stock ramp — a deeper blue for
+// `compare`, bronze for `active`, graphite for `default`, an oxide red for `error` — separated
+// three pairs that used to collapse: `active/sorted`, `compare/path` and `default/sorted`. That
+// was a side effect of moving the palette off the framework's defaults rather than the aim, and
+// it is the argument for measuring the whole set on every change instead of spot-checking the
+// pair you happened to touch. `swap` and `sorted` did not move: their delta-E and their collapse
+// are both pinned below, and that pair is what a sorting page turns on.
 
 /**
  * Collapses that are answered by a second channel the colour blindness cannot take away, rather
  * than left to colour. Each entry names where to look.
  *
- * Two of eleven. The rest are real and unhandled — a page drawing both halves of one of those
+ * Two of eight. The rest are real and unhandled — a page drawing both halves of one of those
  * pairs is telling a dichromat less than it is telling everyone else.
  */
 const HANDLED: Readonly<Record<string, string>> = {

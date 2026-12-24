@@ -31,15 +31,15 @@
    * enough apart to be told apart — see `tests/theme/contrast.test.ts`, which holds every
    * pair of fills at arm's length so a legend swatch never stands for two states at once.
    */
-  --color-state-default: light-dark(#94a3b8, #7d8ea6);
-  --color-state-active: light-dark(#b45309, #d97706);
-  --color-state-compare: light-dark(#2563eb, #60a5fa);
+  --color-state-default: light-dark(#7b8a93, #879399);
+  --color-state-active: light-dark(#8f5513, #b9762a);
+  --color-state-compare: light-dark(#1f57c9, #619cf0);
   --color-state-swap: light-dark(#f59e0b, #fbbf24);
   --color-state-sorted: light-dark(#65a30d, #a3e635);
   --color-state-visited: light-dark(#9333ea, #c084fc);
   --color-state-path: light-dark(#0d9488, #2dd4bf);
   --color-state-found: light-dark(#15803d, #22c55e);
-  --color-state-error: light-dark(#b91c1c, #ef4444);
+  --color-state-error: light-dark(#a81a16, #e64c42);
   --color-state-muted: light-dark(#cbd5e1, #334155);
   --color-state-pointer: light-dark(#0369a1, #38bdf8);
 

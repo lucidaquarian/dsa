@@ -87,10 +87,16 @@ export function HomePreview() {
             className="flex-1 rounded-t-[4px] rounded-b-[2px]"
             style={{
               height: `${String(Math.max(6, (value / high) * 100))}%`,
+              // The same hairline the canvas draws, for the same reason: without it a row of
+              // muted bars is one region rather than a row of values.
+              boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 55%, transparent)',
               background: data.sorted.has(i)
                 ? 'var(--color-sprout)'
                 : data.comparing.has(i)
-                  ? 'var(--color-accent)'
+                  ? // The comparing state, not the accent. This drew the one interactive colour
+                    // on a bar, which is the blue double-booking the review named: the primary
+                    // button and a compared value were the same hue four inches apart.
+                    'var(--color-state-compare)'
                   : 'var(--color-state-muted)',
             }}
           />
