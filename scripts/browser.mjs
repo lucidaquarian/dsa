@@ -45,6 +45,37 @@ export function chromiumLaunchOptions() {
 }
 
 /**
+ * Launches Chromium, and says the right thing when there is not one.
+ *
+ * Playwright's own message for a missing browser names `playwright install`, which does not
+ * work in this repository: the dependency is `playwright-core`, which ships the same CLI but
+ * deliberately downloads no browser of its own. Someone following that advice gets "command not
+ * found" from a tool telling them how to fix a tool, which is a bad first ten minutes.
+ *
+ * @param {import('playwright-core').BrowserType} chromium
+ * @returns {Promise<import('playwright-core').Browser>}
+ */
+export async function launchChromium(chromium) {
+  try {
+    return await chromium.launch(chromiumLaunchOptions());
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    // Two forms, and the difference is a capital letter: "Executable doesn't exist at <cache>"
+    // when the download is missing, "Failed to launch chromium because executable doesn't exist
+    // at <path>" when CHROMIUM_PATH points at nothing. Matching only the first was a bug in
+    // this very handler, found by pointing it at a path that is not there.
+    if (!/executable doesn't exist/i.test(message)) throw error;
+    throw new Error(
+      'No Chromium to drive. Install the one this version of Playwright expects:\n\n' +
+        '  pnpm exec playwright-core install chromium\n\n' +
+        'Not `playwright install`: this repository depends on `playwright-core`, which has the ' +
+        'same CLI and no browser. To point at one you already have, set CHROMIUM_PATH.',
+      { cause: error },
+    );
+  }
+}
+
+/**
  * The readiness signal that matters is the page having drawn.
  *
  * `networkidle` waits for the network to go quiet, which here means waiting for requests that

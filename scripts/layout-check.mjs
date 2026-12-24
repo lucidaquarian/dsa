@@ -17,7 +17,7 @@
  */
 import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { build, chromiumLaunchOptions, serve, stop } from './browser.mjs';
+import { build, launchChromium, serve, stop } from './browser.mjs';
 
 const args = process.argv.slice(2);
 /**
@@ -745,7 +745,7 @@ async function main() {
   // until something gives up. A layout check that depends on how a proxy refuses a connection is
   // not a layout check, so the browser is told not to make them and the resolver is blackholed.
   step('launching the browser');
-  const browser = await chromium.launch(chromiumLaunchOptions());
+  const browser = await launchChromium(chromium);
   let axisSeen = false;
   try {
     for (const size of WIDTHS) {

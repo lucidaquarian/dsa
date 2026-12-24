@@ -52,7 +52,7 @@ Node 22 and pnpm 10. Then open the address Vite prints.
 | `pnpm lint` | ESLint over the repository |
 | `pnpm format` | Prettier write (`pnpm format:check` to verify) |
 | `pnpm evidence <category>/<id>` | Screenshots, a playback GIF, and check output for one algorithm page |
-| `pnpm check:layout` | The layout measured in Chromium at 390, 768, 1024, 1280 and 1920 (needs a build first) |
+| `pnpm check:layout` | The layout measured in Chromium at 390, 768, 1024, 1280 and 1920 (needs a build first, and a browser: `pnpm exec playwright-core install chromium`) |
 | `pnpm check:evidence` | Resolves every selector `evidence.mjs` drives against a real page, in about three seconds |
 | `pnpm deploy:site` | Build and publish to Cloudflare (`deploy:site`, not `deploy`, which is a pnpm builtin) |
 | `bash scripts/strip-trailers.sh` | Removes the tool trailers 58 old commits carry, verifies the rewrite touched only messages, and prints the push command without running it |

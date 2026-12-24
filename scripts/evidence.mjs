@@ -11,7 +11,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { build, chromiumLaunchOptions, DRAWN, serve, stop } from './browser.mjs';
+import { build, launchChromium, DRAWN, serve, stop } from './browser.mjs';
 import gifenc from 'gifenc';
 import { PNG } from 'pngjs';
 
@@ -172,7 +172,7 @@ async function freshContext(browser, options) {
  */
 async function stills(colorScheme) {
   const suffix = colorScheme === 'dark' ? '-dark' : '';
-  const browser = await chromium.launch(chromiumLaunchOptions());
+  const browser = await launchChromium(chromium);
   const ctx = await freshContext(browser, {
     viewport: { width: 1400, height: 820 },
     colorScheme,
@@ -238,7 +238,7 @@ async function stills(colorScheme) {
 
 async function recording() {
   const tmp = path.join(out, 'tmp');
-  const browser = await chromium.launch(chromiumLaunchOptions());
+  const browser = await launchChromium(chromium);
   const ctx = await freshContext(browser, {
     viewport: { width: 1280, height: 720 },
     recordVideo: { dir: tmp, size: { width: 1280, height: 720 } },
@@ -345,7 +345,7 @@ async function smoke() {
   const target = given ? url : `http://127.0.0.1:${String(port)}/${route}`;
   /** @type {string[]} */
   const wrong = [];
-  const browser = await chromium.launch(chromiumLaunchOptions());
+  const browser = await launchChromium(chromium);
   try {
     const ctx = await freshContext(browser, { viewport: { width: 1400, height: 820 } });
     const page = await ctx.newPage();
