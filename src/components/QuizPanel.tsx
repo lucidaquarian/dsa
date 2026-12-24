@@ -101,7 +101,7 @@ export function QuizQuestion({ quiz }: { quiz: QuizState }) {
               onClick={() => {
                 quiz.answer(c.id);
               }}
-              className="border-border bg-surface-raised hover:border-border-strong flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[15px] transition-colors disabled:opacity-100"
+              className="border-border bg-surface-raised hover:border-border-strong flex items-center gap-3 rounded-[4px] border px-3.5 py-2.5 text-left text-[15px] transition-colors disabled:opacity-100"
               style={
                 marked
                   ? {
@@ -134,7 +134,7 @@ export function QuizQuestion({ quiz }: { quiz: QuizState }) {
       </div>
       {answered ? (
         <div
-          className="flex flex-col gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-normal"
+          className="flex flex-col gap-2.5 rounded-[4px] px-3.5 py-3 text-[13px] leading-normal"
           style={{
             background: `color-mix(in oklab, ${
               answered.correct ? 'var(--color-state-found)' : 'var(--color-state-error)'

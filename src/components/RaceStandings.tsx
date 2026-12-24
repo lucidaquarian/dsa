@@ -42,7 +42,7 @@ export function RaceStandings({
   const home = order.filter((l) => l.place !== null).length;
   if (order.length === 0) return null;
   return (
-    <section className="card px-4 py-3" aria-label="Standings" data-testid="race-standings">
+    <section className="panel px-4 py-3" aria-label="Standings" data-testid="race-standings">
       <div className="flex items-baseline justify-between gap-3">
         <span className="panel-title">Standings</span>
         <span className="text-ink-muted text-[11px] tabular-nums" data-testid="standings-count">

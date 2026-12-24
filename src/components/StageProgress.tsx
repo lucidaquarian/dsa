@@ -74,7 +74,7 @@ export function StageNext({ stage }: { stage: Stage }) {
   if (!next) return null;
   const first = registry.byId(next.firstId);
   return (
-    <div className="bg-surface-alt flex flex-col gap-2 rounded-xl p-3" data-testid="stage-next">
+    <div className="bg-surface-alt flex flex-col gap-2 rounded-[4px] p-3" data-testid="stage-next">
       <span className="panel-title">Up next</span>
       <span className="text-[15px] font-semibold">{next.stage.title}</span>
       <Link to={`/${first?.category ?? ''}/${next.firstId}`} className="btn btn-primary w-fit">

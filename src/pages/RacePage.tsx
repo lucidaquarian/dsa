@@ -46,7 +46,7 @@ const LaneCard = memo(function LaneCard({ lane, index, controller }: LaneCardPro
   ];
   return (
     <section
-      className="card flex flex-col overflow-hidden"
+      className="plate flex flex-col overflow-hidden"
       aria-label={lane.name}
       data-testid="race-lane"
       data-place={lane.place ?? undefined}
@@ -221,7 +221,7 @@ export function RacePage() {
 
   return (
     <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:p-4">
-      <section className="card flex flex-col gap-3 px-4 py-3">
+      <section className="panel flex flex-col gap-3 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-2xl">
             <h1 className="text-[15px] font-semibold tracking-tight">Sorting race</h1>
@@ -241,7 +241,7 @@ export function RacePage() {
           >
             {KEYS.map(([key, what]) => (
               <span key={key} className="flex items-center gap-1">
-                <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[11px]">
+                <kbd className="border-border bg-surface-alt rounded-[3px] border px-1 py-px font-mono text-[11px]">
                   {key}
                 </kbd>
                 {what}

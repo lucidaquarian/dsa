@@ -30,7 +30,7 @@ function StageCard({
     .map((id) => CURRICULUM.find((s) => s.id === id)?.title)
     .filter((title) => title !== undefined);
   return (
-    <div className="card flex flex-col gap-3 p-4" id={stage.id} tabIndex={-1}>
+    <div className="panel flex flex-col gap-3 p-4" id={stage.id} tabIndex={-1}>
       <div className="flex items-baseline gap-2.5">
         <span className="text-ink-muted font-mono text-[11px] tabular-nums">
           {String(number).padStart(2, '0')}
@@ -60,7 +60,7 @@ function StageCard({
           <li key={a.id}>
             <Link
               to={`/${a.category}/${a.id}`}
-              className="hover:bg-surface-alt flex items-baseline gap-2 rounded-md px-2 py-1.5 transition-colors"
+              className="hover:bg-surface-alt flex items-baseline gap-2 rounded-[3px] px-2 py-1.5 transition-colors"
             >
               <span className="text-ink-muted w-4 shrink-0 text-right font-mono text-[11px] tabular-nums">
                 {i + 1}

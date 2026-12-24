@@ -77,7 +77,7 @@ export function AlgorithmPage() {
     // The pinned transport sits over the page on a phone, so the column ends above it rather
     // than under it — without the padding the last card is unreachable behind the controls.
     <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 pb-28 lg:overflow-hidden lg:p-4 lg:pb-4">
-      <header className="card flex shrink-0 flex-wrap items-start justify-between gap-x-3 gap-y-2.5 px-4 py-3">
+      <header className="panel flex shrink-0 flex-wrap items-start justify-between gap-x-3 gap-y-2.5 px-4 py-3">
         <div className="flex min-w-0 flex-col gap-1">
           {/* Where the page sits, spelled out. The sidebar shows it too, but it is a scroll
               away on a long topic and gone entirely once the drawer closes on a phone. */}
@@ -160,7 +160,7 @@ export function AlgorithmPage() {
 
       <section
         aria-label="Current step"
-        className="card relative flex min-h-[420px] flex-1 flex-col overflow-hidden lg:min-h-0"
+        className="plate relative flex min-h-[420px] flex-1 flex-col overflow-hidden lg:min-h-0"
       >
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 flex-1 flex-col">
@@ -182,7 +182,7 @@ export function AlgorithmPage() {
           quiz={quiz}
         />
         {/*
-          Pinned to the foot of the screen on a phone. Inside the card it sat wherever the canvas
+          Pinned to the foot of the screen on a phone. Inside the plate it sat wherever the canvas
           happened to end — halfway up on a short trace, off the bottom on a tall one — and the
           play button is the one control that has to be under a thumb at all times.
         */}

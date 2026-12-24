@@ -57,7 +57,7 @@ function Entry({
       data-testid="entry"
       data-key={entryKey}
       data-state={token}
-      className="border-border rounded border px-1.5 py-0.5 font-mono whitespace-nowrap"
+      className="border-border rounded-[3px] border px-1.5 py-0.5 font-mono whitespace-nowrap"
       style={{
         fontSize,
         background: filled ? stateColor(token) : 'var(--color-surface)',
@@ -233,7 +233,7 @@ export function HashTableRenderer({ snapshot, event, width, height }: RendererPr
               data-testid="slot"
               data-slot={i}
               data-state={token}
-              className="border-border flex shrink-0 flex-col items-center justify-center rounded border font-mono tabular-nums"
+              className="border-border flex shrink-0 flex-col items-center justify-center rounded-[3px] border font-mono tabular-nums"
               style={{
                 width: LABEL_W,
                 height: rowH - 6,

@@ -55,7 +55,7 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
       <div className="border-border hidden shrink-0 flex-col items-center border-l py-3 lg:flex lg:w-10">
         <button
           type="button"
-          className="tap flex h-8 w-8 items-center justify-center rounded-lg"
+          className="tap flex h-8 w-8 items-center justify-center rounded-[3px]"
           aria-expanded={false}
           aria-controls="reference-panel"
           title="Show the code, the explainer and the input"
@@ -125,7 +125,7 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
         </div>
         <button
           type="button"
-          className="tap mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+          className="tap mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px]"
           aria-expanded={true}
           aria-controls="reference-panel"
           title="Hide the panel and give the drawing the room"

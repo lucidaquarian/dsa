@@ -57,7 +57,7 @@ function Glyph({
   return (
     <span
       className={
-        'bg-surface-alt flex shrink-0 items-end justify-center rounded-[10px] ' +
+        'bg-surface-alt flex shrink-0 items-end justify-center rounded-[4px] ' +
         (large ? 'h-16 w-full gap-[5px] px-4 py-2.5' : 'h-[34px] w-[34px] gap-[3px] p-2')
       }
       aria-hidden="true"
@@ -68,7 +68,7 @@ function Glyph({
       {heights.map((h, i) => (
         <span
           key={i}
-          className={'rounded-sm ' + (large ? 'flex-1' : 'w-[5px]')}
+          className={'rounded-[3px] ' + (large ? 'flex-1' : 'w-[5px]')}
           style={{
             height: `${String(h)}%`,
             background: i < grown ? 'var(--color-sprout)' : 'var(--color-state-muted)',
@@ -84,7 +84,7 @@ function FeaturedCard({ topic }: { topic: RankedTopic<Category> }) {
   return (
     <Link
       to={`/${category}`}
-      className="card hover:border-border-strong flex flex-col gap-3 p-5 transition"
+      className="panel hover:border-border-strong flex flex-col gap-3 p-5 transition"
     >
       {/* The eyebrow is gone. "Start here" sat on all three featured cards at once, which is a
           label that says nothing different about Sorting, Searching or Array techniques. */}
@@ -171,7 +171,7 @@ export function TopicGrid() {
           <Link
             key={category}
             to={`/${category}`}
-            className="card hover:border-border-strong flex items-center gap-3 p-3 transition"
+            className="panel hover:border-border-strong flex items-center gap-3 p-3 transition"
           >
             <Glyph category={category} size="sm" done={done} total={ids.length} />
             <span className="flex min-w-0 flex-1 flex-col">

@@ -218,7 +218,7 @@ export function GraphEditorPage() {
 
   return (
     <div className="scroll-thin flex h-full flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden lg:p-4">
-      <section className="card flex min-h-[460px] min-w-0 flex-1 flex-col overflow-hidden lg:min-h-0">
+      <section className="plate flex min-h-[460px] min-w-0 flex-1 flex-col overflow-hidden lg:min-h-0">
         <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <h1 className="text-[15px] font-semibold tracking-tight">Graph editor</h1>
@@ -612,7 +612,7 @@ export function GraphEditorPage() {
         aria-label="Representations"
         className="flex w-full shrink-0 flex-col gap-3 lg:w-[380px] lg:min-h-0"
       >
-        <div className="card flex min-h-[280px] flex-1 flex-col overflow-hidden lg:min-h-0">
+        <div className="plate flex min-h-[280px] flex-1 flex-col overflow-hidden lg:min-h-0">
           <div
             className="border-border flex items-center gap-1 border-b px-2 py-1.5"
             role="tablist"
@@ -653,7 +653,7 @@ export function GraphEditorPage() {
                   setError(null);
                 }}
                 className={
-                  'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ' +
+                  'rounded-[3px] px-2.5 py-1 text-[11px] font-semibold transition-colors ' +
                   (view === v ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:text-ink')
                 }
               >
@@ -705,7 +705,7 @@ export function GraphEditorPage() {
             )}
           </div>
         </div>
-        <div className="card shrink-0 p-3 text-[13px] leading-relaxed">
+        <div className="panel shrink-0 p-3 text-[13px] leading-relaxed">
           <p className="panel-title mb-1.5">The three views</p>
           <p className="text-ink-muted">
             The drawing, the adjacency list, the matrix and the edge list are the same graph.

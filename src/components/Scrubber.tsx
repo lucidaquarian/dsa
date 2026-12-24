@@ -30,7 +30,7 @@ export function Scrubber() {
       */}
       {active && (
         <span
-          className="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+          className="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
           style={{
             left: `calc(${String(fraction * 100)}% + ${String((0.5 - fraction) * THUMB)}px)`,
             background: 'var(--color-ink)',

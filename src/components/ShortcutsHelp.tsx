@@ -63,7 +63,7 @@ export function ShortcutsHelp() {
       {open && (
         <div
           id={panelId}
-          className="card absolute right-0 z-20 mt-1.5 w-60 p-3 shadow-lg"
+          className="plate absolute right-0 z-20 mt-1.5 w-60 p-3 shadow-lg"
           // The arrows and Home/End inside the panel belong to the panel, not to the playback.
           data-shortcuts="off"
         >
@@ -71,7 +71,7 @@ export function ShortcutsHelp() {
           <ul className="flex flex-col gap-1.5">
             {SHORTCUTS.map(([key, what]) => (
               <li key={key} className="flex items-center gap-2.5 text-[13px]">
-                <kbd className="border-border bg-surface-alt text-ink shrink-0 rounded border px-1.5 py-px font-mono text-[11px]">
+                <kbd className="border-border bg-surface-alt text-ink shrink-0 rounded-[3px] border px-1.5 py-px font-mono text-[11px]">
                   {key}
                 </kbd>
                 <span className="text-ink-muted">{what}</span>

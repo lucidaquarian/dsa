@@ -71,7 +71,7 @@ export function HomePreview() {
     <Link
       to="/sorting/bubble-sort"
       aria-label="Open bubble sort"
-      className="card hover:border-border-strong flex flex-col gap-3.5 p-4 transition sm:p-5"
+      className="plate hover:border-border-strong flex flex-col gap-3.5 p-4 transition sm:p-5"
     >
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-semibold">Bubble sort</span>
@@ -98,7 +98,7 @@ export function HomePreview() {
       </div>
 
       {data.source !== null && (
-        <div className="border-border bg-surface-alt/60 text-ink truncate rounded-lg border px-3 py-2 font-mono text-[13px]">
+        <div className="border-border bg-surface-alt/60 text-ink truncate rounded-[3px] border px-3 py-2 font-mono text-[13px]">
           {data.line !== null && <span className="text-ink-muted">{data.line} </span>}
           {data.source}
         </div>

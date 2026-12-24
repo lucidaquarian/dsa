@@ -43,7 +43,7 @@ export function CoachMark({ step, place }: Props) {
   return (
     <div
       className={
-        'card absolute right-3 left-3 z-30 flex flex-col gap-1.5 p-3.5 shadow-lg sm:right-auto sm:w-80 ' +
+        'plate absolute right-3 left-3 z-30 flex flex-col gap-1.5 p-3.5 shadow-lg sm:right-auto sm:w-80 ' +
         (place === 'above' ? 'bottom-full mb-2' : 'top-full mt-2')
       }
       role="dialog"

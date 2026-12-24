@@ -10,7 +10,7 @@ import { ThemeToggle } from './ThemeToggle';
 function Sprout() {
   return (
     <span
-      className="bg-sprout-soft flex h-7 w-7 items-center justify-center rounded-[9px]"
+      className="bg-sprout-soft flex h-7 w-7 items-center justify-center rounded-[4px]"
       aria-hidden="true"
     >
       <svg
@@ -51,7 +51,7 @@ function RailLink({
       title={label}
       aria-label={label}
       className={({ isActive }) =>
-        'tap pointer-coarse:h-11 pointer-coarse:w-11 flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors ' +
+        'tap pointer-coarse:h-11 pointer-coarse:w-11 flex h-9 w-9 items-center justify-center rounded-[4px] transition-colors ' +
         (isActive
           ? 'bg-surface-alt text-ink'
           : 'text-ink-muted hover:bg-surface-alt hover:text-ink')
@@ -167,7 +167,7 @@ export function Layout() {
       </a>
 
       <header className="border-border bg-surface-raised flex shrink-0 items-center gap-3 border-b px-3 py-2.5 lg:px-4">
-        <Link to="/" className="flex items-center gap-2 rounded-md">
+        <Link to="/" className="flex items-center gap-2 rounded-[3px]">
           <Sprout />
           <span className="text-[15px] font-semibold tracking-tight">AlgoGarden</span>
         </Link>
@@ -223,7 +223,7 @@ export function Layout() {
         {/*
           What is left of the sidebar: the three places that are not an algorithm page, at the
           width of their own icons. The catalogue used to stand here in a 240px column that could
-          not be dismissed, which with the listing now inside the canvas card left the drawing
+          not be dismissed, which with the listing now inside the canvas plate left the drawing
           competing with a nav it had no way to put away. On a phone there is no room for a column
           of any width, so Browse sits in the bar above instead.
         */}
@@ -278,7 +278,7 @@ export function Layout() {
                   type="button"
                   onClick={close}
                   aria-label="Close"
-                  className="bg-surface-alt text-ink flex h-11 w-11 items-center justify-center rounded-xl"
+                  className="bg-surface-alt text-ink flex h-11 w-11 items-center justify-center rounded-[4px]"
                 >
                   <svg
                     width="16"

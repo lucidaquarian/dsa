@@ -39,7 +39,7 @@ export function CodeLine({ source, activeLine }: Props) {
   const lines = sourceLines(source);
   const text = activeLine === null ? null : (lines[activeLine - 1] ?? null);
   return (
-    <div className="card shrink-0 overflow-hidden lg:hidden">
+    <div className="panel shrink-0 overflow-hidden lg:hidden">
       <button
         type="button"
         className="tap flex min-h-[48px] w-full items-center gap-2.5 px-3 py-2.5 text-left"
@@ -51,7 +51,7 @@ export function CodeLine({ source, activeLine }: Props) {
         }}
       >
         <span
-          className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[13px] font-bold tabular-nums"
+          className="shrink-0 rounded-[3px] px-1.5 py-0.5 font-mono text-[13px] font-bold tabular-nums"
           style={{ background: 'var(--color-code-line)' }}
           aria-hidden="true"
         >

@@ -212,7 +212,7 @@ export function InputButton({ schema }: { schema: InputSchema }) {
         <div
           ref={popover}
           id="input-popover"
-          className="card absolute top-full right-0 z-30 mt-2 w-[min(310px,calc(100vw-2rem))] p-3.5 text-left shadow-lg"
+          className="plate absolute top-full right-0 z-30 mt-2 w-[min(310px,calc(100vw-2rem))] p-3.5 text-left shadow-lg"
           data-testid="input-popover"
         >
           <InputForm schema={schema} staging={staging} />

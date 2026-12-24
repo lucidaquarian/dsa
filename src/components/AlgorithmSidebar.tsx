@@ -62,11 +62,11 @@ const EXPLORE: [string, string][] = [
 ];
 
 const exploreClass = ({ isActive }: { isActive: boolean }): string =>
-  'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] leading-snug transition-colors ' +
+  'flex items-center gap-2.5 rounded-[3px] px-2.5 py-[7px] text-[13px] leading-snug transition-colors ' +
   (isActive ? 'bg-sprout-soft text-sprout-ink font-semibold' : 'text-ink hover:bg-surface-alt');
 
 const linkClass = ({ isActive }: { isActive: boolean }): string =>
-  'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-snug transition-colors ' +
+  'flex items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-[13px] leading-snug transition-colors ' +
   (isActive ? 'bg-sprout-soft text-sprout-ink font-semibold' : 'text-ink hover:bg-surface-alt');
 
 /** The category of the page being viewed, read from the path rather than from the store so the
@@ -113,7 +113,7 @@ function Section({ category, algorithms, open, current, progress, onToggle }: Se
           onToggle(category);
         }}
         className={
-          'flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left transition-colors ' +
+          'flex w-full items-center gap-2 rounded-[3px] px-2.5 py-[7px] text-left transition-colors ' +
           (current ? 'bg-sprout-soft text-sprout-ink' : 'text-ink hover:bg-surface-alt')
         }
       >
@@ -135,7 +135,7 @@ function Section({ category, algorithms, open, current, progress, onToggle }: Se
       </button>
       {/* Shown when the section is open, and read as the button's description either way. It
           used to sit here in ink at all times, which cost more than it bought: on the home page
-          it repeated, word for word, the summary already on that category's card, and seventeen
+          it repeated, word for word, the summary already on that category's plate, and seventeen
           of them made the collapsed nav 1414px tall in an 845px viewport — so collapsing every
           section still did not let you see the list of categories, which is the one thing
           collapsing them was for. Closed, the sentence is a tooltip and a description; open, it

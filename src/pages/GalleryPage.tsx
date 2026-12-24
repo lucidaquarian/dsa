@@ -212,7 +212,7 @@ export function GalleryPage() {
           {STATE_TOKENS.map((t) => (
             <div key={t} className="flex items-center gap-1 text-[13px]">
               <span
-                className="inline-block h-4 w-4 rounded"
+                className="inline-block h-4 w-4 rounded-[3px]"
                 style={{ background: stateColor(t) }}
               />
               {t}

@@ -66,7 +66,7 @@ export function CategoryPage() {
           <li key={a.id}>
             <Link
               to={`/${a.category}/${a.id}`}
-              className="card hover:border-border-strong flex h-full items-center gap-2 px-3 py-2.5 text-[13px] leading-snug transition"
+              className="panel hover:border-border-strong flex h-full items-center gap-2 px-3 py-2.5 text-[13px] leading-snug transition"
             >
               {/* A dot for a page begun and a tick for one finished, so the index answers
                   "where was I" without opening seventeen sections in the sidebar. */}

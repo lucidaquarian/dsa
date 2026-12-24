@@ -17,7 +17,7 @@ function Cells({ values }: { values: unknown[] }) {
       {values.map((v, i) => (
         <span
           key={i}
-          className="border-border bg-surface-alt rounded-md border px-1.5 py-px font-mono text-[11px] tabular-nums"
+          className="border-border bg-surface-alt rounded-[3px] border px-1.5 py-px font-mono text-[11px] tabular-nums"
         >
           {String(v)}
         </span>
@@ -36,7 +36,7 @@ function TextCursor({ text, index }: { text: string; index: number }) {
         return (
           <span
             key={i}
-            className="inline-flex h-6 w-5 items-center justify-center rounded border font-mono"
+            className="inline-flex h-6 w-5 items-center justify-center rounded-[3px] border font-mono"
             style={{
               borderColor: active ? stateColor('active') : 'var(--color-border)',
               background: active

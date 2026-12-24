@@ -114,9 +114,9 @@ function IntArrayInput({
       </label>
       {/*
         The editor is open, because the popover it sits in was opened to edit. It used to be
-        closed behind an Edit button: the panel was then the last card in the rail, under the
+        closed behind an Edit button: the panel was then the last plate in the rail, under the
         narration and the code, and a two-row textarea there read as the loudest thing in the
-        card by sheer area — on a page whose pitch is the sentence above it. Nothing is behind a
+        plate by sheer area — on a page whose pitch is the sentence above it. Nothing is behind a
         button here, so nothing has to be opened.
       */}
       <label className="flex flex-col gap-1 text-[13px]">

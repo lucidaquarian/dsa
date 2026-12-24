@@ -221,7 +221,7 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
             data-testid="node"
             data-node-id={id}
             data-state={token}
-            className="absolute flex items-center justify-center rounded-md border-2 font-mono tabular-nums"
+            className="absolute flex items-center justify-center rounded-[3px] border-2 font-mono tabular-nums"
             style={{
               left: pos.x,
               top: pos.y,
@@ -239,7 +239,7 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
                 survives when the hue does not. */}
             {token === 'visited' && (
               <span
-                className="pointer-events-none absolute -inset-[3px] rounded-lg"
+                className="pointer-events-none absolute -inset-[3px] rounded-[3px]"
                 style={{ boxShadow: `0 0 0 1.5px ${stateColor(token)}` }}
                 data-testid="visited-halo"
                 aria-hidden="true"

@@ -88,7 +88,7 @@ export function CodePanel({ source, activeLine }: Props) {
                 key={i}
                 {...lineProps}
                 ref={active ? activeRef : undefined}
-                className={`${lineProps.className ?? ''} flex rounded px-1`}
+                className={`${lineProps.className ?? ''} flex rounded-[3px] px-1`}
                 style={active ? { background: 'var(--color-code-line)' } : undefined}
                 data-active={active ? 'true' : undefined}
               >

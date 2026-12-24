@@ -83,7 +83,7 @@ export function SignInBackdrop() {
     >
       {/* The app's own header, rail and canvas card, at the sizes the shell really uses. */}
       <div className="border-border bg-surface-raised flex shrink-0 items-center gap-2 border-b px-3 py-2.5 lg:px-4">
-        <span className="bg-sprout-soft flex h-7 w-7 items-center justify-center rounded-[9px]">
+        <span className="bg-sprout-soft flex h-7 w-7 items-center justify-center rounded-[4px]">
           <svg
             width="17"
             height="17"
@@ -126,7 +126,7 @@ export function SignInBackdrop() {
         </div>
 
         <div className="min-w-0 flex-1 p-3 lg:p-4">
-          <div className="card flex h-full flex-col gap-3 p-4">
+          <div className="plate flex h-full flex-col gap-3 p-4">
             <div className="flex items-center justify-between">
               <span className="panel-title">Bubble sort, {data.values.length} values</span>
               <span className="text-ink-muted font-mono text-[11px] tabular-nums">

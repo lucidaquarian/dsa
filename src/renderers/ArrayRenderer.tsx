@@ -108,7 +108,7 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
         data-testid={testId}
         data-state={token}
-        className="absolute flex items-center justify-center rounded border font-mono"
+        className="absolute flex items-center justify-center rounded-[3px] border font-mono"
         style={{
           left: i * slot + gap / 2,
           width: cellW,
@@ -208,7 +208,7 @@ function CharsRenderer({ snapshot, event, width, height }: RendererProps<'array'
           {snapshot.aux.map((v, i) => (
             <span
               key={i}
-              className="border-border rounded border text-center tabular-nums"
+              className="border-border rounded-[3px] border text-center tabular-nums"
               style={{ minWidth: cellW, marginRight: gap - 4 }}
             >
               {v}
@@ -358,6 +358,18 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
           top,
           height: h,
           background: stateColor(token),
+          /*
+           * A hairline of ink inside every bar.
+           *
+           * The resting fill is a mid-slate, and a page of them on a near-white plate was a
+           * wash: the bars read as a region rather than as sixteen separate values, and the
+           * boundary between two neighbours of similar height disappeared. An inset stroke at
+           * 55% ink draws that boundary without touching a single fill, which matters because
+           * the fills are the part the colour-blindness ledger in `tests/theme/contrast.test.ts`
+           * pins by exact equality. It costs nothing and it is the whole difference between a
+           * chart and a drawing.
+           */
+          boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 55%, transparent)',
           // Rounded at the free end only, so a bar reads as standing on the floor rather than
           // floating above it. A bar hanging below zero is rounded at the bottom for the same
           // reason.
@@ -444,7 +456,7 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
           {snapshot.aux.map((v, i) => (
             <span
               key={i}
-              className="border-border rounded border px-1 tabular-nums"
+              className="border-border rounded-[3px] border px-1 tabular-nums"
               style={{ minWidth: Math.max(18, barWidth) }}
             >
               {v}

@@ -47,7 +47,7 @@ export function SignInPage() {
       {/*
         The scrim, mixed from the ground token itself rather than from a fixed black or white, so
         it is a pale wash in the light theme and a dark one in the dark theme with no media query
-        and no second set of values. It is heaviest on the left, under the card, and lightest on
+        and no second set of values. It is heaviest on the left, under the plate, and lightest on
         the right, where the settled tail of the sort is — the picture stays legible exactly where
         nothing is sitting on top of it.
       */}
@@ -95,15 +95,15 @@ export function SignInPage() {
               announceArrival(cleanName, cleanEmail);
               void navigate(target, { replace: true });
             }}
-            // `--shadow-card` rather than a slate drop of its own: a hand-rolled shadow tuned
-            // over the light ground disappears entirely over the dark one, leaving a 1px border
-            // to lift the card off a busy picture. The border and the raised surface do that
-            // work in both themes; the shadow only seats it.
-            className="card flex w-full max-w-[430px] flex-col gap-5 p-6 sm:p-8"
+            // The one plate in the product that genuinely floats: every other one sits in the
+            // chassis, and this one sits over a running trace. That is what a shadow is for, so
+            // it keeps one where the rest lost theirs. The border still does most of the work —
+            // a drop tuned over the light ground all but vanishes over the dark one.
+            className="plate flex w-full max-w-[430px] flex-col gap-5 p-6 shadow-lg sm:p-8"
           >
             <div className="flex items-center gap-2">
               <span
-                className="bg-sprout-soft flex h-7 w-7 items-center justify-center rounded-[9px]"
+                className="bg-sprout-soft flex h-7 w-7 items-center justify-center rounded-[4px]"
                 aria-hidden="true"
               >
                 <svg

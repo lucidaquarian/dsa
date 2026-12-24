@@ -72,23 +72,48 @@
   --color-sprout-soft: light-dark(#ecfccb, #1a2e05);
   --color-sprout-ink: light-dark(#4d7c0f, #bef264);
 
-  /* Page ground, raised cards, and recessed fields. */
-  --color-surface: light-dark(#f5f7fb, #0b1017);
-  --color-surface-raised: light-dark(#ffffff, #121a26);
-  --color-surface-alt: light-dark(#eef1f6, #1a2332);
-  --color-border: light-dark(#e2e6ee, #253040);
-  --color-border-strong: light-dark(#c9d0dc, #34415a);
-  --color-ink: light-dark(#111827, #e6e9ef);
-  --color-ink-muted: light-dark(#5c6472, #98a2b3);
+  /*
+   * Three surfaces, and a rule about how often each may appear.
+   *
+   * `surface` is the chassis: the instrument's body. Nothing floats on it. `surface-raised` is
+   * the plate the trace is drawn on, and the rule is **one per screen** — that is what makes a
+   * tier mean anything. Without it a three-surface system decays back into one card class
+   * applied forty-four times, which is what this replaces. `surface-alt` is recessed: fields,
+   * pills, the well a listing sits in.
+   *
+   * The greens are deliberate. A cool grey-green ground is the one off-white that is not the
+   * cream every generated page reaches for, and it sits under the sprout the logo already uses
+   * instead of fighting it.
+   */
+  --color-surface: light-dark(#e7eae5, #13181a);
+  --color-surface-raised: light-dark(#fbfcf9, #1c2426);
+  --color-surface-alt: light-dark(#eef0ea, #161d1f);
+  --color-border: light-dark(#d3d8d1, #2a3336);
+  --color-border-strong: light-dark(#b9c0bb, #3b464a);
+  /* Near-black, and deliberately not #111827 — Tailwind's gray-900 is the most-used tinted
+     near-black in the ecosystem and reads as a default rather than a choice. */
+  --color-ink: light-dark(#121614, #e9ede9);
+  --color-ink-muted: light-dark(#4f575a, #99a3a7);
   /* The tint the active line is marked with. Dark is lighter than it looks it should be:
      both were thinned to keep the syntax colours readable on top of them. Night Owl's keyword
      purple was 4.08:1 over the old dark 0.25; VS Light's comment green was 4.35:1 over the old
      light 0.22. `tests/theme/contrast.test.ts` measures every token of both themes against
      these, which is how all of that was found — a tinted line had never been checked. */
-  --color-code-line: light-dark(rgba(245, 158, 11, 0.12), rgba(251, 191, 36, 0.18));
+  /* Dark thinned again, from 0.18 to 0.14, when the plate rose from #121a26 to #1c2426: a
+     lighter plate composites a lighter amber line, and Night Owl's number orange #f78c6c fell
+     to 4.445:1 on it. Thinning the tint fixes the cause and lifts every token on that line at
+     once, where overriding the one colour would patch the symptom and take a theme author's
+     decision away for no reason the next reader could see. */
+  --color-code-line: light-dark(rgba(245, 158, 11, 0.12), rgba(251, 191, 36, 0.14));
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
-  --radius-card: 12px;
+  /*
+   * Two radii. A shadow is kept only for something that genuinely floats above the page — a
+   * popover, the mobile drawer — where it is the signal that it floats. The soft grey drop that
+   * sat under all forty-four cards was decoration, and it made a 700px canvas and a 44px list
+   * row read as the same object at two sizes.
+   */
+  --radius-plate: 4px;
+  --radius-control: 3px;
 }
 
 :root {
@@ -149,12 +174,25 @@ body {
  * still win over them.
  */
 @layer components {
-  /* Card surfaces shared by the canvas, code, narration, and input panels. */
-  .card {
+  /*
+   * The plate: the one surface per screen that carries the thing you came for.
+   *
+   * It was `.card`, applied at forty-four sites with a 12px radius and a soft grey drop, so a
+   * 700px visualisation canvas and a 44px list row were the same object at two sizes and
+   * hierarchy was carried entirely by size. A plate has no shadow — it sits in the chassis
+   * rather than floating over it — and the rationing is the rule that makes the tier mean
+   * something. Anything that is not the page's subject takes `.panel` instead.
+   */
+  .plate {
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
+    border-radius: var(--radius-plate);
+  }
+
+  /* A bordered area that is not the page's subject: it keeps the chassis under it. */
+  .panel {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-plate);
   }
 
   /*
@@ -175,7 +213,7 @@ body {
   .field {
     background: var(--color-surface-alt);
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--color-ink);
     transition:
       border-color 120ms,
@@ -197,7 +235,7 @@ body {
     justify-content: center;
     gap: 6px;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: var(--color-surface-raised);
     color: var(--color-ink);
     font-size: 13px;
