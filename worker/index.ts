@@ -91,7 +91,17 @@ export default {
        * full costs one read and no writes at all.
        */
       await env.ARRIVALS.prepare(INSERT_ARRIVAL)
-        .bind(day, name, email, sanitizeCountry(request.cf?.country), now.toISOString(), DAILY_CAP)
+        // `day` twice: once for the row and once for the day the ceiling is counted over. See
+        // the placeholder note in `worker/sql.ts`.
+        .bind(
+          day,
+          name,
+          email,
+          sanitizeCountry(request.cf?.country),
+          now.toISOString(),
+          day,
+          DAILY_CAP,
+        )
         .run();
     } catch (err) {
       // The door does not depend on this: a database that is down loses a row, not a visitor.

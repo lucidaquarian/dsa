@@ -37,7 +37,7 @@ let db: DatabaseSync;
 function arrive(day: string, name: string, cap = CAP): number {
   const { changes } = db
     .prepare(INSERT_ARRIVAL)
-    .run(day, name, `${name}@example.com`, 'IN', `${day}T08:00:00Z`, cap);
+    .run(day, name, `${name}@example.com`, 'IN', `${day}T08:00:00Z`, day, cap);
   return Number(changes);
 }
 
@@ -201,6 +201,33 @@ describe('what the digest run does to the table', () => {
       }
     ).n;
     expect(earlier + 2).toBe(5);
+  });
+});
+
+describe('the placeholders these statements use', () => {
+  it('binds by position with a bare ?, never by number', () => {
+    // This is the one assertion in the file that does not run SQL, and it is here because
+    // running SQL is what failed to catch the bug it guards.
+    //
+    // `INSERT_ARRIVAL` used `?1 … ?6` so that `?1` could stand for the day twice. D1 binds that
+    // correctly, and so does the `node:sqlite` built into some versions of Node — so the suite
+    // was green on one machine and failed on another with SQLITE_RANGE, on twenty tests, for a
+    // statement that ships. A behavioural test cannot catch that, because it passes wherever it
+    // is run by the person who wrote it. Reading the strings can.
+    const statements = {
+      ARRIVALS_FOR_DAY,
+      COUNT_DAY,
+      DELETE_BEFORE,
+      DELETE_DAY,
+      INSERT_ARRIVAL,
+      PENDING_DAYS,
+      STALE_DAYS,
+      TRAILING_TOTAL,
+    };
+    const numbered = Object.entries(statements)
+      .filter(([, sql]) => /\?\d/.test(sql))
+      .map(([name]) => name);
+    expect(numbered).toEqual([]);
   });
 });
 

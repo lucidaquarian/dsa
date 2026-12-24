@@ -10,6 +10,13 @@
 /**
  * The cap lives inside the insert.
  *
+ * Every placeholder in this file is a bare `?`, bound by position, and that is a portability
+ * rule rather than a style one. This statement used `?1 … ?6` so that `?1` could stand for the
+ * day in two places; D1 binds that correctly and so does the `node:sqlite` on some versions of
+ * Node, which is exactly what made it dangerous — the test suite was green on one machine and
+ * failed on another with SQLITE_RANGE, on twenty tests, for a statement that ships. Passing the
+ * day twice costs one argument and works everywhere.
+ *
  * `INSERT ... SELECT <exprs> WHERE <cond>` with no FROM yields one row when the condition holds
  * and none when it does not, so the count and the write are evaluated together and the ceiling
  * cannot be raced past. It also means a day that is already full costs a read and no write at
@@ -17,8 +24,8 @@
  */
 export const INSERT_ARRIVAL = `
   INSERT INTO arrivals (day, name, email, country, at)
-  SELECT ?1, ?2, ?3, ?4, ?5
-  WHERE (SELECT count(*) FROM arrivals WHERE day = ?1) < ?6`;
+  SELECT ?, ?, ?, ?, ?
+  WHERE (SELECT count(*) FROM arrivals WHERE day = ?) < ?`;
 
 /** Days with rows still in them. Rows are the record of "not yet reported". */
 export const PENDING_DAYS = 'SELECT DISTINCT day FROM arrivals WHERE day < ? ORDER BY day';
