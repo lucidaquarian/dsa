@@ -8,3 +8,6 @@ evidence
 
 # Scratch probes: a throwaway test written to read a trace back, never committed.
 tests/tmp-*.test.ts
+
+# Editor configuration, which VS Code rewrites in its own style.
+.vscode/
