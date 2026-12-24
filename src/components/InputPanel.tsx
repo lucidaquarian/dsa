@@ -97,7 +97,7 @@ function IntArrayInput({
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex items-center gap-2 text-[13px]">
         <span className="text-ink-muted w-10">Size</span>
         <input
           type="range"
@@ -119,7 +119,7 @@ function IntArrayInput({
         card by sheer area — on a page whose pitch is the sentence above it. Nothing is behind a
         button here, so nothing has to be opened.
       */}
-      <label className="flex flex-col gap-1 text-xs">
+      <label className="flex flex-col gap-1 text-[13px]">
         <span className="text-ink-muted">
           {field.label}{' '}
           <span>
@@ -145,7 +145,7 @@ function IntArrayInput({
               apply();
             }
           }}
-          className="field p-2 font-mono text-xs"
+          className="field p-2 font-mono text-[13px]"
         />
         {error && (
           <span role="alert" style={{ color: 'var(--color-state-error)' }}>
@@ -191,7 +191,7 @@ function IntInput({
   };
 
   return (
-    <label className="flex flex-col gap-1 text-xs">
+    <label className="flex flex-col gap-1 text-[13px]">
       <span className="text-ink-muted">
         {field.label}{' '}
         <span>
@@ -214,7 +214,7 @@ function IntInput({
             apply();
           }
         }}
-        className="field w-28 p-2 font-mono text-xs"
+        className="field w-28 p-2 font-mono text-[13px]"
       />
       {error && (
         <span role="alert" style={{ color: 'var(--color-state-error)' }}>
@@ -245,7 +245,7 @@ function StringInput({
     if (next !== value) commit(next);
   };
   return (
-    <label className="flex flex-col gap-1 text-xs">
+    <label className="flex flex-col gap-1 text-[13px]">
       <span className="text-ink-muted">
         {field.label} <span>(up to {field.maxLength} characters)</span>
       </span>
@@ -264,7 +264,7 @@ function StringInput({
             apply();
           }
         }}
-        className="field p-2 font-mono text-xs"
+        className="field p-2 font-mono text-[13px]"
       />
     </label>
   );
@@ -294,7 +294,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
   const isPreset = kind.startsWith('preset:');
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1 text-xs">
+      <label className="flex flex-col gap-1 text-[13px]">
         <span className="text-ink-muted">{field.label}</span>
         <select
           aria-label={field.label}
@@ -302,7 +302,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
           onChange={(e) => {
             build(e.target.value, size);
           }}
-          className="field w-40 px-2 py-1.5 text-xs"
+          className="field w-40 px-2 py-1.5 text-[13px]"
         >
           {options.map((o) => (
             <option key={o} value={o}>
@@ -312,7 +312,7 @@ function GraphInput({ field, kind, size }: { field: GraphField; kind: string; si
         </select>
       </label>
       {!isPreset && (
-        <label className="flex items-center gap-2 text-xs">
+        <label className="flex items-center gap-2 text-[13px]">
           <span className="text-ink-muted w-10">Nodes</span>
           <input
             type="range"
@@ -345,7 +345,7 @@ function SelectInput({ field, value }: { field: SelectField; value: string }) {
   const setInput = useSessionStore((s) => s.setInput);
   const input = useSessionStore((s) => s.input);
   return (
-    <label className="flex flex-col gap-1 text-xs">
+    <label className="flex flex-col gap-1 text-[13px]">
       <span className="text-ink-muted">{field.label}</span>
       <select
         aria-label={field.label}
@@ -353,7 +353,7 @@ function SelectInput({ field, value }: { field: SelectField; value: string }) {
         onChange={(e) => {
           setInput({ ...asRecord(input), [field.key]: e.target.value });
         }}
-        className="field w-36 px-2 py-1.5 text-xs"
+        className="field w-36 px-2 py-1.5 text-[13px]"
       >
         {field.options.map((o) => (
           <option key={o} value={o}>

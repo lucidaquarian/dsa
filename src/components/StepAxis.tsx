@@ -214,7 +214,7 @@ export function StepAxis({ ticks, total, thumb }: { ticks: Tick[]; total: number
           <span
             key={`${String(tick.at)}-${tick.label}`}
             className={
-              'border-border-strong text-ink-muted absolute top-0 text-[10px] whitespace-nowrap ' +
+              'border-border-strong text-ink-muted absolute top-0 text-[11px] whitespace-nowrap ' +
               (flip ? '-translate-x-full border-r pr-1' : 'border-l pl-1') +
               (tick.crowdedWide ? ' hidden' : tick.crowded ? ' hidden lg:inline' : '')
             }

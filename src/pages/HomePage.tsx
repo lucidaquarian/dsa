@@ -19,10 +19,10 @@ export function HomePage() {
           <p className="text-ink-muted text-[13px]">
             {total} algorithms across {groups.length} topics.
           </p>
-          <h1 className="text-[32px] leading-[1.06] font-extrabold tracking-[-0.03em] text-balance lg:text-[44px]">
+          <h1 className="text-[36px] leading-[1.06] font-extrabold tracking-[-0.03em] text-balance lg:text-[44px]">
             Watch algorithms think, one step at a time.
           </h1>
-          <p className="text-ink-muted max-w-[520px] text-[15px] leading-relaxed text-pretty lg:text-[17px]">
+          <p className="text-ink-muted max-w-[520px] text-[15px] leading-relaxed text-pretty lg:text-[15px]">
             Every move shows the code line that caused it and a plain explanation of why. Play,
             pause, scrub, and change the input to see what changes.
           </p>

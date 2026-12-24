@@ -50,7 +50,7 @@ export function TreeRenderer({ snapshot, event, width, height }: RendererProps<'
   const allIds = Object.keys(snapshot.nodes);
   if (allIds.length === 0 || width <= 0 || height <= 0) {
     return (
-      <div className="text-ink-muted text-sm" data-testid="tree-renderer">
+      <div className="text-ink-muted text-[15px]" data-testid="tree-renderer">
         Empty tree
       </div>
     );

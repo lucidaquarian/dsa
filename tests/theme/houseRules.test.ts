@@ -90,6 +90,32 @@ describe('the chrome rules', () => {
     expect(found).toEqual([]);
   });
 
+  it('sets type at six sizes and no others', () => {
+    // Twenty-four sizes shipped before this, half of them within 2px of a neighbour, and 11px
+    // alone appeared fifty-eight times. A scale only stays a scale if adding a twenty-fifth
+    // size fails, because every one of those twenty-four was a reasonable local decision.
+    const STEPS = new Set(['11px', '13px', '15px', '24px', '30px', '36px', '44px']);
+    // A value label drawn inside a chart is sized to the drawing, not to the interface: forcing
+    // a 9px axis label up to 13px would wreck a dense canvas. The exemption is narrow and named.
+    const IN_CANVAS = new Set([...STEPS, '9px', '10px']);
+    const found = FILES.filter(({ file }) => file.endsWith('.tsx')).flatMap(({ file, text }) => {
+      const allowed = file.startsWith('src/renderers/') ? IN_CANVAS : STEPS;
+      return [...withoutComments(text).matchAll(/text-\[([0-9.]+px)\]/g)]
+        .filter((m) => !allowed.has(m[1] ?? ''))
+        .map((m) => `${file} text-[${String(m[1])}]`);
+    });
+    expect([...new Set(found)].sort()).toEqual([]);
+  });
+
+  it('never reaches for a framework size name instead', () => {
+    // `text-sm` is 14px, which is not a step; the point of spelling every size is that a size
+    // off the scale is visible in the diff rather than hidden behind a word.
+    const found = FILES.filter(({ file }) => file.endsWith('.tsx')).flatMap(({ file, text }) =>
+      hits(file, text, /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b/),
+    );
+    expect(found).toEqual([]);
+  });
+
   it('joins nothing with a middle dot', () => {
     // "299 ALGORITHMS · 17 TOPICS" and "Bubble sort · 28 values" were both sentences wearing a
     // separator. A middle dot inside prose or a template string is the meta-string habit.

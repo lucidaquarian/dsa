@@ -31,7 +31,7 @@ export function LearnDrawer({ algorithm, open }: Props) {
     >
       <div className="flex flex-wrap items-start gap-x-8 gap-y-5 px-4 py-4">
         <div className="min-w-0 flex-[999_1_360px]">
-          <Suspense fallback={<div className="text-ink-muted text-sm">Loading…</div>}>
+          <Suspense fallback={<div className="text-ink-muted text-[15px]">Loading…</div>}>
             <LearnPanel key={algorithm.id} algorithmId={algorithm.id} />
           </Suspense>
         </div>

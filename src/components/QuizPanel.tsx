@@ -43,14 +43,14 @@ export function QuizStatus({ quiz }: { quiz: QuizState }) {
     >
       <div className="flex items-center justify-between gap-2">
         <span className="panel-title text-sprout-ink">Predict the next step</span>
-        <span className="text-ink-muted text-[12px] tabular-nums" data-testid="quiz-score">
+        <span className="text-ink-muted text-[13px] tabular-nums" data-testid="quiz-score">
           {quiz.questionCount > 0 && `${String(index)} of ${String(quiz.questionCount)}, `}
           Score {score.correct} / {score.total}
         </span>
       </div>
       <Dashes outcomes={outcomes} current={index} />
       {pending === null && answered === null && (
-        <p className="text-ink-muted text-[12.5px]">
+        <p className="text-ink-muted text-[13px]">
           {quiz.upcoming
             ? `Play or step forward; playback pauses at step ${String(quiz.upcoming.pauseAt)} for the next question.`
             : quiz.questionCount === 0
@@ -83,7 +83,7 @@ export function QuizQuestion({ quiz }: { quiz: QuizState }) {
   if (!quiz.enabled || pending === null) return null;
   return (
     <div className="flex flex-col gap-3 px-4 py-3.5" data-testid="quiz-question">
-      <p className="text-[16px] leading-snug font-bold tracking-[-0.01em] text-pretty">
+      <p className="text-[15px] leading-snug font-bold tracking-[-0.01em] text-pretty">
         {pending.prompt}
       </p>
       <div className="flex flex-col gap-2" role="group" aria-label="Choices">
@@ -101,7 +101,7 @@ export function QuizQuestion({ quiz }: { quiz: QuizState }) {
               onClick={() => {
                 quiz.answer(c.id);
               }}
-              className="border-border bg-surface-raised hover:border-border-strong flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[14px] transition-colors disabled:opacity-100"
+              className="border-border bg-surface-raised hover:border-border-strong flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[15px] transition-colors disabled:opacity-100"
               style={
                 marked
                   ? {
@@ -134,7 +134,7 @@ export function QuizQuestion({ quiz }: { quiz: QuizState }) {
       </div>
       {answered ? (
         <div
-          className="flex flex-col gap-2.5 rounded-xl px-3.5 py-3 text-[13.5px] leading-normal"
+          className="flex flex-col gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-normal"
           style={{
             background: `color-mix(in oklab, ${
               answered.correct ? 'var(--color-state-found)' : 'var(--color-state-error)'
@@ -148,7 +148,7 @@ export function QuizQuestion({ quiz }: { quiz: QuizState }) {
             <span className="text-ink-muted">{pending.explanation}</span>
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-ink-muted text-[12px] tabular-nums">
+            <span className="text-ink-muted text-[13px] tabular-nums">
               It happens at step {pending.revealTo}.
             </span>
             <button

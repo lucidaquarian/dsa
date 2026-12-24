@@ -67,7 +67,7 @@ export function AlgorithmPage() {
   }, [algorithmId, correct, answered]);
 
   if (algorithm?.id !== algorithmId) {
-    return <div className="p-6 text-sm">{error ?? 'Loading…'}</div>;
+    return <div className="p-6 text-[15px]">{error ?? 'Loading…'}</div>;
   }
   const event = controller.currentEvent();
   const place = positionInStage(algorithm.id);
@@ -83,7 +83,7 @@ export function AlgorithmPage() {
               away on a long topic and gone entirely once the drawer closes on a phone. */}
           <nav
             aria-label="Breadcrumb"
-            className="text-ink-muted flex items-center gap-1.5 text-[11.5px]"
+            className="text-ink-muted flex items-center gap-1.5 text-[13px]"
           >
             <Link to="/" className="tap hover:text-ink underline-offset-2 hover:underline">
               Topics
@@ -97,19 +97,19 @@ export function AlgorithmPage() {
             </Link>
           </nav>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[19px] leading-tight font-bold tracking-tight">{algorithm.name}</h1>
+            <h1 className="text-[24px] leading-tight font-bold tracking-tight">{algorithm.name}</h1>
             {place && (
               <Link
                 to={`/curriculum#${place.stage.id}`}
                 title={place.stage.title}
-                className="bg-sprout-soft text-sprout-ink tap rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap"
+                className="bg-sprout-soft text-sprout-ink tap rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap"
               >
                 Stage {place.number}, page {place.index} of {place.size}
               </Link>
             )}
             {/* The one figure worth carrying at the top. The rest of the grid, and the space
                 bound, are in the drawer with the explainer they belong to. */}
-            <span className="text-ink-muted text-[11.5px] tabular-nums">
+            <span className="text-ink-muted text-[13px] tabular-nums">
               {algorithm.complexity.time.average} average
             </span>
           </div>

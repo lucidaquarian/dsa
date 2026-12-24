@@ -47,7 +47,7 @@ export function CopyButton({ text, label }: Props) {
         type="button"
         onClick={onClick}
         aria-label={`Copy ${label}`}
-        className="text-ink-muted hover:bg-surface-alt hover:text-ink flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-semibold transition-colors"
+        className="text-ink-muted hover:bg-surface-alt hover:text-ink flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-semibold transition-colors"
       >
         <svg
           viewBox="0 0 24 24"

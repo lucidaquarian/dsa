@@ -130,11 +130,11 @@ export function SignInPage() {
               {registry.all.length} algorithms across {registry.byCategory().length} topics.
             </p>
 
-            <h1 className="text-[27px] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-[30px]">
+            <h1 className="text-[24px] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-[30px]">
               Leave a name at the door.
             </h1>
 
-            <p className="text-ink-muted text-[14.5px] leading-relaxed text-pretty">
+            <p className="text-ink-muted text-[15px] leading-relaxed text-pretty">
               There are no accounts here and no password to forget. The name is what the curriculum
               greets you by; the address is so Abinesh knows who is using it.
             </p>
@@ -165,7 +165,7 @@ export function SignInPage() {
                 <p
                   id="name-error"
                   role="alert"
-                  className="text-[12.5px] leading-snug"
+                  className="text-[13px] leading-snug"
                   style={{ color: 'var(--color-state-error)' }}
                 >
                   {errors.name}
@@ -199,7 +199,7 @@ export function SignInPage() {
                 <p
                   id="email-error"
                   role="alert"
-                  className="text-[12.5px] leading-snug"
+                  className="text-[13px] leading-snug"
                   style={{ color: 'var(--color-state-error)' }}
                 >
                   {errors.email}
@@ -213,7 +213,7 @@ export function SignInPage() {
           </form>
         </main>
 
-        <footer className="text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-5 text-[11.5px] lg:px-[7%]">
+        <footer className="text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-5 text-[13px] lg:px-[7%]">
           <span>© {new Date().getFullYear()} Abinesh Solairaj</span>
           <span className="opacity-80">dsa.abineshsolairaj.com</span>
         </footer>

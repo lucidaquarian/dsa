@@ -61,7 +61,7 @@ export function StepBand({ event, message, cursor, total, playing, error, quiz }
             <path d="M12 8v4.5" />
             <path d="M12 16h.01" />
           </svg>
-          <p className="min-w-0 flex-1 text-[14px] leading-normal">
+          <p className="min-w-0 flex-1 text-[15px] leading-normal">
             <span style={{ color: 'var(--color-state-error)' }}>{error}</span>{' '}
             {/* The canvas keeps the last trace that ran rather than emptying on a typo, which
                 would cost you your place. Say so: without this the drawing, the step counter and
@@ -84,7 +84,9 @@ export function StepBand({ event, message, cursor, total, playing, error, quiz }
         </>
       ) : (
         <div className="flex items-start gap-3 px-4 py-3">
-          <p className="min-w-0 flex-1 text-[15px] leading-normal text-pretty">{text}</p>
+          <p className="min-w-0 flex-1 text-[24px] leading-snug tracking-[-0.01em] text-pretty lg:text-[30px]">
+            {text}
+          </p>
           <Caption event={event} cursor={cursor} total={total} />
         </div>
       )}

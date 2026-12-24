@@ -225,7 +225,7 @@ export function ArrayRenderer(props: RendererProps<'array'>) {
   const { snapshot, event, width, height } = props;
   const n = snapshot.elements.length;
   if (n === 0 || width <= 0 || height <= 0) {
-    return <div className="text-ink-muted text-sm">Empty array</div>;
+    return <div className="text-ink-muted text-[15px]">Empty array</div>;
   }
   if (snapshot.mode === 'chars') return <CharsRenderer {...props} />;
   const hasAux = snapshot.aux !== null;

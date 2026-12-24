@@ -56,7 +56,7 @@ export const routes = [
       {
         path: 'race',
         element: (
-          <Suspense fallback={<div className="p-6 text-sm">Loading…</div>}>
+          <Suspense fallback={<div className="p-6 text-[15px]">Loading…</div>}>
             <RacePage />
           </Suspense>
         ),

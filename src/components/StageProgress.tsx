@@ -8,7 +8,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className="panel-title">{label}</span>
-      <span className="text-[17px] font-bold tracking-[-0.01em] tabular-nums">{value}</span>
+      <span className="text-[15px] font-bold tracking-[-0.01em] tabular-nums">{value}</span>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function StageNext({ stage }: { stage: Stage }) {
   return (
     <div className="bg-surface-alt flex flex-col gap-2 rounded-xl p-3" data-testid="stage-next">
       <span className="panel-title">Up next</span>
-      <span className="text-[14px] font-semibold">{next.stage.title}</span>
+      <span className="text-[15px] font-semibold">{next.stage.title}</span>
       <Link to={`/${first?.category ?? ''}/${next.firstId}`} className="btn btn-primary w-fit">
         Next: {first?.name ?? 'the next page'}
       </Link>

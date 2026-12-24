@@ -51,13 +51,13 @@ export function CodeLine({ source, activeLine }: Props) {
         }}
       >
         <span
-          className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[11.5px] font-bold tabular-nums"
+          className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[13px] font-bold tabular-nums"
           style={{ background: 'var(--color-code-line)' }}
           aria-hidden="true"
         >
           {activeLine ?? '—'}
         </span>
-        <code className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
+        <code className="min-w-0 flex-1 truncate font-mono text-[13px]">
           {text ?? 'The whole listing'}
         </code>
         <svg

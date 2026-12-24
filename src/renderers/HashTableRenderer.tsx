@@ -83,7 +83,7 @@ function pointersBySlot(pointers: Record<string, number>): Map<number, string[]>
 /** Buckets with chains (chaining) or a flat row of slots with probe arrows and tombstones (open addressing). */
 export function HashTableRenderer({ snapshot, event, width, height }: RendererProps<'hash'>) {
   if (snapshot.capacity === 0 || width <= 0 || height <= 0) {
-    return <div className="text-ink-muted text-sm">Empty table</div>;
+    return <div className="text-ink-muted text-[15px]">Empty table</div>;
   }
   const { slots, entries } = resolveStyles(snapshot, event);
   const pointers = pointersBySlot(snapshot.pointers);

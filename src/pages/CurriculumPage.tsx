@@ -35,7 +35,7 @@ function StageCard({
         <span className="text-ink-muted font-mono text-[11px] tabular-nums">
           {String(number).padStart(2, '0')}
         </span>
-        <h3 id={`h-${stage.id}`} className="text-[14px] font-semibold tracking-tight">
+        <h3 id={`h-${stage.id}`} className="text-[15px] font-semibold tracking-tight">
           {stage.title}
         </h3>
         <span className="ml-auto flex items-baseline gap-2">
@@ -62,7 +62,7 @@ function StageCard({
               to={`/${a.category}/${a.id}`}
               className="hover:bg-surface-alt flex items-baseline gap-2 rounded-md px-2 py-1.5 transition-colors"
             >
-              <span className="text-ink-muted w-4 shrink-0 text-right font-mono text-[10px] tabular-nums">
+              <span className="text-ink-muted w-4 shrink-0 text-right font-mono text-[11px] tabular-nums">
                 {i + 1}
               </span>
               <span className="text-[13px] leading-snug">{a.name}</span>
@@ -78,7 +78,7 @@ function StageCard({
                   <span className="sr-only">(watched)</span>
                 </>
               )}
-              <span className="text-ink-muted ml-auto shrink-0 text-[10px]">
+              <span className="text-ink-muted ml-auto shrink-0 text-[11px]">
                 {CATEGORY_LABELS[a.category]}
               </span>
             </Link>
@@ -108,7 +108,7 @@ export function CurriculumPage() {
   return (
     <div className="scroll-thin flex h-full flex-col gap-8 overflow-y-auto p-6 lg:p-10">
       <div className="max-w-2xl">
-        <h1 className="text-2xl font-semibold tracking-tight">Curriculum</h1>
+        <h1 className="text-[24px] font-semibold tracking-tight">Curriculum</h1>
         <p className="text-ink-muted mt-2 text-[15px] leading-relaxed">
           All {order.length} pages in the order they build on each other, from the first sort to
           linear-time pattern matching. Each stage names the stages to read first, and every page

@@ -25,7 +25,7 @@ export function CategoryPage() {
   if (!isCategory(category)) {
     return (
       <div className="scroll-thin h-full overflow-y-auto p-6 lg:p-10">
-        <h1 className="text-2xl font-semibold tracking-tight">No such category</h1>
+        <h1 className="text-[24px] font-semibold tracking-tight">No such category</h1>
         <p className="text-ink-muted mt-2 text-[15px]">
           There is nothing at “{category}”.{' '}
           <Link to="/" className="text-accent-ink underline underline-offset-2">
@@ -45,10 +45,12 @@ export function CategoryPage() {
   return (
     <div className="scroll-thin flex h-full flex-col gap-6 overflow-y-auto p-6 lg:p-10">
       <div className="max-w-2xl">
-        <Link to="/" className="text-ink-muted hover:text-ink tap text-[12px]">
+        <Link to="/" className="text-ink-muted hover:text-ink tap text-[13px]">
           ← All categories
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{CATEGORY_LABELS[category]}</h1>
+        <h1 className="mt-2 text-[24px] font-semibold tracking-tight">
+          {CATEGORY_LABELS[category]}
+        </h1>
         <p className="text-ink-muted mt-2 text-[15px] leading-relaxed">
           {CATEGORY_SUMMARIES[category]}{' '}
           <span className="tabular-nums">

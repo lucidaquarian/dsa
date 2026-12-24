@@ -98,7 +98,7 @@ export function HomePreview() {
       </div>
 
       {data.source !== null && (
-        <div className="border-border bg-surface-alt/60 text-ink truncate rounded-lg border px-3 py-2 font-mono text-[12px]">
+        <div className="border-border bg-surface-alt/60 text-ink truncate rounded-lg border px-3 py-2 font-mono text-[13px]">
           {data.line !== null && <span className="text-ink-muted">{data.line} </span>}
           {data.source}
         </div>

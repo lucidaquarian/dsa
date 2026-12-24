@@ -25,7 +25,7 @@
     "evidence": "node scripts/evidence.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "d3-force": "3.0.0",
     "d3-hierarchy": "3.1.2",

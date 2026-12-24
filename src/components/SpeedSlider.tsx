@@ -10,7 +10,7 @@ interface SpeedSelectProps {
 /** Speed multiplier picker, bound to whatever drives it. */
 export function SpeedSelect({ speed, onChange }: SpeedSelectProps) {
   return (
-    <label className="flex items-center gap-2 text-xs">
+    <label className="flex items-center gap-2 text-[13px]">
       <span className="text-ink-muted">Speed</span>
       <select
         aria-label="Speed"
@@ -18,7 +18,7 @@ export function SpeedSelect({ speed, onChange }: SpeedSelectProps) {
         onChange={(e) => {
           onChange(Number(e.target.value));
         }}
-        className="field pointer-coarse:min-h-11 px-2 py-1 font-mono text-xs"
+        className="field pointer-coarse:min-h-11 px-2 py-1 font-mono text-[13px]"
       >
         {SPEEDS.map((s) => (
           <option key={s} value={s}>

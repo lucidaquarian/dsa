@@ -70,7 +70,7 @@ export function CodePanel({ source, activeLine }: Props) {
     >
       {({ className, style, tokens, getLineProps, getTokenProps }) => (
         <pre
-          className={`${className} scroll-thin m-0 h-full overflow-auto py-3 pr-3 pl-1 font-mono text-[12.5px] leading-5`}
+          className={`${className} scroll-thin m-0 h-full overflow-auto py-3 pr-3 pl-1 font-mono text-[13px] leading-5`}
           style={{ ...style, background: 'transparent', fontFamily: 'var(--font-mono)' }}
           data-testid="code-panel"
           // The listing scrolls, so it needs to be reachable and scrollable from the keyboard,

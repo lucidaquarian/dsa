@@ -13,7 +13,7 @@ const key = ([r, c]: CellRef) => `${r},${c}`;
 export function GridRenderer({ snapshot, event, width, height }: RendererProps<'grid'>) {
   const { rows, cols } = snapshot;
   if (rows === 0 || cols === 0 || width <= 0 || height <= 0) {
-    return <div className="text-ink-muted text-sm">Empty grid</div>;
+    return <div className="text-ink-muted text-[15px]">Empty grid</div>;
   }
   const hasRowLabels = snapshot.rowLabels !== null;
   const hasColLabels = snapshot.colLabels !== null;

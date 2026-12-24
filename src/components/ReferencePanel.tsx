@@ -96,7 +96,7 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
               aria-controls="reference-tabpanel"
               tabIndex={tab === name ? 0 : -1}
               className={
-                'tap px-3 py-2.5 text-[12px] whitespace-nowrap transition-colors ' +
+                'tap px-3 py-2.5 text-[13px] whitespace-nowrap transition-colors ' +
                 (tab === name
                   ? 'text-ink border-b-2 font-bold'
                   : 'text-ink-muted hover:text-ink font-medium')
@@ -154,7 +154,7 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
         )}
         {tab === 'learn' && (
           <div className="flex flex-col gap-3 px-3.5 py-3">
-            <Suspense fallback={<div className="text-ink-muted text-sm">Loading…</div>}>
+            <Suspense fallback={<div className="text-ink-muted text-[15px]">Loading…</div>}>
               <LearnPanel key={algorithm.id} algorithmId={algorithm.id} />
             </Suspense>
             <ComplexityBadge complexity={algorithm.complexity} />
@@ -197,7 +197,7 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
                   style={{ width: `${String((place.index / place.size) * 100)}%` }}
                 />
               </div>
-              <span className="text-ink-muted text-[10.5px] font-semibold tabular-nums">
+              <span className="text-ink-muted text-[11px] font-semibold tabular-nums">
                 {place.index} / {place.size}
               </span>
             </>

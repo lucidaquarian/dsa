@@ -62,7 +62,7 @@ const EXPLORE: [string, string][] = [
 ];
 
 const exploreClass = ({ isActive }: { isActive: boolean }): string =>
-  'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] leading-snug transition-colors ' +
+  'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] leading-snug transition-colors ' +
   (isActive ? 'bg-sprout-soft text-sprout-ink font-semibold' : 'text-ink hover:bg-surface-alt');
 
 const linkClass = ({ isActive }: { isActive: boolean }): string =>
@@ -128,9 +128,7 @@ function Section({ category, algorithms, open, current, progress, onToggle }: Se
         >
           <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.75" />
         </svg>
-        <span className="flex-1 truncate text-[13.5px] font-medium">
-          {CATEGORY_LABELS[category]}
-        </span>
+        <span className="flex-1 truncate text-[13px] font-medium">{CATEGORY_LABELS[category]}</span>
         <span className="bg-surface-alt text-ink-muted shrink-0 rounded-full px-[7px] py-px text-[11px] font-semibold tabular-nums">
           {algorithms.length}
         </span>

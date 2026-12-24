@@ -99,7 +99,7 @@ export function GraphRenderer({ snapshot, event, width, height }: RendererProps<
   const ids = Object.keys(snapshot.nodes);
   if (ids.length === 0 || width <= 0 || height <= 0) {
     return (
-      <div className="text-ink-muted text-sm" data-testid="graph-renderer">
+      <div className="text-ink-muted text-[15px]" data-testid="graph-renderer">
         Empty graph
       </div>
     );

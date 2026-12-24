@@ -22,7 +22,7 @@ export function LinkedRenderer({ snapshot, event, width, height }: RendererProps
   const ids = Object.keys(snapshot.nodes);
   if (ids.length === 0 || width <= 0 || height <= 0) {
     return (
-      <div className="text-ink-muted text-sm" data-testid="linked-renderer">
+      <div className="text-ink-muted text-[15px]" data-testid="linked-renderer">
         Empty {snapshot.mode}
       </div>
     );

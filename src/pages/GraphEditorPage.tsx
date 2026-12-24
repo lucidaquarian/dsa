@@ -478,7 +478,7 @@ export function GraphEditorPage() {
                     x={at.x}
                     y={at.y + 4}
                     textAnchor="middle"
-                    className="pointer-events-none text-[12px] font-medium"
+                    className="pointer-events-none text-[13px] font-medium"
                     fill={
                       pending
                         ? 'var(--color-state-active-ink)'
@@ -507,7 +507,7 @@ export function GraphEditorPage() {
             </defs>
           </svg>
         </div>
-        <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2 text-xs">
+        <footer className="border-border bg-surface-alt/60 flex flex-wrap items-center gap-3 border-t px-3 py-2 text-[13px]">
           {selectedEdge && spec.weighted && selected?.kind === 'edge' ? (
             <label className="flex items-center gap-2">
               <span className="text-ink-muted">
@@ -682,10 +682,10 @@ export function GraphEditorPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Escape') revert();
               }}
-              className="field scroll-thin min-h-[160px] flex-1 p-2 font-mono text-[12px] leading-5"
+              className="field scroll-thin min-h-[160px] flex-1 p-2 font-mono text-[13px] leading-5"
             />
             {error !== null && (
-              <p role="alert" className="text-[12px]" style={{ color: 'var(--color-state-error)' }}>
+              <p role="alert" className="text-[13px]" style={{ color: 'var(--color-state-error)' }}>
                 {error}
               </p>
             )}
@@ -705,7 +705,7 @@ export function GraphEditorPage() {
             )}
           </div>
         </div>
-        <div className="card shrink-0 p-3 text-[12px] leading-relaxed">
+        <div className="card shrink-0 p-3 text-[13px] leading-relaxed">
           <p className="panel-title mb-1.5">The three views</p>
           <p className="text-ink-muted">
             The drawing, the adjacency list, the matrix and the edge list are the same graph.

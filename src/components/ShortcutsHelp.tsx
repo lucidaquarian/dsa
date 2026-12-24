@@ -70,8 +70,8 @@ export function ShortcutsHelp() {
           <p className="panel-title mb-2">Keyboard</p>
           <ul className="flex flex-col gap-1.5">
             {SHORTCUTS.map(([key, what]) => (
-              <li key={key} className="flex items-center gap-2.5 text-[12px]">
-                <kbd className="border-border bg-surface-alt text-ink shrink-0 rounded border px-1.5 py-px font-mono text-[10.5px]">
+              <li key={key} className="flex items-center gap-2.5 text-[13px]">
+                <kbd className="border-border bg-surface-alt text-ink shrink-0 rounded border px-1.5 py-px font-mono text-[11px]">
                   {key}
                 </kbd>
                 <span className="text-ink-muted">{what}</span>

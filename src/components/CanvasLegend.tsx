@@ -24,7 +24,7 @@ export function CanvasLegend() {
   const hatched = trace !== null && HATCHED_KINDS.has(trace.structure);
   return (
     <ul
-      className="text-ink-muted flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-2.5 text-[11.5px]"
+      className="text-ink-muted flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-2.5 text-[13px]"
       data-testid="canvas-legend"
       aria-label="What the colours mean"
     >

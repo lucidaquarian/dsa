@@ -95,12 +95,12 @@ function FeaturedCard({ topic }: { topic: RankedTopic<Category> }) {
       </span>
       <Glyph category={category} size="lg" done={done} total={ids.length} />
       <span className="flex flex-col gap-1">
-        <h3 className="text-[17px] font-bold tracking-[-0.01em]">{CATEGORY_LABELS[category]}</h3>
+        <h3 className="text-[15px] font-bold tracking-[-0.01em]">{CATEGORY_LABELS[category]}</h3>
         <span className="text-ink-muted text-[13px] leading-snug">
           {CATEGORY_SUMMARIES[category]}
         </span>
       </span>
-      <span className="border-border text-ink-muted mt-auto flex items-center justify-between border-t pt-2.5 text-[12px]">
+      <span className="border-border text-ink-muted mt-auto flex items-center justify-between border-t pt-2.5 text-[13px]">
         <span className="tabular-nums">{done} done</span>
         <span className="text-accent-ink font-semibold">
           {state === 'start' ? 'Open' : 'Continue'}
@@ -132,12 +132,9 @@ export function TopicGrid() {
   return (
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-[20px] font-bold tracking-[-0.02em]">Topics</h2>
-          <span className="text-ink-muted text-[13px] tabular-nums">
-            {groups.length} topics, {total} algorithms
-          </span>
-        </div>
+        {/* No count beside the heading: the lede above already says how many algorithms sit in
+            how many topics, and on a phone both lines are in view at once. */}
+        <h2 className="text-[24px] font-bold tracking-[-0.02em]">Topics</h2>
         {/* Held back until something has been watched. "0 / 299" on a first visit is a progress
             bar whose only message is that you have not started. */}
         {watched > 0 && (
@@ -178,8 +175,8 @@ export function TopicGrid() {
           >
             <Glyph category={category} size="sm" done={done} total={ids.length} />
             <span className="flex min-w-0 flex-1 flex-col">
-              <h3 className="truncate text-[14px] font-semibold">{CATEGORY_LABELS[category]}</h3>
-              <span className="text-ink-muted text-[12px] tabular-nums">
+              <h3 className="truncate text-[15px] font-semibold">{CATEGORY_LABELS[category]}</h3>
+              <span className="text-ink-muted text-[13px] tabular-nums">
                 {done > 0
                   ? `${String(done)} of ${String(ids.length)} watched`
                   : `${String(ids.length)} algorithms`}

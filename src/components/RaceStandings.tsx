@@ -59,13 +59,13 @@ export function RaceStandings({
             <motion.li
               key={lane.id}
               layout
-              className="flex items-center gap-2 text-[12px]"
+              className="flex items-center gap-2 text-[13px]"
               data-testid="standing"
               data-place={lane.place ?? undefined}
             >
               <span
                 className={
-                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] tabular-nums ' +
+                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] tabular-nums ' +
                   (won ? 'bg-accent font-semibold text-white' : 'text-ink-muted')
                 }
               >

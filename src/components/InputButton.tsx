@@ -94,7 +94,7 @@ export function InputForm({
       </div>
       {pending.length > 0 && (
         <p
-          className="border-border text-ink mt-3 flex items-start gap-1.5 border-t pt-2.5 text-[11.5px]"
+          className="border-border text-ink mt-3 flex items-start gap-1.5 border-t pt-2.5 text-[13px]"
           data-testid="input-pending-note"
         >
           <svg

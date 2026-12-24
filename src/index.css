@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/instrument-sans';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 
@@ -10,7 +10,14 @@
  * through CSS variables, so a theme change never touches component code.
  */
 @theme static {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /*
+   * Instrument Sans rather than Inter, and the argument is horizontal room rather than taste.
+   * This interface is mostly dense label panels; a narrower face with a taller x-height gives
+   * those panels back real width at the same size. That it is also not the face you land on
+   * when nobody chose one is a second reason, not the first.
+   */
+  --font-sans:
+    'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /*
@@ -119,9 +126,6 @@ body {
   background: var(--color-surface);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings:
-    'cv11' 1,
-    'ss01' 1;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -196,7 +200,7 @@ body {
     border-radius: 8px;
     background: var(--color-surface-raised);
     color: var(--color-ink);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1;
     padding: 6px 10px;
@@ -356,11 +360,12 @@ body {
 
   /* Explainer typography (the Learn tab). */
   .prose-learn {
-    font-size: 13.5px;
-    line-height: 1.6;
+    font-size: 15px;
+    line-height: 1.55;
+    max-width: 70ch;
   }
   .prose-learn h1 {
-    font-size: 15px;
+    font-size: 24px;
     font-weight: 600;
     letter-spacing: -0.01em;
     margin: 0 0 8px;
@@ -373,9 +378,9 @@ body {
    */
   .prose-learn h2 {
     color: var(--color-ink);
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
-    margin: 20px 0 6px;
+    margin: 22px 0 6px;
   }
   .prose-learn p {
     margin: 0 0 8px;
@@ -398,7 +403,7 @@ body {
     background: var(--color-surface-alt);
     border-radius: 4px;
     padding: 1px 4px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .prose-learn pre {
     background: var(--color-surface-alt);
@@ -411,12 +416,12 @@ body {
   .prose-learn pre code {
     background: transparent;
     padding: 0;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
   }
   .prose-learn table {
     border-collapse: collapse;
-    font-size: 12.5px;
+    font-size: 13px;
     margin: 0 0 10px;
   }
   .prose-learn th,

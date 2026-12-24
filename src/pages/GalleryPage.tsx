@@ -201,16 +201,16 @@ export function GalleryPage() {
       data-shortcuts="off"
     >
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Renderer gallery</h1>
+        <h1 className="text-[24px] font-semibold tracking-tight">Renderer gallery</h1>
         <p className="text-ink-muted mt-1 text-[13px]">
           Every renderer with a hand-built snapshot, for checking states and colours in both themes.
         </p>
       </div>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">State tokens</h2>
+        <h2 className="mb-2 text-[15px] font-semibold">State tokens</h2>
         <div className="flex flex-wrap gap-2">
           {STATE_TOKENS.map((t) => (
-            <div key={t} className="flex items-center gap-1 text-xs">
+            <div key={t} className="flex items-center gap-1 text-[13px]">
               <span
                 className="inline-block h-4 w-4 rounded"
                 style={{ background: stateColor(t) }}
@@ -221,43 +221,43 @@ export function GalleryPage() {
         </div>
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           ArrayRenderer: swap event, range, pointers, sorted, found, aux
         </h2>
         <ArrayRenderer snapshot={array.snapshot} event={array.event} width={640} height={260} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           ArrayRenderer: string mode with a pattern window, found text, compare and error in the
           window, pointer, aux
         </h2>
         <ArrayRenderer snapshot={chars.snapshot} event={chars.event} width={640} height={170} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           LinkedRenderer: list with visited, pointers, a detached node being linked in
         </h2>
         <LinkedRenderer snapshot={linked.snapshot} event={linked.event} width={640} height={170} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">LinkedRenderer: stack mode</h2>
+        <h2 className="mb-2 text-[15px] font-semibold">LinkedRenderer: stack mode</h2>
         <LinkedRenderer snapshot={stack} event={null} width={300} height={220} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           TreeRenderer: BST with null slots, path edges, visited, found, pointer, meta, detached
           node
         </h2>
         <TreeRenderer snapshot={treeS.snapshot} event={treeS.event} width={640} height={300} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           GraphRenderer: weighted preset with visited, distance meta, path edges, found, pointer
         </h2>
         <GraphRenderer snapshot={graphS.snapshot} event={graphS.event} width={640} height={320} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           HashTableRenderer: chaining with an active bucket, a found entry, a pointer, and an insert
         </h2>
         <HashTableRenderer
@@ -268,13 +268,13 @@ export function GalleryPage() {
         />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           HashTableRenderer: open addressing with a tombstone, a probe sequence, found, pointer
         </h2>
         <HashTableRenderer snapshot={open.snapshot} event={open.event} width={640} height={120} />
       </section>
       <section>
-        <h2 className="mb-2 text-sm font-semibold">
+        <h2 className="mb-2 text-[15px] font-semibold">
           GridRenderer: labels, path, visited, pointers, dependency arrows
         </h2>
         <GridRenderer snapshot={grid.snapshot} event={grid.event} width={640} height={400} />

@@ -19,7 +19,7 @@ const YEAR = new Date().getFullYear();
 export function SiteFooter() {
   return (
     <footer
-      className="border-border bg-surface-raised text-ink-muted flex h-[var(--footer-h)] shrink-0 items-center border-t px-3 text-[11.5px] lg:px-4"
+      className="border-border bg-surface-raised text-ink-muted flex h-[var(--footer-h)] shrink-0 items-center border-t px-3 text-[13px] lg:px-4"
       data-testid="site-footer"
     >
       <span>© {YEAR} Abinesh Solairaj</span>

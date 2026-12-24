@@ -78,7 +78,7 @@ export function AuxiliaryPanel({ auxiliary }: { auxiliary: Record<string, Auxili
   const entries = Object.entries(auxiliary);
   if (entries.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1.5 text-xs" data-testid="auxiliary-panel">
+    <div className="flex flex-col gap-1.5 text-[13px]" data-testid="auxiliary-panel">
       {entries.map(([name, aux]) => (
         <div key={name} className="flex items-start gap-2">
           <span className="text-ink-muted w-20 shrink-0 truncate pt-0.5 font-semibold" title={name}>

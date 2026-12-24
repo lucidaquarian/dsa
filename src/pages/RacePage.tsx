@@ -241,7 +241,7 @@ export function RacePage() {
           >
             {KEYS.map(([key, what]) => (
               <span key={key} className="flex items-center gap-1">
-                <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[10px]">
+                <kbd className="border-border bg-surface-alt rounded border px-1 py-px font-mono text-[11px]">
                   {key}
                 </kbd>
                 {what}
@@ -276,7 +276,7 @@ export function RacePage() {
               );
             })}
           </div>
-          <label className="flex items-center gap-2 text-xs">
+          <label className="flex items-center gap-2 text-[13px]">
             <span className="text-ink-muted">Size</span>
             <input
               type="range"
@@ -316,7 +316,7 @@ export function RacePage() {
               controller.finish();
             }}
           />
-          <label className="flex flex-1 items-center gap-3 text-xs">
+          <label className="flex flex-1 items-center gap-3 text-[13px]">
             <input
               type="range"
               aria-label="Race time"

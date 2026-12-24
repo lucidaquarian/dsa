@@ -55,8 +55,8 @@ export function CoachMark({ step, place }: Props) {
       <span className="text-accent-ink text-[11px] font-semibold">
         {step} of {MARKS.length}
       </span>
-      <p className="text-[14px] font-bold tracking-[-0.01em]">{mark.title}</p>
-      <p className="text-ink-muted text-[12.5px] leading-snug">{mark.body}</p>
+      <p className="text-[15px] font-bold tracking-[-0.01em]">{mark.title}</p>
+      <p className="text-ink-muted text-[13px] leading-snug">{mark.body}</p>
       <div className="mt-1 flex items-center justify-end gap-2">
         {/* Not bare "Skip": the quiz card has a Skip of its own, and both can be on screen at
             once on a first visit with quiz mode already switched on. */}

@@ -47,7 +47,7 @@ export function NavSearch({ onNavigate }: { onNavigate?: () => void }) {
           setQuery(e.target.value);
         }}
         placeholder={`Search ${String(registry.all.length)} algorithms`}
-        className="bg-surface-alt text-ink placeholder:text-ink-muted pointer-coarse:min-h-11 w-full rounded-[10px] px-3 py-2.5 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+        className="bg-surface-alt text-ink placeholder:text-ink-muted pointer-coarse:min-h-11 w-full rounded-[10px] px-3 py-2.5 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
       />
       {needle !== '' && (
         <div role="status" className="text-ink-muted px-1 py-1 text-[11px]">
@@ -65,7 +65,7 @@ export function NavSearch({ onNavigate }: { onNavigate?: () => void }) {
                 <NavLink
                   to={`/${a.category}/${a.id}`}
                   onClick={onNavigate}
-                  className="text-ink hover:bg-surface-alt flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-2 text-[13.5px] leading-snug"
+                  className="text-ink hover:bg-surface-alt flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] leading-snug"
                 >
                   <span className="truncate">{a.name}</span>
                   <span className="text-ink-muted shrink-0 text-[11px]">
@@ -84,7 +84,7 @@ export function NavSearch({ onNavigate }: { onNavigate?: () => void }) {
               <NavLink
                 to={`/${a.category}/${a.id}`}
                 onClick={onNavigate}
-                className="text-ink hover:bg-surface-alt flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-2 text-[13.5px] leading-snug"
+                className="text-ink hover:bg-surface-alt flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] leading-snug"
               >
                 <span className="truncate">{a.name}</span>
                 <span className="text-ink-muted shrink-0 text-[11px]">
