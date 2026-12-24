@@ -35,7 +35,7 @@ export function CurriculumNav({ algorithmId }: { algorithmId: string }) {
           to={`/${next.category}/${next.id}`}
           className="btn btn-primary h-10 flex-[2] justify-center truncate"
         >
-          Next: {next.name} →
+          Next: {next.name}
         </Link>
       )}
     </nav>

@@ -107,12 +107,15 @@ describe('the home page', () => {
   it('counts the catalogue rather than quoting a number at it', () => {
     render(<App initialPath="/" />);
     const main = screen.getByRole('main');
-    // The mock said "329 algorithms"; the catalogue holds 299. Counting it means the eyebrow
-    // cannot go stale the next time a category grows.
+    // The mock said "329 algorithms"; the catalogue holds 299. Counting it means the line
+    // cannot go stale the next time a category grows. It used to be a tracked-out uppercase
+    // eyebrow with a middle dot; it is a sentence now, and still counted rather than typed.
     const total = registry.all.length;
     expect(
       within(main).getByText(
-        new RegExp(`${String(total)} ALGORITHMS · ${String(registry.byCategory().length)} TOPICS`),
+        new RegExp(
+          `${String(total)} algorithms across ${String(registry.byCategory().length)} topics`,
+        ),
       ),
     ).toBeInTheDocument();
     expect(total).toBe(registry.byCategory().reduce((sum, g) => sum + g.algorithms.length, 0));
@@ -163,8 +166,10 @@ describe('the topic grid leads with three', () => {
     const main = screen.getByRole('main');
     const first = registry.byCategory()[0]?.category;
     if (first === undefined) throw new Error('expected a category');
+    // Named by its own label rather than by an eyebrow: "Start here" sat on all three featured
+    // cards at once, so it never said anything about which card you were looking at.
     const featured = within(main).getByRole('link', {
-      name: new RegExp(`^Start here.*${CATEGORY_LABELS[first]}`),
+      name: new RegExp(CATEGORY_LABELS[first]),
     });
     expect(featured).toHaveTextContent(CATEGORY_SUMMARIES[first]);
     expect(featured).toHaveTextContent('0 done');
@@ -185,8 +190,10 @@ describe('the topic grid leads with three', () => {
     recordProgress('kmp', 20, 100);
     render(<App initialPath="/" />);
     const main = screen.getByRole('main');
-    const cards = within(main).getAllByRole('link', { name: /Carry on|Start here|Finished/ });
+    // Every topic card carries its own count, which is what makes it a topic card now that the
+    // eyebrow is gone. The preview link ("Open bubble sort") is not one and does not match.
+    const cards = within(main).getAllByRole('link', { name: /algorithms/ });
     expect(cards[0]).toHaveTextContent(CATEGORY_LABELS.string);
-    expect(cards[0]).toHaveTextContent('Continue →');
+    expect(cards[0]).toHaveTextContent('Continue');
   });
 });

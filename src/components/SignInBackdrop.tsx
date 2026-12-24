@@ -128,7 +128,7 @@ export function SignInBackdrop() {
         <div className="min-w-0 flex-1 p-3 lg:p-4">
           <div className="card flex h-full flex-col gap-3 p-4">
             <div className="flex items-center justify-between">
-              <span className="panel-title">Bubble sort · {data.values.length} values</span>
+              <span className="panel-title">Bubble sort, {data.values.length} values</span>
               <span className="text-ink-muted font-mono text-[11px] tabular-nums">
                 step {data.step} / {data.total}
               </span>

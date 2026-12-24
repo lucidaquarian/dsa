@@ -653,7 +653,7 @@ export function GraphEditorPage() {
                   setError(null);
                 }}
                 className={
-                  'rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors ' +
+                  'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ' +
                   (view === v ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:text-ink')
                 }
               >

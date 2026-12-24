@@ -107,7 +107,10 @@ function Caption({
 }) {
   return (
     <span className="mt-[2px] flex shrink-0 flex-col items-end gap-0.5 text-right">
-      <span className="panel-title tabular-nums" data-testid="step-counter">
+      <span
+        className="text-ink-muted font-mono text-[11px] tabular-nums"
+        data-testid="step-counter"
+      >
         Step {cursor} of {total}
       </span>
       {event?.line !== undefined && (

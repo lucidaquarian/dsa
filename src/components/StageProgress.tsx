@@ -41,7 +41,7 @@ export function StageComplete({
   return (
     <div className="flex flex-col gap-4" data-testid="stage-complete">
       <div className="flex flex-col gap-1">
-        <span className="text-sprout-ink flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] uppercase">
+        <span className="text-sprout-ink flex items-center gap-1.5 text-[13px] font-semibold">
           <span className="bg-sprout h-1.5 w-1.5 rounded-full" aria-hidden="true" />
           Stage {number} complete
         </span>
@@ -78,7 +78,7 @@ export function StageNext({ stage }: { stage: Stage }) {
       <span className="panel-title">Up next</span>
       <span className="text-[14px] font-semibold">{next.stage.title}</span>
       <Link to={`/${first?.category ?? ''}/${next.firstId}`} className="btn btn-primary w-fit">
-        Next: {first?.name ?? 'the next page'} →
+        Next: {first?.name ?? 'the next page'}
       </Link>
     </div>
   );

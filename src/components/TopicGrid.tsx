@@ -7,14 +7,8 @@ import {
   CATEGORY_SUMMARIES,
   type Category,
 } from '@/engine/registry';
-import { FEATURED, rankTopics, type RankedTopic, type TopicState } from '@/engine/topics';
+import { FEATURED, rankTopics, type RankedTopic } from '@/engine/topics';
 import { useProgress } from '@/hooks/useProgress';
-
-const EYEBROW: Readonly<Record<TopicState, string>> = {
-  continue: 'Carry on',
-  complete: 'Finished',
-  start: 'Start here',
-};
 
 /**
  * A sketch of a chart, not a chart. The heights are derived from the topic's own three-bar
@@ -92,10 +86,9 @@ function FeaturedCard({ topic }: { topic: RankedTopic<Category> }) {
       to={`/${category}`}
       className="card hover:border-border-strong flex flex-col gap-3 p-5 transition"
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="text-sprout-ink text-[11px] font-bold tracking-[0.1em] uppercase">
-          {EYEBROW[state]}
-        </span>
+      {/* The eyebrow is gone. "Start here" sat on all three featured cards at once, which is a
+          label that says nothing different about Sorting, Searching or Array techniques. */}
+      <span className="flex items-center justify-end">
         <span className="bg-surface-alt text-ink-muted shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums">
           {ids.length} algorithms
         </span>
@@ -110,7 +103,7 @@ function FeaturedCard({ topic }: { topic: RankedTopic<Category> }) {
       <span className="border-border text-ink-muted mt-auto flex items-center justify-between border-t pt-2.5 text-[12px]">
         <span className="tabular-nums">{done} done</span>
         <span className="text-accent-ink font-semibold">
-          {state === 'start' ? 'Open' : 'Continue'} →
+          {state === 'start' ? 'Open' : 'Continue'}
         </span>
       </span>
     </Link>
@@ -142,7 +135,7 @@ export function TopicGrid() {
         <div className="flex items-baseline gap-3">
           <h2 className="text-[20px] font-bold tracking-[-0.02em]">Topics</h2>
           <span className="text-ink-muted text-[13px] tabular-nums">
-            {groups.length} topics · {total} algorithms
+            {groups.length} topics, {total} algorithms
           </span>
         </div>
         {/* Held back until something has been watched. "0 / 299" on a first visit is a progress

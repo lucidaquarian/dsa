@@ -16,9 +16,8 @@ export function HomePage() {
     <div className="scroll-thin flex h-full flex-col gap-10 overflow-y-auto p-6 lg:p-10">
       <div className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-10">
         <div className="flex max-w-2xl flex-col gap-4">
-          <p className="text-sprout-ink flex items-center gap-2 text-[12px] font-bold tracking-[0.08em]">
-            <span className="bg-sprout h-2 w-2 rounded-full" aria-hidden="true" />
-            {total} ALGORITHMS · {groups.length} TOPICS
+          <p className="text-ink-muted text-[13px]">
+            {total} algorithms across {groups.length} topics.
           </p>
           <h1 className="text-[32px] leading-[1.06] font-extrabold tracking-[-0.03em] text-balance lg:text-[44px]">
             Watch algorithms think, one step at a time.
@@ -43,7 +42,7 @@ export function HomePage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] font-semibold">
             {(
               [
-                ['/curriculum', 'Follow the curriculum →'],
+                ['/curriculum', 'Follow the curriculum'],
                 ['/race', 'Race the sorters'],
                 ['/graph-editor', 'Draw a graph'],
               ] as const

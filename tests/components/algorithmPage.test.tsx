@@ -61,7 +61,7 @@ describe('the algorithm page header says where you are', () => {
 
   it('links the stage pill at the curriculum, and the foot of the rail at the next page', async () => {
     await openBubbleSort();
-    expect(screen.getByRole('link', { name: 'Stage 1 · 1 of 3' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Stage 1, page 1 of 3' })).toHaveAttribute(
       'href',
       '/curriculum#first-sorts',
     );

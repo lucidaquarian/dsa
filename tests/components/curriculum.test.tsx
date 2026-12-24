@@ -66,7 +66,7 @@ describe('curriculum page', () => {
     await screen.findByRole('heading', { name: 'Selection sort' });
     // The header pill carries the page's place in its stage, not the stage's title: "Stage 1"
     // alone never said how much of it was left, and the title is already the link's tooltip.
-    expect(screen.getByRole('link', { name: 'Stage 1 · 3 of 3' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Stage 1, page 3 of 3' })).toHaveAttribute(
       'href',
       '/curriculum#first-sorts',
     );
@@ -89,7 +89,7 @@ describe('curriculum page', () => {
     const meta = registry.byId(last);
     render(<App initialPath={`/${meta?.category ?? ''}/${last}?seed=2`} />);
     await screen.findByRole('heading', { name: meta?.name ?? '' });
-    expect(screen.getByRole('link', { name: /^Stage \d+ · \d+ of \d+$/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Stage \d+, page \d+ of \d+$/ })).toHaveAttribute(
       'href',
       `/curriculum#${stageOf(last)?.id ?? ''}`,
     );

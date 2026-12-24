@@ -68,11 +68,11 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
         </button>
         {/* So the strip says what it reopens rather than reading as a stray button. */}
         <span
-          className="text-ink-muted mt-3 text-[10px] font-semibold tracking-[0.08em]"
+          className="text-ink-muted mt-3 text-[11px] font-semibold"
           style={{ writingMode: 'vertical-rl' }}
           aria-hidden="true"
         >
-          REFERENCE
+          Reference
         </span>
       </div>
     );
@@ -146,15 +146,8 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
       >
         {tab === 'code' && (
           <div className="flex h-full min-h-0 flex-col">
-            <div className="flex items-baseline justify-between gap-2 px-3.5 pt-2.5 pb-1.5">
-              <span className="panel-title">Running now</span>
-              {activeLine !== null && (
-                <span className="text-ink-muted font-mono text-[11px] tabular-nums">
-                  line {activeLine}
-                </span>
-              )}
-            </div>
-            <div className="min-h-0 flex-1">
+            {/* As in `CodePane`: the listing marks its own running line. */}
+            <div className="min-h-0 flex-1 pt-2.5">
               <CodePanel source={algorithm.source.ts} activeLine={activeLine} />
             </div>
           </div>
@@ -190,9 +183,7 @@ export function ReferencePanel({ algorithm, activeLine }: Props) {
         <div className="border-border flex items-center gap-2.5 border-t px-3.5 py-2.5">
           {place && (
             <>
-              <span className="text-ink-muted text-[10.5px] font-semibold tracking-[0.04em]">
-                STAGE {place.number}
-              </span>
+              <span className="text-ink-muted text-[11px] font-semibold">Stage {place.number}</span>
               <div
                 className="bg-surface-alt h-[5px] min-w-0 flex-1 overflow-hidden rounded-full"
                 role="progressbar"

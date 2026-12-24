@@ -137,7 +137,7 @@ describe('the quiz card', () => {
     expect(dashes.length).toBeGreaterThan(1);
     expect(dashes[0]?.getAttribute('data-outcome')).toBe('current');
     expect(screen.getByTestId('quiz-score')).toHaveTextContent(
-      new RegExp(`^1 of ${String(dashes.length)} · Score 0 / 0$`),
+      new RegExp(`^1 of ${String(dashes.length)}, Score 0 / 0$`),
     );
   });
 

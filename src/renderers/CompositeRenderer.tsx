@@ -97,10 +97,7 @@ export function CompositeRenderer({ snapshot, event, width, height }: RendererPr
             data-testid="panel"
             data-panel={panel.name}
           >
-            <div
-              className="text-ink-muted text-[11px] font-semibold uppercase tracking-wide"
-              style={{ height: TITLE }}
-            >
+            <div className="text-ink-muted text-[11px] font-semibold" style={{ height: TITLE }}>
               {panel.title}
             </div>
             <div style={{ width: w, height: h - TITLE }}>

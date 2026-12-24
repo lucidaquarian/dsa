@@ -244,9 +244,6 @@ export function Layout() {
             <path d="M8 16L16 8" />
           </RailLink>
           <div className="flex-1" />
-          <span className="text-ink-muted text-[9.5px] font-semibold tracking-[0.1em] [writing-mode:vertical-rl]">
-            299 PAGES
-          </span>
         </nav>
 
         {open && (

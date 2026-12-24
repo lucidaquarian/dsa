@@ -17,15 +17,10 @@ interface Props {
 export function CodePane({ source, activeLine }: Props) {
   return (
     <div className="border-border bg-surface-alt/40 hidden min-h-0 flex-col border-l lg:flex lg:w-[352px] xl:w-[400px]">
-      <div className="flex items-baseline justify-between gap-2 px-3.5 pt-3 pb-1.5">
-        <span className="panel-title">Running now</span>
-        {activeLine !== null && (
-          <span className="text-ink-muted font-mono text-[11px] tabular-nums">
-            line {activeLine}
-          </span>
-        )}
-      </div>
-      <div className="min-h-0 flex-1">
+      {/* No header. "Running now" sat over a listing that marks the running line, and the line
+          number beside it was the second of three places the same number appeared. The gutter
+          and the band's caption are the two that earn it. */}
+      <div className="min-h-0 flex-1 pt-3">
         <CodePanel source={source} activeLine={activeLine} />
       </div>
     </div>

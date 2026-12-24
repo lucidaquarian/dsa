@@ -104,7 +104,7 @@ export function AlgorithmPage() {
                 title={place.stage.title}
                 className="bg-sprout-soft text-sprout-ink tap rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap"
               >
-                Stage {place.number} · {place.index} of {place.size}
+                Stage {place.number}, page {place.index} of {place.size}
               </Link>
             )}
             {/* The one figure worth carrying at the top. The rest of the grid, and the space

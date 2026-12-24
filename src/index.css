@@ -153,12 +153,18 @@ body {
     box-shadow: var(--shadow-card);
   }
 
+  /*
+   * A section's name, in sentence case.
+   *
+   * It was an 11px uppercase label tracked out at 0.06em, stamped on fourteen panels. That is
+   * the house style of every dashboard built this decade and it said nothing this product
+   * means; worse, it made a heading, a readout and a hint all look like the same thing. Weight
+   * and full ink separate a name from the text under it. The letters are left alone.
+   */
   .panel-title {
-    color: var(--color-ink-muted);
-    font-size: 11px;
+    color: var(--color-ink);
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   /* Form fields. */
@@ -359,13 +365,17 @@ body {
     letter-spacing: -0.01em;
     margin: 0 0 8px;
   }
+  /*
+   * A heading set smaller and fainter than the paragraph under it is not a heading. This was
+   * byte-for-byte `.panel-title`, at 11px over 13.5px body: the one genuinely prose surface in
+   * the product had its headings demoted to furniture. Weight, full ink and the space above
+   * carry the hierarchy instead of size, which keeps the explainer inside the type scale.
+   */
   .prose-learn h2 {
-    color: var(--color-ink-muted);
-    font-size: 11px;
+    color: var(--color-ink);
+    font-size: 13.5px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin: 18px 0 6px;
+    margin: 20px 0 6px;
   }
   .prose-learn p {
     margin: 0 0 8px;

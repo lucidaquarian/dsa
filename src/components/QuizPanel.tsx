@@ -44,7 +44,7 @@ export function QuizStatus({ quiz }: { quiz: QuizState }) {
       <div className="flex items-center justify-between gap-2">
         <span className="panel-title text-sprout-ink">Predict the next step</span>
         <span className="text-ink-muted text-[12px] tabular-nums" data-testid="quiz-score">
-          {quiz.questionCount > 0 && `${String(index)} of ${String(quiz.questionCount)} · `}
+          {quiz.questionCount > 0 && `${String(index)} of ${String(quiz.questionCount)}, `}
           Score {score.correct} / {score.total}
         </span>
       </div>

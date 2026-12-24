@@ -155,13 +155,13 @@ describe('the door', () => {
   it('counts the catalogue rather than quoting a number at it', async () => {
     render(<App initialPath="/" />);
     await screen.findByRole('heading', { name: 'Leave a name at the door.' });
-    const expected = `${String(registry.all.length)} ALGORITHMS · ${String(registry.byCategory().length)} TOPICS`;
+    const expected = `${String(registry.all.length)} algorithms across ${String(registry.byCategory().length)} topics.`;
     expect(screen.getByText(expected)).toBeVisible();
     // The figures are read from the registry, never typed into the page.
     const source = readFileSync('src/pages/SignInPage.tsx', 'utf8');
     expect(source).toContain('registry.all.length');
     expect(source).toContain('registry.byCategory().length');
-    expect(source).not.toMatch(/\b299 ALGORITHMS\b/);
+    expect(source).not.toMatch(/\b299 algorithms\b/);
   });
 
   it('asks for a name and never for a password', async () => {

@@ -52,7 +52,7 @@ export function CoachMark({ step, place }: Props) {
       // The arrows and Home/End inside belong to the callout, not to the playback.
       data-shortcuts="off"
     >
-      <span className="text-accent-ink text-[10.5px] font-bold tracking-[0.1em] uppercase">
+      <span className="text-accent-ink text-[11px] font-semibold">
         {step} of {MARKS.length}
       </span>
       <p className="text-[14px] font-bold tracking-[-0.01em]">{mark.title}</p>

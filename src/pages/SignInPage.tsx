@@ -126,9 +126,8 @@ export function SignInPage() {
 
             {/* Counted, never written down — the same rule the home page states: a typed figure
                 goes stale the first time a category grows. */}
-            <p className="text-sprout-ink -mt-1 flex items-center gap-2 text-[12px] font-bold tracking-[0.08em]">
-              <span className="bg-sprout h-2 w-2 rounded-full" aria-hidden="true" />
-              {registry.all.length} ALGORITHMS · {registry.byCategory().length} TOPICS
+            <p className="text-ink-muted -mt-1 text-[13px]">
+              {registry.all.length} algorithms across {registry.byCategory().length} topics.
             </p>
 
             <h1 className="text-[27px] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-[30px]">
@@ -210,26 +209,13 @@ export function SignInPage() {
 
             <button type="submit" className="btn btn-primary h-11 w-full gap-2 text-[15px]">
               Enter the garden
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12h13M13 6l6 6-6 6" />
-              </svg>
             </button>
           </form>
         </main>
 
         <footer className="text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-5 text-[11.5px] lg:px-[7%]">
           <span>© {new Date().getFullYear()} Abinesh Solairaj</span>
-          <span className="font-mono opacity-80">dsa.abineshsolairaj.com</span>
+          <span className="opacity-80">dsa.abineshsolairaj.com</span>
         </footer>
       </div>
     </div>

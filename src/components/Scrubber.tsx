@@ -78,9 +78,6 @@ export function Scrubber() {
         />
         <StepAxis ticks={ticks} total={total} thumb={THUMB} />
       </div>
-      <span className="text-ink-muted w-20 text-right font-mono text-[11px] tabular-nums">
-        {cursor} / {total}
-      </span>
     </div>
   );
 }
