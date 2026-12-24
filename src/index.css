@@ -334,6 +334,16 @@ body {
       var(--color-border-strong) var(--range-fill, 0%)
     );
   }
+
+  /*
+   * Where the run ribbon draws the track, the input stops painting one. The thumb is untouched:
+   * it is the playhead, and it is the one mark on the strip that is not a tick, which is what
+   * keeps it findable once the track stops being a single filled bar.
+   */
+  .range-ribbon::-webkit-slider-runnable-track,
+  .range-ribbon::-moz-range-track {
+    background: transparent;
+  }
   .range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;

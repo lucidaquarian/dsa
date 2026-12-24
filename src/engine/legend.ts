@@ -78,6 +78,31 @@ const IMPLIED: Readonly<Record<string, readonly StateToken[]>> = {
   remove: ['error'],
 };
 
+/**
+ * Every state one event puts on screen, including the ones a composite page nests a level down.
+ *
+ * Pulled out of `legendFor` so the run ribbon reads the run through exactly the same map. Two
+ * answers to "what does this step colour?" would drift the first time an event type was added,
+ * and the ribbon would then be a picture of a run the legend disagreed with.
+ */
+export function statesOfEvent(event: unknown): StateToken[] {
+  if (typeof event !== 'object' || event === null) return [];
+  const type: unknown = Reflect.get(event, 'type');
+  const out: StateToken[] = typeof type === 'string' ? [...(IMPLIED[type] ?? [])] : [];
+  if (type === 'panels') {
+    const inner: unknown = Reflect.get(event, 'events');
+    if (Array.isArray(inner)) {
+      for (const panel of inner) {
+        const nested: unknown = Reflect.get(panel as object, 'event');
+        if (nested === undefined) continue;
+        out.push(...statesOfEvent(nested));
+      }
+    }
+  }
+  if (isStyled(event)) out.push(event.style);
+  return out;
+}
+
 function isStyled(event: unknown): event is { style: HighlightStyle } {
   return (
     typeof event === 'object' && event !== null && typeof Reflect.get(event, 'style') === 'string'
@@ -92,22 +117,7 @@ function isStyled(event: unknown): event is { style: HighlightStyle } {
 export function legendFor<K extends TracedKind>(trace: Trace<K>): LegendEntry[] {
   const seen = new Set<StateToken>();
   for (const event of trace.events) {
-    for (const token of IMPLIED[event.type] ?? []) seen.add(token);
-    // Panels wrap another structure's events one level down, so a composite page would
-    // otherwise report no states at all.
-    if (event.type === 'panels') {
-      const inner: unknown = Reflect.get(event, 'events');
-      if (Array.isArray(inner)) {
-        for (const p of inner) {
-          const nested: unknown = Reflect.get(p as object, 'event');
-          if (nested === undefined) continue;
-          const t: unknown = Reflect.get(nested as object, 'type');
-          if (typeof t === 'string') for (const token of IMPLIED[t] ?? []) seen.add(token);
-          if (isStyled(nested)) seen.add(nested.style);
-        }
-      }
-    }
-    if (isStyled(event)) seen.add(event.style);
+    for (const token of statesOfEvent(event)) seen.add(token);
   }
   if (seen.size === 0) return [];
   const entries = ORDER.filter((t) => seen.has(t)).map((token) => ({

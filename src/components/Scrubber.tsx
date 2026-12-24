@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { usePlaybackController, usePlaybackState } from '@/hooks/usePlayback';
 import { useSessionStore } from '@/store/sessionStore';
+import { RunRibbon } from './RunRibbon';
 import { phaseTicks, StepAxis } from './StepAxis';
 
 /** Width of the slider thumb in `index.css`, needed to sit the tooltip over it. */
@@ -42,7 +43,9 @@ export function Scrubber() {
           {cursor}
         </span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {/* Behind the input, never in place of it: see `RunRibbon`. */}
+        <RunRibbon />
         <input
           type="range"
           aria-label="Step"
@@ -73,7 +76,7 @@ export function Scrubber() {
           onBlur={() => {
             setActive(false);
           }}
-          className="range w-full"
+          className="range range-ribbon relative w-full"
           style={{ '--range-fill': `${String(fraction * 100)}%` } as CSSProperties}
         />
         <StepAxis ticks={ticks} total={total} thumb={THUMB} />
